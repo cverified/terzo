@@ -14,6 +14,11 @@ open Finite_simplicial_sets
 open Cartesian_products
 open Loop_groups
 open Twisted_products
+open Combinations
+open Chain_complexes
+open Coalgebras
+open Cobar
+open Loop_spaces
 open Testing
 open Invariants
 
@@ -191,7 +196,115 @@ let szczarba_tests =
         (reduction_identities r n (tops n) (bottoms n)))
     [0; 1; 2; 3; 4; 5]
 
+(* the cobar construction of C S2 and C S3 *)
+let cobar_tests =
+  let test s k =
+    let x = space_simplicial_set s in
+    let clgb = simplicial_coalgebra x (space_chains s) in
+    let v = vertical_cobar "vertical" (space_chains s) in
+    let c = cobar_of_vertical "cobar" v clgb in
+    let e = effective_chains x (sphere_basis k) in
+    let words n =
+      List.map (fun w -> Allp w) (cobar_words (basis e) n) in
+    [ check ("cobar d o d S" ^ string_of_int k)
+        (List.for_all (fun n -> differential_squares_to_zero c n (words n))
+           [1; 2; 3; 4; 5; 6]);
+      check ("coproduct is a chain map S" ^ string_of_int k)
+        (List.for_all (fun n ->
+             map_commutes_with_differentials (coproduct clgb) n
+               (basis e n))
+            [0; 1; 2; 3; 4]) ] in
+  test s2 2 @ test s3 3
+  @ [ check "cobar words of S3 in degree 4"
+        (List.length
+           (cobar_words (fun n -> List.map (fun x -> Gmsm x)
+                            (sphere_basis 3 n)) 4) = 1) ]
+
+(* the contraction of the acyclic twisted product S3 x_tau G S3 *)
+let contraction_tests =
+  let c = chains total3 in
+  let h = twisted_product_contraction xs3 c in
+  let gens n = List.map (fun x -> Gmsm x) (total_samples n) in
+  [ check "contraction: dh + hd = id in positive degrees"
+      (List.for_all (fun n ->
+           List.for_all (fun x ->
+               let y = generator_combination n x in
+               equal_combination
+                 (add_combinations
+                    (differential_combination c (apply_map h y))
+                    (apply_map h (differential_combination c y)))
+                 y)
+             (gens n))
+          [1; 2; 3; 4]);
+    check "contraction: h h = 0"
+      (List.for_all (fun n ->
+           List.for_all (fun x ->
+               combination_is_zero
+                 (apply_map h (apply_map h (generator_combination n x))))
+             (gens n))
+          [0; 1; 2; 3; 4]) ]
+
+let homology_is (s : space) (expected : (int * abelian_group) list) : bool =
+  List.for_all (fun (n, a) -> equal_abelian_group (space_homology s n) a)
+    expected
+
+let z = Ab (1, [])
+let zero = Ab (0, [])
+
+(* results: H_*(Omega S^n) from the literature (the James construction);
+   H_*(Omega^2 S^3) from Lisp Kenzo (homology (loop-space (sphere 3) 2)
+   0 7) *)
+let loop_space_tests =
+  let ls3 = loop_space s3 and ls2 = loop_space s2 in
+  let l2s3 = loop_space ls3 in
+  [ check "H(Omega S3)"
+      (homology_is ls3
+         (List.init 9 (fun n -> (n, if n land 1 = 0 then z else zero))));
+    check "H(Omega S2)" (homology_is ls2 (List.init 7 (fun n -> (n, z))));
+    check "H(Omega^2 S3)"
+      (homology_is l2s3
+         [(0, z); (1, z); (2, Ab (0, [2])); (3, Ab (0, [2]));
+          (4, Ab (0, [6])); (5, Ab (0, [6])); (6, Ab (0, [2; 2]))]);
+    check "loop space efhm identities"
+      (let (Efhm (e, b)) = space_efhm ls3 in
+       let gs n = List.map (fun x -> Gmsm x) (loops3 n 1) in
+       let cells n = List.map (fun x -> Gmsm x) (sphere_basis 3 n) in
+       let words n = List.map (fun w -> Allp w) (cobar_words cells n) in
+       let tensors f g n =
+         List.concat_map (fun p ->
+             List.concat_map (fun x ->
+                 List.map (fun y -> Tnpr (Deg (p, x), Deg (n - p, y)))
+                   (g (n - p)))
+               (f p))
+           (List.init (n + 1) (fun p -> p)) in
+       let hat n = tensors words (tensors cells gs) n in
+       let top n =
+         List.map (fun g -> Bcnb g) (hat n)
+         @ List.map (fun g -> Bcnc g) (words (n + 1))
+         @ List.map (fun g -> Bcnd g) (words n) in
+       List.for_all (fun n ->
+           equivalence_identities e n (top n) (gs n) (basis b n))
+         [0; 1; 2; 3; 4]);
+  ]
+
+(* the Serre effective homology of total spaces: S3 x_tau G S3 is
+   contractible, and with the trivial twisting S2 x Omega S3 has the
+   homology of the product *)
+let serre_tests =
+  let ls3 = loop_space s3 in
+  let total = fibration_total_space tau3 s3 ls3 in
+  let trivial = Twist (space_simplicial_set s2, gs3,
+                       fun n _ -> group_unit gs3 (n - 1)) in
+  let product = fibration_total_space trivial s2 ls3 in
+  [ check "S3 x_tau G S3 is acyclic"
+      (homology_is total (List.init 7 (fun n -> (n, if n = 0 then z else zero))));
+    check "S2 x_trivial G S3"
+      (homology_is product
+         [(0, z); (1, zero); (2, Ab (2, [])); (3, zero); (4, Ab (2, []));
+          (5, zero); (6, Ab (2, []))]);
+  ]
+
 let () =
-  ignore s2;
   run_suite "fibrations"
-    (loop_tests @ twisted_tests @ szczarba_tests)
+    (loop_tests @ twisted_tests @ szczarba_tests @ cobar_tests
+     @ contraction_tests @ loop_space_tests @ serre_tests)
