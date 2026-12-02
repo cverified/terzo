@@ -251,6 +251,17 @@ generators `Simplex (Cell "*")` and `Simplex (Cell "s1")`.
   degree as Kenzo does; remember the shift when comparing with Kenzo's
   output.  Degrees are only stored where the total degree does not
   determine them.
+- **Constructors are checked, abbreviations are not.**  OCaml treats
+  `type foo = bar` as two names for one type.  So the type checker tells
+  the constructors of `simplex` and `generator` apart, and it tells
+  records apart, but not the abbreviations: a `degeneracy` is accepted
+  wherever an `int list` is (the vertex list of `Vertices`, the entries of
+  `Nerve`), an `abstract_simplex` is just a pair, and a term
+  `(coefficient, generator)` of a combination has the same type as a
+  graded pair `(degree, generator)`.  The abbreviations are kept because
+  they let the data be written and read as plain lists and pairs; they
+  give meaningful names in signatures, and the membership predicates and
+  the tests have to catch what the type checker does not.
 - **Degrees are explicit.**  Every function on generators or simplices
   takes the degree or dimension as an `int`, always first: a chain complex
   is a family over `n : Z`.  The degree is given even when the value
