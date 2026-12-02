@@ -8,3 +8,8 @@
  (name test_linear_algebra)
  (modules test_linear_algebra)
  (libraries kenzo testlib))
+
+(test
+ (name test_effective_homology)
+ (modules test_effective_homology)
+ (libraries kenzo testlib))

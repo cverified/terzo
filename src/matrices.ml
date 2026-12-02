@@ -14,7 +14,8 @@ type matrix = Mtrx of int * (int * int) list list
 let rec row_entry (row : (int * int) list) (j : int) : int =
   match row with
   | [] -> 0
-  | (k, a) :: row' -> if k = j then a else if k > j then 0 else row_entry row' j
+  | (k, a) :: row' ->
+    if k = j then a else if k > j then 0 else row_entry row' j
 
 (* the row a + c b of two sparse rows; by recursion on the total
    length *)
@@ -32,7 +33,8 @@ let rec add_scaled_row (a : (int * int) list) (c : int) (b : (int * int) list)
       if v = 0 then add_scaled_row a c b' else (j, v) :: add_scaled_row a c b'
     else
       let v = add_int x (multiply_int c y) in
-      if v = 0 then add_scaled_row a' c b' else (i, v) :: add_scaled_row a' c b'
+      if v = 0 then add_scaled_row a' c b'
+      else (i, v) :: add_scaled_row a' c b'
 
 (* the entry of smallest absolute value of a list of sparse rows, as
    (absolute value, row length, row position, column, value), ties

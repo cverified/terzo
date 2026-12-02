@@ -26,7 +26,8 @@ let integer_tests = [
       multiply_int (1 lsl 32) (1 lsl 32));
   check "multiply min_int" (multiply_int 1 min_int = min_int);
   check_raises "quotient overflow" (fun () -> quotient_int min_int (-1));
-  check "remainder" (remainder_int (-7) 2 = -1 && remainder_int min_int (-1) = 0);
+  check "remainder"
+    (remainder_int (-7) 2 = -1 && remainder_int min_int (-1) = 0);
   check "gcd" (gcd_int 12 (-18) = 6 && gcd_int 0 5 = 5 && gcd_int 0 0 = 0);
 ]
 
@@ -144,13 +145,16 @@ let homology_tests = [
   check "RP2 d o d" (differential_squares_to_zero (effective_complex rp2) 2
                        [Symbol "e2"]);
   check "RP2 basis" (basis_is_correct rp2 1 [Symbol "e0"; Symbol "e1"]);
-  check "H_0(RP2) = Z" (equal_abelian_group (homology_group rp2 0) (Ab (1, [])));
+  check "H_0(RP2) = Z"
+    (equal_abelian_group (homology_group rp2 0) (Ab (1, [])));
   check "H_1(RP2) = Z/2"
     (equal_abelian_group (homology_group rp2 1) (Ab (0, [2])));
-  check "H_2(RP2) = 0" (equal_abelian_group (homology_group rp2 2) (Ab (0, [])));
+  check "H_2(RP2) = 0"
+    (equal_abelian_group (homology_group rp2 2) (Ab (0, [])));
   check "H_1(T2) = Z^2"
     (equal_abelian_group (homology_group torus 1) (Ab (2, [])));
-  check "H_2(T2) = Z" (equal_abelian_group (homology_group torus 2) (Ab (1, [])));
+  check "H_2(T2) = Z"
+    (equal_abelian_group (homology_group torus 2) (Ab (1, [])));
   (* x, y, z span a lattice; z - x = 6b + 12c = y so rank 2:
      image spanned by (2,4,0), (0,6,12): SNF 2, 6 *)
   check "H_1(tricky) = Z + Z/2 + Z/6"

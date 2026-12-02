@@ -10,3 +10,7 @@ open Chain_complexes;;
 open Matrices;;
 open Homology;;
 open Elementary_complexes;;
+open Reductions;;
+open Cones;;
+open Bicones;;
+open Tensor_products;;
