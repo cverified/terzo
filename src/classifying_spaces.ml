@@ -16,6 +16,7 @@
    The non-degenerate simplices are the Gbar lists that are not in the
    image of any s_i. *)
 
+open Integers
 open Datatypes
 open Order
 open Combinations
@@ -157,7 +158,7 @@ let universal_contraction (g : simplicial_group) (ctotal : chain_complex)
         if is_group_unit g n a then zero_combination (n + 1)
         else
           combination_of_terms (n + 1)
-            [(Integers.sign_power (n + 1),
+            [(sign_power (n + 1),
               Gmsm (Crpr (Absm (Dgop [], Gbar (a :: gbar_list g n b)),
                           group_unit g (n + 1))))]
       | _ -> invalid_arg "universal_contraction: not a product simplex")
@@ -195,7 +196,7 @@ let bar_twisting_perturbation (alg : algebra) (c : chain_complex)
             (Tnpr (Deg (d12, x), Deg (d21, a))) in
         combination_of_terms (n - 1)
           (List.map (fun (c, y) ->
-               (Integers.multiply_int (Integers.sign_power d1) c,
+               (multiply_int (sign_power d1) c,
                 Tnpr (Deg (d1 + d21, Tnpr (Deg (d11, w), Deg (d12 + d21, y))),
                       Deg (d2 - d21 - 1, Abar rest))))
               terms)
@@ -243,7 +244,7 @@ let classifying_space (g : simplicial_group) (sg : space) : space =
         | Tnpr (Deg (_, Tnpr (Deg (d11, b), Deg (d12, x))), Deg (d2, Abar l))
           when d12 > 0 ->
           combination_of_terms (n + 1)
-            [(Integers.sign_power d11,
+            [(sign_power d11,
               Tnpr (Deg (d11, Tnpr (Deg (d11, b), Deg (0, e))),
                     Deg (1 + d12 + d2, Abar (Deg (d12, x) :: l))))]
         | _ -> zero_combination (n + 1)) in

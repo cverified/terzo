@@ -8,6 +8,7 @@
    such a reduced word whose letters have no degeneracy index in common;
    any n-simplex is Absm (s_C, Loop l). *)
 
+open Integers
 open Datatypes
 open Order
 open Simplicial_sets
@@ -26,7 +27,7 @@ let push_letter (rev : (abstract_simplex * int) list)
   else
     match rev with
     | (y, f) :: rest when equal_letter x y ->
-      let s = Integers.add_int e f in
+      let s = add_int e f in
       if s = 0 then rest else (y, s) :: rest
     | _ -> (x, e) :: rev
 
@@ -135,7 +136,7 @@ let loop_group (x : simplicial_set) : simplicial_group =
     normalize_loop n (reduce_word (loop_word a @ loop_word b)) in
   let inverse n a =
     normalize_loop n
-      (List.rev_map (fun (y, e) -> (y, Integers.negate_int e)) (loop_word a))
+      (List.rev_map (fun (y, e) -> (y, negate_int e)) (loop_word a))
   in
   simplicial_group set product inverse
 

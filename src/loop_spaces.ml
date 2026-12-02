@@ -8,6 +8,7 @@
      C(G X) <<= (Cobar (x)_t C X) (x)_t C(G X) =>> Cobar
    is composed with the effective homology of Cobar. *)
 
+open Integers
 open Datatypes
 open Order
 open Combinations
@@ -77,7 +78,7 @@ let twisted_product_contraction (x : simplicial_set)
                 if disjoint_indices d1 d2 then
                   add_combinations acc
                     (combination_of_terms n1
-                       [(Integers.sign_power (i + 1), Gmsm (Crpr (a1, a2)))])
+                       [(sign_power (i + 1), Gmsm (Crpr (a1, a2)))])
                 else acc in
               go (i - 1) (abstract_face x i (i + 1) del)
                 (dgop @ [i]) acc' in

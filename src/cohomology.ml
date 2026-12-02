@@ -1,0 +1,218 @@
+(* Cochains, and cohomology classes of effective chain complexes from a
+   diagonalization of the differentials with the change of basis kept.
+   Kenzo: smith.lisp (chml-clss).
+
+   Vectors are sparse rows (index, value), strictly increasing in the
+   index, as in Matrices. *)
+
+open Integers
+open Datatypes
+open Order
+open Chain_complexes
+open Matrices
+open Homology
+
+(* Coch (c, n, v) is an integer-valued function v on the generators of
+   C_n, extended linearly: the cochain sum a_i g_i -> sum a_i v(g_i).
+   Kenzo: a morphism to the unit complex (z-chcm) of degree -n *)
+type cochain = Coch of chain_complex * int * (generator -> int)
+
+(* the value of a cochain on a combination of degree n *)
+let evaluate_cochain (Coch (_, n, v)) (x : combination) : int =
+  let (Cmbn (m, terms)) = x in
+  if m <> n then 0
+  else
+    List.fold_left (fun acc (a, g) -> add_int acc (multiply_int a (v g)))
+      0 terms
+
+(* the dot product of two sparse vectors; by recursion on their
+   lengths *)
+let rec dot_product (a : (int * int) list) (b : (int * int) list) : int =
+  match a, b with
+  | [], _ | _, [] -> 0
+  | (i, x) :: a', (j, y) :: b' ->
+    if i < j then dot_product a' b
+    else if i > j then dot_product a b'
+    else add_int (multiply_int x y) (dot_product a' b')
+
+(* the unit vector e_i *)
+let unit_vector (i : int) : (int * int) list = [(i, 1)]
+
+(* a basis of the kernel of the linear map x -> x A from Z^p to Z^q, for
+   A given by its p sparse rows, with dual coordinates: a list of pairs
+   (z, w) with z A = 0, the z part of a basis (u_1, ..., u_p) of Z^p,
+   and w the coordinate along z with respect to that basis (so
+   w . z = 1, w . z' = 0 for the other z', and w . u = 0 for the other
+   u).  By integer row reduction, keeping the inverse of the change of
+   basis: a row operation u_b += c u_a changes the coordinate w_a into
+   w_a - c w_b.  Each item is (u, w, u A).  Termination: by
+   lexicographic induction on (the number of items with a nonzero row,
+   the smallest absolute value of an entry in the column treated). *)
+let kernel_with_coordinates (rows : (int * int) list list)
+  : ((int * int) list * (int * int) list) list =
+  let items = List.mapi (fun i r -> (unit_vector i, unit_vector i, r)) rows in
+  (* reduce: the items with a nonzero row; kernel: the items found with
+     a zero row *)
+  let rec reduce items kernel =
+    let (zero, nonzero) =
+      List.partition (fun (_, _, r) ->
+          match r with [] -> true | _ :: _ -> false) items in
+    let kernel = List.map (fun (u, w, _) -> (u, w)) zero @ kernel in
+    match nonzero with
+    | [] -> kernel
+    | _ :: _ ->
+      (* the smallest column with a nonzero entry, and in it the entry
+         of smallest absolute value *)
+      let j =
+        List.fold_left (fun j (_, _, r) ->
+            match r with (k, _) :: _ -> min j k | [] -> j)
+          max_int nonzero in
+      (* the position of the item with the entry of smallest absolute
+         value in column j *)
+      let best =
+        List.fold_left (fun best (q, (_, _, r)) ->
+            let x = absolute_int (row_entry r j) in
+            if x = 0 then best
+            else
+              match best with
+              | Some (_, y) when y <= x -> best
+              | _ -> Some (q, x))
+          None (List.mapi (fun q item -> (q, item)) nonzero) in
+      (match best with
+       | None -> kernel
+       | Some (p, _) ->
+         let (ua, wa, ra) = List.nth nonzero p in
+         let a = row_entry ra j in
+         let others = List.filteri (fun q _ -> q <> p) nonzero in
+         (* u_b += c u_a with c = - (b_j div a) for the other items; the
+            coordinate w_a accumulates - c w_b *)
+         let (others', wa') =
+           List.fold_right (fun (ub, wb, rb) (acc, wa) ->
+               let b = row_entry rb j in
+               if b = 0 then ((ub, wb, rb) :: acc, wa)
+               else
+                 let c = negate_int (quotient_int b a) in
+                 ((add_scaled_row ub c ua, wb, add_scaled_row rb c ra) :: acc,
+                  add_scaled_row wa (negate_int c) wb))
+             others ([], wa) in
+         if List.exists (fun (_, _, r) -> row_entry r j <> 0) others' then
+           reduce ((ua, wa', ra) :: others') kernel
+         else
+           (* the item a is a pivot for column j: it is not in the
+              kernel, and is set aside *)
+           reduce others' kernel) in
+  reduce items []
+
+(* a diagonalization of a matrix given by its rows, by row operations and
+   column operations, with the column operations kept: the pivots
+   (column, value) and the columns of the column transformation T (the
+   column j of T as a sparse vector), such that R M T is zero except for
+   the pivots, for some invertible R.  As diagonal_entries in Matrices,
+   whose termination argument applies. *)
+let diagonalize_with_columns (Mtrx (columns, rows) : matrix)
+  : (int * int) list * (int -> (int * int) list) =
+  (* t: the columns of T, as an association list *)
+  let column t j = match List.assoc_opt j t with Some v -> v | None -> [] in
+  let rec reduce rows pivots t =
+    let rows =
+      List.filter (fun r -> match r with [] -> false | _ :: _ -> true) rows in
+    match smallest_entry rows with
+    | None -> (List.rev pivots, t)
+    | Some (_, _, p, j, a) ->
+      let pivot_row = List.nth rows p in
+      let others = List.filteri (fun q _ -> q <> p) rows in
+      let others' =
+        List.map (fun r ->
+            let b = row_entry r j in
+            if b = 0 then r
+            else add_scaled_row r (negate_int (quotient_int b a)) pivot_row)
+          others in
+      if List.exists (fun r -> row_entry r j <> 0) others' then
+        reduce (pivot_row :: others') pivots t
+      else
+        (* the column operations col_k -= (c div a) col_j only change the
+           pivot row, and T accordingly *)
+        let t' =
+          List.fold_left (fun t (k, c) ->
+              if k = j then t
+              else
+                let q = quotient_int c a in
+                if q = 0 then t
+                else
+                  (k, add_scaled_row (column t k) (negate_int q) (column t j))
+                  :: List.remove_assoc k t)
+            t pivot_row in
+        let reduced_row =
+          List.filter_map (fun (k, c) ->
+              if k = j then Some (k, c)
+              else
+                let r = remainder_int c a in
+                if r = 0 then None else Some (k, r))
+            pivot_row in
+        match reduced_row with
+        | [_] -> reduce others' ((j, a) :: pivots) t'
+        | _ -> reduce (reduced_row :: others') pivots t' in
+  let (pivots, t) =
+    reduce rows [] (List.init columns (fun j -> (j, unit_vector j))) in
+  (pivots, column t)
+
+(* the position of a generator in a sorted basis, if it is there *)
+let basis_position (basis : generator list) (g : generator) : int option =
+  let rec find l k =
+    match l with
+    | [] -> None
+    | h :: l' -> if equal_generator g h then Some k else find l' (k + 1) in
+  find basis 0
+
+(* a cohomology class of an effective complex E in degree n with
+   coefficients in a cyclic group Z/m (m = 0 for Z), given by an integer
+   cocycle c on E_n with c d = 0 modulo m that induces an isomorphism
+   from a cyclic direct summand of H_n(E) onto Z/m (and is zero on a
+   complement).  The summand is the torsion one of smallest order if
+   there is torsion (as Kenzo, which takes the first diagonal entry
+   different from 1), and a free one otherwise.  The kernel Z_n of d_n is
+   computed with coordinates, the boundaries are written in them, and
+   the diagonalization of that matrix gives the summand.  Returns
+   (m, c); raises Invalid_argument when H_n(E) = 0.  Kenzo: chml-clss *)
+let cohomology_class (e : effective_chain_complex) (n : int)
+  : int * cochain =
+  let c = effective_complex e in
+  let bn = basis e n in
+  let dn = differential_matrix e n in
+  let (Mtrx (_, dn_rows)) = dn in
+  let kernel = kernel_with_coordinates dn_rows in
+  let k = List.length kernel in
+  let boundary_rows =
+    List.map (fun g ->
+        let (Cmbn (_, terms)) = differential c (n + 1) g in
+        let v = terms_row terms bn 0 in
+        List.filter_map (fun (i, (_, w)) ->
+            let x = dot_product w v in if x = 0 then None else Some (i, x))
+          (List.mapi (fun i z -> (i, z)) kernel))
+      (basis e (n + 1)) in
+  let (pivots, t) = diagonalize_with_columns (Mtrx (k, boundary_rows)) in
+  let torsion =
+    List.sort (fun (_, a) (_, b) -> compare_int a b)
+      (List.filter_map (fun (j, a) ->
+           let a = absolute_int a in if a > 1 then Some (j, a) else None)
+          pivots) in
+  let free =
+    List.filter (fun j -> not (List.mem_assoc j pivots))
+      (List.init k (fun j -> j)) in
+  let (j, m) =
+    match torsion, free with
+    | (j, a) :: _, _ -> (j, a)
+    | [], j :: _ -> (j, 0)
+    | [], [] -> invalid_arg "cohomology_class: the homology is zero" in
+  (* the cocycle sum_i T[i][j] w_i on E_n *)
+  let cocycle =
+    List.fold_left (fun acc (i, x) ->
+        let (_, w) = List.nth kernel i in add_scaled_row acc x w)
+      [] (t j) in
+  let reduce x =
+    if m = 0 then x
+    else let r = remainder_int x m in if r < 0 then add_int r m else r in
+  (m, Coch (c, n, fun g ->
+       match basis_position bn g with
+       | Some i -> reduce (row_entry cocycle i)
+       | None -> invalid_arg "cohomology_class: not a generator"))

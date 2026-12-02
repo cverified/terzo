@@ -12,6 +12,7 @@
    the non-degenerate ones are the Nerve lists without zeros, and the
    group law is the componentwise sum. *)
 
+open Integers
 open Datatypes
 open Combinations
 open Chain_complexes
@@ -27,8 +28,8 @@ open Classifying_spaces
 let reduce_modulo (m : int) (a : int) : int =
   if m = 0 then a
   else
-    let r = Integers.remainder_int a m in
-    if r < 0 then Integers.add_int r m else r
+    let r = remainder_int a m in
+    if r < 0 then add_int r m else r
 
 (* the abstract simplex of a list of elements: the zeros at the
    (0-based) positions j are the degeneracy indices j.  Kenzo:
@@ -85,11 +86,11 @@ let nerve_group (m : int) : abelian_simplicial_group =
   let x = simplicial_set name member (Nerve []) face in
   let product n a b =
     nerve_simplex
-      (List.map2 (fun u v -> reduce_modulo m (Integers.add_int u v))
+      (List.map2 (fun u v -> reduce_modulo m (add_int u v))
          (nerve_list n a) (nerve_list n b)) in
   let inverse n a =
     nerve_simplex
-      (List.map (fun u -> reduce_modulo m (Integers.negate_int u))
+      (List.map (fun u -> reduce_modulo m (negate_int u))
          (nerve_list n a)) in
   Sab (simplicial_group x product inverse)
 
@@ -153,16 +154,23 @@ let nerve_space (m : int) : abelian_simplicial_group * space =
          if n < 0 then []
          else sort_simplices (List.map (fun l -> Nerve l) (lists n))))
 
-(* the Eilenberg-MacLane space K(Z/m, n) (K(Z, n) for m = 0), n >= 1,
-   with its abelian simplicial group: iterated classifying spaces of the
-   nerve.  By recursion on n.  Kenzo: k-z, k-z2 *)
-let rec eilenberg_maclane_group_space (m : int) (n : int)
-  : abelian_simplicial_group * space =
-  if n < 1 then invalid_arg "eilenberg_maclane_space: n < 1"
-  else if n = 1 then nerve_space m
+(* the Eilenberg-MacLane spaces K(Z/m, 1), ..., K(Z/m, n) (K(Z, i) for
+   m = 0), n >= 1, with their abelian simplicial groups: iterated
+   classifying spaces of the nerve.  By recursion on n.  Kenzo: k-z,
+   k-z2 *)
+let rec eilenberg_maclane_tower (m : int) (n : int)
+  : (abelian_simplicial_group * space) list =
+  if n < 1 then invalid_arg "eilenberg_maclane_tower: n < 1"
+  else if n = 1 then [nerve_space m]
   else
-    let ((Sab g) as ag, s) = eilenberg_maclane_group_space m (n - 1) in
-    (classifying_group ag, classifying_space g s)
+    let tower = eilenberg_maclane_tower m (n - 1) in
+    let ((Sab g) as ag, s) = List.nth tower (n - 2) in
+    tower @ [(classifying_group ag, classifying_space g s)]
+
+(* the space K(Z/m, n) with its group *)
+let eilenberg_maclane_group_space (m : int) (n : int)
+  : abelian_simplicial_group * space =
+  List.nth (eilenberg_maclane_tower m n) (n - 1)
 
 (* the space K(Z/m, n) (K(Z, n) for m = 0) *)
 let eilenberg_maclane_space (m : int) (n : int) : space =

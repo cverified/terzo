@@ -28,3 +28,8 @@
  (name test_classifying_spaces)
  (modules test_classifying_spaces)
  (libraries kenzo testlib))
+
+(test
+ (name test_homotopy_groups)
+ (modules test_homotopy_groups)
+ (libraries kenzo testlib))

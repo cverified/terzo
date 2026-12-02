@@ -24,19 +24,23 @@ let combination_is_zero (Cmbn (_, l)) : bool =
   match l with [] -> true | _ :: _ -> false
 
 (* the sum of two sorted term lists, again sorted, without zero
-   coefficients; by recursion on the total length *)
-let rec add_terms (l : (int * generator) list) (m : (int * generator) list)
+   coefficients.  The terms are collected in reverse order in an
+   accumulator, so that the recursion is a loop: combinations can have
+   hundreds of thousands of terms.  By recursion on the total length *)
+let add_terms (l : (int * generator) list) (m : (int * generator) list)
   : (int * generator) list =
-  match l, m with
-  | [], _ -> m
-  | _, [] -> l
-  | (a, g) :: l', (b, h) :: m' ->
-    let c = compare_generator g h in
-    if c < 0 then (a, g) :: add_terms l' m
-    else if c > 0 then (b, h) :: add_terms l m'
-    else
-      let s = add_int a b in
-      if s = 0 then add_terms l' m' else (s, g) :: add_terms l' m'
+  let rec go l m acc =
+    match l, m with
+    | [], _ -> List.rev_append acc m
+    | _, [] -> List.rev_append acc l
+    | (a, g) :: l', (b, h) :: m' ->
+      let c = compare_generator g h in
+      if c < 0 then go l' m ((a, g) :: acc)
+      else if c > 0 then go l m' ((b, h) :: acc)
+      else
+        let s = add_int a b in
+        if s = 0 then go l' m' acc else go l' m' ((s, g) :: acc) in
+  go l m []
 
 (* the sum of two elements of C_n; the degrees must agree.  Kenzo: 2cmbn-add *)
 let add_combinations (Cmbn (m, l)) (Cmbn (n, k)) : combination =
@@ -46,7 +50,8 @@ let add_combinations (Cmbn (m, l)) (Cmbn (n, k)) : combination =
 (* c times a term list *)
 let scale_terms (c : int) (l : (int * generator) list)
   : (int * generator) list =
-  if c = 0 then [] else List.map (fun (a, g) -> (multiply_int c a, g)) l
+  if c = 0 then []
+  else List.rev (List.rev_map (fun (a, g) -> (multiply_int c a, g)) l)
 
 (* c times a combination.  Kenzo: n-cmbn *)
 let scale_combination (c : int) (Cmbn (n, l)) : combination =
@@ -62,16 +67,17 @@ let subtract_combinations (x : combination) (y : combination)
   add_combinations x (negate_combination y)
 
 (* merging the adjacent terms with equal generators of a term list
-   sorted by generators (not necessarily strictly); by recursion on the
-   list *)
-let rec merge_sorted_terms (l : (int * generator) list)
+   sorted by generators (not necessarily strictly), with an accumulator
+   as in add_terms; by recursion on the list *)
+let merge_sorted_terms (l : (int * generator) list)
   : (int * generator) list =
-  match l with
-  | [] -> []
-  | (a, g) :: (b, h) :: l' when equal_generator g h ->
-    merge_sorted_terms ((add_int a b, g) :: l')
-  | (a, g) :: l' ->
-    if a = 0 then merge_sorted_terms l' else (a, g) :: merge_sorted_terms l'
+  let rec go l acc =
+    match l with
+    | [] -> List.rev acc
+    | (a, g) :: (b, h) :: l' when equal_generator g h ->
+      go ((add_int a b, g) :: l') acc
+    | (a, g) :: l' -> if a = 0 then go l' acc else go l' ((a, g) :: acc) in
+  go l []
 
 (* the normal form of an arbitrary list of terms: sorted, merged and
    without zero coefficients *)

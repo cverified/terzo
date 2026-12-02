@@ -28,3 +28,5 @@ open Algebras;;
 open Bar;;
 open Classifying_spaces;;
 open Eilenberg_maclane_spaces;;
+open Cohomology;;
+open Whitehead;;

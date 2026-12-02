@@ -4,6 +4,7 @@
    homology of total spaces (Serre).  Kenzo: fibrations.lisp,
    serre.lisp. *)
 
+open Integers
 open Datatypes
 open Combinations
 open Chain_complexes
@@ -53,7 +54,7 @@ let twisting_perturbation (t : twisting_operator) (cbg : chain_complex)
         if n = 0 || List.mem (n - 1) (degeneracy_indices d) then
           zero_combination (n - 1)
         else
-          scale_combination (Integers.sign_power n)
+          scale_combination (sign_power n)
             (subtract_combinations
                (abstract_chain (n - 1) (face total n n s))
                (abstract_chain (n - 1)
