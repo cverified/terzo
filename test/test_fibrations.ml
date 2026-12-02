@@ -164,7 +164,8 @@ let twisted_tests =
            List.for_all (simplicial_member total3 n) (total_samples n))
           [0; 1; 2; 3; 4]);
     check "total space simplicial identities"
-      (List.for_all (fun n -> simplicial_identities total3 n (abstract_total n))
+      (List.for_all
+         (fun n -> simplicial_identities total3 n (abstract_total n))
          [2; 3; 4]);
     check "total space d o d"
       (let c = chains total3 in
@@ -297,7 +298,8 @@ let serre_tests =
                        fun n _ -> group_unit gs3 (n - 1)) in
   let product = fibration_total_space trivial s2 ls3 in
   [ check "S3 x_tau G S3 is acyclic"
-      (homology_is total (List.init 7 (fun n -> (n, if n = 0 then z else zero))));
+      (homology_is total
+         (List.init 7 (fun n -> (n, if n = 0 then z else zero))));
     check "S2 x_trivial G S3"
       (homology_is product
          [(0, z); (1, zero); (2, Ab (2, [])); (3, zero); (4, Ab (2, []));
