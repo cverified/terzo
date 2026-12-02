@@ -46,7 +46,8 @@ let cone (name : string) (phi : linear_map) : chain_complex =
     | Allp _ -> false in
   let d n g =
     match g with
-    | Con0 x -> cone_combination (differential b n x) (zero_combination (n - 2))
+    | Con0 x ->
+      cone_combination (differential b n x) (zero_combination (n - 2))
     | Con1 x ->
       cone_combination (apply_map_generator phi (n - 1) x)
         (negate_combination (differential a (n - 1) x))

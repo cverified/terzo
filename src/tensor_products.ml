@@ -36,7 +36,8 @@ let tensor_product (name : string) (c : chain_complex) (d : chain_complex)
       if p + q <> n then invalid_arg "tensor_product: degree"
       else
         add_combinations
-          (tensor_combinations (differential c p x) (generator_combination q y))
+          (tensor_combinations (differential c p x)
+             (generator_combination q y))
           (scale_combination (sign_power p)
              (tensor_combinations (generator_combination p x)
                 (differential d q y)))

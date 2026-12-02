@@ -255,7 +255,6 @@ let tensor_reduction_tests =
         (let efhm = tensor_efhm "CC" top efhm_big efhm_big in
          equal_abelian_group (efhm_homology efhm 1) (Ab (2, []))
          && equal_abelian_group (efhm_homology efhm 2) (Ab (1, []))) ]
-  @ (ignore rr'; [])
 
 let () =
   run_suite "effective homology"
