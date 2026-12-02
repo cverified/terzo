@@ -536,7 +536,14 @@ Kenzo on the same computations.
   HOL Light has no arrays).  Arrays used without mutation may be faster,
   in particular for the Smith normal form on the effective complexes of
   stage 6 (hundreds to thousands of generators per degree); try them
-  there and compare with Kenzo's mutable `new-smith.lisp`.
+  there and compare with Kenzo's mutable `new-smith.lisp`.  Outcome
+  (2026-12-02): with the classical formulas the effective complexes are
+  small.  For `H_8(Omega^2 S^3)` the bases in degrees 7, 8, 9 have 13,
+  21 and 34 generators, and for `H_6` of the stage of the Whitehead tower
+  of `S^3` that gives `pi_6` 5, 10 and 19.  The diagonalizations take no
+  measurable time; all the time (19.3 s and 0.62 s) goes into the
+  matrices, that is, into the differentials of the effective complexes
+  through the perturbation series.  So arrays are not needed.
 - **Classical formulas or discrete vector fields.**  Kenzo 1.1.9 switched
   to discrete vector field reductions for Eilenberg-Zilber and `K(pi, n)`
   because they are much faster.  Implement the classical ones first; if
@@ -577,7 +584,11 @@ Kenzo on the same computations.
   simplices in the same prototype; all constructors have arguments, which
   is what makes the two agree).  So
   `compare` at the types `simplex` and `generator` is a drop-in
-  implementation; measure whether it is faster.
+  implementation.  It is not faster (2026-12-02, release builds, with
+  `compare` for the orders and equalities of simplices, abstract
+  simplices, generators and graded generators): `H_8(Omega^2 S^3)` took
+  22.5 s against 18.4 s, and `pi_6(S^3)` 0.65 s against 0.56 s.  So the
+  orders written by structural recursion stay.
 - **Overall running time** compared with Lisp Kenzo.
 
 ## Reference material
