@@ -281,7 +281,9 @@ let homotopy_tests =
      ("M(Z/2,4)", moore 2 4, 4, Ab (0, [2]));
      ("M(Z/2,4)", moore 2 4, 5, Ab (0, [2]))]
   @ [check_raises "pi_1 is not computed" (fun () ->
-      homotopy_group (sphere 3) 1)]
+      homotopy_group (sphere 3) 1);
+     check_raises "S1 is not simply connected" (fun () ->
+         homotopy_group (sphere 1) 3)]
 
 (* sharing: S3 with a face operator that counts its evaluations.  The
    tower up to pi_5 evaluates the faces of S3 118 times (they are

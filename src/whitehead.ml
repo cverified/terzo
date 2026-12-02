@@ -139,14 +139,18 @@ let is_zero_group (Ab (r, t)) : bool =
 (* the homotopy group pi_k(X) (k >= 2) of a simply connected space X
    with effective homology: the Whitehead tower is climbed, killing the
    homology in degrees 2, ..., k - 1 one cyclic summand at a time, and
-   then pi_k(X) = H_k of the stage reached (Hurewicz).  Termination: in
-   each degree j, every stage lowers (rank of H_j, order of the torsion
-   of H_j) lexicographically.  Kenzo: the procedure of the handbook,
-   chapter "Homotopy groups" *)
+   then pi_k(X) = H_k of the stage reached (Hurewicz).  That X is simply
+   connected is a hypothesis; the necessary condition H_1(X) = 0 is
+   checked (Invalid_argument otherwise).  Termination: in each degree j,
+   every stage lowers (rank of H_j, order of the torsion of H_j)
+   lexicographically.  Kenzo: the procedure of the handbook, chapter
+   "Homotopy groups" *)
 let homotopy_group (sx : space) (k : int) : abelian_group =
   let rec climb stage j =
     if j >= k then stage
     else if is_zero_group (space_homology stage j) then climb stage (j + 1)
     else climb (whitehead_stage stage j) j in
   if k < 2 then invalid_arg "homotopy_group: k < 2"
+  else if not (is_zero_group (space_homology sx 1)) then
+    invalid_arg "homotopy_group: H_1 is not zero"
   else space_homology (climb sx 2) k
