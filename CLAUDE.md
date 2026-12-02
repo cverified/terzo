@@ -128,62 +128,65 @@ variant types, one for each _kind_ of mathematical object, whose
 constructors say which construction a value comes from:
 
 ```ocaml
-type degeneracy = Dgn of int list
-  (* Dgn [i1; ...; ik] with i1 > ... > ik >= 0 is the degeneracy operator
-     s_i1 ... s_ik; Dgn [] is the identity *)
+type degeneracy = Dgop of int list
+  (* Dgop [i1; ...; ik] with i1 > ... > ik >= 0 is the degeneracy operator
+     s_i1 ... s_ik; Dgop [] is the identity *)
 
 type simplex =                    (* a non-degenerate simplex *)
   | Cell of string
   | Vertices of int list
   | Nerve of int list
-  | Pair of abstract_simplex * abstract_simplex
+  | Crpr of abstract_simplex * abstract_simplex
   | Loop of (abstract_simplex * int) list
-  | Wbar of abstract_simplex list
+  | Gbar of abstract_simplex list
 
-and abstract_simplex = Abs of degeneracy * simplex
-  (* Abs (d, x) is the degeneracy d applied to the non-degenerate simplex
+and abstract_simplex = Absm of degeneracy * simplex
+  (* Absm (d, x) is the degeneracy d applied to the non-degenerate simplex
      x; every simplex of a simplicial set is uniquely of this form *)
 
 type generator =                  (* a generator of a chain complex *)
   | Symbol of string
-  | Simplex of simplex
-  | Tensor of graded_generator * graded_generator
-  | Cone_target of generator
-  | Cone_source of generator
-  | Bicone_left of generator
-  | Bicone_middle of generator
-  | Bicone_right of generator
-  | Bar of graded_generator list
-  | Cobar of graded_generator list
+  | Gmsm of simplex
+  | Tnpr of graded_generator * graded_generator
+  | Con0 of generator
+  | Con1 of generator
+  | Bcnb of generator
+  | Bcnc of generator
+  | Bcnd of generator
+  | Abar of graded_generator list
+  | Allp of graded_generator list
 
 and graded_generator = Deg of int * generator
   (* Deg (d, g) is the generator g of degree d of its own complex *)
 
-type combination = Comb of int * (int * generator) list
-  (* Comb (n, terms) is an element of C_n: the terms are pairs of a
+type combination = Cmbn of int * (int * generator) list
+  (* Cmbn (n, terms) is an element of C_n: the terms are pairs of a
      coefficient and a generator, sorted by the canonical order of the
      generators, with nonzero coefficients *)
 ```
 
-These definitions were tried in the toplevel; values print like this:
+A constructor has Kenzo's four-letter name wherever Kenzo has a name for
+that kind of object (the list is under "Coding conventions").  These
+definitions were tried in the toplevel; values print like this:
 
 ```ocaml
-Abs (Dgn [3; 1], Cell "s3")
-Simplex (Pair (Abs (Dgn [4; 2], Cell "s3"), Abs (Dgn [3; 1; 0], Cell "s2")))
-Simplex
- (Loop [(Abs (Dgn [3; 1], Cell "s3"), 1); (Abs (Dgn [2; 0], Cell "s3"), -1)])
-Simplex (Wbar [Abs (Dgn [], Nerve [3; 2]); Abs (Dgn [], Nerve [5])])
-Comb (5,
- [(1, Tensor (Deg (3, Simplex (Cell "s3")), Deg (2, Simplex (Cell "s2"))))])
+Absm (Dgop [3; 1], Cell "s3")
+Gmsm (Crpr (Absm (Dgop [4; 2], Cell "s3"), Absm (Dgop [3; 1; 0], Cell "s2")))
+Gmsm
+ (Loop
+   [(Absm (Dgop [3; 1], Cell "s3"), 1); (Absm (Dgop [2; 0], Cell "s3"), -1)])
+Gmsm (Gbar [Absm (Dgop [], Nerve [3; 2]); Absm (Dgop [], Nerve [5])])
+Cmbn (5, [(1, Tnpr (Deg (3, Gmsm (Cell "s3")), Deg (2, Gmsm (Cell "s2"))))])
 ```
 
 **The simplices.**  A value of type `simplex` is a _non-degenerate_
-simplex (Kenzo's "geometric simplex", `gmsm`); an `abstract_simplex` is
-any simplex (Kenzo's `absm`).  In dimension `n`:
+simplex (Kenzo's "geometric simplex", `gmsm`); an `abstract_simplex`
+`Absm (d, x)` is any simplex (Kenzo's `absm`), with `d` a degeneracy
+operator (Kenzo's `dgop`).  In dimension `n`:
 
 - `Cell name`: a named simplex of a finite simplicial set that is given
   by a table of its simplices and their faces: spheres (`Cell "*"`,
-  `Cell "s3"`), Moore spaces, user-defined sets.  Kenzo: symbols.
+  `Cell "s3"`), Moore spaces, user-defined sets.  Kenzo: a symbol.
 - `Vertices [v0; ...; vn]` with `0 <= v0 < ... < vn`: a simplex of
   `Delta` or of a subcomplex of it.  Kenzo: a bit mask.
 - `Nerve [a1; ...; an]`: a simplex of the nerve of a cyclic group, in bar
@@ -192,72 +195,71 @@ any simplex (Kenzo's `absm`).  In dimension `n`:
   `K(Z/m, 1)`.  Kenzo: the same list for `K(Z, 1)`; for `K(Z/2, 1)` just
   the integer `n`, which here is `Nerve [1; ...; 1]`, so that one
   construction (with the modulus as argument) gives both.
-- `Pair (x, y)`: a simplex of a Cartesian product `X x Y` or of a twisted
-  product (the total space of a fibration, base first): `x` and `y` are
-  abstract `n`-simplices of the factors whose degeneracies have no index
-  in common.  Kenzo: `crpr`.
+- `Crpr (x, y)` (Cartesian product): a simplex of a Cartesian product
+  `X x Y` or of a twisted product (the total space of a fibration, base
+  first): `x` and `y` are abstract `n`-simplices of the factors whose
+  degeneracies have no index in common.
 - `Loop [(x1, e1); ...; (xk, ek)]`: a simplex of Kan's loop group `G X`,
   a reduced word `x1^e1 ... xk^ek`: the letters `xi` are abstract
   `(n+1)`-simplices of `X` that are not last degeneracies (`n` does not
   occur in their degeneracy), the exponents are nonzero, consecutive
   letters are different, and no index occurs in the degeneracies of all
-  letters.  `Loop []` is the base point.  Kenzo: `loop`, `apowr`.
-- `Wbar [g(n-1); ...; g0]`: a simplex of the classifying space `W-bar G`:
-  `gi` is an abstract `i`-simplex of the simplicial group `G`, and the
-  whole is non-degenerate (the condition of Kenzo's `normalize-gbar`).
-  `Wbar []` is the base point.  Kenzo: `gbar`.
+  letters.  `Loop []` is the base point.  Kenzo: a `loop` of `apowr`s.
+- `Gbar [g(n-1); ...; g0]` (bar of a group): a simplex of the
+  classifying space `W-bar G`: `gi` is an abstract `i`-simplex of the
+  simplicial group `G`, and the whole is non-degenerate (the condition of
+  Kenzo's `normalize-gbar`).  `Gbar []` is the base point.
 
 **The generators.**  In degree `n`:
 
 - `Symbol name`: a named generator of a chain complex that is given
-  directly, by its basis and differential.
-- `Simplex x`: the non-degenerate `n`-simplex `x` as a generator of the
-  normalized chain complex of its simplicial set.
-- `Tensor (Deg (p, a), Deg (q, b))`: the tensor `a (x) b` of `a` in `C_p`
-  and `b` in `D_q`, with `p + q = n`.  Kenzo: `tnpr`.
-- `Cone_target b` and `Cone_source a`: the cone of `f : A -> B` is
-  `B_n + A_(n-1)`, so `b` is in `B_n` and `a` in `A_(n-1)`.  Kenzo:
-  `cone` with index 0 and 1.
-- `Bicone_left b`, `Bicone_middle c`, `Bicone_right d`: the bicone of
-  `B -> C <- D`, used to compose equivalences, is
-  `B_n + C_(n+1) + D_n`.  Kenzo: `bcnb`, `bcnc`, `bcnd`.
-- `Bar [Deg (d1, a1); ...; Deg (dk, ak)]`: the bar word
-  `[a1 | ... | ak]` with `ai` in `A_di`, `di >= 1` and
-  `n = (d1 + 1) + ... + (dk + 1)`.  Kenzo: `abar`, which stores `di + 1`.
-- `Cobar [Deg (d1, c1); ...; Deg (dk, ck)]`: the cobar word with `ci` in
-  `C_di`, `di >= 2` and `n = (d1 - 1) + ... + (dk - 1)`.  Kenzo: `allp`,
-  which stores `di - 1`.
+  directly, by its basis and differential.  Kenzo: a symbol.
+- `Gmsm x` (geometric simplex): the non-degenerate `n`-simplex `x` as a
+  generator of the normalized chain complex of its simplicial set.  Kenzo
+  has no such constructor: there a simplex is a generator.
+- `Tnpr (Deg (p, a), Deg (q, b))` (tensor product): the tensor `a (x) b`
+  of `a` in `C_p` and `b` in `D_q`, with `p + q = n`.
+- `Con0 b` and `Con1 a`: the cone of `f : A -> B` is `B_n + A_(n-1)`, so
+  `b` is in `B_n` (the target, index 0) and `a` in `A_(n-1)` (the source,
+  index 1).
+- `Bcnb b`, `Bcnc c`, `Bcnd d`: the bicone of `B -> C <- D`, used to
+  compose equivalences, is `B_n + C_(n+1) + D_n`.
+- `Abar [Deg (d1, a1); ...; Deg (dk, ak)]` (bar of an algebra): the bar
+  word `[a1 | ... | ak]` with `ai` in `A_di`, `di >= 1` and
+  `n = (d1 + 1) + ... + (dk + 1)`.  Kenzo's `abar` stores `di + 1`.
+- `Allp [Deg (d1, c1); ...; Deg (dk, ck)]` (algebraic loop): the cobar
+  word with `ci` in `C_di`, `di >= 2` and
+  `n = (d1 - 1) + ... + (dk - 1)`.  Kenzo's `allp` stores `di - 1`.
 
 These constructors are enough for stages 1 to 6: every construction
 there was checked against the Kenzo sources.  For example the effective
 homology of a loop space `G X` goes through the complex
 `Cobar (C X) (x) (C X (x) C (G X))`, whose generators look like this, and
-composing equivalences nests the `Bicone` constructors:
+composing equivalences nests the bicone constructors:
 
 ```ocaml
-Tensor
- (Deg (3, Cobar [Deg (2, Simplex (Cell "s2")); Deg (3, Simplex (Cell "s3"))]),
-  Deg (4,
-   Tensor (Deg (2, Simplex (Cell "s2")),
-    Deg (2, Simplex (Loop [(Abs (Dgn [], Cell "s3"), 1)])))))
+Tnpr (Deg (3, Allp [Deg (2, Gmsm (Cell "s2")); Deg (3, Gmsm (Cell "s3"))]),
+ Deg (4,
+  Tnpr (Deg (2, Gmsm (Cell "s2")),
+   Deg (2, Gmsm (Loop [(Absm (Dgop [], Cell "s3"), 1)])))))
 ```
 
 Kenzo's circle (an algebra with generators `*` and `s1`, the effective
 homology of `K(Z, 1)`) is the chain complex of the simplicial circle, with
-generators `Simplex (Cell "*")` and `Simplex (Cell "s1")`.
+generators `Gmsm (Cell "*")` and `Gmsm (Cell "s1")`.
 
 **Conventions.**
 
 - **Two types, not one.**  Simplices and generators are different kinds of
   objects: faces, degeneracies, twisting operators and group laws only
   make sense for simplices, and tensors, cones and bar words only for
-  chains.  `Simplex` is the passage from a simplicial set to its chain
+  chains.  `Gmsm` is the passage from a simplicial set to its chain
   complex, made explicit.
 - **No records and no type abbreviations.**  OCaml treats `type foo = bar`
   as two names for one type, so an abbreviation is not checked.  Every
   type with a name is therefore a variant type.  Where another language
   would use a record or an abbreviation, the type has one constructor,
-  with a short name (`Dgn`, `Abs`, `Deg`, `Comb`), because it is written
+  with a short name (`Dgop`, `Absm`, `Deg`, `Cmbn`), because it is written
   in every pattern and printed with every value.  So a degeneracy is not
   accepted where the vertex list of a `Vertices` is expected, and a graded
   generator `Deg (d, g)` is not a term `(c, g)` of a combination.  The
@@ -269,7 +271,7 @@ generators `Simplex (Cell "*")` and `Simplex (Cell "s1")`.
   in a `Loop`.
 - **Graded generators.**  `Deg (d, g)` always means "the generator `g` of
   degree `d` of its own complex" (the dependent pair of `d` and an
-  element of `C_d`).  This is why `Bar` and `Cobar` store the degree in
+  element of `C_d`).  This is why `Abar` and `Allp` store the degree in
   the algebra or coalgebra, not the shifted degree as Kenzo does;
   remember the shift when comparing with Kenzo's output.  Degrees are
   only stored where the total degree does not determine them.
@@ -293,7 +295,7 @@ generators `Simplex (Cell "*")` and `Simplex (Cell "s1")`.
   `int -> generator list`.
 - **Partial functions.**  The functions of a construction only accept
   the constructors of that construction (the differential of a tensor
-  product only accepts `Tensor`), and raise `Invalid_argument` on anything
+  product only accepts `Tnpr`), and raise `Invalid_argument` on anything
   else.  The membership predicates describe the domains; in the proof
   assistants they become hypotheses.
 - **One canonical order** per datatype, defined by structural recursion:
@@ -303,9 +305,8 @@ generators `Simplex (Cell "*")` and `Simplex (Cell "s1")`.
   first.  Combinations are sorted by it.  There are no per-complex
   comparison functions.  Code may use what follows from the definition
   (the terms of a combination of tensors are sorted by left degree first;
-  `Cone_target` terms come before `Cone_source` terms), but should say so.
-  On decreasing lists this order is the numeric order of Kenzo's bit
-  masks.
+  `Con0` terms come before `Con1` terms), but should say so.  On
+  decreasing lists this order is the numeric order of Kenzo's bit masks.
 - **Integral chains.**  Coefficients are integers.  Homology with other
   coefficients is anticipated at the end, in the linear algebra (the
   matrices of an effective complex taken modulo `m`), not by changing the
@@ -321,14 +322,14 @@ toplevel shows `<fun>` for the functions):
 
 ```ocaml
 type chain_complex =
-  Cplx of string * (int -> generator -> bool)
+  Chcm of string * (int -> generator -> bool)
           * (int -> generator -> combination)
   (* name, membership in C_n, differential of a generator of C_n *)
 
 type effective_chain_complex = Eff of chain_complex * (int -> generator list)
   (* a chain complex and a basis of each C_n *)
 
-type linear_map = Lin of chain_complex * chain_complex * int * action
+type linear_map = Mrph of chain_complex * chain_complex * int * action
   (* source, target, degree, and how the map acts *)
 
 and action =
@@ -343,7 +344,7 @@ type reduction =
   Rdct of chain_complex * chain_complex * linear_map * linear_map * linear_map
   (* top, bottom, f : top -> bottom, g : bottom -> top, h : top -> top *)
 
-type equivalence = Equiv of reduction * reduction
+type equivalence = Hmeq of reduction * reduction
   (* C <<= D =>> E: the left and the right reduction, with the same top *)
 
 type effective_homology = Efhm of equivalence * effective_chain_complex
@@ -353,18 +354,18 @@ type cochain = Coch of chain_complex * int * (generator -> int)
   (* an integer-valued function on the generators of one degree *)
 
 type simplicial_set =
-  Sset of string * (int -> simplex -> bool) * simplex
+  Smst of string * (int -> simplex -> bool) * simplex
           * (int -> int -> simplex -> abstract_simplex)
   (* name, membership of the non-degenerate n-simplices, base point, and
      the face with a given index of a non-degenerate n-simplex *)
 
 type simplicial_map =
-  Smap of simplicial_set * simplicial_set
+  Smmr of simplicial_set * simplicial_set
           * (int -> simplex -> abstract_simplex)
   (* source, target, image of a non-degenerate n-simplex *)
 
 type simplicial_group =
-  Sgrp of simplicial_set
+  Smgr of simplicial_set
           * (int -> abstract_simplex -> abstract_simplex -> abstract_simplex)
           * (int -> abstract_simplex -> abstract_simplex)
   (* the product and the inverse in the group of all n-simplices *)
@@ -379,7 +380,7 @@ type abelian_group = Ab of int * int list
      1 < t1 | t2 | ... | tk (the invariant factors) *)
 ```
 
-A chain complex prints as `Cplx ("point", <fun>, <fun>)`, and a function
+A chain complex prints as `Chcm ("point", <fun>, <fun>)`, and a function
 takes a structure apart in its head:
 `let top (Rdct (c, _, _, _, _)) = c`.
 
@@ -398,6 +399,11 @@ Further points:
   (Alexander-Whitney).  An abelian simplicial group is a separate type
   wrapping a simplicial group, so that functions needing commutativity
   can ask for it.
+- **More structures** are added in the same way when a stage needs them
+  (an algebra or a coalgebra is a chain complex with a product or a
+  coproduct, a twisting operator goes from a simplicial set to a
+  simplicial group): a one-constructor type, with a comment that states
+  its invariants.
 - **Objects with effective homology**: constructions take and return
   `space`s (`loop_space : space -> space`), the constructive reading of
   "if `X` has effective homology, so does `Omega X`".
@@ -434,8 +440,9 @@ generators over and over, and without caching computations such as
   degree, then `memo_generator` on the generator.
 - The interface is specified as the identity (`memo f = f`,
   extensionally).  `Lazy.t` occurs **only** in the file implementing the
-  tries: no lazy annotations anywhere else.  The rest of the code calls
-  the constructors of linear maps, which memoize.
+  tries: no lazy annotations anywhere else.  The rest of the code builds
+  chain complexes and linear maps with functions that memoize, and never
+  applies `Chcm` or `On_generators` to a function that is not memoized.
 - In Rocq and HOL Light, `memo` is the identity, so proofs ignore it.
 - **Build once, share by name.**  A cache lives as long as the closure
   holding it.  All objects and morphisms are built at construction time
@@ -590,7 +597,7 @@ for odd n, and pi\_4(S^3) = Z/2 (via `chml-clss`, `z-whitehead`,
 - Lisp Kenzo is the oracle for anything not in the literature, including
   intermediate results (the image of a generator under a map).  Compare
   combinations as sets of terms: the canonical order is not Kenzo's order,
-  and `Bar` and `Cobar` store unshifted degrees.
+  and `Abar` and `Allp` store unshifted degrees.
 - Compare running times with Lisp Kenzo, both to catch caching mistakes (a
   missed cache shows up as an exponential slowdown, not as a wrong answer)
   and because the comparison is interesting in itself.  A test that counts
@@ -603,6 +610,11 @@ for odd n, and pi\_4(S^3) = Z/2 (via `chml-clss`, `z-whitehead`,
   test with `dune test`.
 - Only the standard library.  No ppx, no other packages, unless the user
   agrees.
+- For interactive use there is a file `top.ml` in the root, which loads
+  the library into the toplevel (`#use_output "dune ocaml top";;`) and
+  opens all its files.  Started with `ocaml -short-paths -init top.ml`,
+  the toplevel then prints values and types without the names of the
+  files (tried on a small example).
 - For the ports: Rocq 9.0.0 (`rocq`, in the opam switch `rocq.9.0.0`),
   HOL Light (opam switch `hol-light`, `~/.opam/hol-light/bin/hol.sh`), and
   Candle (sources in `/usr/local/git/candle`).  Lean 4 is also installed
@@ -649,15 +661,26 @@ preference: OCaml comes first.
   warning settings, which turn warnings into errors.
 - Types and functions have full, mathematical names (`differential`,
   `face`, `degeneracy`, `reduction`, `equivalence`, `loop_space`,
-  `twisted_product`) rather than Kenzo's four-letter abbreviations (`dffr`,
+  `twisted_product`), not Kenzo's four-letter abbreviations (`dffr`,
   `dgop`, `rdct`, `hmeq`, ...).  When a function corresponds to a Kenzo
   function, mention the Kenzo name and file in its comment, so the two can
   be compared.
-- The constructor of a one-constructor type is short, at most five
-  letters: `Dgn`, `Abs`, `Deg`, `Comb`, `Ab`, `Cplx`, `Eff`, `Lin`, `Pert`,
-  `Rdct`, `Equiv`, `Efhm`, `Coch`, `Sset`, `Smap`, `Sgrp`, `Sab`, `Space`.
-  The constructors of the other types are whole words (`Vertices`,
-  `Bicone_middle`, `On_generators`).
+- Constructors are short, because they are written in every pattern and
+  printed with every value, and here Kenzo's names are used: where Kenzo
+  has a four-letter name for the kind of object, the constructor is that
+  name.  These are `Dgop` (degeneracy operator), `Absm` (abstract
+  simplex), `Gmsm` (geometric simplex), `Crpr` (Cartesian product), `Loop`,
+  `Gbar` (bar of a group), `Cmbn` (combination), `Tnpr` (tensor product),
+  `Con0` and `Con1` (cone), `Bcnb`, `Bcnc` and `Bcnd` (bicone), `Abar` (bar
+  of an algebra), `Allp` (algebraic loop: a cobar word), `Chcm` (chain
+  complex), `Mrph` (morphism), `Rdct` (reduction), `Hmeq` (homotopy
+  equivalence), `Efhm` (effective homology), `Smst` (simplicial set),
+  `Smmr` (simplicial morphism) and `Smgr` (simplicial group).  Where Kenzo
+  has no such name, the constructor is a short word or abbreviation of our
+  own: `Cell`, `Vertices`, `Nerve`, `Symbol`, `Deg`, `Eff`, `Pert`, `Coch`,
+  `Sab`, `Space`, `Ab`, `Zero`, `On_generators`, `On_combinations`.  A
+  type that is added later follows the same rule (`Algb` and `Clgb` for
+  algebras and coalgebras).
 - Every type and every function has a comment at its definition that
   states its mathematical meaning and its invariants (the future proof
   obligations).
