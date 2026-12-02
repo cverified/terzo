@@ -6,29 +6,34 @@ This is a clean reimplementation of the basic functionality of Kenzo, the
 Common Lisp system for constructive algebraic topology (effective homology)
 by Francis Sergeraert and collaborators.  The goals, in order of importance:
 
-1. **Purely functional OCaml.**  The code will later be ported to Rocq,
-   so it must be written in the common subset of OCaml and Rocq (see
-   "Purity rules" below).  The Rocq version should be mostly
-   self-contained (not much use of libraries beyond the standard library),
-   but should fit reasonably well in the ecosystem of the large libraries.
-2. **Meaningful types.**  Every type should denote a mathematical object
-   (a chain complex, a simplicial set, a reduction, an abelian group, ...),
-   and should be chosen so that once dependent types are available it can
-   be embellished in a meaningful way: generators indexed by degree,
-   invariants such as `d o d = 0` added as proof fields, preconditions such
-   as "1-reduced" added as hypotheses.  Lisp Kenzo's types (`gnrt = any`,
-   `intr-mrph = function`, keyword tags such as `:locally-effective`) are
-   _not_ the model.
-3. **Meaningful functions.**  Every function should be a mathematical
+1. **Purely functional OCaml.**  The code will later be ported to Rocq
+   and to HOL Light (and so Candle), so it must be written in the common
+   subset of OCaml, Rocq and HOL Light (see "Purity rules" below).  The
+   Rocq version should be mostly self-contained (little use of libraries
+   beyond the standard library).  Conversions to and from the abstractions
+   of the large libraries (Mathlib's `HomologicalComplex`, `SSet`, ...) are
+   welcome, but clarity and simplicity come first.
+2. **Simple, clean data.**  The data is just the data: records, variants,
+   lists and native integers, which print readably in the OCaml toplevel
+   without `#install_printer`, the way Kenzo prints its objects.
+3. **Meaningful types.**  Every type denotes a kind of mathematical object
+   (a simplex, a degeneracy operator, a chain, a chain complex, a
+   simplicial set, a reduction, an abelian group, ...).  No untyped
+   representations (no s-expressions, no `any`), and the types are chosen
+   so that they can be embellished in a meaningful way once proofs are
+   added: invariants such as `d o d = 0` as proof fields, preconditions
+   such as "1-reduced" as hypotheses, the generators of a complex in
+   degree `n` as a set (HOL Light) or subtype (Rocq).
+4. **Meaningful functions.**  Every function is a mathematical
    construction or a step in a proof (the perturbation lemmas, the
    Eilenberg-Zilber reduction, the twisted product, ...), with a name that
    says so.  No functions that exist only for bookkeeping.
-4. **Caching as a separate concern.**  Caching is done without mutable
+5. **Caching as a separate concern.**  Caching is done without mutable
    state, and is extensionally invisible: removing it never changes a
    result, only the running time.
-5. **Kenzo's results.**  The same homology and homotopy groups as Lisp
-   Kenzo, in reasonable time.  The Rocq version does not need to be
-   efficient.
+6. **Kenzo's results.**  The same homology and homotopy groups as Lisp
+   Kenzo, in reasonable time.  The Rocq and HOL Light versions do not need
+   to be efficient.
 
 `REMARKS.md` contains only the open questions.  Decisions belong in this
 file: when an open question is settled, move the outcome here and remove
@@ -39,10 +44,9 @@ the question from `REMARKS.md`.
 "Basic functionality" is the following, in this order, each stage usable
 and tested on its own:
 
-1. **Linear algebra.**  Integers, combinations (free abelian groups in a
-   given degree), graded generator sets, linear maps of a degree, chain
-   complexes, effective chain complexes, Smith normal form, homology groups
-   of effective complexes.
+1. **Linear algebra.**  Combinations (free abelian groups in a given
+   degree), linear maps of a degree, chain complexes, effective chain
+   complexes, Smith normal form, homology groups of effective complexes.
 2. **Effective homology.**  Reductions, equivalences, composition of
    reductions, trivial reductions, the basic and easy perturbation lemmas,
    cones, tensor products (with their effective homology), composition of
@@ -89,7 +93,7 @@ with the basic perturbation lemma as the main tool.
 Things in Lisp Kenzo that are _not_ to be copied:
 
 - Generators of type `any`, with a comparison function `cmpr` attached to
-  each chain complex; combinations with `fixnum` coefficients.
+  each chain complex.
 - The CLOS hierarchy (a simplicial set _is_ a coalgebra _is_ a chain
   complex; a simplicial group _is_ a Kan simplicial set _and_ a Hopf
   algebra).
@@ -103,86 +107,97 @@ Things in Lisp Kenzo that are _not_ to be copied:
   files redefining these methods depending on load order.
 - Global mutable state (`*idnm-counter*`, object lists, result caches and
   their statistics, `cat-init`), and `+maximal-dimension+` (15).
+- Bitmask encodings of degeneracy operators and simplices of `Delta`
+  (unreadable when printed).
 
 ## Design
 
-### Types
+### Types of the data
 
-- The type of the generators follows the construction, so that the type of
-  a construction says what it is:
+There are no dependent types in HOL Light, and also no existential types,
+GADTs or polymorphic record fields.  So the generators cannot have a
+different type for every construction: iterated constructions
+(`Omega^n X`, `K(Z, n) = W-bar^(n-1) K(Z, 1)`, the stages of the
+Whitehead tower) would get a type depending on a runtime `n`.  Instead
+there is a small number of mutually recursive datatypes, one for each
+_kind_ of data, whose constructors say which construction a value comes
+from.  A sketch (the exact constructors are settled stage by stage, and
+extensions add constructors):
 
-  ```ocaml
-  val cartesian_product :
-    'a simplicial_set -> 'b simplicial_set ->
-    ('a, 'b) product simplicial_set
-  val eilenberg_zilber :
-    'a simplicial_set -> 'b simplicial_set ->
-    (('a, 'b) product, ('a, 'b) tensor) reduction
-  ```
+```ocaml
+type degeneracy = int list
+  (* s_i1 ... s_ik with i1 > ... > ik; [] is the identity *)
 
-- **Degrees** are explicit `int` arguments, always first, standing for the
-  future type index (generators are `C : Z -> Type` in the dependently
-  typed version).  Every function on generators takes the degree, even when
-  the generator happens to determine it:
+type simplex =                      (* non-degenerate simplex *)
+  | Vertices of int list            (* simplex of Delta *)
+  | Cell of string                  (* named simplex of a finite set *)
+  | Product of abstract_simplex * abstract_simplex
+  | Loop of (abstract_simplex * int) list   (* word in Kan's G *)
+  | Wbar of abstract_simplex list
+  | ...
+and abstract_simplex = { degeneracy : degeneracy; simplex : simplex }
 
-  ```ocaml
-  type 'g combination   (* abstract: degree + sorted nonzero terms *)
-  type ('a, 'b) linear_map = {
-    degree : int;
-    apply : int -> 'a -> 'b combination;
-  }
-  ```
+type generator =                    (* generator of a chain complex *)
+  | Simplex of simplex
+  | Tensor of int * generator * int * generator
+  | Bar of (int * generator) list
+  | Cobar of (int * generator) list
+  | ...
 
-- **Generators are first-order data** (integers, lists, tuples, variants;
-  never closures), and each generator type comes with an explicit
-  dictionary, built compositionally along with the construction: a total
-  order per degree (combinations are sorted lists, as in Kenzo, which
-  gives a normal form), the memoizer (see "Caching"), and a printer.  In
-  Rocq this is a record or a class instance; in OCaml it is passed
-  explicitly.  No polymorphic comparison.
-- **Chain complexes**: a record of the generator dictionary and the
-  differential.  An **effective chain complex** adds a finite basis per
-  degree (`int -> 'g list`); "locally effective" versus "effective" is a
-  difference in type, not a runtime tag.  A **reduction** is a record
-  `top`, `bottom`, `f`, `g`, `h`; an **equivalence** `C <<= D =>> E` is a
-  pair of reductions.  The **effective homology** of `'c` packs an
-  equivalence with an effective complex, with the intermediate complexes
-  existentially quantified (a GADT; a Sigma type or record with type
-  fields in Rocq).  The `.mli` states the invariants that become proof
-  fields: `d o d = 0`, `d f = f d`, the reduction identities, and that
-  `basis n` enumerates the generators of degree `n`.
-- **Simplicial sets** are given as in Kenzo by the Eilenberg-Zilber normal
-  form: non-degenerate simplices with a dictionary, and
-  `face : int -> int -> 'g -> 'g abstract_simplex` (index, dimension,
-  simplex), where an abstract simplex is a degeneracy operator applied to a
-  non-degenerate simplex.  `degeneracy` is an abstract type whose
-  specification is mathematical (a strictly decreasing list of indices, or
-  a surjection in `Delta`); the OCaml implementation may use Kenzo's
-  bitmasks, the Rocq version uses the specification.  Products carry the
-  invariant that the two degeneracies have no common index.
+type combination = { degree : int; terms : (int * generator) list }
+  (* sorted by the canonical order, coefficients nonzero *)
+```
+
+- **Concrete types.**  Data types are not abstract, so that the toplevel
+  prints them readably (`{degree = 2; terms = [(1, Simplex (Vertices
+  [0; 1; 2]))]}`).  Invariants (sortedness, nonzero coefficients,
+  decreasing degeneracy indices) are stated in comments and maintained by
+  the functions that build the values.
+- **Degrees** are explicit `int` arguments, always first: a chain complex
+  is a family over `n : Z`.  Every function on generators takes the
+  degree, even when the generator happens to determine it.
+- **The generators of a complex** in degree `n` are given by a membership
+  predicate `int -> generator -> bool` (the set `C_n`; in HOL Light a
+  set, in Rocq a subtype if wanted).  Effective complexes also have a
+  finite basis per degree, `int -> generator list`.
+- **One canonical total order** per datatype, defined by structural
+  recursion; combinations are sorted by it.  No per-complex comparison
+  functions, no polymorphic comparison.
+- **Structures** are records of data and functions, with a `name` field
+  first for printing (the toplevel shows `<fun>` for the functions):
+  - `chain_complex`: name, membership, differential
+    (`int -> generator -> combination`);
+  - `effective_chain_complex`: a chain complex plus a basis;
+  - `linear_map`: source, target, degree, function on generators;
+  - `reduction`: `top`, `bottom`, `f`, `g`, `h`;
+  - `equivalence` `C <<= D =>> E`: `left` and `right` reductions;
+  - `effective_homology`: an equivalence and an effective complex;
+  - `simplicial_set`: name, membership for non-degenerate simplices,
+    `face : int -> int -> simplex -> abstract_simplex` (index, dimension,
+    simplex);
+  - `simplicial_group`: a simplicial set with multiplication and inverse;
+  - `space`: a simplicial set paired with its effective homology.
+- **The `.mli` comments** state the invariants that become proof fields:
+  `d o d = 0`, `d f = f d`, the reduction identities, that the
+  differential maps generators of `C_n` to combinations of `C_(n-1)`,
+  that `basis n` enumerates `C_n`, the simplicial identities.
 - **No inheritance**: explicit functions such as `chains` (the normalized
   chain complex of a simplicial set) and the coalgebra structure
-  (Alexander-Whitney).  A simplicial group is a record containing a
-  simplicial set and multiplication and inverse as simplicial maps; an
-  abelian simplicial group is a separate type wrapping it, so that
-  functions needing commutativity can ask for it.
-- **Objects with effective homology** are records pairing the object with
-  its effective homology, and constructions are functions on those
-  records (`loop_space : 'a space -> 'a loop space`): the constructive
-  reading of "if `X` has effective homology, so does `Omega X`".  Building
-  these records only builds closures, so they are not lazy.
+  (Alexander-Whitney).  An abelian simplicial group is a separate record
+  type wrapping a simplicial group, so that functions needing
+  commutativity can ask for it.
+- **Objects with effective homology**: constructions take and return
+  `space`s (`loop_space : space -> space`), the constructive reading of
+  "if `X` has effective homology, so does `Omega X`".
 - **Preconditions** ("1-reduced", "simply connected") are runtime checks
-  raising `Invalid_argument` in OCaml and hypotheses in Rocq.
-- **Iterated constructions** (`Omega^n X`, `K(Z, n)`, the stages of the
-  Whitehead tower) have a generator type depending on `n`; the user-level
-  functions return an existential package
-  (`type some_space = Space : 'g space -> some_space`), with a comment that
-  the dependent version is a type defined by recursion on `n`.
-- **Homology groups**: `{ rank : int; torsion : Z.t list }` with
+  raising `Invalid_argument` in OCaml, and hypotheses in Rocq and HOL
+  Light.
+- **Homology groups**: `{ rank : int; torsion : int list }` with
   `1 < t1 | t2 | ... | tk` (invariant factors).
-- **Descriptions**: records may carry a description for printing only;
-  no function inspects descriptions.  Facts such as "this map is zero" are
-  represented structurally (a variant), not by names.
+- **Matrices** (for the Smith normal form) are lists of rows of ints,
+  sparse where that matters.
+- Facts such as "this map is zero" are represented structurally (a
+  variant), never by inspecting names.
 
 ### Caching
 
@@ -192,16 +207,16 @@ generators over and over, and without caching computations such as
 `pi_5(S^3)` blow up exponentially.
 
 - Memoization uses **lazy memo tries** (Hinze, "Memo functions,
-  polytypically!"): an infinite lazy structure indexed by the structure of
-  the argument (a lazy binary tree for integers, nested tries for pairs, a
-  recursive trie for lists).  The memoizer of a generator type is part of
-  its dictionary.
+  polytypically!"): an infinite lazy structure following the datatype (a
+  lazy binary tree for integers, one branch per constructor, nested tries
+  for tuples, recursive tries for lists).  Since there are only a few
+  datatypes, there are only a few memoizers (`memo_int`,
+  `memo_generator`, ...).
 - The interface is specified as the identity (`memo f = f`,
   extensionally).  `Lazy.t` occurs **only** in the module implementing the
-  tries: no lazy annotations anywhere else.  The rest of the code just
-  calls the constructors of linear maps, which memoize.
-- In Rocq, `memo` is defined as the identity, so proofs ignore it;
-  extraction may map it to the OCaml implementation.
+  tries: no lazy annotations anywhere else.  The rest of the code calls
+  the constructors of linear maps, which memoize.
+- In Rocq and HOL Light, `memo` is the identity, so proofs ignore it.
 - **Build once, share by name.**  A cache lives as long as the closure
   holding it.  All objects and morphisms are built at construction time
   and passed around; functions that evaluate (on generators or
@@ -226,11 +241,10 @@ the OCaml code asserts that the next term is zero.
 
 ### Integers
 
-Coefficients are Zarith integers (`Z.t`), accessed through one module.
-This matches Rocq: its integers are the binary `Z` of the standard
-library, and the standard extraction `ExtrOcamlZBigInt` maps `Z` to
-Zarith.  Smith normal form uses pure sparse matrices (sorted association
-lists or `Map`), not Kenzo's mutable linked cells.
+Coefficients are native OCaml `int`s, not bignums (in Rocq and HOL Light
+they become the unbounded integers of the logic).  Arithmetic that can
+grow (the Smith normal form) checks for overflow and raises an exception,
+which in the logic corresponds to a failed computation.
 
 ## Reference material
 
@@ -297,8 +311,9 @@ for odd n, and pi\_4(S^3) = Z/2 (via `chml-clss`, `z-whitehead`,
 - Lisp Kenzo is the oracle for anything not in the literature, including
   intermediate results; matching Kenzo's generator orders where reasonable
   makes such comparisons possible.
-- Compare running times with Lisp Kenzo: a missed cache shows up as an
-  exponential slowdown, not as a wrong answer.  A test that counts
+- Compare running times with Lisp Kenzo, both to catch caching mistakes (a
+  missed cache shows up as an exponential slowdown, not as a wrong answer)
+  and because the comparison is interesting in itself.  A test that counts
   evaluations on a small example guards against losing sharing.
 
 ## Toolchain
@@ -306,28 +321,30 @@ for odd n, and pi\_4(S^3) = Z/2 (via `chml-clss`, `z-whitehead`,
 - OCaml 4.14.0 with dune 3.20 (the active opam switch is `rocq.9.0.0`;
   the `4.14.0` switch has the same compiler).  Build with `dune build`,
   test with `dune test`.
-- Only the standard library and Zarith.  No ppx, no other packages, unless
-  the user agrees.
-- For the port: Rocq 9.0.0 (`rocq`, in the opam switch).  Lean 4 is also
-  installed (through `elan`).
+- Only the standard library.  No ppx, no other packages, unless the user
+  agrees.
+- For the ports: Rocq 9.0.0 (`rocq`, in the opam switch `rocq.9.0.0`),
+  HOL Light (opam switch `hol-light`, `~/.opam/hol-light/bin/hol.sh`), and
+  Candle (sources in `/usr/local/git/candle`).  Lean 4 is also installed
+  (through `elan`).
 
 ## Purity rules
 
-The code must be translatable to Rocq without restructuring.
+The code must be translatable to Rocq and HOL Light without restructuring.
 
 - No `ref`, no `mutable` record fields, no `Array`/`Bytes`/`Hashtbl`
   mutation, no `Random`, no global state, no I/O outside the executables
   and tests.
 - `Lazy.t` only in the memoization module (see "Caching").
-- No objects, no polymorphic variants, no labelled or optional arguments in
-  the core library, no `Obj`, no polymorphic comparison (`compare`, `=`,
-  `<`, `Hashtbl.hash`) on values whose type is a type variable: orders and
-  equalities are passed explicitly.
-- Prefer records of functions to functors and first-class modules.  GADTs
-  and existential types are allowed where a dependent type is the real
-  meaning; comment on what the dependent version would be.
-- Exceptions only for violated preconditions, never for control flow.
-  Partial functions say so in their comment.
+- No GADTs, no existential types, no polymorphic record fields, no
+  higher-rank polymorphism, no functors or first-class modules, no
+  objects, no polymorphic variants, no labelled or optional arguments, no
+  `Obj`.  Ordinary (rank-1) polymorphism is fine.
+- No polymorphic comparison or hashing (`compare`, `=`, `<`,
+  `Hashtbl.hash`) on the datatypes: use the canonical orders and the
+  equalities derived from them.
+- Exceptions only for violated preconditions and integer overflow, never
+  for control flow.  Partial functions say so in their comment.
 - Recursion terminates for a stated reason (see "Termination").
 
 ## Coding conventions
@@ -341,8 +358,9 @@ The code must be translatable to Rocq without restructuring.
   Kenzo's four-letter abbreviations (`dffr`, `dgop`, `rdct`, `hmeq`, ...).
   When a function corresponds to a Kenzo function, mention the Kenzo name
   and file in its comment, so the two can be compared.
-- Every `.ml` file has an `.mli` file; the `.mli` comments state the
-  mathematical meaning and the invariants (the future proof obligations).
+- Every `.ml` file has an `.mli` file (with the data types concrete); the
+  `.mli` comments state the mathematical meaning and the invariants (the
+  future proof obligations).
 
 ## Git
 
