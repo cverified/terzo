@@ -24,3 +24,7 @@ open Twisted_products;;
 open Coalgebras;;
 open Cobar;;
 open Loop_spaces;;
+open Algebras;;
+open Bar;;
+open Classifying_spaces;;
+open Eilenberg_maclane_spaces;;

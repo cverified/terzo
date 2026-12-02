@@ -209,6 +209,27 @@ let special_perturbation_lemma (r : reduction) (p : perturbation)
     Rdct (new_c, d, new_f, retarget_map g d new_c,
           retarget_map new_h new_c new_c)
 
+(* the second special perturbation lemma: when the perturbation delta of
+   the top satisfies f delta = 0, the basic perturbation lemma gives
+   delta' = 0 and f' = f, and so a reduction from the given complex
+   (C, d + delta) to the same D, with g' = sigma g and h' = sigma h.
+   Kenzo: special-bpl-2 *)
+let special_perturbation_lemma_2 (r : reduction) (p : perturbation)
+    (new_c : chain_complex) : reduction =
+  let (Rdct (c, d, f, g, h)) = r and (Pert (delta, bound)) = p in
+  if map_is_zero delta then
+    Rdct (new_c, d, retarget_map f new_c d, retarget_map g d new_c,
+          retarget_map h new_c new_c)
+  else
+    let hdelta = compose_maps h delta in
+    let sigma =
+      map_on_generators c c 0 (fun n x ->
+          alternating_series (apply_map hdelta) (bound n x)
+            (generator_combination n x) (zero_combination n)) in
+    Rdct (new_c, d, retarget_map f new_c d,
+          retarget_map (compose_maps_memoized sigma g) d new_c,
+          retarget_map (compose_maps_memoized sigma h) new_c new_c)
+
 (* the equivalence with the given reductions; they must have the same
    top *)
 let equivalence (left : reduction) (right : reduction) : equivalence =
