@@ -618,7 +618,23 @@ Kenzo on the same computations.
   takes 0.01 s (the cause was not investigated).  So the vector field
   reductions are an option for `K(pi, n)`, but stage 6 is practical
   without them.  `pi_7(S^3)` needs more than 3 GB here: it was stopped
-  by a memory limit of 3 GB after 44 s.
+  by a memory limit of 3 GB after 44 s.  Kenzo cannot compute it by the
+  tower at all: `H_6` of the stage that gives `pi_6(S^3)` is `Z/12`,
+  and Kenzo's tower only goes through `Z` and `Z/2`.
+
+  Peak resident memory on the same computations (Kenzo 1.1.7 with
+  SBCL, of which 118 MB is SBCL with Kenzo loaded; OCaml with the
+  table limit `10^6`):
+
+  | computation             | OCaml  | Kenzo 1.1.7 (minus 118 MB) |
+  |-------------------------|--------|----------------------------|
+  | `pi_6(S^3)`             | 33 MB  | 258 MB (140 MB)            |
+  | `pi_6(S^2)`             | 101 MB | 294 MB (176 MB)            |
+  | `H_0..8(Omega^2 S^3)`   | 860 MB | 444 MB (326 MB)            |
+
+  On `Omega^2 S^3` this implementation uses about 2.6 times the memory of
+  Kenzo.  The table limit is not the reason: with limits `10^5` and
+  `10^4` the peak was 760 MB (15.5 s) and 810 MB (17.2 s).
 
 ## Reference material
 
