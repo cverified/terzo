@@ -570,11 +570,27 @@ Open questions for the user:
 
 1. Is `Lazy.t` acceptable as "pure" for this project?  (The alternative,
    explicit state passing, would make all types much less meaningful.)
+
+Yes, I think so.  The Rocq version doesn't need to be
+efficient.  But wrapping things in such a way that there
+are no lazy annotations all over the place would be good.
+
 2. Is Zarith acceptable as a dependency, or should the code use only the
    standard library (native integers with overflow checks)?
+
+Zarith is the standard way to do bignums in Rocq?
+
 3. Is the target of the port Rocq, Lean, or both?  It does not change the
    OCaml design much, but it affects which conventions to anticipate (for
    instance degree indexing in the style of Mathlib's `ComplexShape`).
+
+Rocq, but without further much library (so it should be
+mostly self contained) and it should fit reasonably well
+in Mathlib's ecosystem.
+
 4. Is stage 6 (homotopy groups via the Whitehead tower) the intended end
    point of "basic functionality", and should the discrete vector field
    reductions be part of it?
+
+Basic is basic, but it would be good if extending it would be
+anticipated.
