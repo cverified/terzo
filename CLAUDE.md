@@ -548,7 +548,9 @@ Kenzo on the same computations.
   to discrete vector field reductions for Eilenberg-Zilber and `K(pi, n)`
   because they are much faster.  Implement the classical ones first; if
   stage 6 is impractical with them, the vector field reductions move into
-  the basic scope.
+  the basic scope.  Outcome: stage 6 is practical with the classical formulas
+  (`pi_6(S^3)` in 0.56 s, see "Overall running time"), so the vector
+  field reductions stay outside the basic scope.
 - **Memory.**  How far the pure lazy memo tries get on stage 6 (for
   instance `pi_6(S^3)`) before an evicting memoizer is needed.  Measured
   with a prototype of the memo combinators over the datatypes above
@@ -589,7 +591,34 @@ Kenzo on the same computations.
   simplices, generators and graded generators): `H_8(Omega^2 S^3)` took
   22.5 s against 18.4 s, and `pi_6(S^3)` 0.65 s against 0.56 s.  So the
   orders written by structural recursion stay.
-- **Overall running time** compared with Lisp Kenzo.
+- **Overall running time** compared with Lisp Kenzo (2026-12-02, this
+  machine: 4 ARM cores, 8 GB; OCaml native code with the hash table
+  memoization; Kenzo under SBCL 2.5 with `(safety 0)`, both the classic
+  code in package `cat-7` (1.1.7) and the current code in package `cat-9`
+  (1.1.9, with the discrete vector fields); CPU times, each computation
+  in a fresh process or after `cat-init`):
+
+  | computation             | OCaml  | Kenzo 1.1.7 | Kenzo 1.1.9       |
+  |-------------------------|--------|-------------|-------------------|
+  | `H_0..6(Omega^2 S^3)`   | 0.16 s | 0.22 s      | 0.13 s            |
+  | `H_0..8(Omega^2 S^3)`   | 15.3 s | 66 s        | 249 s             |
+  | `H_0..9(K(Z/2, 3))`     | 0.16 s | 0.29 s      | 0.013 s           |
+  | `H_0..10(K(Z, 3))`      | 0.05 s | 0.07 s      | 0.0013 s          |
+  | `pi_5(S^3)`             | 0.01 s | 0.02 s      | > 50 min          |
+  | `pi_6(S^3)`             | 0.56 s | 1.3 s       | > 50 min          |
+  | `pi_6(S^2)`             | 2.2 s  | 9.1 s       |                   |
+
+  The results agree (`H_8(Omega^2 S^3) = Z/2 + Z/30`, which Kenzo
+  prints as `Z/6 + Z/5 + Z/2` or `Z/2 + Z/3 + Z/5 + Z/2`).  With the
+  classical formulas this implementation is 1.4 to 4 times faster than
+  Kenzo 1.1.7.  Kenzo 1.1.9 is 10 to 40 times faster on `K(pi, n)`,
+  where it uses the discrete vector field reductions, and slower on the
+  rest; on the Whitehead tower of `S^3` it did not finish computing
+  `H_5` of the second stage within the 50 minute limit, where 1.1.7
+  takes 0.01 s (the cause was not investigated).  So the vector field
+  reductions are an option for `K(pi, n)`, but stage 6 is practical
+  without them.  `pi_7(S^3)` needs more than 3 GB here: it was stopped
+  by a memory limit of 3 GB after 44 s.
 
 ## Reference material
 
@@ -618,6 +647,14 @@ Under SBCL 2.5 the regression suite has 13 failing checks out of 4219 with
 either setting (different ones); the core computations are fine.  When this
 implementation disagrees with Kenzo, check the literature and the 1.1.7
 code before assuming the new code is wrong.
+
+Loading the system defines three packages: `cat-7` (the classic 1.1.7
+code, `src/kenzo-7`), `cat-8` and `cat-9` (1.1.9).  For the Whitehead
+tower use `cat-7`: in `cat-9` the tower of `S^3` does not get past `H_5`
+of the second stage in 50 minutes, while `cat-7` gives `pi_6(S^3)` in
+1.3 s (see "Overall running time").  SBCL locks the package
+`common-lisp`, so helper macros in a script need names that are not in
+it (`step` is).
 
 Put the compiled files in the scratchpad, not in `~/.cache` and certainly
 not in `/usr/local/git/kenzo` (which is read-only for Claude anyway):
@@ -669,6 +706,10 @@ for odd n, and pi\_4(S^3) = Z/2 (via `chml-clss`, `z-whitehead`,
   test with `dune test`.
 - Only the standard library.  No ppx, no other packages, unless the user
   agrees.
+- Timings: the executable `bench` (`dune build`, then
+  `./_build/default/bench/bench.exe omega2-s3 0 8` for homology in a
+  range of degrees, or `./_build/default/bench/bench.exe pi s3 6` for a
+  homotopy group) prints results with CPU times.
 - For interactive use there is a file `top.ml` in the root, which loads
   the library into the toplevel (`#use_output "dune ocaml top";;`) and
   opens all its files.  Started with `ocaml -short-paths -init top.ml`,

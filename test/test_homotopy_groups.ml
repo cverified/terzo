@@ -283,6 +283,33 @@ let homotopy_tests =
   @ [check_raises "pi_1 is not computed" (fun () ->
       homotopy_group (sphere 3) 1)]
 
+(* sharing: S3 with a face operator that counts its evaluations.  The
+   tower up to pi_5 evaluates the faces of S3 118 times (they are
+   memoized in the constructions above them; the bound 400 leaves room
+   for changes, but not for a lost cache), and computing the
+   homology of a stage again evaluates nothing (the caches live in the
+   stage) *)
+let face_calls = ref 0
+let counting_s3 =
+  let x = space_simplicial_set s3 in
+  let counting =
+    simplicial_set "S3" (simplicial_member x) (base_point x)
+      (fun i n y -> incr face_calls; face x i n y) in
+  effective_space counting (fun n ->
+      if n = 0 then [Cell "*"] else if n = 3 then [Cell "s3"] else [])
+
+let sharing_tests =
+  let x5 = whitehead_stage (whitehead_stage counting_s3 3) 4 in
+  let h = space_homology x5 5 in
+  let first = !face_calls in
+  let h' = space_homology x5 5 in
+  Printf.printf "faces of S3 evaluated for pi_5(S3): %d\n%!" first;
+  [ check "pi_5(S3) through the counting S3" (h = Ab (0, [2]) && h' = h);
+    check "few face evaluations (118 when written)" (first <= 400);
+    check "no face evaluations when computing again"
+      (!face_calls = first) ]
+
 let () =
   run_suite "homotopy groups"
-    (cohomology_tests @ cocycle_tests @ whitehead_tests @ homotopy_tests)
+    (cohomology_tests @ cocycle_tests @ whitehead_tests @ homotopy_tests
+     @ sharing_tests)
