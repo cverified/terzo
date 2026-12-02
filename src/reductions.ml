@@ -160,18 +160,54 @@ let basic_perturbation_lemma (r : reduction) (p : perturbation)
    f, g, h.  top_bound is the bound attached to the perturbation
    g delta f of C.  Returns the new reduction and g delta f.  Kenzo:
    easy-perturbation-lemma *)
-let easy_perturbation_lemma (r : reduction) (p : perturbation)
-    (top_bound : int -> generator -> int) (top_name : string)
-    (bottom_name : string) : reduction * perturbation =
-  let (Rdct (c, d, f, g, h)) = r and (Pert (delta, _)) = p in
-  if map_is_zero delta then (r, Pert (zero_map c c (-1), top_bound))
+let easy_perturbation_lemma_with_bottom (r : reduction) (p : perturbation)
+    (new_d : chain_complex) (top_bound : int -> generator -> int)
+    (top_name : string) : reduction * perturbation =
+  let (Rdct (c, _, f, g, h)) = r and (Pert (delta, _)) = p in
+  if map_is_zero delta then
+    (Rdct (c, new_d, retarget_map f c new_d, retarget_map g new_d c, h),
+     Pert (zero_map c c (-1), top_bound))
   else
     let top_delta = compose_maps_memoized g (compose_maps delta f) in
     let new_c = perturbed_complex top_name c top_delta in
-    let new_d = perturbed_complex bottom_name d delta in
     (Rdct (new_c, new_d, retarget_map f new_c new_d,
            retarget_map g new_d new_c, retarget_map h new_c new_c),
      Pert (retarget_map top_delta new_c new_c, top_bound))
+
+(* the easy perturbation lemma, with the perturbed bottom built here *)
+let easy_perturbation_lemma (r : reduction) (p : perturbation)
+    (top_bound : int -> generator -> int) (top_name : string)
+    (bottom_name : string) : reduction * perturbation =
+  let new_d =
+    perturbed_complex bottom_name (reduction_bottom r) (perturbation_map p) in
+  easy_perturbation_lemma_with_bottom r p new_d top_bound top_name
+
+(* the special perturbation lemma: when the perturbation delta of the top
+   satisfies delta g = 0, the basic perturbation lemma gives
+   delta' = 0, g' = g, and so a reduction from the given complex
+   (C, d + delta) to the same D, with f' = f (1 - delta sigma h) and
+   h' = sigma h.  Kenzo: special-bpl *)
+let special_perturbation_lemma (r : reduction) (p : perturbation)
+    (new_c : chain_complex) : reduction =
+  let (Rdct (c, d, f, g, h)) = r and (Pert (delta, bound)) = p in
+  if map_is_zero delta then
+    Rdct (new_c, d, retarget_map f new_c d, retarget_map g d new_c,
+          retarget_map h new_c new_c)
+  else
+    let hdelta = compose_maps h delta in
+    let sigma =
+      map_on_generators c c 0 (fun n x ->
+          alternating_series (apply_map hdelta) (bound n x)
+            (generator_combination n x) (zero_combination n)) in
+    let delta_sigma_h = compose_maps delta (compose_maps sigma h) in
+    let new_f =
+      map_on_generators new_c d 0 (fun n x ->
+          let y = generator_combination n x in
+          apply_map f (subtract_combinations y (apply_map delta_sigma_h y)))
+    in
+    let new_h = compose_maps_memoized sigma h in
+    Rdct (new_c, d, new_f, retarget_map g d new_c,
+          retarget_map new_h new_c new_c)
 
 (* the equivalence with the given reductions; they must have the same
    top *)
@@ -207,16 +243,25 @@ let equivalence_of_reduction (r : reduction) : equivalence =
    right one.  top_bound is the bound for the perturbation of D (it is
    the one used in the series), right_bound the one attached to the
    perturbation of E.  Kenzo: add of an equivalence and a morphism *)
-let perturb_equivalence (e : equivalence) (p : perturbation)
-    (top_bound : int -> generator -> int)
+let perturb_equivalence_with_left (e : equivalence) (p : perturbation)
+    (new_left : chain_complex) (top_bound : int -> generator -> int)
     (right_bound : int -> generator -> int) (name : string) : equivalence =
   let (Hmeq (l, r)) = e in
   let (l', top_p) =
-    easy_perturbation_lemma l p top_bound (name ^ "-top") name in
+    easy_perturbation_lemma_with_bottom l p new_left top_bound
+      (name ^ "-top") in
   let (r', _) =
     basic_perturbation_lemma_with_top r top_p (reduction_top l') right_bound
       (name ^ "-right") in
   Hmeq (l', r')
+
+(* the same, with the perturbed left complex built here *)
+let perturb_equivalence (e : equivalence) (p : perturbation)
+    (top_bound : int -> generator -> int)
+    (right_bound : int -> generator -> int) (name : string) : equivalence =
+  let new_left =
+    perturbed_complex name (equivalence_left e) (perturbation_map p) in
+  perturb_equivalence_with_left e p new_left top_bound right_bound name
 
 (* the effective homology of an effective chain complex: the trivial
    equivalence *)
