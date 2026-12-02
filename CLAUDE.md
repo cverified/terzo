@@ -6,10 +6,12 @@ This is a clean reimplementation of the basic functionality of Kenzo, the
 Common Lisp system for constructive algebraic topology (effective homology)
 by Francis Sergeraert and collaborators.  The goals, in order of importance:
 
-1. **Purely functional OCaml.**  The code will later be ported to Rocq
-   and to HOL Light (and so Candle), so it must be written in the common
-   subset of OCaml, Rocq and HOL Light (see "Purity rules" below).  The
-   Rocq version should be mostly self-contained (little use of libraries
+1. **Purely functional OCaml.**  No mutable state (see "Purity rules"
+   below).  The code will later be ported to Rocq and to HOL Light (and so
+   Candle), but OCaml comes first: something that works well in OCaml and
+   less well in the proof assistants is not a deal breaker, because
+   fitting the more mathematical type systems comes later.  The Rocq
+   version should be mostly self-contained (little use of libraries
    beyond the standard library).  Conversions to and from the abstractions
    of the large libraries (Mathlib's `HomologicalComplex`, `SSet`, ...) are
    welcome, but clarity and simplicity come first.
@@ -62,19 +64,21 @@ and tested on its own:
    Kan's loop group `G`, coalgebras and the cobar construction, effective
    homology of loop spaces (Eilenberg-Moore).
 5. **Classifying spaces.**  `W-bar`, algebras and the bar construction,
-   effective homology of classifying spaces, `K(Z, 1)`, `K(Z/2, 1)`,
-   `K(Z, n)`, `K(Z/2, n)`.
+   effective homology of classifying spaces, `K(Z, 1)` and `K(Z/2, 1)` (as
+   nerves of cyclic groups), `K(Z, n)`, `K(Z/2, n)`.
 6. **Homotopy groups.**  Cohomology classes from the Smith normal form, the
    fibrations of the Whitehead tower, and so `pi_n` of simply connected
-   simplicial sets with effective homology.
+   simplicial sets with effective homology.  As in Kenzo, the tower can be
+   continued past a homotopy group that is `Z` or `Z/2`.
 
 Not part of the basic functionality, but the design must anticipate them,
 so that they can be added later without restructuring: the reductions
 obtained from discrete vector fields (Kenzo 1.1.9's faster
 Eilenberg-Zilber and `K(pi, n)`; they are reductions of the same types as
 the classical ones), disk pasting, suspensions, Kan fillers beyond what
-simplicial groups need, other coefficient rings, and Kenzo's later
-modules (spectral sequences, Postnikov towers, ...).  The classical
+simplicial groups need, homology with other coefficients, `K(Z/m, n)`
+and Whitehead towers through other groups than `Z` and `Z/2`, and Kenzo's
+later modules (spectral sequences, Postnikov towers, ...).  The classical
 formulas are implemented first.
 
 ## Kenzo's architecture, and what not to copy
@@ -114,72 +118,207 @@ Things in Lisp Kenzo that are _not_ to be copied:
 
 ### Types of the data
 
-There are no dependent types in HOL Light, and also no existential types,
-GADTs or polymorphic record fields.  So the generators cannot have a
-different type for every construction: iterated constructions
-(`Omega^n X`, `K(Z, n) = W-bar^(n-1) K(Z, 1)`, the stages of the
-Whitehead tower) would get a type depending on a runtime `n`.  Instead
-there is a small number of mutually recursive datatypes, one for each
-_kind_ of data, whose constructors say which construction a value comes
-from.  A sketch (the exact constructors are settled stage by stage, and
-extensions add constructors):
+The generators cannot have a different type for every construction.
+Iterated constructions (`Omega^n X`, `K(Z, n) = W-bar^(n-1) K(Z, 1)`, the
+stages of the Whitehead tower) would need a type depending on a runtime
+`n`, and the effective homology of `Omega^2 X` has generators that are
+cobar words of cobar words.  So the data lives in a few closed, recursive
+variant types, one for each _kind_ of mathematical object, whose
+constructors say which construction a value comes from:
 
 ```ocaml
 type degeneracy = int list
-  (* s_i1 ... s_ik with i1 > ... > ik; [] is the identity *)
+  (* [i1; ...; ik] with i1 > ... > ik >= 0 is the degeneracy operator
+     s_i1 ... s_ik; [] is the identity *)
 
-type simplex =                      (* non-degenerate simplex *)
-  | Vertices of int list            (* simplex of Delta *)
-  | Cell of string                  (* named simplex of a finite set *)
-  | Product of abstract_simplex * abstract_simplex
-  | Loop of (abstract_simplex * int) list   (* word in Kan's G *)
+type simplex =                    (* a non-degenerate simplex *)
+  | Cell of string
+  | Vertices of int list
+  | Nerve of int list
+  | Pair of abstract_simplex * abstract_simplex
+  | Loop of (abstract_simplex * int) list
   | Wbar of abstract_simplex list
-  | ...
-and abstract_simplex = { degeneracy : degeneracy; simplex : simplex }
 
-type generator =                    (* generator of a chain complex *)
+and abstract_simplex = degeneracy * simplex
+  (* (d, x) is the degeneracy d applied to the non-degenerate simplex x;
+     every simplex of a simplicial set is uniquely of this form *)
+
+type generator =                  (* a generator of a chain complex *)
+  | Symbol of string
   | Simplex of simplex
-  | Tensor of int * generator * int * generator
+  | Tensor of (int * generator) * (int * generator)
+  | Cone_target of generator
+  | Cone_source of generator
+  | Bicone_left of generator
+  | Bicone_middle of generator
+  | Bicone_right of generator
   | Bar of (int * generator) list
   | Cobar of (int * generator) list
-  | ...
 
 type combination = { degree : int; terms : (int * generator) list }
-  (* sorted by the canonical order, coefficients nonzero *)
+  (* an element of C_degree: coefficient-generator pairs, sorted by the
+     canonical order of the generators, coefficients nonzero *)
 ```
 
-- **Concrete types.**  Data types are not abstract, so that the toplevel
-  prints them readably (`{degree = 2; terms = [(1, Simplex (Vertices
-  [0; 1; 2]))]}`).  Invariants (sortedness, nonzero coefficients,
-  decreasing degeneracy indices) are stated in comments and maintained by
-  the functions that build the values.
-- **Degrees** are explicit `int` arguments, always first: a chain complex
-  is a family over `n : Z`.  Every function on generators takes the
-  degree, even when the generator happens to determine it.
-- **The generators of a complex** in degree `n` are given by a membership
-  predicate `int -> generator -> bool` (the set `C_n`; in HOL Light a
-  set, in Rocq a subtype if wanted).  Kenzo has no such test; it is added
-  because `C_n` is what the proofs talk about.  It must be cheap enough to
-  use in tests; for loop spaces (reduced words) and twisted products it
-  needs care.  Effective complexes also have a finite basis per degree,
+These definitions were tried in the toplevel; values print like this:
+
+```ocaml
+Simplex (Pair (([4; 2], Cell "s3"), ([3; 1; 0], Cell "s2")))
+Simplex (Loop [(([3; 1], Cell "s3"), 1); (([2; 0], Cell "s3"), -1)])
+Simplex (Wbar [([], Nerve [3; 2]); ([], Nerve [5]); ([], Nerve [])])
+{degree = 5;
+ terms = [(1, Tensor ((3, Simplex (Cell "s3")), (2, Simplex (Cell "s2"))))]}
+```
+
+**The simplices.**  A value of type `simplex` is a _non-degenerate_
+simplex (Kenzo's "geometric simplex", `gmsm`); an `abstract_simplex` is
+any simplex (Kenzo's `absm`).  In dimension `n`:
+
+- `Cell name`: a named simplex of a finite simplicial set that is given
+  by a table of its simplices and their faces: spheres (`Cell "*"`,
+  `Cell "s3"`), Moore spaces, user-defined sets.  Kenzo: symbols.
+- `Vertices [v0; ...; vn]` with `0 <= v0 < ... < vn`: a simplex of
+  `Delta` or of a subcomplex of it.  Kenzo: a bit mask.
+- `Nerve [a1; ...; an]`: a simplex of the nerve of a cyclic group, in bar
+  notation `[a1 | ... | an]`, with all `ai` nonzero: `ai <> 0` for `Z`,
+  which gives `K(Z, 1)`, and `0 < ai < m` for `Z/m`, which gives
+  `K(Z/m, 1)`.  Kenzo: the same list for `K(Z, 1)`; for `K(Z/2, 1)` just
+  the integer `n`, which here is `Nerve [1; ...; 1]`, so that one
+  construction (with the modulus as argument) gives both.
+- `Pair (x, y)`: a simplex of a Cartesian product `X x Y` or of a twisted
+  product (the total space of a fibration, base first): `x` and `y` are
+  abstract `n`-simplices of the factors whose degeneracies have no index
+  in common.  Kenzo: `crpr`.
+- `Loop [(x1, e1); ...; (xk, ek)]`: a simplex of Kan's loop group `G X`,
+  a reduced word `x1^e1 ... xk^ek`: the letters `xi` are abstract
+  `(n+1)`-simplices of `X` that are not last degeneracies (`n` does not
+  occur in their degeneracy), the exponents are nonzero, consecutive
+  letters are different, and no index occurs in the degeneracies of all
+  letters.  `Loop []` is the base point.  Kenzo: `loop`, `apowr`.
+- `Wbar [g(n-1); ...; g0]`: a simplex of the classifying space `W-bar G`:
+  `gi` is an abstract `i`-simplex of the simplicial group `G`, and the
+  whole is non-degenerate (the condition of Kenzo's `normalize-gbar`).
+  `Wbar []` is the base point.  Kenzo: `gbar`.
+
+**The generators.**  In degree `n`:
+
+- `Symbol name`: a named generator of a chain complex that is given
+  directly, by its basis and differential.
+- `Simplex x`: the non-degenerate `n`-simplex `x` as a generator of the
+  normalized chain complex of its simplicial set.
+- `Tensor ((p, a), (q, b))`: the tensor `a (x) b` of `a` in `C_p` and `b`
+  in `D_q`, with `p + q = n`.  Kenzo: `tnpr`.
+- `Cone_target b` and `Cone_source a`: the cone of `f : A -> B` is
+  `B_n + A_(n-1)`, so `b` is in `B_n` and `a` in `A_(n-1)`.  Kenzo:
+  `cone` with index 0 and 1.
+- `Bicone_left b`, `Bicone_middle c`, `Bicone_right d`: the bicone of
+  `B -> C <- D`, used to compose equivalences, is
+  `B_n + C_(n+1) + D_n`.  Kenzo: `bcnb`, `bcnc`, `bcnd`.
+- `Bar [(d1, a1); ...; (dk, ak)]`: the bar word `[a1 | ... | ak]` with
+  `ai` in `A_di`, `di >= 1` and `n = (d1 + 1) + ... + (dk + 1)`.  Kenzo:
+  `abar`, which stores `di + 1`.
+- `Cobar [(d1, c1); ...; (dk, ck)]`: the cobar word with `ci` in `C_di`,
+  `di >= 2` and `n = (d1 - 1) + ... + (dk - 1)`.  Kenzo: `allp`, which
+  stores `di - 1`.
+
+These constructors are enough for stages 1 to 6: every construction
+there was checked against the Kenzo sources.  For example the effective
+homology of a loop space `G X` goes through the complex
+`Cobar (C X) (x) (C X (x) C (G X))`, whose generators look like this, and
+composing equivalences nests the `Bicone` constructors:
+
+```ocaml
+Tensor ((3, Cobar [(2, Simplex (Cell "s2")); (3, Simplex (Cell "s3"))]),
+        (4, Tensor ((2, Simplex (Cell "s2")),
+                    (2, Simplex (Loop [(([], Cell "s3"), 1)])))))
+```
+
+Kenzo's circle (an algebra with generators `*` and `s1`, the effective
+homology of `K(Z, 1)`) is the chain complex of the simplicial circle, with
+generators `Simplex (Cell "*")` and `Simplex (Cell "s1")`.
+
+**Conventions.**
+
+- **Two types, not one.**  Simplices and generators are different kinds of
+  objects: faces, degeneracies, twisting operators and group laws only
+  make sense for simplices, and tensors, cones and bar words only for
+  chains.  `Simplex` is the passage from a simplicial set to its chain
+  complex, made explicit.
+- **Graded pairs.**  A pair `(d, g) : int * generator` inside a generator
+  always means "the generator `g` of degree `d` of its own complex" (the
+  dependent pair of `d` and an element of `C_d`).  This is why `Bar` and
+  `Cobar` store the degree in the algebra or coalgebra, not the shifted
+  degree as Kenzo does; remember the shift when comparing with Kenzo's
+  output.  Degrees are only stored where the total degree does not
+  determine them.
+- **Degrees are explicit.**  Every function on generators or simplices
+  takes the degree or dimension as an `int`, always first: a chain complex
+  is a family over `n : Z`.  The degree is given even when the value
+  happens to determine it.
+- **Concrete types.**  The data types are not abstract, so that the
+  toplevel prints them.  The invariants listed above are established by
+  the functions that build the values (pairing two abstract simplices
+  extracts their common degeneracy, multiplying loops reduces the word,
+  building a combination sorts and merges its terms), and checked by the
+  membership predicates.
+- **Membership.**  The generators of a complex in degree `n` are given by
+  a predicate `int -> generator -> bool` (the set `C_n`; in HOL Light a
+  set, in Rocq a subtype if wanted), and the non-degenerate simplices of a
+  simplicial set by `int -> simplex -> bool`.  Kenzo has no such test; it
+  is added because `C_n` is what the proofs talk about.  It must be cheap
+  enough to use in tests; for loop spaces and twisted products it needs
+  care.  Effective complexes also have a finite basis per degree,
   `int -> generator list`.
-- **One canonical total order** per datatype, defined by structural
-  recursion; combinations are sorted by it.  No per-complex comparison
-  functions, no polymorphic comparison.
-- **Structures** are records of data and functions, with a `name` field
-  first for printing (the toplevel shows `<fun>` for the functions):
-  - `chain_complex`: name, membership, differential
-    (`int -> generator -> combination`);
-  - `effective_chain_complex`: a chain complex plus a basis;
-  - `linear_map`: source, target, degree, function on generators;
-  - `reduction`: `top`, `bottom`, `f`, `g`, `h`;
-  - `equivalence` `C <<= D =>> E`: `left` and `right` reductions;
-  - `effective_homology`: an equivalence and an effective complex;
-  - `simplicial_set`: name, membership for non-degenerate simplices,
-    `face : int -> int -> simplex -> abstract_simplex` (index, dimension,
-    simplex);
-  - `simplicial_group`: a simplicial set with multiplication and inverse;
-  - `space`: a simplicial set paired with its effective homology.
+- **Partial functions.**  The functions of a construction only accept
+  the constructors of that construction (the differential of a tensor
+  product only accepts `Tensor`), and raise `Invalid_argument` on anything
+  else.  The membership predicates describe the domains; in the proof
+  assistants they become hypotheses.
+- **One canonical order** per datatype, defined by structural recursion:
+  constructors in the order of the type definition, then the arguments
+  lexicographically, with integers by value, strings as by
+  `String.compare`, and lists lexicographically with a proper prefix
+  first.  Combinations are sorted by it.  There are no per-complex
+  comparison functions.  Code may use what follows from the definition
+  (the terms of a combination of tensors are sorted by left degree first;
+  `Cone_target` terms come before `Cone_source` terms), but should say so.
+  On decreasing lists this order is the numeric order of Kenzo's bit
+  masks.
+- **Integral chains.**  Coefficients are integers.  Homology with other
+  coefficients is anticipated at the end, in the linear algebra (the
+  matrices of an effective complex taken modulo `m`), not by changing the
+  type of combinations.
+- **Extensions add constructors** (a suspension, a general direct sum).
+  The order and the memoizers must then be extended; write them so that
+  a forgotten constructor is a compiler warning or a loud failure, not a
+  silent default case.
+
+**Structures** are records of data and functions, with a `name` field
+first for printing (the toplevel shows `<fun>` for the functions):
+
+- `chain_complex`: name, membership, differential
+  (`int -> generator -> combination`);
+- `effective_chain_complex`: a chain complex plus a basis;
+- `linear_map`: source, target, degree, and how it acts: as zero, by a
+  function on generators (memoized), or by a function on combinations.
+  This is a variant, so that "this map is zero" is a structural fact and
+  never found by inspecting names;
+- `reduction`: `top`, `bottom`, `f`, `g`, `h`;
+- `equivalence` `C <<= D =>> E`: `left` and `right` reductions;
+- `effective_homology`: an equivalence and an effective complex;
+- `cochain`: a chain complex, a degree, and an integer-valued function on
+  the generators of that degree (the cohomology classes of the Whitehead
+  tower; Kenzo uses morphisms to a unit complex for these);
+- `simplicial_set`: name, membership for non-degenerate simplices, base
+  point, `face : int -> int -> simplex -> abstract_simplex` (index,
+  dimension, simplex);
+- `simplicial_map`: `int -> simplex -> abstract_simplex`, with source
+  and target;
+- `simplicial_group`: a simplicial set with multiplication and inverse;
+- `space`: a simplicial set paired with its effective homology.
+
+Further points:
+
 - **The `.mli` comments** state the invariants that become proof fields:
   `d o d = 0`, `d f = f d`, the reduction identities, that the
   differential maps generators of `C_n` to combinations of `C_(n-1)`,
@@ -199,8 +338,6 @@ type combination = { degree : int; terms : (int * generator) list }
   `1 < t1 | t2 | ... | tk` (invariant factors).
 - **Matrices** (for the Smith normal form) are lists of rows of ints,
   sparse where that matters.
-- Facts such as "this map is zero" are represented structurally (a
-  variant), never by inspecting names.
 
 ### Caching
 
@@ -213,8 +350,14 @@ generators over and over, and without caching computations such as
   polytypically!"): an infinite lazy structure following the datatype (a
   lazy binary tree for integers, one branch per constructor, nested tries
   for tuples, recursive tries for lists).  Since there are only a few
-  datatypes, there are only a few memoizers (`memo_int`,
-  `memo_generator`, ...).
+  datatypes, there are only a few memoizers (`memo_int`, `memo_simplex`,
+  `memo_generator`, ...), each of type `(key -> 'v) -> key -> 'v`.  They
+  are written as combinators, with the trie hidden in closures and lazy
+  values; this needs polymorphic recursion (`'v.` annotations) and, for
+  lists, a record with a polymorphic field.  A prototype of exactly this
+  over the datatypes above works (see "Experiments").
+- A linear map on generators is memoized per degree: by `memo_int` on the
+  degree, then `memo_generator` on the generator.
 - The interface is specified as the identity (`memo f = f`,
   extensionally).  `Lazy.t` occurs **only** in the module implementing the
   tries: no lazy annotations anywhere else.  The rest of the code calls
@@ -269,9 +412,7 @@ overflow:
 
 These checks are cheap compared with the list and closure work around
 them, so they are used everywhere, not only in the Smith normal form.  An
-`Overflow` in the logic corresponds to a failed computation.  The same
-module is the place where other coefficient rings (`Z/2`) can later be
-plugged in.
+`Overflow` in the logic corresponds to a failed computation.
 
 ## Experiments
 
@@ -290,7 +431,22 @@ Kenzo on the same computations.
   stage 6 is impractical with them, the vector field reductions move into
   the basic scope.
 - **Memory.**  How far the pure lazy memo tries get on stage 6 (for
-  instance `pi_6(S^3)`) before an evicting memoizer is needed.
+  instance `pi_6(S^3)`) before an evicting memoizer is needed.  A first
+  measurement, from a prototype of the memo combinators made during the
+  design of the datatypes (2026-12-02; random generators of nesting depth
+  3, 28,504 distinct keys, 200,000 lookups): every key was evaluated
+  exactly once, a lookup took about 3 microseconds, but the trie held
+  about 960 words per distinct key, where the keys themselves averaged 26
+  words.  Real keys share more prefixes than random ones, but this says
+  that the trie needs care (compact nodes, degeneracies looked up as one
+  bit mask, no branches for redundant degrees), and that the evicting
+  implementation may be needed early: Kenzo keeps up to `10^5` results.
+- **The canonical order.**  The order written by structural recursion is
+  the definition.  On these datatypes it agrees with OCaml's built-in
+  `compare` (checked on 200,000 random pairs in the same prototype; all
+  constructors have arguments, which is what makes the two agree).  So
+  `compare` at the types `simplex` and `generator` is a drop-in
+  implementation; measure whether it is faster.
 - **Overall running time** compared with Lisp Kenzo.
 
 ## Reference material
@@ -356,8 +512,9 @@ for odd n, and pi\_4(S^3) = Z/2 (via `chml-clss`, `z-whitehead`,
   `pi_3(S^2) = Z`, `pi_4(S^3) = Z/2`, `pi_5(S^3) = Z/2`,
   `pi_6(S^3) = Z/12`, `pi_5(M(Z/2, 4)) = Z/2` (Kenzo notebook 21).
 - Lisp Kenzo is the oracle for anything not in the literature, including
-  intermediate results; matching Kenzo's generator orders where reasonable
-  makes such comparisons possible.
+  intermediate results (the image of a generator under a map).  Compare
+  combinations as sets of terms: the canonical order is not Kenzo's order,
+  and `Bar` and `Cobar` store unshifted degrees.
 - Compare running times with Lisp Kenzo, both to catch caching mistakes (a
   missed cache shows up as an exponential slowdown, not as a wrong answer)
   and because the comparison is interesting in itself.  A test that counts
@@ -377,7 +534,8 @@ for odd n, and pi\_4(S^3) = Z/2 (via `chml-clss`, `z-whitehead`,
 
 ## Purity rules
 
-The code must be translatable to Rocq and HOL Light without restructuring.
+Purity is a hard requirement.  Portability to Rocq and HOL Light is a
+preference: OCaml comes first.
 
 - No `ref`, no `mutable` record fields, no `Array`/`Bytes`/`Hashtbl`
   mutation, no `Random`, no global state, no I/O outside the executables
@@ -385,13 +543,17 @@ The code must be translatable to Rocq and HOL Light without restructuring.
 - `Lazy.t` only in the memoization module, and mutable state only in an
   evicting variant of that module, if one is ever needed (see
   "Caching").
-- No GADTs, no existential types, no polymorphic record fields, no
-  higher-rank polymorphism, no functors or first-class modules, no
-  objects, no polymorphic variants, no labelled or optional arguments, no
-  `Obj`.  Ordinary (rank-1) polymorphism is fine.
-- No polymorphic comparison or hashing (`compare`, `=`, `<`,
-  `Hashtbl.hash`) on the datatypes: use the canonical orders and the
-  equalities derived from them.
+- Write in the plain core of the language: records, variants, tuples,
+  lists, functions and ordinary (rank-1) polymorphism.  This is what the
+  proof assistants have too.  Other features (polymorphic recursion,
+  polymorphic record fields, functors such as `Map.Make`, GADTs) are
+  allowed where they make the OCaml code clearly simpler, as in the
+  memoization module; say so in a comment.  No objects, no polymorphic
+  variants, no labelled or optional arguments, no `Obj`.
+- Compare and test equality of data with the canonical orders, not with
+  the polymorphic `compare`, `=`, `<` or `Hashtbl.hash`.  The one
+  exception is using `compare` at a fixed datatype as the implementation
+  of its canonical order, if the experiment shows that to be worthwhile.
 - Exceptions only for violated preconditions and integer overflow, never
   for control flow.  Partial functions say so in their comment.
 - Recursion terminates for a stated reason (see "Termination").
