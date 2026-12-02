@@ -14,3 +14,7 @@ open Reductions;;
 open Cones;;
 open Bicones;;
 open Tensor_products;;
+open Simplicial_sets;;
+open Spaces;;
+open Finite_simplicial_sets;;
+open Cartesian_products;;

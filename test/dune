@@ -13,3 +13,8 @@
  (name test_effective_homology)
  (modules test_effective_homology)
  (libraries kenzo testlib))
+
+(test
+ (name test_simplicial_sets)
+ (modules test_simplicial_sets)
+ (libraries kenzo testlib))
