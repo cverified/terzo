@@ -158,8 +158,11 @@ type combination = { degree : int; terms : (int * generator) list }
   degree, even when the generator happens to determine it.
 - **The generators of a complex** in degree `n` are given by a membership
   predicate `int -> generator -> bool` (the set `C_n`; in HOL Light a
-  set, in Rocq a subtype if wanted).  Effective complexes also have a
-  finite basis per degree, `int -> generator list`.
+  set, in Rocq a subtype if wanted).  Kenzo has no such test; it is added
+  because `C_n` is what the proofs talk about.  It must be cheap enough to
+  use in tests; for loop spaces (reduced words) and twisted products it
+  needs care.  Effective complexes also have a finite basis per degree,
+  `int -> generator list`.
 - **One canonical total order** per datatype, defined by structural
   recursion; combinations are sorted by it.  No per-complex comparison
   functions, no polymorphic comparison.
@@ -227,24 +230,68 @@ generators over and over, and without caching computations such as
   cheap compositions) are not.  These are two different constructors, not
   a strategy keyword.
 - Caches are never evicted; to free memory, construct the objects inside
-  the function doing a large computation.
+  the function doing a large computation.  If memory turns out to be a
+  problem anyway (Kenzo discards cheap results when it has more than
+  `10^5`), write a second implementation of the same memoization
+  interface that evicts.  It needs internal mutable state, which is then
+  allowed in that one module only, because the interface is still
+  extensionally the identity.  First see how far the pure version gets.
 
 ### Termination
 
 Every recursion terminates for a reason stated in a comment (degree,
 filtration, size of a list or matrix).  The perturbation series
-`sum (-h delta)^i` is not iterated "until zero" as in Kenzo: a
-perturbation carries a bound function (per generator, a bound on the
-number of nonzero terms, coming from the filtration that the perturbation
-lowers), the series is computed by structural recursion on that bound, and
-the OCaml code asserts that the next term is zero.
+`sum (-h delta)^i` is not iterated "until zero" as in Kenzo.  Instead the
+bound is part of the datatype: a perturbation is a record of the linear
+map and a bound function `int -> generator -> int` (per generator, a bound
+on the number of nonzero terms, coming from the filtration that the
+perturbation lowers: the base degree for twisted products, the word length
+for bar and cobar).  The series is computed by structural recursion on
+that bound, and the OCaml code asserts that the next term is zero.  For
+each use of the perturbation lemmas, follow the Kenzo code to find the
+filtration that gives the bound.
 
 ### Integers
 
 Coefficients are native OCaml `int`s, not bignums (in Rocq and HOL Light
-they become the unbounded integers of the logic).  Arithmetic that can
-grow (the Smith normal form) checks for overflow and raises an exception,
-which in the logic corresponds to a failed computation.
+they become the unbounded integers of the logic).  OCaml integer
+arithmetic wraps around silently, so _all_ coefficient arithmetic goes
+through one small module of checked operations, which raise `Overflow` on
+overflow:
+
+- addition: `s = a + b` overflowed iff `a` and `b` have the same sign
+  and `s` has the other sign;
+- negation: overflows only for `min_int`;
+- multiplication: `p = a * b` overflowed iff `a <> 0` and
+  (`p / a <> b`, or `a = -1` and `b = min_int`);
+- division and remainder (Smith normal form, gcd): overflow only for
+  `min_int / -1`.
+
+These checks are cheap compared with the list and closure work around
+them, so they are used everywhere, not only in the Smith normal form.  An
+`Overflow` in the logic corresponds to a failed computation.  The same
+module is the place where other coefficient rings (`Z/2`) can later be
+plugged in.
+
+## Experiments
+
+Some questions are settled by measuring.  Record the results here (what
+was measured, on which computation, the timings), and compare with Lisp
+Kenzo on the same computations.
+
+- **Lists or arrays.**  Lists are the default (more idiomatic OCaml, and
+  HOL Light has no arrays).  Arrays used without mutation may be faster,
+  in particular for the Smith normal form on the effective complexes of
+  stage 6 (hundreds to thousands of generators per degree); try them
+  there and compare with Kenzo's mutable `new-smith.lisp`.
+- **Classical formulas or discrete vector fields.**  Kenzo 1.1.9 switched
+  to discrete vector field reductions for Eilenberg-Zilber and `K(pi, n)`
+  because they are much faster.  Implement the classical ones first; if
+  stage 6 is impractical with them, the vector field reductions move into
+  the basic scope.
+- **Memory.**  How far the pure lazy memo tries get on stage 6 (for
+  instance `pi_6(S^3)`) before an evicting memoizer is needed.
+- **Overall running time** compared with Lisp Kenzo.
 
 ## Reference material
 
@@ -335,7 +382,9 @@ The code must be translatable to Rocq and HOL Light without restructuring.
 - No `ref`, no `mutable` record fields, no `Array`/`Bytes`/`Hashtbl`
   mutation, no `Random`, no global state, no I/O outside the executables
   and tests.
-- `Lazy.t` only in the memoization module (see "Caching").
+- `Lazy.t` only in the memoization module, and mutable state only in an
+  evicting variant of that module, if one is ever needed (see
+  "Caching").
 - No GADTs, no existential types, no polymorphic record fields, no
   higher-rank polymorphism, no functors or first-class modules, no
   objects, no polymorphic variants, no labelled or optional arguments, no
