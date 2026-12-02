@@ -1,0 +1,10 @@
+(library
+ (name testlib)
+ (modules testing invariants)
+ (wrapped false)
+ (libraries kenzo))
+
+(test
+ (name test_linear_algebra)
+ (modules test_linear_algebra)
+ (libraries kenzo testlib))
