@@ -372,6 +372,18 @@ type simplicial_group =
 
 type abelian_simplicial_group = Sab of simplicial_group
 
+type twisting_operator =
+  Twist of simplicial_set * simplicial_group
+          * (int -> simplex -> abstract_simplex)
+  (* base B, group G, and tau of a non-degenerate n-simplex of B, an
+     abstract (n-1)-simplex of G (the twisting identities) *)
+
+type coalgebra = Clgb of chain_complex * linear_map
+  (* a chain complex with its coproduct C -> C (x) C *)
+
+type algebra = Algb of chain_complex * linear_map
+  (* a chain complex with its product A (x) A -> A *)
+
 type space = Space of simplicial_set * effective_homology
   (* a simplicial set with the effective homology of its chain complex *)
 
@@ -394,6 +406,19 @@ Further points:
   combinations: that a map is zero is a structural fact, never found by
   inspecting names.  A cochain is the cohomology class of the Whitehead
   tower (Kenzo uses morphisms to a unit complex for these).
+- **Cohomology classes** (stage 6, `cohomology.ml`): Kenzo's `chml-clss`
+  takes the first diagonal entry of the Smith normal form of `d_(n+1)`
+  that is not 1, which gives a cocycle that kills a summand of `H_n`
+  only when `E_(n-1)` does not interfere.  Here the class is computed
+  properly: a basis of the cycles `Z_n` with dual coordinates (row
+  reduction of `d_n` keeping the inverse change of basis), the
+  boundaries written in those coordinates, and a diagonalization of that
+  matrix keeping the column operations.  The summand killed is the
+  torsion one of smallest order if there is torsion, and a free one
+  otherwise.  The simplices of `K(Z/m, n)` given by cocycles and the
+  Whitehead twisting are written for every `m` (Kenzo has separate `Z`
+  and `Z/2` versions), so the tower already goes through any cyclic
+  group.
 - **No inheritance**: explicit functions such as `chains` (the normalized
   chain complex of a simplicial set) and the coalgebra structure
   (Alexander-Whitney).  An abelian simplicial group is a separate type
@@ -453,13 +478,19 @@ generators over and over, and without caching computations such as
   memoized; linear maps defined on combinations (sums, zero, identity,
   cheap compositions) are not.  These are two different constructors, not
   a strategy keyword.
-- Caches are never evicted; to free memory, construct the objects inside
-  the function doing a large computation.  If memory turns out to be a
-  problem anyway (Kenzo discards cheap results when it has more than
-  `10^5`), write a second implementation of the same memoization
-  interface that evicts.  It needs internal mutable state, which is then
-  allowed in that one file only, because the interface is still
-  extensionally the identity.  First see how far the pure version gets.
+- **Two implementations** of the memoization interface, settled by
+  measuring (see "Experiments"): the pure lazy memo tries
+  (`src/memo_tries/memo.ml`) and hash tables with eviction
+  (`src/memo_tables/memo.ml`).  The lazy tries need far too much memory
+  for stage 6, so the hash tables are the ones used; `src/dune` chooses
+  between the two (`copy_files#`), and both pass the tests.  The hash
+  table version keeps its tables in the closures returned by the
+  memoizers, hashes keys by structural recursion and compares them with
+  the canonical equality, and clears a table when it reaches `10^6`
+  entries (Kenzo discards cheap results when it has more than `10^5`).
+  Its internal mutable state is allowed in that one file only, because
+  the interface is still extensionally the identity.  To free memory,
+  construct the objects inside the function doing a large computation.
 
 ### Termination
 
@@ -534,6 +565,12 @@ Kenzo on the same computations.
   decision and not per key, and real keys are not shorter than these.
   So the evicting implementation, a hash table behind the same interface,
   will probably be needed early: Kenzo keeps up to `10^5` results.
+  Outcome on the real computations (2026-12-02, native code): with the
+  tries, `H_8(Omega^2 S^3)` grew past 4.9 GB resident in 10 minutes
+  and the machine began to swap, and the stage 6 test suite reached 4.7
+  GB; with the hash tables `H_8(Omega^2 S^3)` takes 18 s and 0.9 GB,
+  and `pi_6(S^3)` 0.55 s and 36 MB, against 2.6 s with the tries.  The
+  hash tables are now the implementation used.
 - **The canonical order.**  The order written by structural recursion is
   the definition.  On these datatypes it agrees with OCaml's built-in
   `compare` (checked on 200,000 random pairs of generators and 200,000 of
@@ -638,8 +675,8 @@ preference: OCaml comes first.
 
 - No `ref`, no mutable fields, no `Array`/`Bytes`/`Hashtbl` mutation, no
   `Random`, no global state, no I/O outside the executables and tests.
-- `Lazy.t` only in the memoization file, and mutable state only in an
-  evicting variant of that file, if one is ever needed (see "Caching").
+- `Lazy.t` only in the trie implementation of the memoization, and
+  mutable state only in the hash table implementation (see "Caching").
 - Write in the plain core of the language: variant types, tuples, lists,
   functions and ordinary (rank-1) polymorphism.  This is what the proof
   assistants have too.  No records and no type abbreviations (see "Types
@@ -689,9 +726,9 @@ preference: OCaml comes first.
   `Smmr` (simplicial morphism) and `Smgr` (simplicial group).  Where Kenzo
   has no such name, the constructor is a short word or abbreviation of our
   own: `Cell`, `Vertices`, `Nerve`, `Symbol`, `Deg`, `Eff`, `Pert`, `Coch`,
-  `Sab`, `Space`, `Ab`, `Zero`, `On_generators`, `On_combinations`.  A
-  type that is added later follows the same rule (`Algb` and `Clgb` for
-  algebras and coalgebras).
+  `Sab`, `Twist`, `Space`, `Ab`, `Zero`, `On_generators`,
+  `On_combinations`.  A type that is added later follows the same rule
+  (`Algb` and `Clgb` for algebras and coalgebras).
 - Every type and every function has a comment at its definition that
   states its mathematical meaning and its invariants (the future proof
   obligations).

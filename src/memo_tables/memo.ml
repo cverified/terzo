@@ -104,7 +104,7 @@ let memo_with (hash : 'k -> int) (equal : 'k -> 'k -> bool) (f : 'k -> 'v)
 
 (* memoization of a function on the integers *)
 let memo_int (f : int -> 'v) : int -> 'v =
-  memo_with hash_int (fun a b -> a = b) f
+  memo_with hash_int (fun a b -> compare_int a b = 0) f
 
 (* memoization of a function of two integers *)
 let memo_int_int (f : int -> int -> 'v) : int -> int -> 'v =
