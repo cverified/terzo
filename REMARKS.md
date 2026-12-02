@@ -4,40 +4,31 @@ Only questions that are not yet settled are kept here; decisions are in
 `CLAUDE.md`, and questions to be settled by measuring are listed under
 "Experiments" there.
 
-1. **Private types for data with an invariant?**  OCaml does not
-   distinguish a type abbreviation from the type it abbreviates, so
-   `degeneracy`, `abstract_simplex` and the pairs in the design are not
-   protected by the type checker (see "Constructors are checked,
-   abbreviations are not" in `CLAUDE.md`).  There are two ways to get the
-   distinction, both tried in the toplevel:
+1. **How far does "maybe not even modules" go?**  `CLAUDE.md` now reads
+   it like this ("Purity rules"): the source files are the only modules;
+   there are no nested modules, functors, private or abstract types, and
+   no `.mli` files; all names are unique in the project, a file opens the
+   files before it, and no name is ever qualified with a file name.  What
+   is left of the module system is the division of the code into files
+   that dune compiles into a library.  There are two ways to move from
+   here:
 
-   - A single constructor: `type degeneracy = Degeneracy of int list`.
-     Distinguished, no run-time cost with `[@@unboxed]`, but the
-     constructor is there when writing and when printing:
-     `Degeneracy [2; 0]`.
-   - A private type in a module signature:
-     `type degeneracy = private int list`, or
-     `type combination = private { degree : int; terms : ... }`.
-     Distinguished, and it prints exactly like the plain data, without a
-     constructor.  Values can be read and (for records and variants)
-     pattern matched, but only the module's own functions can create
-     them, so those functions can guarantee the invariant.  A private
-     abbreviation needs a coercion `(d :> int list)` to be used as a list.
-     In the proof assistants this corresponds to a subset type: a type
-     defined by a predicate in HOL Light, a record with a proof or a
-     `sig` type in Rocq.
+   - Further: no library at all, but files that are loaded into the
+     toplevel one after the other with `#use`, as in HOL Light (dune is
+     then only used to run the tests), or even a single file.
+   - Back: keep the `.mli` files, as the place where the types and the
+     functions are listed with their comments, without the code.  The
+     price is that every type is defined twice, since nothing is hidden.
 
-   The price of a private type is that the data can no longer be written
-   as a literal: `{degree = 1; terms = [...]}` becomes a function call
-   that sorts and merges the terms, and all code that builds such values
-   efficiently has to live in that one module (a small kernel, like `thm`
-   in HOL Light, except that everybody can look inside).
-
-   Proposal: make `combination` private, because its invariant (sorted,
-   merged, no zero coefficients) does not depend on the complex, a function
-   can always establish it, and an unsorted combination is a bug that
-   gives wrong sums without any error.  Leave `degeneracy`,
-   `abstract_simplex` and the pairs as plain abbreviations, and `simplex`
-   and `generator` as ordinary variants, so that simplices and generators
-   can still be typed in as data.  The alternative is to keep everything
-   as it is now (nothing private).
+2. **The constructor names.**  The one-constructor types have these
+   constructors (the full list is under "Coding conventions" in
+   `CLAUDE.md`): `Dgn` (degeneracy), `Abs` (abstract simplex), `Deg`
+   (graded generator), `Comb` (combination), `Ab` (abelian group), and for
+   the structures `Cplx`, `Eff`, `Lin`, `Pert`, `Rdct`, `Equiv`, `Efhm`,
+   `Coch`, `Sset`, `Smap`, `Sgrp`, `Sab`, `Space`.  They are abbreviations
+   of the names of the types, not Kenzo's own four-letter names (`Dgop`,
+   `Absm`, `Cmbn`, `Chcm`, `Mrph`, `Hmeq`, `Smst`, `Smmr`, `Smgr`), which
+   would be the alternative.  The constructors of the types with several
+   constructors were left as whole words (`Vertices`, `Simplex`,
+   `Cone_target`, `Bicone_middle`).  Are these the names to use, and
+   should the long ones among the whole words be shortened as well?

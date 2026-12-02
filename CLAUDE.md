@@ -15,7 +15,7 @@ by Francis Sergeraert and collaborators.  The goals, in order of importance:
    beyond the standard library).  Conversions to and from the abstractions
    of the large libraries (Mathlib's `HomologicalComplex`, `SSet`, ...) are
    welcome, but clarity and simplicity come first.
-2. **Simple, clean data.**  The data is just the data: records, variants,
+2. **Simple, clean data.**  The data is just the data: variants, pairs,
    lists and native integers, which print readably in the OCaml toplevel
    without `#install_printer`, the way Kenzo prints its objects.
 3. **Meaningful types.**  Every type denotes a kind of mathematical object
@@ -23,7 +23,8 @@ by Francis Sergeraert and collaborators.  The goals, in order of importance:
    simplicial set, a reduction, an abelian group, ...).  No untyped
    representations (no s-expressions, no `any`), and the types are chosen
    so that they can be embellished in a meaningful way once proofs are
-   added: invariants such as `d o d = 0` as proof fields, preconditions
+   added: invariants such as `d o d = 0` as proofs that the structures
+   carry, preconditions
    such as "1-reduced" as hypotheses, the generators of a complex in
    degree `n` as a set (HOL Light) or subtype (Rocq).
 4. **Meaningful functions.**  Every function is a mathematical
@@ -127,9 +128,9 @@ variant types, one for each _kind_ of mathematical object, whose
 constructors say which construction a value comes from:
 
 ```ocaml
-type degeneracy = int list
-  (* [i1; ...; ik] with i1 > ... > ik >= 0 is the degeneracy operator
-     s_i1 ... s_ik; [] is the identity *)
+type degeneracy = Dgn of int list
+  (* Dgn [i1; ...; ik] with i1 > ... > ik >= 0 is the degeneracy operator
+     s_i1 ... s_ik; Dgn [] is the identity *)
 
 type simplex =                    (* a non-degenerate simplex *)
   | Cell of string
@@ -139,35 +140,41 @@ type simplex =                    (* a non-degenerate simplex *)
   | Loop of (abstract_simplex * int) list
   | Wbar of abstract_simplex list
 
-and abstract_simplex = degeneracy * simplex
-  (* (d, x) is the degeneracy d applied to the non-degenerate simplex x;
-     every simplex of a simplicial set is uniquely of this form *)
+and abstract_simplex = Abs of degeneracy * simplex
+  (* Abs (d, x) is the degeneracy d applied to the non-degenerate simplex
+     x; every simplex of a simplicial set is uniquely of this form *)
 
 type generator =                  (* a generator of a chain complex *)
   | Symbol of string
   | Simplex of simplex
-  | Tensor of (int * generator) * (int * generator)
+  | Tensor of graded_generator * graded_generator
   | Cone_target of generator
   | Cone_source of generator
   | Bicone_left of generator
   | Bicone_middle of generator
   | Bicone_right of generator
-  | Bar of (int * generator) list
-  | Cobar of (int * generator) list
+  | Bar of graded_generator list
+  | Cobar of graded_generator list
 
-type combination = { degree : int; terms : (int * generator) list }
-  (* an element of C_degree: coefficient-generator pairs, sorted by the
-     canonical order of the generators, coefficients nonzero *)
+and graded_generator = Deg of int * generator
+  (* Deg (d, g) is the generator g of degree d of its own complex *)
+
+type combination = Comb of int * (int * generator) list
+  (* Comb (n, terms) is an element of C_n: the terms are pairs of a
+     coefficient and a generator, sorted by the canonical order of the
+     generators, with nonzero coefficients *)
 ```
 
 These definitions were tried in the toplevel; values print like this:
 
 ```ocaml
-Simplex (Pair (([4; 2], Cell "s3"), ([3; 1; 0], Cell "s2")))
-Simplex (Loop [(([3; 1], Cell "s3"), 1); (([2; 0], Cell "s3"), -1)])
-Simplex (Wbar [([], Nerve [3; 2]); ([], Nerve [5]); ([], Nerve [])])
-{degree = 5;
- terms = [(1, Tensor ((3, Simplex (Cell "s3")), (2, Simplex (Cell "s2"))))]}
+Abs (Dgn [3; 1], Cell "s3")
+Simplex (Pair (Abs (Dgn [4; 2], Cell "s3"), Abs (Dgn [3; 1; 0], Cell "s2")))
+Simplex
+ (Loop [(Abs (Dgn [3; 1], Cell "s3"), 1); (Abs (Dgn [2; 0], Cell "s3"), -1)])
+Simplex (Wbar [Abs (Dgn [], Nerve [3; 2]); Abs (Dgn [], Nerve [5])])
+Comb (5,
+ [(1, Tensor (Deg (3, Simplex (Cell "s3")), Deg (2, Simplex (Cell "s2"))))])
 ```
 
 **The simplices.**  A value of type `simplex` is a _non-degenerate_
@@ -206,20 +213,20 @@ any simplex (Kenzo's `absm`).  In dimension `n`:
   directly, by its basis and differential.
 - `Simplex x`: the non-degenerate `n`-simplex `x` as a generator of the
   normalized chain complex of its simplicial set.
-- `Tensor ((p, a), (q, b))`: the tensor `a (x) b` of `a` in `C_p` and `b`
-  in `D_q`, with `p + q = n`.  Kenzo: `tnpr`.
+- `Tensor (Deg (p, a), Deg (q, b))`: the tensor `a (x) b` of `a` in `C_p`
+  and `b` in `D_q`, with `p + q = n`.  Kenzo: `tnpr`.
 - `Cone_target b` and `Cone_source a`: the cone of `f : A -> B` is
   `B_n + A_(n-1)`, so `b` is in `B_n` and `a` in `A_(n-1)`.  Kenzo:
   `cone` with index 0 and 1.
 - `Bicone_left b`, `Bicone_middle c`, `Bicone_right d`: the bicone of
   `B -> C <- D`, used to compose equivalences, is
   `B_n + C_(n+1) + D_n`.  Kenzo: `bcnb`, `bcnc`, `bcnd`.
-- `Bar [(d1, a1); ...; (dk, ak)]`: the bar word `[a1 | ... | ak]` with
-  `ai` in `A_di`, `di >= 1` and `n = (d1 + 1) + ... + (dk + 1)`.  Kenzo:
-  `abar`, which stores `di + 1`.
-- `Cobar [(d1, c1); ...; (dk, ck)]`: the cobar word with `ci` in `C_di`,
-  `di >= 2` and `n = (d1 - 1) + ... + (dk - 1)`.  Kenzo: `allp`, which
-  stores `di - 1`.
+- `Bar [Deg (d1, a1); ...; Deg (dk, ak)]`: the bar word
+  `[a1 | ... | ak]` with `ai` in `A_di`, `di >= 1` and
+  `n = (d1 + 1) + ... + (dk + 1)`.  Kenzo: `abar`, which stores `di + 1`.
+- `Cobar [Deg (d1, c1); ...; Deg (dk, ck)]`: the cobar word with `ci` in
+  `C_di`, `di >= 2` and `n = (d1 - 1) + ... + (dk - 1)`.  Kenzo: `allp`,
+  which stores `di - 1`.
 
 These constructors are enough for stages 1 to 6: every construction
 there was checked against the Kenzo sources.  For example the effective
@@ -228,9 +235,11 @@ homology of a loop space `G X` goes through the complex
 composing equivalences nests the `Bicone` constructors:
 
 ```ocaml
-Tensor ((3, Cobar [(2, Simplex (Cell "s2")); (3, Simplex (Cell "s3"))]),
-        (4, Tensor ((2, Simplex (Cell "s2")),
-                    (2, Simplex (Loop [(([], Cell "s3"), 1)])))))
+Tensor
+ (Deg (3, Cobar [Deg (2, Simplex (Cell "s2")); Deg (3, Simplex (Cell "s3"))]),
+  Deg (4,
+   Tensor (Deg (2, Simplex (Cell "s2")),
+    Deg (2, Simplex (Loop [(Abs (Dgn [], Cell "s3"), 1)])))))
 ```
 
 Kenzo's circle (an algebra with generators `*` and `s1`, the effective
@@ -244,24 +253,26 @@ generators `Simplex (Cell "*")` and `Simplex (Cell "s1")`.
   make sense for simplices, and tensors, cones and bar words only for
   chains.  `Simplex` is the passage from a simplicial set to its chain
   complex, made explicit.
-- **Graded pairs.**  A pair `(d, g) : int * generator` inside a generator
-  always means "the generator `g` of degree `d` of its own complex" (the
-  dependent pair of `d` and an element of `C_d`).  This is why `Bar` and
-  `Cobar` store the degree in the algebra or coalgebra, not the shifted
-  degree as Kenzo does; remember the shift when comparing with Kenzo's
-  output.  Degrees are only stored where the total degree does not
-  determine them.
-- **Constructors are checked, abbreviations are not.**  OCaml treats
-  `type foo = bar` as two names for one type.  So the type checker tells
-  the constructors of `simplex` and `generator` apart, and it tells
-  records apart, but not the abbreviations: a `degeneracy` is accepted
-  wherever an `int list` is (the vertex list of `Vertices`, the entries of
-  `Nerve`), an `abstract_simplex` is just a pair, and a term
-  `(coefficient, generator)` of a combination has the same type as a
-  graded pair `(degree, generator)`.  The abbreviations are kept because
-  they let the data be written and read as plain lists and pairs; they
-  give meaningful names in signatures, and the membership predicates and
-  the tests have to catch what the type checker does not.
+- **No records and no type abbreviations.**  OCaml treats `type foo = bar`
+  as two names for one type, so an abbreviation is not checked.  Every
+  type with a name is therefore a variant type.  Where another language
+  would use a record or an abbreviation, the type has one constructor,
+  with a short name (`Dgn`, `Abs`, `Deg`, `Comb`), because it is written
+  in every pattern and printed with every value.  So a degeneracy is not
+  accepted where the vertex list of a `Vertices` is expected, and a graded
+  generator `Deg (d, g)` is not a term `(c, g)` of a combination.  The
+  components are taken by pattern matching.  Such a type costs nothing at
+  run time: a constructor with several arguments is stored like a tuple,
+  and one with a single argument can be marked `[@@unboxed]`.  A pair or
+  a list has no name of its own where it has only one meaning: a term
+  `(coefficient, generator)` of a combination, a letter with its exponent
+  in a `Loop`.
+- **Graded generators.**  `Deg (d, g)` always means "the generator `g` of
+  degree `d` of its own complex" (the dependent pair of `d` and an
+  element of `C_d`).  This is why `Bar` and `Cobar` store the degree in
+  the algebra or coalgebra, not the shifted degree as Kenzo does;
+  remember the shift when comparing with Kenzo's output.  Degrees are
+  only stored where the total degree does not determine them.
 - **Degrees are explicit.**  Every function on generators or simplices
   takes the degree or dimension as an `int`, always first: a chain complex
   is a family over `n : Z`.  The degree is given even when the value
@@ -304,49 +315,97 @@ generators `Simplex (Cell "*")` and `Simplex (Cell "s1")`.
   a forgotten constructor is a compiler warning or a loud failure, not a
   silent default case.
 
-**Structures** are records of data and functions, with a `name` field
-first for printing (the toplevel shows `<fun>` for the functions):
+**Structures** are one-constructor types too, with data and functions as
+arguments, and with the name first where there is one, for printing (the
+toplevel shows `<fun>` for the functions):
 
-- `chain_complex`: name, membership, differential
-  (`int -> generator -> combination`);
-- `effective_chain_complex`: a chain complex plus a basis;
-- `linear_map`: source, target, degree, and how it acts: as zero, by a
-  function on generators (memoized), or by a function on combinations.
-  This is a variant, so that "this map is zero" is a structural fact and
-  never found by inspecting names;
-- `reduction`: `top`, `bottom`, `f`, `g`, `h`;
-- `equivalence` `C <<= D =>> E`: `left` and `right` reductions;
-- `effective_homology`: an equivalence and an effective complex;
-- `cochain`: a chain complex, a degree, and an integer-valued function on
-  the generators of that degree (the cohomology classes of the Whitehead
-  tower; Kenzo uses morphisms to a unit complex for these);
-- `simplicial_set`: name, membership for non-degenerate simplices, base
-  point, `face : int -> int -> simplex -> abstract_simplex` (index,
-  dimension, simplex);
-- `simplicial_map`: `int -> simplex -> abstract_simplex`, with source
-  and target;
-- `simplicial_group`: a simplicial set with multiplication and inverse;
-- `space`: a simplicial set paired with its effective homology.
+```ocaml
+type chain_complex =
+  Cplx of string * (int -> generator -> bool)
+          * (int -> generator -> combination)
+  (* name, membership in C_n, differential of a generator of C_n *)
+
+type effective_chain_complex = Eff of chain_complex * (int -> generator list)
+  (* a chain complex and a basis of each C_n *)
+
+type linear_map = Lin of chain_complex * chain_complex * int * action
+  (* source, target, degree, and how the map acts *)
+
+and action =
+  | Zero
+  | On_generators of (int -> generator -> combination)    (* memoized *)
+  | On_combinations of (combination -> combination)
+
+type perturbation = Pert of linear_map * (int -> generator -> int)
+  (* a perturbation of a differential with its bound, see "Termination" *)
+
+type reduction =
+  Rdct of chain_complex * chain_complex * linear_map * linear_map * linear_map
+  (* top, bottom, f : top -> bottom, g : bottom -> top, h : top -> top *)
+
+type equivalence = Equiv of reduction * reduction
+  (* C <<= D =>> E: the left and the right reduction, with the same top *)
+
+type effective_homology = Efhm of equivalence * effective_chain_complex
+  (* an equivalence, and its right bottom complex with a basis *)
+
+type cochain = Coch of chain_complex * int * (generator -> int)
+  (* an integer-valued function on the generators of one degree *)
+
+type simplicial_set =
+  Sset of string * (int -> simplex -> bool) * simplex
+          * (int -> int -> simplex -> abstract_simplex)
+  (* name, membership of the non-degenerate n-simplices, base point, and
+     the face with a given index of a non-degenerate n-simplex *)
+
+type simplicial_map =
+  Smap of simplicial_set * simplicial_set
+          * (int -> simplex -> abstract_simplex)
+  (* source, target, image of a non-degenerate n-simplex *)
+
+type simplicial_group =
+  Sgrp of simplicial_set
+          * (int -> abstract_simplex -> abstract_simplex -> abstract_simplex)
+          * (int -> abstract_simplex -> abstract_simplex)
+  (* the product and the inverse in the group of all n-simplices *)
+
+type abelian_simplicial_group = Sab of simplicial_group
+
+type space = Space of simplicial_set * effective_homology
+  (* a simplicial set with the effective homology of its chain complex *)
+
+type abelian_group = Ab of int * int list
+  (* Ab (r, [t1; ...; tk]) is Z^r + Z/t1 + ... + Z/tk, with
+     1 < t1 | t2 | ... | tk (the invariant factors) *)
+```
+
+A chain complex prints as `Cplx ("point", <fun>, <fun>)`, and a function
+takes a structure apart in its head:
+`let top (Rdct (c, _, _, _, _)) = c`.
 
 Further points:
 
-- **The `.mli` comments** state the invariants that become proof fields:
-  `d o d = 0`, `d f = f d`, the reduction identities, that the
-  differential maps generators of `C_n` to combinations of `C_(n-1)`,
-  that `basis n` enumerates `C_n`, the simplicial identities.
+- **The comments** at these definitions state the invariants that become
+  proof obligations: `d o d = 0`, `d f = f d`, the reduction identities,
+  that the differential maps generators of `C_n` to combinations of
+  `C_(n-1)`, that the basis enumerates `C_n`, the simplicial identities.
+- **A linear map** is zero, or given on generators, or given on
+  combinations: that a map is zero is a structural fact, never found by
+  inspecting names.  A cochain is the cohomology class of the Whitehead
+  tower (Kenzo uses morphisms to a unit complex for these).
 - **No inheritance**: explicit functions such as `chains` (the normalized
   chain complex of a simplicial set) and the coalgebra structure
-  (Alexander-Whitney).  An abelian simplicial group is a separate record
-  type wrapping a simplicial group, so that functions needing
-  commutativity can ask for it.
+  (Alexander-Whitney).  An abelian simplicial group is a separate type
+  wrapping a simplicial group, so that functions needing commutativity
+  can ask for it.
 - **Objects with effective homology**: constructions take and return
   `space`s (`loop_space : space -> space`), the constructive reading of
   "if `X` has effective homology, so does `Omega X`".
 - **Preconditions** ("1-reduced", "simply connected") are runtime checks
   raising `Invalid_argument` in OCaml, and hypotheses in Rocq and HOL
   Light.
-- **Homology groups**: `{ rank : int; torsion : int list }` with
-  `1 < t1 | t2 | ... | tk` (invariant factors).
+- **Homology groups** are values of `abelian_group`: `Ab (1, [2; 12])` is
+  `Z + Z/2 + Z/12`.
 - **Matrices** (for the Smith normal form) are lists of rows of ints,
   sparse where that matters.
 
@@ -364,13 +423,17 @@ generators over and over, and without caching computations such as
   datatypes, there are only a few memoizers (`memo_int`, `memo_simplex`,
   `memo_generator`, ...), each of type `(key -> 'v) -> key -> 'v`.  They
   are written as combinators, with the trie hidden in closures and lazy
-  values; this needs polymorphic recursion (`'v.` annotations) and, for
-  lists, a record with a polymorphic field.  A prototype of exactly this
-  over the datatypes above works (see "Experiments").
+  values.  This needs polymorphic recursion (`'v.` annotations) but no
+  records: there is one memoizer for each type of list in the data (lists
+  of integers, of abstract simplices, of loop letters, of graded
+  generators), because one memoizer for all lists, with the memoizer of
+  the elements as its argument, would need a record with a polymorphic
+  field.  A prototype of exactly this over the datatypes above works (see
+  "Experiments").
 - A linear map on generators is memoized per degree: by `memo_int` on the
   degree, then `memo_generator` on the generator.
 - The interface is specified as the identity (`memo f = f`,
-  extensionally).  `Lazy.t` occurs **only** in the module implementing the
+  extensionally).  `Lazy.t` occurs **only** in the file implementing the
   tries: no lazy annotations anywhere else.  The rest of the code calls
   the constructors of linear maps, which memoize.
 - In Rocq and HOL Light, `memo` is the identity, so proofs ignore it.
@@ -388,7 +451,7 @@ generators over and over, and without caching computations such as
   problem anyway (Kenzo discards cheap results when it has more than
   `10^5`), write a second implementation of the same memoization
   interface that evicts.  It needs internal mutable state, which is then
-  allowed in that one module only, because the interface is still
+  allowed in that one file only, because the interface is still
   extensionally the identity.  First see how far the pure version gets.
 
 ### Termination
@@ -396,8 +459,8 @@ generators over and over, and without caching computations such as
 Every recursion terminates for a reason stated in a comment (degree,
 filtration, size of a list or matrix).  The perturbation series
 `sum (-h delta)^i` is not iterated "until zero" as in Kenzo.  Instead the
-bound is part of the datatype: a perturbation is a record of the linear
-map and a bound function `int -> generator -> int` (per generator, a bound
+bound is part of the datatype: a `perturbation` is a linear map together
+with a bound function `int -> generator -> int` (per generator, a bound
 on the number of nonzero terms, coming from the filtration that the
 perturbation lowers: the base degree for twisted products, the word length
 for bar and cobar).  The series is computed by structural recursion on
@@ -410,8 +473,8 @@ filtration that gives the bound.
 Coefficients are native OCaml `int`s, not bignums (in Rocq and HOL Light
 they become the unbounded integers of the logic).  OCaml integer
 arithmetic wraps around silently, so _all_ coefficient arithmetic goes
-through one small module of checked operations, which raise `Overflow` on
-overflow:
+through a few checked operations in one small file, which raise `Overflow`
+on overflow:
 
 - addition: `s = a + b` overflowed iff `a` and `b` have the same sign
   and `s` has the other sign;
@@ -443,19 +506,21 @@ Kenzo on the same computations.
   the basic scope.
 - **Memory.**  How far the pure lazy memo tries get on stage 6 (for
   instance `pi_6(S^3)`) before an evicting memoizer is needed.  A first
-  measurement, from a prototype of the memo combinators made during the
-  design of the datatypes (2026-12-02; random generators of nesting depth
-  3, 28,504 distinct keys, 200,000 lookups): every key was evaluated
-  exactly once, a lookup took about 3 microseconds, but the trie held
-  about 960 words per distinct key, where the keys themselves averaged 26
-  words.  Real keys share more prefixes than random ones, but this says
+  measurement, from a prototype of the memo combinators over the datatypes
+  above (2026-12-02; 200,000 random generators of nesting depth 3, of
+  which 106,043 distinct): every distinct key was evaluated exactly once,
+  and looking up a key again took about 1.5 microseconds, but the trie
+  held about 1,370 words per distinct key, where the keys themselves
+  averaged 27 words.  Real keys share more prefixes than random ones, but
+  this says
   that the trie needs care (compact nodes, degeneracies looked up as one
   bit mask, no branches for redundant degrees), and that the evicting
   implementation may be needed early: Kenzo keeps up to `10^5` results.
 - **The canonical order.**  The order written by structural recursion is
   the definition.  On these datatypes it agrees with OCaml's built-in
-  `compare` (checked on 200,000 random pairs in the same prototype; all
-  constructors have arguments, which is what makes the two agree).  So
+  `compare` (checked on 200,000 random pairs of generators and 200,000 of
+  simplices in the same prototype; all constructors have arguments, which
+  is what makes the two agree).  So
   `compare` at the types `simplex` and `generator` is a drop-in
   implementation; measure whether it is faster.
 - **Overall running time** compared with Lisp Kenzo.
@@ -548,19 +613,26 @@ for odd n, and pi\_4(S^3) = Z/2 (via `chml-clss`, `z-whitehead`,
 Purity is a hard requirement.  Portability to Rocq and HOL Light is a
 preference: OCaml comes first.
 
-- No `ref`, no `mutable` record fields, no `Array`/`Bytes`/`Hashtbl`
-  mutation, no `Random`, no global state, no I/O outside the executables
-  and tests.
-- `Lazy.t` only in the memoization module, and mutable state only in an
-  evicting variant of that module, if one is ever needed (see
-  "Caching").
-- Write in the plain core of the language: records, variants, tuples,
-  lists, functions and ordinary (rank-1) polymorphism.  This is what the
-  proof assistants have too.  Other features (polymorphic recursion,
-  polymorphic record fields, functors such as `Map.Make`, GADTs) are
-  allowed where they make the OCaml code clearly simpler, as in the
-  memoization module; say so in a comment.  No objects, no polymorphic
-  variants, no labelled or optional arguments, no `Obj`.
+- No `ref`, no mutable fields, no `Array`/`Bytes`/`Hashtbl` mutation, no
+  `Random`, no global state, no I/O outside the executables and tests.
+- `Lazy.t` only in the memoization file, and mutable state only in an
+  evicting variant of that file, if one is ever needed (see "Caching").
+- Write in the plain core of the language: variant types, tuples, lists,
+  functions and ordinary (rank-1) polymorphism.  This is what the proof
+  assistants have too.  No records and no type abbreviations (see "Types
+  of the data"), no objects, no polymorphic variants, no labelled or
+  optional arguments, no GADTs, no `Obj`.  The memoization file needs
+  polymorphic recursion; anything else outside the plain core needs a
+  comment that says why it makes the OCaml code clearly simpler.
+- The source files are the only modules: no nested modules, no functors,
+  no first-class modules, no private or abstract types, and no `.mli`
+  files, so nothing is hidden and no type is defined twice.  The names of
+  types, constructors and functions are unique in the whole project.  So
+  no name is ever qualified with the name of its file (a file opens the
+  files before it), and the files can be read, and loaded into the
+  toplevel, as one flat sequence of definitions, the way HOL Light is.
+  The modules of the standard library (`List`, `String`) are used as
+  they are.
 - Compare and test equality of data with the canonical orders, not with
   the polymorphic `compare`, `=`, `<` or `Hashtbl.hash`.  The one
   exception is using `compare` at a fixed datatype as the implementation
@@ -575,14 +647,20 @@ preference: OCaml comes first.
   indentation, no tabs, no trailing spaces.
 - No compiler warnings and no errors: keep dune's default (dev profile)
   warning settings, which turn warnings into errors.
-- Use full, mathematical names (`differential`, `face`, `degeneracy`,
-  `reduction`, `equivalence`, `loop_space`, `twisted_product`) rather than
-  Kenzo's four-letter abbreviations (`dffr`, `dgop`, `rdct`, `hmeq`, ...).
-  When a function corresponds to a Kenzo function, mention the Kenzo name
-  and file in its comment, so the two can be compared.
-- Every `.ml` file has an `.mli` file (with the data types concrete); the
-  `.mli` comments state the mathematical meaning and the invariants (the
-  future proof obligations).
+- Types and functions have full, mathematical names (`differential`,
+  `face`, `degeneracy`, `reduction`, `equivalence`, `loop_space`,
+  `twisted_product`) rather than Kenzo's four-letter abbreviations (`dffr`,
+  `dgop`, `rdct`, `hmeq`, ...).  When a function corresponds to a Kenzo
+  function, mention the Kenzo name and file in its comment, so the two can
+  be compared.
+- The constructor of a one-constructor type is short, at most five
+  letters: `Dgn`, `Abs`, `Deg`, `Comb`, `Ab`, `Cplx`, `Eff`, `Lin`, `Pert`,
+  `Rdct`, `Equiv`, `Efhm`, `Coch`, `Sset`, `Smap`, `Sgrp`, `Sab`, `Space`.
+  The constructors of the other types are whole words (`Vertices`,
+  `Bicone_middle`, `On_generators`).
+- Every type and every function has a comment at its definition that
+  states its mathematical meaning and its invariants (the future proof
+  obligations).
 
 ## Git
 
