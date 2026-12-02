@@ -1,0 +1,937 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\lstdefinelanguage{ocamlplain}{
+  morekeywords={type,of,and,let,rec,in,match,with,fun,if,then,else,
+    open,when},
+  sensitive=true,
+  morecomment=[s]{(*}{*)},
+  morestring=[b]"
+}
+\lstset{
+  language=ocamlplain,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!70},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=1em,
+  aboveskip=0.6\baselineskip,
+  belowskip=0.6\baselineskip
+}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\lred}{\mathrel{\Lleftarrow}}
+\newcommand{\rred}{\mathrel{\Rrightarrow}}
+\newcommand{\Wbar}{\overline{W}}
+
+\title{Kenzo in pure OCaml\\[0.3ex]
+  \large The design of a functional port of a system for
+  constructive algebraic topology}
+\author{}
+\date{2 December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  Kenzo, by Francis Sergeraert and his collaborators, is a Common Lisp
+  program that computes homology and homotopy groups of spaces that are
+  given by infinite simplicial sets, through the method of
+  \emph{effective homology}.  This note describes a reimplementation of
+  its basic functionality in purely functional OCaml, written as the
+  first step towards versions in Rocq and in HOL Light.  We explain how
+  the data is represented (a few closed variant types instead of
+  untyped generators with comparison functions), how the structures are
+  built (one-constructor types holding functions), how the infinite
+  series of the perturbation lemma are made to terminate by structural
+  recursion, and how caching, which Kenzo needs to be practical, is
+  kept separate from the mathematics.  The implementation computes
+  $\pi_6(S^3) = \Z/12$ in about half a second, faster than the classic
+  Kenzo.
+\end{abstract}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+
+\section{Introduction}
+
+Kenzo~\cite{kenzo} computes homology and homotopy groups of spaces such
+as loop spaces $\Omega^n X$, classifying spaces and Eilenberg--MacLane
+spaces $K(\pi, n)$, whose simplicial models have infinitely many
+simplices in each dimension.  It does so with the method of
+\emph{effective homology} of Rubio and Sergeraert~\cite{rubio-sergeraert}:
+every space carries a chain homotopy equivalence between its (infinite)
+chain complex and a chain complex that is finite in each degree, and the
+theorems of algebraic topology (Eilenberg--Zilber, Serre,
+Eilenberg--Moore) become algorithms that produce these equivalences for
+new spaces from those of old ones.  Kenzo is about 20,000 lines of Lisp
+and makes heavy use of untyped data, of the object system CLOS, and of
+global mutable state for its caches.
+
+The port described here reimplements the basic functionality of Kenzo in
+about 4,400 lines of OCaml, with these goals, in order of importance:
+\begin{enumerate}
+\item \emph{Purely functional OCaml}, written in the plain core of the
+  language (variant types, tuples, lists, functions, rank-1
+  polymorphism), so that it can later be ported to Rocq and to HOL
+  Light.  There are no references, no mutable arrays, no records, no
+  modules other than the source files, and no exceptions for control
+  flow.
+\item \emph{Simple data} that prints readably in the OCaml toplevel, the
+  way Kenzo prints its objects.
+\item \emph{Meaningful types}: every type denotes a kind of mathematical
+  object, and the types are chosen so that they can carry proofs later
+  (the invariants become proof obligations, the preconditions
+  hypotheses).
+\item \emph{Meaningful functions}: every function is a mathematical
+  construction or a step of a proof, with a name that says so.
+\item \emph{Caching as a separate concern}, extensionally invisible.
+\item \emph{Kenzo's results} in reasonable time.
+\end{enumerate}
+
+The basic functionality is organized in six stages, each usable and
+tested on its own: (1)~linear algebra, the Smith normal form and the
+homology of effective complexes; (2)~reductions, equivalences, the
+perturbation lemmas, cones, bicones and tensor products; (3)~simplicial
+sets, spheres and Moore spaces, Cartesian products and the
+Eilenberg--Zilber reduction; (4)~simplicial groups, twisted products,
+Kan's loop group and the cobar construction, giving the effective
+homology of total spaces of fibrations and of loop spaces;
+(5)~classifying spaces, the bar construction and the spaces
+$K(\Z, n)$ and $K(\Z/m, n)$; (6)~cohomology classes, the Whitehead
+tower, and the homotopy groups of simply connected spaces.  All six are
+implemented, and the results agree with Lisp Kenzo and with the
+literature.
+
+Section~\ref{sec:background} recalls effective homology.
+Sections~\ref{sec:data}--\ref{sec:caching} describe the design: the
+data, the structures, termination, integers and caching.
+Section~\ref{sec:constructions} goes through the constructions stage by
+stage, Section~\ref{sec:testing} describes the testing,
+Section~\ref{sec:performance} compares running time and memory with
+Kenzo, and Section~\ref{sec:proofs} looks ahead to the proof
+assistants.
+
+\section{Effective homology in brief}
+\label{sec:background}
+
+A chain complex $C$ is \emph{locally effective} when its generators can
+be compared and its differential computed on them, even if a basis in a
+given degree is infinite or unknown; it is \emph{effective} when it has
+a finite basis in each degree, so that its homology can be computed by
+the Smith normal form.  A \emph{reduction} $\rho : C \rred D$ consists
+of chain maps $f : C \to D$ and $g : D \to C$ and a homotopy
+$h : C \to C$ of degree $+1$ with
+\[
+  fg = 1, \qquad dh + hd = 1 - gf, \qquad fh = 0, \qquad hg = 0,
+  \qquad hh = 0,
+\]
+so that $C \cong D \oplus A$ with $A$ acyclic, and $H_*(C) = H_*(D)$.
+An \emph{equivalence} $C \lred D \rred E$ is a pair of reductions with
+the same top $D$.  An object with \emph{effective homology} is a
+locally effective complex $C$ with an equivalence $C \lred D \rred E$
+to an effective complex $E$; then $H_n(C) = H_n(E)$ is computable.
+
+The main tool is the \emph{basic perturbation lemma}.  Let
+$(f, g, h) : C \rred D$ be a reduction and $\delta$ a perturbation of
+the differential of $C$, that is, $(d + \delta)^2 = 0$, such that
+$h\delta$ is locally nilpotent.  With
+$\sigma = \sum_{i \ge 0} (-h\delta)^i$, the maps
+\[
+  f' = f(1 - \delta\sigma h), \qquad g' = \sigma g, \qquad
+  h' = \sigma h, \qquad \delta' = f\delta\sigma g
+\]
+form a reduction $(C, d + \delta) \rred (D, d + \delta')$.  The
+\emph{easy perturbation lemma} goes the other way: a perturbation
+$\delta$ of the bottom gives a reduction
+$(C, d + g\delta f) \rred (D, d + \delta)$ with the same $f, g, h$.
+Kenzo also uses two special cases of the basic lemma, which we call the
+\emph{special perturbation lemmas}: if $\delta g = 0$, then
+$\delta' = 0$ and $g' = g$; if $f\delta = 0$, then $\delta' = 0$ and
+$f' = f$.
+
+The theorems then become constructions.  The Eilenberg--Zilber theorem
+gives a reduction $C(X \times Y) \rred C(X) \otimes C(Y)$; a twisted
+Cartesian product $B \times_\tau G$ is a perturbation of the Cartesian
+product, and the basic perturbation lemma transports the
+Eilenberg--Zilber reduction to a reduction of $C(B \times_\tau G)$ to a
+twisted tensor product (Brown~\cite{brown}, Shih~\cite{shih}).  If $B$
+and $G$ have effective homology, the tensor product of their
+equivalences, perturbed once more, gives the effective homology of the
+total space: an effective version of the Serre spectral sequence.  Loop
+spaces (through Kan's loop group and the cobar construction) and
+classifying spaces (through $\Wbar$ and the bar construction) are
+handled in the same way, and the Whitehead tower turns all of this into
+an algorithm for homotopy groups.
+
+\section{The data}
+\label{sec:data}
+
+\subsection{A few closed variant types}
+
+In Kenzo the generators of a chain complex have type \code{any}, and
+every complex carries its own comparison function.  In a typed language
+the generators cannot have a different type for each construction,
+because iterated constructions need types that depend on runtime
+integers: $\Omega^n X$, $K(\Z, n) = \Wbar^{\,n-1} K(\Z, 1)$, and the
+stages of the Whitehead tower.  The data therefore lives in a few
+closed, recursive variant types, one for each \emph{kind} of
+mathematical object, whose constructors say which construction a value
+comes from:
+
+\begin{lstlisting}
+type degeneracy = Dgop of int list
+  (* s_i1 ... s_ik with i1 > ... > ik >= 0 *)
+
+type simplex =                          (* non-degenerate *)
+  | Cell of string                      (* finite simplicial sets *)
+  | Vertices of int list                (* Delta *)
+  | Nerve of int list                   (* nerves of Z and Z/m *)
+  | Crpr of abstract_simplex * abstract_simplex  (* products *)
+  | Loop of (abstract_simplex * int) list        (* Kan's G X *)
+  | Gbar of abstract_simplex list                (* W-bar G *)
+and abstract_simplex = Absm of degeneracy * simplex
+
+type generator =
+  | Symbol of string                    (* complexes given directly *)
+  | Gmsm of simplex                     (* normalized chains *)
+  | Tnpr of graded_generator * graded_generator   (* tensors *)
+  | Con0 of generator | Con1 of generator         (* cones *)
+  | Bcnb of generator | Bcnc of generator | Bcnd of generator
+  | Abar of graded_generator list       (* bar words *)
+  | Allp of graded_generator list       (* cobar words *)
+and graded_generator = Deg of int * generator
+
+type combination = Cmbn of int * (int * generator) list
+type abelian_group = Ab of int * int list
+\end{lstlisting}
+
+Every simplex of a simplicial set is uniquely $s_{i_1} \cdots s_{i_k} x$
+with $x$ non-degenerate, and this is \code{Absm (Dgop [i1; ...; ik], x)}.
+A combination \code{Cmbn (n, terms)} is an element of $C_n$, with
+nonzero coefficients and generators strictly increasing in the
+canonical order (below).  \code{Ab (r, [t1; ...; tk])} is
+$\Z^r \oplus \Z/t_1 \oplus \cdots \oplus \Z/t_k$ with
+$1 < t_1 \mid \cdots \mid t_k$.  Values print as they are written; for
+example, a generator of the complex
+$\mathrm{Cobar}(C X) \otimes (C X \otimes C(G X))$ that computes the
+homology of the loop space of $S^3$ looks like this:
+
+\begin{lstlisting}
+Tnpr (Deg (3, Allp [Deg (2, Gmsm (Cell "s2"));
+                    Deg (3, Gmsm (Cell "s3"))]),
+ Deg (4, Tnpr (Deg (2, Gmsm (Cell "s2")),
+   Deg (2, Gmsm (Loop [(Absm (Dgop [], Cell "s3"), 1)])))))
+\end{lstlisting}
+
+These constructors suffice for all six stages; every construction was
+checked against the Kenzo sources.  Kenzo's bit mask encodings of
+degeneracy operators and of the simplices of $\Delta$, which are
+unreadable when printed, are replaced by decreasing and increasing lists
+of integers.
+
+\subsection{Conventions}
+
+\paragraph{Two types, not one.}  Simplices and generators are different
+kinds of objects: faces, degeneracies, twisting operators and group laws
+only make sense for simplices, and tensors, cones and bar words only for
+chains.  The constructor \code{Gmsm} (Kenzo's ``geometric simplex'') is
+the passage from a simplicial set to its normalized chain complex, made
+explicit.
+
+\paragraph{No records and no type abbreviations.}  OCaml treats
+\code{type foo = bar} as two names for one type, so an abbreviation is
+not checked.  Every named type is therefore a variant type, and where
+another language would use a record or an abbreviation the type has one
+constructor with a short name (\code{Dgop}, \code{Absm}, \code{Deg},
+\code{Cmbn}).  A degeneracy is thus never accepted where a vertex list
+is expected, and a graded generator \code{Deg (d, g)} is never confused
+with a term \code{(c, g)} of a combination.  Such a constructor costs
+nothing at run time.
+
+\paragraph{Names.}  Constructors are short because they are written in
+every pattern and printed with every value; where Kenzo has a
+four-letter name for the kind of object, the constructor has that name
+(Table~\ref{tab:constructors}).  Types and functions have full
+mathematical names (\code{differential}, \code{reduction},
+\code{loop\_space}, \code{twisted\_product}), and the comment of a
+function that corresponds to a Kenzo function names it, so that the two
+can be compared.
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}ll@{\qquad}ll@{}}
+    \toprule
+    Constructor & Meaning & Constructor & Meaning \\
+    \midrule
+    \code{Dgop} & degeneracy operator & \code{Chcm} & chain complex \\
+    \code{Absm} & abstract simplex & \code{Mrph} & linear map \\
+    \code{Gmsm} & geometric simplex & \code{Rdct} & reduction \\
+    \code{Crpr} & Cartesian product & \code{Hmeq} & equivalence \\
+    \code{Loop} & word of Kan's loop group & \code{Efhm}
+      & effective homology \\
+    \code{Gbar} & simplex of $\Wbar G$ & \code{Smst} & simplicial set \\
+    \code{Cmbn} & combination & \code{Smmr} & simplicial map \\
+    \code{Tnpr} & tensor product & \code{Smgr} & simplicial group \\
+    \code{Con0}, \code{Con1} & cone & \code{Clgb} & coalgebra \\
+    \code{Bcnb}, \code{Bcnc}, \code{Bcnd} & bicone & \code{Algb}
+      & algebra \\
+    \code{Abar} & bar word & \code{Allp} & cobar word \\
+    \bottomrule
+  \end{tabular}
+  \caption{The constructors with Kenzo's names.  The others are our own:
+    \code{Cell}, \code{Vertices}, \code{Nerve}, \code{Symbol},
+    \code{Deg}, \code{Eff}, \code{Pert}, \code{Coch}, \code{Sab},
+    \code{Twist}, \code{Space}, \code{Ab}, \code{Zero},
+    \code{On\_generators} and \code{On\_combinations}.}
+  \label{tab:constructors}
+\end{table}
+
+\paragraph{Graded generators and explicit degrees.}  \code{Deg (d, g)}
+always means ``the generator $g$ of degree $d$ of its own complex'', the
+dependent pair of $d$ and an element of $C_d$.  For this reason the bar
+and cobar words store the degrees of their letters in the algebra or
+coalgebra, not the shifted degrees as Kenzo does.  Degrees are stored
+only where the total degree does not determine them.  Every function on
+generators or simplices takes the degree or dimension as an explicit
+first argument: a chain complex is a family indexed by $n \in \Z$.
+
+\paragraph{One canonical order} per datatype, defined by structural
+recursion: constructors in the order of the type definition, then the
+arguments lexicographically, integers by value, strings as by
+\code{String.compare}, lists lexicographically with a proper prefix
+first.  Combinations are sorted by it, and there are no per-complex
+comparison functions.  On decreasing lists this order is the numeric
+order of Kenzo's bit masks.  It happens to agree with OCaml's built-in
+\code{compare} on these types, but the built-in comparison is not
+faster (Section~\ref{sec:performance}), so the structural one is used.
+
+\paragraph{Membership and partial functions.}  The generators of a
+complex in degree $n$ are described by a predicate
+\code{int -> generator -> bool}, the non-degenerate simplices of a
+simplicial set by \code{int -> simplex -> bool}.  Kenzo has no such
+test; it is added because the set $C_n$ is what the proofs talk about
+(a set in HOL Light, a subtype in Rocq).  The functions of a
+construction accept only the constructors of that construction and raise
+\code{Invalid\_argument} on anything else; the membership predicates
+describe their domains, and become hypotheses in the proof assistants.
+Exceptions are used only for violated preconditions and integer
+overflow.
+
+\paragraph{The data is not abstract.}  The invariants (sorted terms,
+reduced loop words, normalized $\Wbar$ lists, disjoint degeneracies in
+products) are established by the functions that build values and
+checked by the membership predicates, and the types are left concrete
+so that the toplevel prints them.
+
+\section{The structures}
+\label{sec:structures}
+
+Structures are one-constructor types too, holding data and functions,
+with the name first where there is one:
+
+\begin{lstlisting}
+type chain_complex =
+  Chcm of string * (int -> generator -> bool)
+          * (int -> generator -> combination)
+  (* name, membership in C_n, differential *)
+type effective_chain_complex = Eff of chain_complex * (int -> generator list)
+type linear_map = Mrph of chain_complex * chain_complex * int * action
+and action =
+  | Zero
+  | On_generators of (int -> generator -> combination)   (* memoized *)
+  | On_combinations of (combination -> combination)
+type perturbation = Pert of linear_map * (int -> generator -> int)
+type reduction =
+  Rdct of chain_complex * chain_complex * linear_map * linear_map * linear_map
+type equivalence = Hmeq of reduction * reduction
+type effective_homology = Efhm of equivalence * effective_chain_complex
+type simplicial_set =
+  Smst of string * (int -> simplex -> bool) * simplex
+          * (int -> int -> simplex -> abstract_simplex)
+  (* name, membership, base point, faces of non-degenerate simplices *)
+type simplicial_group =
+  Smgr of simplicial_set
+          * (int -> abstract_simplex -> abstract_simplex -> abstract_simplex)
+          * (int -> abstract_simplex -> abstract_simplex)
+type abelian_simplicial_group = Sab of simplicial_group
+type twisting_operator =
+  Twist of simplicial_set * simplicial_group
+          * (int -> simplex -> abstract_simplex)
+type space = Space of simplicial_set * effective_homology
+\end{lstlisting}
+
+There are also coalgebras \code{Clgb} and algebras \code{Algb} (a
+complex with a coproduct or a product), simplicial maps \code{Smmr}, and
+cochains \code{Coch} (an integer function on the generators of one
+degree, Kenzo's morphism to the unit complex).  A chain complex prints
+as \code{Chcm ("S3", <fun>, <fun>)}, and functions take structures apart
+in their heads:
+\begin{lstlisting}
+let reduction_top (Rdct (c, _, _, _, _)) = c
+\end{lstlisting}
+
+The comment at each definition states the invariants that become proof
+obligations: $d \circ d = 0$, that the differential maps $C_n$ to
+$C_{n-1}$, the reduction identities, the simplicial identities, the
+group laws, the twisting identities.
+
+\paragraph{Linear maps} are zero, given on generators, or given on
+combinations.  That a map is zero is a structural fact
+(\code{Zero}); Kenzo instead tests symbolically whether the origin of a
+morphism is \code{zero-mrph}.  Maps given on generators (differentials
+of constructed complexes, the maps of reductions, perturbation series)
+are memoized; maps given on combinations (sums, identities, cheap
+compositions) are not.  These are two constructors, not Kenzo's strategy
+keyword \code{:gnrt} or \code{:cmbn}.
+
+\paragraph{No inheritance.}  In Kenzo a simplicial set \emph{is} a
+coalgebra, which \emph{is} a chain complex, and a simplicial group is a
+Kan simplicial set and a Hopf algebra.  Here the passages are explicit
+functions: \code{chains} (the normalized chain complex),
+\code{simplicial\_coalgebra} (Alexander--Whitney),
+\code{simplicial\_group\_algebra} (Eilenberg--MacLane followed by the
+group law).  An abelian simplicial group is a separate type wrapping a
+simplicial group, so that $\Wbar$, which needs commutativity to be a
+group again, can ask for it.
+
+\paragraph{Spaces.}  Constructions of algebraic topology take and
+return spaces, simplicial sets with the effective homology of their
+chain complexes: \code{loop\_space : space -> space} is the constructive
+reading of ``if $X$ has effective homology, so does $\Omega X$''.
+Kenzo stores the effective homology in a mutable slot that is filled on
+first access by a search dispatching on the origin of the object, with
+the discrete vector field files redefining these methods depending on
+load order; here it is an ordinary value, computed once by the
+construction.  Kenzo's global uniqueness of objects by origin (which
+makes caches shared) is replaced by building every object once and
+passing it around.
+
+\paragraph{Files as one flat namespace.}  The source files are the only
+modules: no nested modules, functors, \code{.mli} files or abstract
+types, and the names of types, constructors and functions are unique in
+the whole project, so that no name is ever qualified.  The files can be
+read, and loaded into the toplevel, as one sequence of definitions, the
+way HOL Light is.
+
+\section{Termination}
+\label{sec:termination}
+
+Every recursion terminates for a reason stated in its comment: degree,
+filtration, length of a list, size of a matrix.  The delicate case is
+the perturbation series $\sigma = \sum_i (-h\delta)^i$, which Kenzo
+iterates until a term is zero.  Here the bound is part of the data: a
+\code{perturbation} is a linear map together with a bound function
+$b(n, x)$, an upper bound for the number of nonzero terms of the series
+on a generator $x$ of degree $n$.  The series is computed by structural
+recursion on $b(n, x)$, and the code checks that the term after the last
+is zero, raising \code{Invalid\_argument} otherwise:
+
+\begin{lstlisting}
+let rec alternating_series u k t acc =
+  if combination_is_zero t then acc
+  else if k <= 0 then
+    invalid_arg "alternating_series: the perturbation bound is violated"
+  else alternating_series u (k - 1) (negate_combination (u t))
+         (add_combinations acc t)
+\end{lstlisting}
+
+The bound comes from a filtration that $\delta$ lowers and that $h$
+does not raise; for each use of the perturbation lemmas it was found by
+following the Kenzo code (Table~\ref{tab:bounds}).  In a proof
+assistant the bound becomes a lemma: $(h\delta)^{b(n,x)} x = 0$.
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Use & Filtration & Bound on $x$ \\
+    \midrule
+    twisted Eilenberg--Zilber & dimension of the base part
+      & non-degenerate base dimension $+ 1$ \\
+    Serre (tensor product) & left degree $p$, lowered by $\ge 2$
+      & $p + 1$ \\
+    cobar construction & length of the cobar word & degree $-$ length $+ 1$ \\
+    bar construction & length of the bar word & length $+ 1$ \\
+    loop space reductions & cobar length, right degree
+      & as for cobar and tensor \\
+    classifying space reductions & left degree, bar length
+      & as for bar and tensor \\
+    \bottomrule
+  \end{tabular}
+  \caption{The filtrations that bound the perturbation series.}
+  \label{tab:bounds}
+\end{table}
+
+\section{Integers}
+\label{sec:integers}
+
+Coefficients are native OCaml integers, which in Rocq and HOL Light
+become the unbounded integers of the logic.  Since OCaml arithmetic
+wraps around silently, all coefficient arithmetic goes through a few
+checked operations in one small file, which raise \code{Overflow}:
+addition overflows iff the operands have the same sign and the sum the
+other; negation only for \code{min\_int}; multiplication
+$p = ab$ iff $a \ne 0$ and $p / a \ne b$ (or $a = -1$ and
+$b = \code{min\_int}$); division only for $\code{min\_int} / -1$.
+These checks are cheap compared with the list and closure work around
+them, so they are used everywhere.  An overflow corresponds to a failed
+computation in the logic, never to a wrong answer.
+
+\section{Caching}
+\label{sec:caching}
+
+Caching is essential in Kenzo: the perturbation series and the nested
+reductions evaluate the same maps on the same generators over and over,
+and without caching computations like $\pi_5(S^3)$ blow up
+exponentially.  The design keeps caching separate from the mathematics.
+
+\paragraph{The interface.}  There are a few memoizers, one for each
+type of key: \code{memo\_int}, \code{memo\_simplex},
+\code{memo\_generator}, \code{memo\_int\_generator}, and so on, each of
+type \code{(key -> 'v) -> key -> 'v}.  Their specification is the
+identity: \code{memo f k = f k}.  In the proof assistants they
+\emph{are} the identity, and the proofs ignore them.  The rest of the
+code never applies \code{Chcm} or \code{On\_generators} to a function
+that is not memoized, and a linear map on generators is memoized per
+degree, by \code{memo\_int} on the degree and \code{memo\_generator} on
+the generator.
+
+\paragraph{Build once, share by name.}  A cache lives as long as the
+closure that holds it.  All objects and maps are built at construction
+time and passed around; functions that evaluate maps on generators or
+combinations never build maps.  This replaces Kenzo's global object
+lists and its uniqueness of objects by origin.
+
+\paragraph{Lazy memo tries.}  The first implementation is pure: lazy
+memo tries after Hinze~\cite{hinze}, infinite lazy structures that
+follow the datatype (a lazy binary tree for integers, one branch per
+constructor, nested tries for tuples and recursive tries for lists),
+written as combinators with polymorphic recursion and with \code{Lazy.t}
+occurring in that one file only.  They work, but a trie has a node for
+every decision on the way to a key, and each node keeps a suspension
+for every road not taken.  A prototype measured about 1,370 words per
+distinct key where a hash table needs the key and four words, and on the
+real computations the tries ran out of memory: $H_8(\Omega^2 S^3)$ grew
+past 4.9\,GB in ten minutes, and the stage~6 test suite reached
+4.7\,GB.  Without mutation the place for a result has to exist before
+its key is seen, so the cost is per decision and not per key.
+
+\paragraph{Hash tables with eviction.}  The second implementation,
+which the design allowed in advance for this case, has the same
+interface and uses hash tables hidden in the closures returned by the
+memoizers.  Keys are hashed by structural recursion and compared with
+the canonical equality, and a table that reaches $10^6$ entries is
+cleared (Kenzo discards cheap results when it has more than $10^5$).
+Mutable state is allowed in this one file only, because the interface is
+still extensionally the identity.  With it, $H_8(\Omega^2 S^3)$ takes
+0.9\,GB and $\pi_6(S^3)$ 34\,MB.  The build file chooses between the two
+implementations, and both pass the tests.
+
+\paragraph{Guarding the sharing.}  A lost cache shows up as an
+exponential slowdown, not as a wrong answer.  One test therefore builds
+$S^3$ with a face operator that counts its calls, climbs the Whitehead
+tower to $\pi_5(S^3)$, and checks that the faces were evaluated at most
+400 times (118 at the time of writing) and that computing the homology
+of the same stage again evaluates no faces at all.  With the memoization
+of linear maps switched off, both checks fail.
+
+\section{The constructions}
+\label{sec:constructions}
+
+\subsection{Linear algebra}
+
+Combinations are added by merging sorted term lists (with an
+accumulator, since combinations can have hundreds of thousands of
+terms).  Matrices are lists of sparse rows.  The homology of an
+effective complex is computed from a diagonalization of the matrices of
+$d_n$ and $d_{n+1}$ by integer row and column operations, followed by a
+conversion of the diagonal entries to invariant factors.  Arrays were
+expected to be needed here, but the effective complexes reached with
+the classical formulas are small: for $H_8(\Omega^2 S^3)$ the bases in
+degrees 7, 8 and 9 have 13, 21 and 34 elements, and the
+diagonalizations take no measurable time.
+
+\subsection{Effective homology}
+
+Reductions compose ($f = f_2 f_1$, $g = g_1 g_2$,
+$h = h_1 + g_1 h_2 f_1$), and the four perturbation lemmas of
+Section~\ref{sec:background} are functions from a reduction and a
+perturbation to a reduction (and, for the basic and easy lemmas, the
+induced perturbation with its bound).  A perturbation of the left
+complex of an equivalence $C \lred D \rred E$ is pushed through it by
+the easy lemma on the left reduction and the basic lemma on the right
+one.  Cones (generators \code{Con0}, \code{Con1}) and tensor products
+(\code{Tnpr}) of complexes, maps, reductions and equivalences are
+implemented with their effective homology.  Equivalences are composed as
+in Kenzo through the bicone of two reductions with a common bottom,
+$B_n \oplus C_{n+1} \oplus D_n$ with generators \code{Bcnb},
+\code{Bcnc}, \code{Bcnd}.
+
+\subsection{Simplicial sets and the Eilenberg--Zilber reduction}
+
+A simplicial set~\cite{may} is given by its non-degenerate simplices
+and their faces; the faces of degenerate simplices follow from the simplicial
+identities.  Finite simplicial sets are given by tables (spheres, with
+cells \code{"*"} and \code{"s3"}; Moore spaces); the standard simplex
+$\Delta^k$ has the simplices \code{Vertices}.  A simplex of $X \times Y$
+is a pair of abstract simplices of the same dimension whose degeneracies
+have no index in common; building it extracts the common degeneracy.
+The Eilenberg--Zilber reduction
+$C(X \times Y) \rred C(X) \otimes C(Y)$ consists of the
+Alexander--Whitney map, the Eilenberg--MacLane (shuffle) map and Shih's
+homotopy, and gives the effective homology of products.
+
+\subsection{Fibrations and loop spaces}
+
+A twisting operator $\tau : B \to G$ sends a non-degenerate $n$-simplex
+of $B$ to an $(n-1)$-simplex of the simplicial group $G$.  The twisted
+product $B \times_\tau G$ has the simplices of $B \times G$ with
+\[
+  d_i(b, g) = (d_i b, d_i g) \ (i < n), \qquad
+  d_n(b, g) = (d_n b, \tau(b) \cdot d_n g),
+\]
+so its differential is that of the product perturbed by
+$(-1)^n (d_n^\tau - d_n)$.  This perturbation lowers the dimension of
+the non-degenerate part of the base component, which gives the bound
+for the basic perturbation lemma, and so the twisted Eilenberg--Zilber
+reduction.  When the base and the fibre have effective homology, the
+tensor product of their equivalences is perturbed by the induced
+perturbation (bounded by the left degree, since a reduced fibre makes
+it lower that degree by at least two), and composed with the twisted
+Eilenberg--Zilber reduction: \code{fibration\_total\_space} is the
+effective Serre spectral sequence.
+
+Kan's loop group $GX$~\cite{kan} of a reduced simplicial set $X$ has as
+$n$-simplices the reduced words in the $(n+1)$-simplices of $X$ that
+are not last degeneracies, with
+$d_n \bar x = (\overline{d_{n+1} x})^{-1} \, \overline{d_n x}$; the
+canonical twisting sends $x$ to the one-letter word.  For a 1-reduced
+space $X$, the effective homology of $GX$ follows Kenzo's
+\code{lp-space-efhm}.  The complex
+$\mathrm{Cobar}(CX) \otimes_t CX \otimes_t C(GX)$ reduces on the one
+side to $C(GX)$, by a special perturbation lemma applied to the
+contraction of the acyclic twisted product $X \times_\tau GX$, and on
+the other side to $\mathrm{Cobar}(CX)$, whose effective homology comes
+from that of $X$ through the cobar construction (word length
+filtration).  The resulting equivalence
+\[
+  C(GX) \lred \mathrm{Cobar}(CX) \otimes_t CX \otimes_t C(GX)
+  \rred \mathrm{Cobar}(CX)
+\]
+is composed with the effective homology of the cobar construction.  Its
+generators are the nested tensors and cobar words shown in
+Section~\ref{sec:data}.  Iterating gives $\Omega^2 S^3$ and beyond.
+
+\subsection{Classifying spaces and Eilenberg--MacLane spaces}
+
+For a reduced simplicial group $G$, an $n$-simplex of $\Wbar G$ is a
+list $[g_{n-1}; \ldots; g_0]$ with $g_i$ an $i$-simplex of $G$; the
+constructor \code{Gbar} holds the normalized list, and the faces are
+\[
+  d_i [g_{n-1}; \ldots; g_0]
+  = [d_i g_{n-1}; \ldots; d_i g_{i+1};\ g_{i-1} \cdot d_i g_i;\
+     g_{i-2}; \ldots; g_0] .
+\]
+If $G$ is abelian, $\Wbar G$ is an abelian simplicial group again.  The
+effective homology of $\Wbar G$ is the dual of that of the loop space:
+the bar construction of the algebra $C(G)$, the universal twisting
+$\Wbar G \to G$ and the contraction of the acyclic twisted product,
+with the second special perturbation lemma.  The nerve of the cyclic
+group $\Z/m$ (with $\Z$ for $m = 0$) is
+$K(\Z/m, 1)$, with the simplices \code{Nerve [a1; ...; an]} in bar
+notation and zeros as degeneracies; $K(\Z, 1)$ has the effective
+homology of the circle.  Then $K(\Z/m, n) = \Wbar^{\,n-1} K(\Z/m, 1)$.
+Kenzo's two encodings of $K(\Z, 1)$ (lists) and $K(\Z/2, 1)$ (an
+integer $n$) become one construction with the modulus as argument.
+
+\subsection{Homotopy groups}
+
+\paragraph{Cohomology classes.}  To kill the first nonzero homology
+group $H_n(X)$ of an $(n-1)$-connected space, one needs a cocycle that
+maps a cyclic summand of $H_n(X)$ onto $\Z/m$ (or $\Z$).  Kenzo's
+\code{chml-clss} takes the first diagonal entry of the Smith normal form
+of $d_{n+1}$ that is not 1, which can give the wrong class when
+$E_{n-1}$ interferes.  Here the class is computed properly on the
+effective complex $E$: a basis of the cycles $Z_n$ with dual
+coordinates, by row reduction of $d_n$ keeping the inverse change of
+basis; the boundaries written in those coordinates; and a
+diagonalization of that matrix keeping the column operations.  The
+summand killed is the torsion summand of smallest order if there is
+torsion, and a free one otherwise.  The cocycle on $X$ is obtained
+through the maps of the equivalence, $c \circ f_r \circ g_l$.
+
+\paragraph{Simplices from cocycles.}  A $d$-simplex of $K(\Z/m, n)$
+corresponds to a normalized $n$-cocycle on $\Delta^d$.  Following
+Kenzo's \code{z-cocycle-gbar}, the simplex is built by recursion on
+$d$: its head, an element of $K(\Z/m, n-1)$, comes from the
+$(n-1)$-cocycle on $\Delta^{d-1}$ obtained by restricting to the faces
+that contain the last vertex, and its tail from the restriction to
+$\Delta^{d-1}$; the result is normalized.  The Whitehead twisting
+$X \to K(\Z/m, n-1)$ sends a simplex $x$ of dimension $d \ge n$ to the
+head of the simplex of the cocycle that $c$ induces on the faces of
+$x$, and lower simplices to the unit.  Kenzo has separate versions for
+$\Z$ and $\Z/2$; here one version with the modulus as argument goes
+through any cyclic group, so the tower is not limited to $\Z$ and
+$\Z/2$.
+
+\paragraph{The tower.}  The total space $X \times_\tau K(\Z/m, n-1)$
+has the homotopy groups of $X$, except that the summand $\Z/m$ of
+$\pi_n(X) = H_n(X)$ is killed.  The function \code{homotopy\_group}
+climbs the tower degree by degree, killing one cyclic summand at a time,
+until the stage is $(k-1)$-connected, and returns $H_k$ of that stage
+(Hurewicz).  Each stage lowers the rank and then the torsion order of
+the current homology group, which gives termination.  Simple
+connectivity of the input is a hypothesis; the necessary condition
+$H_1 = 0$ is checked.
+
+\section{Testing}
+\label{sec:testing}
+
+There are 263 tests in six suites, one per stage, run with
+\code{dune test} in about five seconds.
+
+\begin{itemize}
+\item \emph{Invariant tests on samples}: $d \circ d = 0$, that the
+  differential stays in the complex, that bases enumerate exactly the
+  generators of the right degree, the reduction identities ($fg = 1$,
+  $fh = 0$, $hg = 0$, $hh = 0$, $dh + hd = 1 - gf$) for the
+  Eilenberg--Zilber, twisted Eilenberg--Zilber, cobar, bar, loop space
+  and classifying space reductions, the simplicial identities, group
+  laws in $GX$ and $\Wbar G$, twisting identities, the contractions of
+  the acyclic twisted products, that coproducts and products are chain
+  maps, that cocycles vanish on boundaries, and that the faces of the
+  simplex of a cocycle are the simplices of the restricted cocycles.
+\item \emph{Results with their sources}: $H_*$ of spheres, Moore spaces,
+  products, $\Omega S^2$, $\Omega S^3$, $\Omega^2 S^3$, $K(\Z, n)$ for
+  $n \le 4$, $K(\Z/2, n)$ for $n \le 3$ and $K(\Z/3, 1)$, checked with
+  Lisp Kenzo; and the homotopy groups
+  $\pi_3(S^2) = \Z$, $\pi_4(S^2) = \pi_5(S^2) = \Z/2$,
+  $\pi_4(S^3) = \pi_5(S^3) = \Z/2$, $\pi_6(S^3) = \Z/12$,
+  $\pi_5(S^4) = \pi_6(S^4) = \Z/2$ (Toda~\cite{toda}) and
+  $\pi_4 = \pi_5 = \Z/2$ for the Moore space $M(\Z/2, 4)$ (Kenzo's
+  notebook on homotopy groups).
+\item \emph{Lisp Kenzo as an oracle}: Kenzo 1.1.9 runs under SBCL, and
+  intermediate results and timings were compared with it.  Loading it
+  defines the classic 1.1.7 code as well, in a separate package, which
+  turned out to be needed for the Whitehead tower
+  (Section~\ref{sec:performance}).
+\end{itemize}
+
+\section{Performance}
+\label{sec:performance}
+
+Table~\ref{tab:time} compares CPU times with Lisp Kenzo, in its classic
+version 1.1.7 and its current version 1.1.9, which uses discrete vector
+field reductions~\cite{dvf} for Eilenberg--Zilber and $K(\pi, n)$; the
+machine has four ARM cores and 8\,GB of memory, and each computation
+ran in a fresh process.
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Computation & OCaml & Kenzo 1.1.7 & Kenzo 1.1.9 \\
+    \midrule
+    $H_{0..6}(\Omega^2 S^3)$ & 0.16\,s & 0.22\,s & 0.13\,s \\
+    $H_{0..8}(\Omega^2 S^3)$ & 15.3\,s & 66\,s & 249\,s \\
+    $H_{0..9}(K(\Z/2, 3))$ & 0.16\,s & 0.29\,s & 0.013\,s \\
+    $H_{0..10}(K(\Z, 3))$ & 0.05\,s & 0.07\,s & 0.0013\,s \\
+    $\pi_5(S^3)$ & 0.01\,s & 0.02\,s & $>$ 50 min \\
+    $\pi_6(S^3)$ & 0.56\,s & 1.3\,s & $>$ 50 min \\
+    $\pi_6(S^2)$ & 2.2\,s & 9.1\,s & \\
+    \bottomrule
+  \end{tabular}
+  \caption{CPU times.  $H_8(\Omega^2 S^3) = \Z/2 \oplus \Z/30$ in all
+    three.}
+  \label{tab:time}
+\end{table}
+
+With the classical formulas the OCaml version is 1.4 to 4 times faster
+than Kenzo 1.1.7.  Kenzo 1.1.9 is 10 to 40 times faster on $K(\pi, n)$,
+thanks to the vector field reductions, but it did not finish $H_5$ of
+the second stage of the Whitehead tower of $S^3$ in 50 minutes, where
+1.1.7 needs 0.01\,s; the cause was not investigated.  Since stage~6 is
+practical with the classical formulas, the vector field reductions stay
+outside the basic scope.  The design anticipates them: they are
+reductions of the same types as the classical ones, and can replace
+them without changes elsewhere.
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Computation & OCaml & Kenzo 1.1.7 (minus 118\,MB base) \\
+    \midrule
+    $\pi_6(S^3)$ & 33\,MB & 258\,MB (140\,MB) \\
+    $\pi_6(S^2)$ & 101\,MB & 294\,MB (176\,MB) \\
+    $H_{0..8}(\Omega^2 S^3)$ & 860\,MB & 444\,MB (326\,MB) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Peak resident memory.  The base is SBCL with Kenzo loaded.}
+  \label{tab:memory}
+\end{table}
+
+Table~\ref{tab:memory} gives the peak memory.  On the Whitehead tower
+the OCaml version uses less than Kenzo, on $\Omega^2 S^3$ about 2.6
+times as much; lowering the table limit to $10^5$ or $10^4$ entries
+hardly changes that (760 and 810\,MB), so the memory is in a few large
+cached values rather than in the number of entries.  $\pi_7(S^3)$ needs
+more than 3\,GB.  Kenzo cannot compute it with the tower at all: the
+stage that gives $\pi_6(S^3)$ has $H_6 = \Z/12$, and Kenzo's tower only
+goes through $\Z$ and $\Z/2$.
+
+Two further measurements settled questions of the design.  OCaml's
+built-in \code{compare}, which agrees with the canonical order on these
+types, is slower than the structural order (22.5\,s against 18.4\,s on
+$H_8(\Omega^2 S^3)$).  And the Smith normal form does not need arrays,
+since the effective complexes stay small: all the time goes into
+computing their differentials through the perturbation series.
+
+\section{Towards Rocq and HOL Light}
+\label{sec:proofs}
+
+The OCaml code is written so that each part has a counterpart in the
+logic.  The variant types become inductive types, the one-constructor
+structures become dependent records or tuples of functions, and the
+invariants in the comments become fields or lemmas: $d \circ d = 0$, the
+reduction identities, the simplicial identities, and for each
+perturbation the nilpotency $(h\delta)^{b(n,x)} x = 0$ that its bound
+asserts.  The membership predicates become the sets $C_n$ (HOL Light)
+or subtypes (Rocq), and the partial functions are total functions whose
+correctness lemmas have membership hypotheses, as do the preconditions
+such as ``1-reduced''.  Native integers become the unbounded integers of
+the logic, and the overflow checks disappear.  The memoizers are the
+identity, so both the lazy and the hash table implementations vanish
+from the proofs; the termination arguments in the comments become
+measures.  Conversions to the abstractions of the large libraries
+(Mathlib's homological complexes and simplicial sets) are possible, but
+the Rocq version is meant to be mostly self-contained.
+
+\section{Differences from Kenzo}
+
+\begin{table}[ht]
+  \centering
+  \small
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.43\textwidth}
+                  >{\raggedright\arraybackslash}p{0.49\textwidth}@{}}
+    \toprule
+    Kenzo & This port \\
+    \midrule
+    generators of type \code{any}, a comparison per complex
+      & closed variant types, one canonical order \\
+    CLOS hierarchy (a simplicial set is a coalgebra is a chain complex)
+      & separate types, explicit passages (\code{chains},
+        Alexander--Whitney) \\
+    strategies \code{:gnrt} and \code{:cmbn}
+      & constructors \code{On\_generators}, \code{On\_combinations},
+        \code{Zero} \\
+    zero maps recognized by origin
+      & \code{Zero} as a structural fact \\
+    unique objects by origin, shared caches
+      & objects built once and passed around \\
+    effective homology in a mutable slot, searched by origin
+      & a value in \code{Space}, computed by the construction \\
+    global object lists and result caches
+      & memoizers in closures, specified as the identity \\
+    perturbation series until zero
+      & bound in the datatype, structural recursion \\
+    bit masks for degeneracies and $\Delta$
+      & integer lists, readable when printed \\
+    \code{+maximal-dimension+} (15)
+      & no fixed maximum \\
+    shifted degrees in bar and cobar words
+      & degrees in the algebra or coalgebra \\
+    first Smith entry $\ne 1$ as cohomology class
+      & a class that kills a summand of $H_n$ \\
+    Whitehead tower through $\Z$ and $\Z/2$
+      & through any cyclic group \\
+    \bottomrule
+  \end{tabular}
+  \caption{What was not copied from Kenzo.}
+  \label{tab:differences}
+\end{table}
+
+Table~\ref{tab:differences} summarizes what was deliberately not
+copied.  What was kept is Kenzo's mathematics: its constructions, its
+formulas, its signs and its choice of reductions, transliterated
+function by function, with the Kenzo name in each comment.  The result
+is a program in which the data prints as Kenzo's does, the structure of
+the code follows the structure of the theory, and every computation is
+a composition of total functions on finite data, ready to be stated and
+proved in a proof assistant.
+
+\begin{thebibliography}{9}
+
+\bibitem{brown}
+R.~Brown.
+\newblock The twisted Eilenberg--Zilber theorem.
+\newblock In \emph{Celebrazioni Archimedi del Secolo XX, Simposio di
+  Topologia}, 1965.
+
+\bibitem{kenzo}
+X.~Dousson, J.~Rubio, F.~Sergeraert, and Y.~Siret.
+\newblock \emph{The Kenzo program}.
+\newblock Institut Fourier, Grenoble, 1999.  Version 1.1.9 repackaged by
+  G.~Heber.
+
+\bibitem{hinze}
+R.~Hinze.
+\newblock Memo functions, polytypically!
+\newblock In \emph{Proceedings of the 2nd Workshop on Generic
+  Programming}, 2000.
+
+\bibitem{kan}
+D.~M. Kan.
+\newblock A combinatorial definition of homotopy groups.
+\newblock \emph{Annals of Mathematics}, 67:282--312, 1958.
+
+\bibitem{may}
+J.~P. May.
+\newblock \emph{Simplicial Objects in Algebraic Topology}.
+\newblock Van Nostrand, 1967.
+
+\bibitem{dvf}
+A.~Romero and F.~Sergeraert.
+\newblock Discrete vector fields and fundamental algebraic topology.
+\newblock Preprint, 2010.
+
+\bibitem{rubio-sergeraert}
+J.~Rubio and F.~Sergeraert.
+\newblock Constructive algebraic topology.
+\newblock \emph{Bulletin des Sciences Math\'ematiques}, 126:389--412,
+  2002.
+
+\bibitem{shih}
+W.~Shih.
+\newblock Homologie des espaces fibr\'es.
+\newblock \emph{Publications Math\'ematiques de l'IH\'ES}, 13, 1962.
+
+\bibitem{toda}
+H.~Toda.
+\newblock \emph{Composition Methods in Homotopy Groups of Spheres}.
+\newblock Annals of Mathematics Studies 49, Princeton University Press,
+  1962.
+
+\end{thebibliography}
+
+\end{document}
