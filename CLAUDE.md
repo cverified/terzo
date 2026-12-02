@@ -512,17 +512,28 @@ Kenzo on the same computations.
   stage 6 is impractical with them, the vector field reductions move into
   the basic scope.
 - **Memory.**  How far the pure lazy memo tries get on stage 6 (for
-  instance `pi_6(S^3)`) before an evicting memoizer is needed.  A first
-  measurement, from a prototype of the memo combinators over the datatypes
-  above (2026-12-02; 200,000 random generators of nesting depth 3, of
-  which 106,043 distinct): every distinct key was evaluated exactly once,
-  and looking up a key again took about 1.5 microseconds, but the trie
-  held about 1,370 words per distinct key, where the keys themselves
-  averaged 27 words.  Real keys share more prefixes than random ones, but
-  this says
-  that the trie needs care (compact nodes, degeneracies looked up as one
-  bit mask, no branches for redundant degrees), and that the evicting
-  implementation may be needed early: Kenzo keeps up to `10^5` results.
+  instance `pi_6(S^3)`) before an evicting memoizer is needed.  Measured
+  with a prototype of the memo combinators over the datatypes above
+  (2026-12-02; 200,000 random generators of nesting depth 3, of which
+  about 106,000 distinct, 27 words per key): every distinct key was
+  evaluated exactly once, and looking up a key again took about 1.5
+  microseconds, but the trie held about 1,370 words per distinct key,
+  where a hash table holds the key and 4 words.  The reason: a trie has a
+  node for every decision on the way to a key, and a node keeps a
+  suspension of about 6 words (a lazy value and its closure) for every
+  road not taken.  A fresh node is 81 words for a generator (ten
+  constructors), 48 for a simplex, 18 for a list and 24 for one bit of an
+  integer, and a key had on average 2.3 generator nodes, 1.8 simplex
+  nodes, 12 list nodes and 35 integer nodes of its own.  The integer
+  nodes are 60% of the words: every integer, and every character of a
+  name, is spelled out bit by bit.  Tuning helps, but not enough: with
+  the names as small integers it was 960 words per key, with degeneracies
+  and vertex lists as bit masks as well 850, and with one integer trie
+  instead of two (one for each sign) 820.  Without mutation the place for
+  a result has to exist before its key is seen, so the cost is per
+  decision and not per key, and real keys are not shorter than these.
+  So the evicting implementation, a hash table behind the same interface,
+  will probably be needed early: Kenzo keeps up to `10^5` results.
 - **The canonical order.**  The order written by structural recursion is
   the definition.  On these datatypes it agrees with OCaml's built-in
   `compare` (checked on 200,000 random pairs of generators and 200,000 of
