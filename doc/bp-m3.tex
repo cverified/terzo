@@ -369,11 +369,13 @@ for \(x\in\poly T\), where \(\mu(x)=0\); \(r\) is continuous on
 positive denominator; \hol{CONTINUOUS_MAP_COMPONENTWISE_UNIV}); and
 \(r(x)-b = (x-b)/(1-(k+1)\mu(x))\). The homotopy \(H(t,x) =
 (1-t)r(x)+tx\) stays in \(\poly S\setminus\{b\}\): in the closed simplex by
-convexity, and \(H(t,x)-b\) is a positive multiple of \(x-b\ne0\). Extend
-\(r\) and \(H\) by the identity on \(\poly L\): they agree on the
-intersection \(\poly T\), and \(\poly S\setminus\{b\}\) and \(\poly L\) are
-closed in \(\poly K\setminus\{b\}\), so the extensions are continuous
-(\hol{PASTING_LEMMA_EXISTS_CLOSED}, with the two closed sets). So the
+convexity, and \(H(t,x)-b\) is a positive multiple of \(x-b\ne0\). The
+same formulas work on all of \(\poly K\setminus\{b\}\), with no pasting:
+\(\mu=0\) on \(\poly L\) (a point of \(\poly L\) has a zero coordinate on
+\(s\), by maximality), so \(r\) and \(H\) are the identity there, and a
+point of \(\poly K\setminus\poly L\) is in the closed simplex of~\(s\).
+The formalization proves this once, for a vertex complex with a maximal
+simplex, and applies it to \(K\) and to \(S\). So the
 inclusions \(\poly T\to\poly S\setminus\{b\}\) and \(\poly L\to\poly
 K\setminus\{b\}\) are homotopy equivalences, and induce isomorphisms of
 the homology groups (\hol{HOMOTOPY_EQUIVALENCE_HOMOLOGY_GROUP_ISOMORPHISM}).
@@ -397,8 +399,9 @@ K\setminus\poly S\)): the inclusion \((\poly S,\poly S\setminus\{b\})\to
 (\poly K,\poly K\setminus\{b\})\) induces isomorphisms. Its hypothesis:
 the interior of \(t\) in \(\mathcal T_K\) is \(t\) (points are closed),
 and the closure of \(u\) misses \(b\). For the latter let \(O = \{x :
-x_i>0 \text{ for all } i\in s\}\), open in the product topology (finitely
-many coordinates, \hol{OPEN_IN_PRODUCT_TOPOLOGY}), with \(b\in O\). A
+\mu(x)>0\}\), open in the product topology because \(\mu\) is continuous
+(its complement is the preimage of~\(0\), closed by
+\hol{CLOSED_IN_CONTINUOUS_MAP_PREIMAGE}), with \(b\in O\). A
 point of \(\poly K\cap O\) is in the closed simplex of some \(t\in K\), and
 its positive coordinates on \(s\) make \(s\) a subsequence of \(t\), so
 \(t=s\) by maximality: \(\poly K\cap O\subseteq\poly S\). So \(u\) lies in
@@ -424,7 +427,9 @@ By induction on the number of simplices of \(K\), for all \(n\) at once.
 If \(K\) is empty, both groups are trivial (no generators;
 \hol{TRIVIAL_HOMOLOGY_GROUP_EMPTY}). If \(K\) is
 \hol{simplex_faces}\,\(l_0\), this is Lemma~\ref{lem:fullsimplex}.
-Otherwise take \(s\in K\) of maximal length; it is maximal, and with
+Otherwise take \(s\in K\) with the most vertices; it is maximal (a
+subsequence of a strictly increasing list with as many vertices is the
+list itself), and with
 \(L\), \(S\), \(T\) as in Lemma~\ref{lem:geometry}, each of \(L\), \(S\),
 \(T\) has fewer simplices than~\(K\) (\(S\ne K\)), so \(\varphi_L\),
 \(\varphi_S\) and \(\varphi_T\) are isomorphisms in every degree.
@@ -493,5 +498,9 @@ Theorem~\ref{thm:tsh} gives theorems about singular homology such as
    isomorphic_group integer_mod_group 2
 \end{holtext}
 Do the boundary of the tetrahedron first; the torus and the projective
-plane if the evaluation takes seconds, not minutes.
+plane if the evaluation takes seconds, not minutes. (Done in
+\texttt{ml/tests/examples.ml}: \(H_0\), \(H_1\), \(H_2\) of the
+tetrahedron in a few seconds each, \(H_1\) of the projective plane in
+about half a minute; the torus is left out, its \(H_1\) takes more than
+a minute.)
 \end{remark}

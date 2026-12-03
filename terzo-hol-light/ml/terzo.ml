@@ -1,0 +1,32 @@
+(* ========================================================================= *)
+(* Terzo in HOL Light: loads the definitions (port/) and the theorems       *)
+(* (proof/) of milestones M0 to M3, and prints the number of axioms (3:     *)
+(* extensionality, choice and infinity).  The tests by evaluation are       *)
+(* tests/run.ml and the examples tests/examples.ml; they take minutes and   *)
+(* are not loaded here.                                                      *)
+(* ========================================================================= *)
+
+(* M1: linear algebra, TERZO_COMPLEX_HOMOLOGY *)
+needs "proof/basics.ml";;
+needs "proof/combinations.ml";;
+needs "proof/complexes.ml";;
+needs "proof/smith.ml";;
+needs "proof/invariant.ml";;
+needs "proof/smith_homology.ml";;
+
+(* M2: simplicial sets, TERZO_EFFECTIVE_SPACE_HOMOLOGY and the finite
+   simplicial sets *)
+needs "proof/simplicial.ml";;
+needs "proof/finite.ml";;
+
+(* M3: simplicial homology is singular homology, SIMPLICIAL_EQ_SINGULAR
+   and TERZO_SINGULAR_HOMOLOGY *)
+needs "proof/vertex_complexes.ml";;
+needs "proof/relative.ml";;
+needs "proof/polyhedra.ml";;
+needs "proof/singular.ml";;
+
+(* the number of axioms *)
+Format.print_string
+  ("Terzo: " ^ Stdlib.string_of_int (length (axioms ())) ^ " axioms");;
+Format.print_newline ();;
