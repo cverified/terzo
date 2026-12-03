@@ -1,6 +1,7 @@
 (* Finite simplicial sets given by tables, spheres, Moore spaces and the
    standard simplices.  Kenzo: special-smsts.lisp, delta.lisp. *)
 
+open Integers
 open Datatypes
 open Order
 open Simplicial_sets
@@ -75,7 +76,7 @@ let moore (m : int) (n : int) : space =
        (n, mn, List.init (n + 1) (fun _ -> degenerate_vertex (n - 1) "*"));
        (n + 1, nn,
         List.init (n + 2) (fun i ->
-            if i land 1 = 0 && i < 2 * m then Absm (Dgop [], Cell mn)
+            if remainder_int i 2 = 0 && i < 2 * m then Absm (Dgop [], Cell mn)
             else degenerate_vertex n "*"))]
 
 (* whether a list of vertices is strictly increasing, nonnegative and at

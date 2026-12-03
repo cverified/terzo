@@ -53,4 +53,4 @@ let rec gcd_int (a : int) (b : int) : int =
   if b = 0 then absolute_int a else gcd_int b (remainder_int a b)
 
 (* (-1)^k *)
-let sign_power (k : int) : int = if k land 1 = 0 then 1 else -1
+let sign_power (k : int) : int = if remainder_int k 2 = 0 then 1 else -1
