@@ -3,5 +3,5 @@
 (copy_files# memo_tables/memo.ml)
 
 (library
- (name kenzo)
+ (name terzo)
  (wrapped false))

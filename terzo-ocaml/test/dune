@@ -2,34 +2,34 @@
  (name testlib)
  (modules testing invariants)
  (wrapped false)
- (libraries kenzo))
+ (libraries terzo))
 
 (test
  (name test_linear_algebra)
  (modules test_linear_algebra)
- (libraries kenzo testlib))
+ (libraries terzo testlib))
 
 (test
  (name test_effective_homology)
  (modules test_effective_homology)
- (libraries kenzo testlib))
+ (libraries terzo testlib))
 
 (test
  (name test_simplicial_sets)
  (modules test_simplicial_sets)
- (libraries kenzo testlib))
+ (libraries terzo testlib))
 
 (test
  (name test_fibrations)
  (modules test_fibrations)
- (libraries kenzo testlib))
+ (libraries terzo testlib))
 
 (test
  (name test_classifying_spaces)
  (modules test_classifying_spaces)
- (libraries kenzo testlib))
+ (libraries terzo testlib))
 
 (test
  (name test_homotopy_groups)
  (modules test_homotopy_groups)
- (libraries kenzo testlib))
+ (libraries terzo testlib))

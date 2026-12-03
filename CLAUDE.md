@@ -7,8 +7,7 @@ Common Lisp system for constructive algebraic topology (effective homology)
 by Francis Sergeraert and collaborators.  Its working name is **Terzo**
 (Italian for "third"): the -zo of Kenzo (健三) is the 三 of "third son",
 and after EAT and Kenzo this is the third system of the family.  The
-library and the files are still called `kenzo`.  The goals, in order of
-importance:
+goals, in order of importance:
 
 1. **Purely functional OCaml.**  No mutable state (see "Purity rules"
    below).  The code will later be ported to Rocq and to HOL Light (and so
@@ -41,6 +40,17 @@ importance:
 6. **Kenzo's results.**  The same homology and homotopy groups as Lisp
    Kenzo, in reasonable time.  The Rocq and HOL Light versions do not need
    to be efficient.
+
+**Layout.**  The project directory is `~/claude/kenzo`; the ports are in
+directories with the name Terzo:
+
+- `terzo-ocaml/`: the OCaml port, a dune project (`dune-project`, `src`,
+  `test`, `bench`, `top.ml`) with the library `terzo`.  Run `dune` and
+  the toplevel from that directory.
+- `terzo-hol-light/`: the HOL Light port, when it is started (see
+  `REMARKS.md`).
+- `doc/`: the design document (`design.tex`), and `CLAUDE.md` and
+  `REMARKS.md` in the root.
 
 `REMARKS.md` contains only the open questions.  Decisions belong in this
 file: when an open question is settled, move the outcome here and remove
@@ -485,9 +495,10 @@ generators over and over, and without caching computations such as
 - **Two implementations** of the memoization interface, settled by
   measuring (see "Experiments"): the pure lazy memo tries
   (`src/memo_tries/memo.ml`) and hash tables with eviction
-  (`src/memo_tables/memo.ml`).  The lazy tries need far too much memory
-  for stage 6, so the hash tables are the ones used; `src/dune` chooses
-  between the two (`copy_files#`), and both pass the tests.  The hash
+  (`src/memo_tables/memo.ml`), both in `terzo-ocaml`.  The lazy tries
+  need far too much memory for stage 6, so the hash tables are the ones
+  used; `src/dune` chooses between the two (`copy_files#`), and both
+  pass the tests.  The hash
   table version keeps its tables in the closures returned by the
   memoizers, hashes keys by structural recursion and compares them with
   the canonical equality, and clears a table when it reaches `10^6`
@@ -722,15 +733,15 @@ for odd n, and pi\_4(S^3) = Z/2 (via `chml-clss`, `z-whitehead`,
 ## Toolchain
 
 - OCaml 4.14.0 with dune 3.20 (the active opam switch is `rocq.9.0.0`;
-  the `4.14.0` switch has the same compiler).  Build with `dune build`,
-  test with `dune test`.
+  the `4.14.0` switch has the same compiler).  In `terzo-ocaml`, build
+  with `dune build` and test with `dune test`.
 - Only the standard library.  No ppx, no other packages, unless the user
   agrees.
 - Timings: the executable `bench` (`dune build`, then
   `./_build/default/bench/bench.exe omega2-s3 0 8` for homology in a
   range of degrees, or `./_build/default/bench/bench.exe pi s3 6` for a
   homotopy group) prints results with CPU times.
-- For interactive use there is a file `top.ml` in the root, which loads
+- For interactive use there is a file `top.ml` in `terzo-ocaml`, which loads
   the library into the toplevel (`#use_output "dune ocaml top";;`) and
   opens all its files.  Started with `ocaml -short-paths -init top.ml`,
   the toplevel then prints values and types without the names of the
