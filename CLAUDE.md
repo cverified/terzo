@@ -651,6 +651,32 @@ Kenzo on the same computations.
   Kenzo.  The table limit is not the reason: with limits `10^5` and
   `10^4` the peak was 760 MB (15.5 s) and 810 MB (17.2 s).
 
+- **HOL Light feasibility** (2026-12-03, for the proposal in
+  `REMARKS.md`; HOL Light of the opam switch `hol-light`).
+  `define_type` accepts the datatypes of Terzo as they are, in less
+  than a second: `simplex` with `abstract_simplex` (mutual, nested
+  through `(abstract_simplex#int)list` and `(abstract_simplex)list`),
+  `generator` with `graded_generator`, `combination`, and structures
+  with functions as components (`Chcm`, `Mrph` with `action`).
+  Recursive functions: `new_recursive_definition` defines mutually
+  recursive functions over `generator` directly, but fails
+  (`term_pmatch`) over `simplex`, which nests through two list types;
+  there the recursion theorem has to be instantiated by hand, or by a
+  small rule of our own.  General recursion needs its termination
+  proof: `define` did not find one for the merge of two sorted lists
+  (`add_terms`), which took `prove_general_recursive_function_exists`
+  and three lines with a `MEASURE`.  Evaluating that merge on lists of
+  three and four terms by rewriting took 0.14 s.  Loading: the core
+  54 s, with `Library/grouptheory.ml` 165 s; `Multivariate/metric.ml`
+  and `homology.ml` (47,000 lines) were not loaded.  In the library:
+  `grouptheory.ml` has free abelian groups, sums and products,
+  `integer_mod_group`, quotients, exact sequences, `FIVE_LEMMA` and the
+  structure of finitely generated abelian groups, but no matrices or
+  Smith normal form; `homology.ml` has singular homology only (its
+  `simplicial_chain` is about affine singular simplices), and
+  `polytope.ml` defines `simplicial_complex` and `triangulation`
+  without homology.
+
 ## Reference material
 
 - The current Lisp Kenzo is the repackaged version by Gerd Heber, cloned in
@@ -746,6 +772,14 @@ for odd n, and pi\_4(S^3) = Z/2 (via `chml-clss`, `z-whitehead`,
   opens all its files.  Started with `ocaml -short-paths -init top.ml`,
   the toplevel then prints values and types without the names of the
   files (tried on a small example).
+- HOL Light from a script (the shell has the switch `rocq.9.0.0`
+  active, and `opam exec` leaves `OCAMLTOP_INCLUDE_PATH` pointing to it,
+  so that `topfind` does not find `camlp5`): run
+
+      OCAMLTOP_INCLUDE_PATH=$HOME/.opam/hol-light/lib/toplevel \
+      LINE_EDITOR=env opam exec --switch=hol-light -- \
+      ~/.opam/hol-light/bin/hol.sh < script.ml > script.out 2>&1
+
 - For the ports: Rocq 9.0.0 (`rocq`, in the opam switch `rocq.9.0.0`),
   HOL Light (opam switch `hol-light`, `~/.opam/hol-light/bin/hol.sh`), and
   Candle (sources in `/usr/local/git/candle`).  Lean 4 is also installed
