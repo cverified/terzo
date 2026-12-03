@@ -733,6 +733,30 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
 - **The setup** is the kit in `~/claude/hol-light/kit` (the `hol`
   commands; `kit/LAYER.md` is the text for the agent), with the sessions
   running in `terzo-hol-light/ml`.
+- **M0 to M3 are done** (2026-12-03, `terzo-hol-light/MILESTONES.md`):
+  the goals `TERZO_COMPLEX_HOMOLOGY`, `TERZO_EFFECTIVE_SPACE_HOMOLOGY`,
+  `SIMPLICIAL_EQ_SINGULAR` and `TERZO_SINGULAR_HOMOLOGY` are proved,
+  with 3 axioms, in 15,000 lines of HOL Light (2,200 of definitions);
+  `ml/terzo.ml` loads in 68 s from a session with the libraries.  What
+  was learned:
+  - `is_space` moved from M2 to M4: without equivalences M2 proves the
+    homology of the finite spaces directly
+    (`TERZO_FINITE_SPACE_HOMOLOGY`).
+  - Bound variables must avoid the constants of HOL Light too: `face`
+    (`Multivariate/polytope.ml`) as a bound variable broke
+    `valid_simplicial_set`, and `T`, `F`, `delta`, `chain` and `basis`
+    are constants as well.
+  - The excision of a maximal simplex needs no pasting lemma: the
+    radial projection from the barycentre, written with the smallest
+    coordinate on the simplex, is already the identity on the rest of
+    the complex.  The blueprint follows the formal proof.
+  - Evaluation in the logic (`Compute.CBV_CONV`): `smith_homology_group`
+    of the boundary of the tetrahedron takes seconds, `H_1` of the
+    projective plane with 6 vertices 36 s, `H_1` of the torus with 7
+    vertices more than a minute.  So the examples are the first two.
+  - `hol-check` takes the libraries from its kept session only when
+    the checked file itself `needs` them, so `terzo.ml` and the test
+    files name the libraries first.
 
 ## Reference material
 

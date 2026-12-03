@@ -235,189 +235,23 @@ complex of its equivalence is `chains x`.
 
 ## 5. The milestones
 
-### M0. Preparation
+### M0 to M3
 
-In OCaml (each with `dune test`, and the names in `../CLAUDE.md`):
-
-1. Rename `homology_group` and `homology_groups` to
-   `smith_homology_group` and `smith_homology_groups`;
-   `standard_simplex_set` and `standard_simplex` to `delta_set` and
-   `delta` (Kenzo's name); `cartesian_product` to `product_set`;
-   `group_product`, `group_inverse` and `group_unit` to
-   `simplicial_product`, `simplicial_inverse` and `simplicial_unit`.
-2. Add finite simplicial complexes (a file `simplicial_complexes.ml`
-   after `finite_simplicial_sets.ml`): `complex_set fs`, the simplicial
-   set whose non-degenerate `n`-simplices are the `Vertices l` with `l`
-   an increasing list of `n + 1` vertices that is a sublist of one of
-   the facets `fs`, and `complex_space fs`, the space
-   (`effective_space`, with the simplices listed and sorted).  Tests
-   with known values: the boundary of the tetrahedron (`Z`, 0, `Z`),
-   the torus with 7 vertices, facets `{i, i+1, i+3}` and `{i, i+2, i+3}`
-   modulo 7 (`Z`, `Z^2`, `Z`), and the projective plane with 6
-   vertices, facets 124 126 134 135 156 235 236 245 346 456 (`Z`,
-   `Z/2`, 0).  The two triangulations were checked numerically (Betti
-   numbers over `Q`, `F_2` and `F_3`).
-3. Lift the local recursive functions of the files of M1 to M4 (rule 7
-   of section 2); those of later files with their milestone.
-4. `standard_simplex_set` (now `delta_set`) accepts `Vertices []` in
-   dimension -1, so the chains of `Delta^k` have `H_(-1) = Z` while
-   `smith_homology_group` gives 0: add `n >= 0` to its membership, with a
-   test (blueprint, Task "Simplices of negative dimension"); and make
-   `delta_set k` raise `invalid_arg` for `k < 0`.
-   `subsets_of_size n k` does not terminate for `k < 0`: test `k < 0`
-   together with `n < k` (blueprint, Task "Recursion over simplices").
-
-In HOL Light:
-
-5. `ml/port/prelude.ml`, and `ml/port/datatypes.ml` with `define_type`.
-6. A rule for recursive definitions over `simplex` with
-   `abstract_simplex`: instantiate `simplex_RECURSION` (it has one
-   function for each of the five types involved: the two types, the
-   lists of abstract simplices, the lists of letters, and the letters)
-   and derive the clauses as they are written.  Write it once, as a
-   function that takes the clauses, because `order.ml`,
-   `simplicial_sets.ml` and every later file about simplices needs it.
-   Likewise check `define` on a function with a measure over
-   `generator`.
-7. `tools/parallel.py` and the tests by evaluation (section 2).
-
-### M1. Linear algebra: the homology of an effective complex
-
-Needs only `Library/grouptheory.ml`.
-
-Port: `integers`, `order`, `combinations`, `chain_complexes`, `matrices`,
-`homology`, `elementary_complexes`.
-
-Proofs, in this order:
-
-1. **The orders** (`proof/order.ml`).  `compare_generator g h = &0 <=>
-   g = h`, antisymmetry and transitivity; the same for simplices and the
-   other orders.  By the induction theorems of `define_type`.  After
-   this the proofs use `=`.
-2. **Combinations** (`proof/combinations.ml`).  Each function returns a
-   valid combination when its arguments are valid, and means what its
-   comment says: `chain_of (add_combinations c d) = frag_add
-   (chain_of c) (chain_of d)`, and so on for `scale`, `negate`, `subtract`,
-   `combination_of_terms` (which sorts and merges), `sum_combinations`
-   and `linear_extension` (which is `frag_extend`).  Also: two valid
-   combinations with the same chain are equal.
-3. **Abstract complexes** (`proof/complexes.ml`).  `group_complex`,
-   `complex_homology`, maps and what they induce on homology;
-   `valid_complex c ==> group_complex (complex_of c)`; linear maps of
-   Terzo (`Mrph`, with `Zero`, `On_generators`, `On_combinations`) mean
-   homomorphisms between the groups of `complex_of`, and `add_maps`,
-   `compose_maps`, ... mean sum and composition.
-4. **Matrices** (`proof/matrices.ml`).  A sparse row over a finite set
-   `J` of columns is an element of `free_abelian_group J`; the rows of
-   a matrix generate its row space.  Two facts are all that the
-   algorithm uses: a row operation leaves the row space as it is, and
-   adding a multiple of column `j` to column `k` is an automorphism of
-   `free_abelian_group J` that takes the old row space to the new one.
-   The theorem about `diagonal_entries`, by the induction of its own
-   recursion: for rows over `J`,
-
-       quotient_group (free_abelian_group J) (row space)
-       isomorphic_group
-       the product of the Z/d for d in diagonal_entries and of
-       CARD J - LENGTH (diagonal_entries ...) copies of Z
-
-   The step that finishes a pivot: when column `j` is zero outside the
-   pivot row `[(j,a)]`, the quotient is `Z/a` times the quotient for the
-   other rows over `J DELETE j`.  So the statement is by induction for
-   all `J`, and no bookkeeping of the finished rows is needed.  The
-   termination proof of `reduce` is the lexicographic measure in its
-   comment (number of nonzero rows, smallest absolute value).
-5. **Invariant factors.**  `Z/d + Z/t` is `Z/gcd + Z/lcm`: the matrix
-   with rows `(d,0)` and `(0,t)` is taken to the one with rows `(g,0)`
-   and `(0,d t/g)` by row operations and a column automorphism, with
-   the Bezout coefficients; so it follows from the two facts of step
-   4.  Then `invariant_factors l` gives the same product of cyclic
-   groups as `l`, and its result is a chain `1 < t1 | t2 | ...`.
-6. **Cancellation** (`proof/groups.ml`).  For a finitely generated
-   abelian group `A`, a finite abelian group `T` and finite sets `s`,
-   `t`: if `prod_group A (free_abelian_group s)` is isomorphic to
-   `prod_group T (free_abelian_group t)`, then `A` is isomorphic to
-   `prod_group T (free_abelian_group u)` with `CARD u + CARD s = CARD
-   t`.  Route: the torsion elements of the two products correspond, so
-   the torsion subgroup of `A` is isomorphic to `T`; modulo torsion,
-   `A` is finitely generated and torsion free, so free, of the rank
-   that `ISOMORPHIC_FREE_ABELIAN_GROUPS` gives; and `A` is its torsion
-   subgroup times that quotient by `SPLITTING_LEMMA_FREE_ABELIAN_GROUP`.
-7. **`TERZO_COMPLEX_HOMOLOGY`** (`proof/homology.ml`).  With `Z_n` the
-   cycles and `B_n` the boundaries of `C_n`: `differential_matrix e (n +
-   1)` has row space `B_n` (through the bijection between positions and
-   the basis), so step 4 gives `C_n / B_n`; the same for `d_n` gives
-   that `C_n / Z_n`, which is the image of `d_n`, is free of rank
-   `matrix_rank (differential_matrix e n)`; the sequence `0 -> Z_n/B_n
-   -> C_n/B_n -> C_n/Z_n -> 0` splits; step 6 cancels the free part.
-
-If step 6 turns out to cost more than changing Terzo, the alternative
-is to compute `H_n` as `cohomology.ml` computes its classes (a basis of
-the cycles, the boundaries in its coordinates), which gives `Z_n / B_n`
-without cancelling; but the formula of `smith_homology_group` is
-Kenzo's and the standard one, so try step 6 first.
-
-### M2. Simplicial sets and their chains
-
-Port: `simplicial_sets`, `spaces`, `finite_simplicial_sets`,
-`simplicial_complexes`, and from `reductions` what `spaces` needs (the
-structures, `trivial_reduction`, `effective_homology_of_effective`).
-
-Proofs:
-
-1. Degeneracy operators: `compose_degeneracies`, `face_of_degeneracy`
-   and `extract_common_degeneracy` satisfy the simplicial identities
-   between faces and degeneracies, and keep `degeneracy_valid`.
-2. `valid_simplicial_set`: the face of a member is an abstract simplex
-   of the set, one dimension lower, and `d_i d_j = d_(j-1) d_i` for `i <
-   j` on abstract faces.  Then `valid_complex (chains x)`.  The proof of
-   `d d = 0` in the normalized complex: define on abstract simplices
-   `D a` as the alternating sum of `abstract_chain` of the faces; show
-   `D a = 0` for degenerate `a` (the faces `d_k s_k` and `d_(k+1) s_k`
-   cancel, the others are degenerate), and `D D = 0` from the
-   identities.
-3. `is_space`, and `TERZO_EFFECTIVE_SPACE_HOMOLOGY` (the
-   equivalence is trivial, so this is M1).
-4. `IS_SPACE_SPHERE`, `IS_SPACE_MOORE`, `IS_SPACE_DELTA`,
-   `IS_SPACE_COMPLEX_SPACE`, and for tables in general: a table
-   whose faces satisfy the identities gives a space.
-
-### M3. Simplicial and singular homology of a finite simplicial complex
-
-Needs `Multivariate/homology.ml` (see `CLAUDE.md` for its session).  The
-proof on paper is section 6 of the blueprint (refereed once by a
-subagent, on 2026-12-03, and corrected).  The route:
-
-1. **Algebra** (`proof/exact.ml`, no topology).  Vertex complexes (finite
-   sets of vertex lists closed under nonempty subsequences) and their
-   chains; relative homology of a complex and a subcomplex, the three
-   exactness statements of the long exact sequence, and algebraic
-   excision (via `FRAG_SPLIT`).
-2. **The comparison map** (`proof/bridge.ml`).  `Gmsm (Vertices l)` goes
-   to `oriented_simplex n (\j. vertex_point (EL j l))` in
-   `realization_topology K`, a subspace of `product_topology (:num)
-   (\i. euclideanreal)`; on homology it goes directly into Harrison's
-   `relative_homology_group`, and commutes with `hom_induced` and
-   `hom_boundary`.  (Singular chains need not be made an instance of
-   the abstract complexes.)
-3. **The full simplex.**  The cone on the smallest vertex on the
-   simplicial side; contractibility on the singular side; `Z` in degree 0.
-4. **Geometry.**  For a maximal simplex `s` of `K`, with `L` the complex
-   without it: the inclusion of (closed simplex of `s`, its boundary) in
-   (`|K|`, `|L|`) is an isomorphism on relative singular homology (the
-   radial projection from the barycentre, the five lemma, and
-   `HOMOLOGY_EXCISION_AXIOM`).
-5. **Induction on the number of simplices**, with `FIVE_LEMMA` twice.
-
-Then `SIMPLICIAL_EQ_SINGULAR` and `TERZO_SINGULAR_HOMOLOGY`.  As
-examples, evaluate `smith_homology_group` in the logic for the boundary
-of the tetrahedron, and for the torus and the projective plane of M0 if
-the evaluation is fast enough: theorems such as
-
-    |- homology_group
-         (&1,realization_topology
-               (facet_simplices projective_plane_facets))
-       isomorphic_group integer_mod_group 2
+Done: see `MILESTONES.md`, and the blueprint for what was proved.  The
+theorems are in `ml/proof/`: M1 in `basics.ml`, `combinations.ml`,
+`complexes.ml`, `smith.ml`, `invariant.ml` and `smith_homology.ml`; M2
+in `simplicial.ml` and `finite.ml`; M3 in `vertex_complexes.ml`,
+`relative.ml`, `polyhedra.ml` and `singular.ml` (the last two need
+`Multivariate/homology.ml`, nothing else does).  The examples of M3 are
+`ml/tests/examples.ml`.  For M4 and later: abstract complexes are pairs
+`(groups, differentials)` over `:int` with `group_complex` and
+`complex_homology` (`complexes.ml`), with chain maps and what they
+induce; the chains of a simplicial set are `complex_of (chains x)`, and
+`CHAINS_DIFFERENTIAL` gives their differential as a sum of faces
+(`simplicial.ml`).  `is_space` and the `IS_SPACE_*` theorems of the
+spheres, Moore spaces, `delta` and `complex_space` were moved to M4,
+where the equivalences are; M2 proves their homology directly
+(`TERZO_FINITE_SPACE_HOMOLOGY`).
 
 ### M4. Reductions, equivalences and the perturbation lemmas
 
@@ -429,8 +263,12 @@ Port: the rest of `reductions`, then `cones`, `bicones`,
 1. `valid_reduction`: the two complexes, `f` and `g` maps of complexes,
    `h` of degree 1, and the five identities.  A valid reduction gives an
    isomorphism on homology (`f` and `g` are inverse there, by the
-   homotopy).  The same for an equivalence, and so
-   `TERZO_SPACE_HOMOLOGY` for every space.
+   homotopy).  The same for an equivalence; `is_space`, and so
+   `TERZO_SPACE_HOMOLOGY` for every space.  `IS_SPACE_SPHERE`,
+   `IS_SPACE_MOORE`, `IS_SPACE_DELTA` and `IS_SPACE_COMPLEX_SPACE`
+   follow from `TERZO_EFFECTIVE_SPACE_HOMOLOGY` and the lemmas of
+   `finite.ml` (`SPHERE_TABLE`, `MOORE_TABLE`, `DELTA_SPACE`,
+   `COMPLEX_SPACE`).
 2. `trivial_reduction`, `compose_reductions`: valid.
 3. The perturbation lemmas.  `valid_perturbation`: `delta` has degree
    -1, `d + delta` is a differential, and the bound holds (the

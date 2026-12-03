@@ -1,0 +1,23 @@
+# Finished milestones
+
+One line per milestone: when, what, and how long its text takes to load
+with `hol-check` (in a clone of the kept session with the libraries).
+The four were done together, from 2026-12-03 17:50 to 22:35, by Claude
+(Opus 5.5) with up to three subagents, from the blueprint.
+
+- **M0** (2026-12-03 22:35): the OCaml changes (names, negative
+  dimensions, `simplicial_complexes.ml`, lifted local recursions), the
+  definitions of the port (`ml/port/`, 14 files, 2,170 lines),
+  `tools/parallel.py` and the tests by evaluation (`tests/run.ml`, all
+  pass, 4 minutes).
+- **M1** (2026-12-03 22:35): `TERZO_COMPLEX_HOMOLOGY`; `proof/basics.ml`
+  to `proof/smith_homology.ml`, 7,160 lines; loads in 44 s.
+- **M2** (2026-12-03 22:35): `TERZO_EFFECTIVE_SPACE_HOMOLOGY` and
+  `TERZO_FINITE_SPACE_HOMOLOGY` (spheres, Moore spaces, `delta`,
+  `complex_space`); `proof/simplicial.ml` and `proof/finite.ml`, 1,970
+  lines; M1 and M2 together load in 48 s.
+- **M3** (2026-12-03 22:35): `SIMPLICIAL_EQ_SINGULAR` and
+  `TERZO_SINGULAR_HOMOLOGY`; `proof/vertex_complexes.ml` to
+  `proof/singular.ml`, 5,810 lines; `ml/terzo.ml` (everything) loads in
+  68 s.  Examples in `tests/examples.ml` (H_0, H_1, H_2 of the boundary
+  of the tetrahedron, H_1 of the projective plane is Z/2; 2 minutes).
