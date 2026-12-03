@@ -28,7 +28,7 @@ let disjoint_degeneracies (Dgop l) (Dgop m) : bool =
 (* the Cartesian product X x Y: the non-degenerate n-simplices are the
    Crpr (a, b) with a, b abstract n-simplices of X and Y without common
    degeneracies; d_i (a, b) = (d_i a, d_i b).  Kenzo: crts-prdc *)
-let cartesian_product (x : simplicial_set) (y : simplicial_set)
+let product_set (x : simplicial_set) (y : simplicial_set)
   : simplicial_set =
   let member n s =
     match s with
@@ -41,7 +41,7 @@ let cartesian_product (x : simplicial_set) (y : simplicial_set)
     | Crpr (a, b) ->
       product_simplex (abstract_face x i n a) (abstract_face y i n b)
     | Cell _ | Vertices _ | Nerve _ | Loop _ | Gbar _ ->
-      invalid_arg "cartesian_product: not a product simplex" in
+      invalid_arg "product_set: not a product simplex" in
   simplicial_set
     ("(" ^ simplicial_set_name x ^ " x " ^ simplicial_set_name y ^ ")")
     member
@@ -169,7 +169,7 @@ let eilenberg_zilber (x : simplicial_set) (y : simplicial_set)
    crts-prdc *)
 let product_space (sx : space) (sy : space) : space =
   let (Space (x, ex)) = sx and (Space (y, ey)) = sy in
-  let p = cartesian_product x y in
+  let p = product_set x y in
   let cxy = chains p in
   let name = simplicial_set_name p in
   let t =

@@ -113,8 +113,8 @@ let loop_tests =
                List.for_all (fun b ->
                    List.for_all (fun i ->
                        equal_abstract_simplex
-                         (abstract_face gs3_set i n (group_product gs3 n a b))
-                         (group_product gs3 (n - 1)
+                         (abstract_face gs3_set i n (simplicial_product gs3 n a b))
+                         (simplicial_product gs3 (n - 1)
                             (abstract_face gs3_set i n a)
                             (abstract_face gs3_set i n b)))
                      (List.init (n + 1) (fun i -> i)))
@@ -123,15 +123,15 @@ let loop_tests =
     check "inverse"
       (List.for_all (fun a ->
            equal_abstract_simplex
-             (group_product gs3 3 a (group_inverse gs3 3 a))
-             (group_unit gs3 3))
+             (simplicial_product gs3 3 a (simplicial_inverse gs3 3 a))
+             (simplicial_unit gs3 3))
           (abstract_loops 3 2));
     check "associativity"
       (let l = abstract_loops 3 1 in
        List.for_all (fun a -> List.for_all (fun b -> List.for_all (fun c ->
            equal_abstract_simplex
-             (group_product gs3 3 (group_product gs3 3 a b) c)
-             (group_product gs3 3 a (group_product gs3 3 b c))) l) l) l);
+             (simplicial_product gs3 3 (simplicial_product gs3 3 a b) c)
+             (simplicial_product gs3 3 a (simplicial_product gs3 3 b c))) l) l) l);
     check "C(G S3) d o d"
       (let c = chains gs3_set in
        List.for_all (fun n ->
@@ -295,7 +295,7 @@ let serre_tests =
   let ls3 = loop_space s3 in
   let total = fibration_total_space tau3 s3 ls3 in
   let trivial = Twist (space_simplicial_set s2, gs3,
-                       fun n _ -> group_unit gs3 (n - 1)) in
+                       fun n _ -> simplicial_unit gs3 (n - 1)) in
   let product = fibration_total_space trivial s2 ls3 in
   [ check "S3 x_tau G S3 is acyclic"
       (homology_is total

@@ -24,23 +24,27 @@ let degeneracy_is_identity (Dgop l) : bool =
 
 (* whether a decreasing index list is a degeneracy operator on simplices
    of dimension n: strictly decreasing, all indices in [0, n - 1] *)
+let rec decreasing_nonnegative (l : int list) : bool =
+  (* whether a list is strictly decreasing with a nonnegative last
+     element; by recursion on the list *)
+  match l with
+  | a :: (b :: _ as l') -> a > b && decreasing_nonnegative l'
+  | [a] -> a >= 0
+  | [] -> true
+
 let degeneracy_valid (n : int) (Dgop l) : bool =
-  let rec decreasing l =
-    match l with
-    | a :: (b :: _ as l') -> a > b && decreasing l'
-    | [a] -> a >= 0
-    | [] -> true in
-  decreasing l && (match l with [] -> true | a :: _ -> a < n)
+  decreasing_nonnegative l && (match l with [] -> true | a :: _ -> a < n)
 
 (* the normal form of s_j o s_K: the indices of K that are >= j are
    raised by one, and j is added.  Kenzo: 1dgop*dgop *)
+let rec insert_index (j : int) (k : int list) : int list =
+  (* the index list of s_j o s_K; by recursion on k *)
+  match k with
+  | [] -> [j]
+  | i :: k' -> if j > i then j :: k else (i + 1) :: insert_index j k'
+
 let insert_degeneracy (j : int) (Dgop k) : degeneracy =
-  (* by recursion on k *)
-  let rec insert k =
-    match k with
-    | [] -> [j]
-    | i :: k' -> if j > i then j :: k else (i + 1) :: insert k' in
-  Dgop (insert k)
+  Dgop (insert_index j k)
 
 (* the normal form of s_J o s_K: the indices of J are applied from the
    last (innermost) to the first.  Kenzo: dgop*dgop *)
@@ -221,7 +225,7 @@ let shuffle_sign (s : int list) (t : int list) : int =
 let rec subsets_of_size (n : int) (k : int) : int list list =
   (* by recursion on n *)
   if k = 0 then [[]]
-  else if n < k then []
+  else if k < 0 || n < k then []
   else
     List.map (fun l -> (n - 1) :: l) (subsets_of_size (n - 1) (k - 1))
     @ subsets_of_size (n - 1) k

@@ -80,8 +80,8 @@ let nerve_tests =
            List.for_all (fun a -> List.for_all (fun b ->
                List.for_all (fun i ->
                    equal_abstract_simplex
-                     (abstract_face kz1_set i n (group_product kz1 n a b))
-                     (group_product kz1 (n - 1) (abstract_face kz1_set i n a)
+                     (abstract_face kz1_set i n (simplicial_product kz1 n a b))
+                     (simplicial_product kz1 (n - 1) (abstract_face kz1_set i n a)
                         (abstract_face kz1_set i n b)))
                  (List.init (n + 1) (fun i -> i))) l) l)
           [1; 2; 3]);
@@ -147,14 +147,14 @@ let wbar_tests =
        List.for_all (fun a -> List.for_all (fun b ->
            List.for_all (fun i ->
                equal_abstract_simplex
-                 (abstract_face wset i n (group_product wg n a b))
-                 (group_product wg (n - 1) (abstract_face wset i n a)
+                 (abstract_face wset i n (simplicial_product wg n a b))
+                 (simplicial_product wg (n - 1) (abstract_face wset i n a)
                     (abstract_face wset i n b)))
              (List.init (n + 1) (fun i -> i))) l) l);
     check "W-bar group: inverse"
       (List.for_all (fun a ->
            equal_abstract_simplex
-             (group_product wg 3 a (group_inverse wg 3 a)) (group_unit wg 3))
+             (simplicial_product wg 3 a (simplicial_inverse wg 3 a)) (simplicial_unit wg 3))
           (gbar_samples 3));
     check "C W-bar d o d"
       (let c = chains w in

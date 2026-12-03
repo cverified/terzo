@@ -301,4 +301,4 @@ let efhm_complex (Efhm (e, _)) : chain_complex = equivalence_left e
 
 (* the n-th homology group of a complex with effective homology *)
 let efhm_homology (Efhm (_, b)) (n : int) : abelian_group =
-  homology_group b n
+  smith_homology_group b n

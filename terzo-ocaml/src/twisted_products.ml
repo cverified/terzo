@@ -23,14 +23,14 @@ open Cartesian_products
 let twisted_product (t : twisting_operator) : simplicial_set =
   let b = twisting_base t and g = twisting_group t in
   let f = group_simplicial_set g in
-  let p = cartesian_product b f in
+  let p = product_set b f in
   let total_face i n s =
     match s with
     | Crpr (x, y) ->
       if i < n then face p i n s
       else
         product_simplex (abstract_face b n n x)
-          (group_product g (n - 1) (twist t n x) (abstract_face f n n y))
+          (simplicial_product g (n - 1) (twist t n x) (abstract_face f n n y))
     | Cell _ | Vertices _ | Nerve _ | Loop _ | Gbar _ ->
       invalid_arg "twisted_product: not a product simplex" in
   simplicial_set
@@ -87,7 +87,7 @@ let left_degree_bound (_ : int) (x : generator) : int =
 let twisted_eilenberg_zilber (t : twisting_operator) (cbf : chain_complex)
   : reduction * perturbation =
   let b = twisting_base t and f = group_simplicial_set (twisting_group t) in
-  let cbg = chains (cartesian_product b f) in
+  let cbg = chains (product_set b f) in
   let ez = eilenberg_zilber b f cbg cbf in
   let total = chains (twisted_product t) in
   basic_perturbation_lemma_with_top ez

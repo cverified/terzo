@@ -37,7 +37,7 @@ let simplicial_group_algebra (g : simplicial_group) (c : chain_complex)
                      let s = complement_indices n tt in
                      scale_combination (shuffle_sign s tt)
                        (abstract_chain n
-                          (group_product g n (Absm (Dgop tt, u))
+                          (simplicial_product g n (Absm (Dgop tt, u))
                              (Absm (Dgop s, v)))))
                     (subsets_of_size n q))
             | _ -> invalid_arg "simplicial_group_algebra: not a tensor"))

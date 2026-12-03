@@ -32,17 +32,17 @@ let simplicial_group (x : simplicial_set)
 let group_simplicial_set (Smgr (x, _, _)) : simplicial_set = x
 
 (* the product of two abstract n-simplices.  Kenzo: a-grml4 *)
-let group_product (Smgr (_, p, _)) (n : int) (a : abstract_simplex)
+let simplicial_product (Smgr (_, p, _)) (n : int) (a : abstract_simplex)
     (b : abstract_simplex) : abstract_simplex =
   p n a b
 
 (* the inverse of an abstract n-simplex.  Kenzo: a-grin4 *)
-let group_inverse (Smgr (_, _, i)) (n : int) (a : abstract_simplex)
+let simplicial_inverse (Smgr (_, _, i)) (n : int) (a : abstract_simplex)
   : abstract_simplex =
   i n a
 
 (* the unit of the group of n-simplices: the degenerate base point *)
-let group_unit (Smgr (x, _, _)) (n : int) : abstract_simplex =
+let simplicial_unit (Smgr (x, _, _)) (n : int) : abstract_simplex =
   degenerate_base_point x n
 
 (* the simplicial group of an abelian simplicial group *)
@@ -72,5 +72,5 @@ let twisting_group (Twist (_, g, _)) : simplicial_group = g
 (* the twisting operator on an abstract n-simplex (n >= 1).  Kenzo:
    tw-a-sintr3 *)
 let twist (Twist (_, g, tau)) (n : int) (Absm (d, x)) : abstract_simplex =
-  if List.mem (n - 1) (degeneracy_indices d) then group_unit g (n - 1)
+  if List.mem (n - 1) (degeneracy_indices d) then simplicial_unit g (n - 1)
   else degenerate d (tau (n - degeneracy_length d) x)

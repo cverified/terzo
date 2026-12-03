@@ -90,7 +90,7 @@ let cohomology_tests =
     check "kernel of d_2 of messy"
       (let (Mtrx (_, rows)) = differential_matrix messy 2 in
        kernel_correct rows && List.length (kernel_with_coordinates rows) = 4);
-    check "H_2 of messy" (homology_group messy 2 = Ab (1, [2; 2; 6]));
+    check "H_2 of messy" (smith_homology_group messy 2 = Ab (1, [2; 2; 6]));
     check "cohomology class of messy" (class_correct messy 2);
     check "cohomology class of messy is torsion"
       (let (m, _) = cohomology_class messy 2 in m = 2 || m = 6);
@@ -175,8 +175,8 @@ let twisting_identities (t : twisting_operator) (d : int)
             (twist t (d - 1) (abstract_face x i d a)))
         (List.init (d - 1) (fun i -> i))
       && equal_abstract_simplex (abstract_face gx (d - 1) (d - 1) ty)
-        (group_product g (d - 2)
-           (group_inverse g (d - 2) (twist t (d - 1) (abstract_face x d d a)))
+        (simplicial_product g (d - 2)
+           (simplicial_inverse g (d - 2) (twist t (d - 1) (abstract_face x d d a)))
            (twist t (d - 1) (abstract_face x (d - 1) d a))))
     simplices
 
@@ -211,7 +211,7 @@ let x4_samples (d : int) : simplex list =
     List.map (fun seed ->
         cocycle_simplex group 0 2 d (coboundary (cochain_value seed)))
       (List.init 12 (fun seed -> seed))
-    @ [group_unit kz2_group d] in
+    @ [simplicial_unit kz2_group d] in
   let base =
     degenerate_base_point (space_simplicial_set s3) d
     :: List.map (fun k -> Absm (Dgop k, Cell "s3"))

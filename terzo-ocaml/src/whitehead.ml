@@ -70,7 +70,7 @@ let cocycle_head (group : int -> simplicial_group) (m : int) (n : int)
     (d : int) (c : int list -> int) : abstract_simplex =
   if n = d then
     let v = reduce_modulo m (c (List.init (d + 1) (fun i -> i))) in
-    if v = 0 then group_unit (group (n - 1)) (d - 1)
+    if v = 0 then simplicial_unit (group (n - 1)) (d - 1)
     else Absm (Dgop [], fundamental_simplex (d - 1) v)
   else cocycle_simplex group m (n - 1) (d - 1) (head_cocycle m d c)
 
@@ -94,7 +94,7 @@ let whitehead_twisting (x : simplicial_set) (group : int -> simplicial_group)
     (m : int) (n : int) (c : simplex -> int) : twisting_operator =
   let g = group (n - 1) in
   Twist (x, g, memo_int_simplex (fun d s ->
-      if d < n then group_unit g (d - 1)
+      if d < n then simplicial_unit g (d - 1)
       else
         cocycle_head group m n d (fun vertices ->
             match simplex_face x d (Absm (Dgop [], s)) vertices with

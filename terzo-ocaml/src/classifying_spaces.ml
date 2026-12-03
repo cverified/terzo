@@ -35,7 +35,7 @@ open Bar
    degenerated i times) *)
 let is_group_unit (g : simplicial_group) (i : int) (a : abstract_simplex)
   : bool =
-  equal_abstract_simplex a (group_unit g i)
+  equal_abstract_simplex a (simplicial_unit g i)
 
 (* the abstract simplex of W-bar G of a list [g(n-1); ...; g0], not
    necessarily normalized: the degeneracy indices i are found from the
@@ -74,7 +74,7 @@ let gbar_list (g : simplicial_group) (n : int) (Absm (Dgop k, x))
     (* positions from 0 upwards, with the elements of l from g0 *)
     let rec go j elements acc =
       if j >= n then acc
-      else if List.mem j k then go (j + 1) elements (group_unit g j :: acc)
+      else if List.mem j k then go (j + 1) elements (simplicial_unit g j :: acc)
       else
         match elements with
         | a :: elements' ->
@@ -114,7 +114,7 @@ let classifying_simplicial_set (g : simplicial_group) : simplicial_set =
             else
               (match rest' with
                | b :: rest'' ->
-                 group_product g (i - 1) b (abstract_face x i i a) :: rest''
+                 simplicial_product g (i - 1) b (abstract_face x i i a) :: rest''
                | [] -> invalid_arg "classifying_space: face")
           | [] -> [] in
         normalize_gbar g (go (n - 1) l)
@@ -129,11 +129,11 @@ let classifying_group (Sab g) : abelian_simplicial_group =
   let w = classifying_simplicial_set g in
   let product n a b =
     normalize_gbar g
-      (List.mapi (fun k (x, y) -> group_product g (n - 1 - k) x y)
+      (List.mapi (fun k (x, y) -> simplicial_product g (n - 1 - k) x y)
          (List.combine (gbar_list g n a) (gbar_list g n b))) in
   let inverse n a =
     normalize_gbar g
-      (List.mapi (fun k x -> group_inverse g (n - 1 - k) x)
+      (List.mapi (fun k x -> simplicial_inverse g (n - 1 - k) x)
          (gbar_list g n a)) in
   Sab (simplicial_group w product inverse)
 
@@ -160,7 +160,7 @@ let universal_contraction (g : simplicial_group) (ctotal : chain_complex)
           combination_of_terms (n + 1)
             [(sign_power (n + 1),
               Gmsm (Crpr (Absm (Dgop [], Gbar (a :: gbar_list g n b)),
-                          group_unit g (n + 1))))]
+                          simplicial_unit g (n + 1))))]
       | _ -> invalid_arg "universal_contraction: not a product simplex")
 
 (* the bound for a perturbation that lowers the degree of the left factor

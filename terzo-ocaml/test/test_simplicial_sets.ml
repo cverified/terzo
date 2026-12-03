@@ -9,6 +9,7 @@ open Tensor_products
 open Simplicial_sets
 open Spaces
 open Finite_simplicial_sets
+open Simplicial_complexes
 open Cartesian_products
 open Testing
 open Invariants
@@ -84,7 +85,7 @@ let degeneracy_tests = [
 let s2 = sphere 2
 let s3 = sphere 3
 let m24 = moore 2 4
-let d3 = standard_simplex 3
+let d3 = delta 3
 
 let sphere_basis k n =
   if n = 0 then [Cell "*"] else if n = k then [Cell ("s" ^ string_of_int k)]
@@ -141,7 +142,7 @@ let finite_tests =
   ]
 
 (* products *)
-let s2_s3 = cartesian_product (space_simplicial_set s2)
+let s2_s3 = product_set (space_simplicial_set s2)
     (space_simplicial_set s3)
 
 let product_tests =
@@ -188,9 +189,9 @@ let product_tests =
 (* the Eilenberg-Zilber reduction for Delta^2 x Delta^1 (many non-degenerate
    simplices) *)
 let delta_product_tests =
-  let d2 = standard_simplex 2 and d1 = standard_simplex 1 in
+  let d2 = delta 2 and d1 = delta 1 in
   let x = space_simplicial_set d2 and y = space_simplicial_set d1 in
-  let p = cartesian_product x y in
+  let p = product_set x y in
   let cxy = chains p in
   let t = tensor_product "C D2 (x) C D1" (space_chains d2) (space_chains d1) in
   let ez = eilenberg_zilber x y cxy t in
@@ -240,7 +241,82 @@ let product_space_tests =
          [0; 1; 2; 3; 4; 5]);
   ]
 
+(* finite simplicial complexes given by facets, with homology known
+   from the literature (the triangulations: the 7-vertex torus of
+   Moebius and Csaszar, the 6-vertex projective plane; Betti numbers
+   checked over Q, F_2 and F_3) *)
+let tetrahedron_boundary = [[0; 1; 2]; [0; 1; 3]; [0; 2; 3]; [1; 2; 3]]
+
+let torus7 =
+  List.concat_map (fun i ->
+      [List.sort compare [i; (i + 1) mod 7; (i + 3) mod 7];
+       List.sort compare [i; (i + 2) mod 7; (i + 3) mod 7]])
+    [0; 1; 2; 3; 4; 5; 6]
+
+let projective_plane6 =
+  [[1; 2; 4]; [1; 2; 6]; [1; 3; 4]; [1; 3; 5]; [1; 5; 6]; [2; 3; 5];
+   [2; 3; 6]; [2; 4; 5]; [3; 4; 6]; [4; 5; 6]]
+
+let triangle_and_edge = [[0; 1; 2]; [0; 1]; [3; 4]]
+
+(* the simplices of the basis of the effective complex of a space *)
+let space_basis_of (sp : space) (n : int) : simplex list =
+  let (Efhm (_, b)) = space_efhm sp in
+  List.map (fun g ->
+      match g with Gmsm s -> s | _ -> invalid_arg "space_basis_of")
+    (basis b n)
+
+(* the homology of a complex in degrees 0 to 3 is the given list *)
+let complex_homology_is (fs : int list list) (hs : abelian_group list)
+  : bool =
+  List.for_all2 (fun n h ->
+      equal_abelian_group (space_homology (complex_space fs) n) h)
+    [0; 1; 2; 3] hs
+
+(* the basis of complex_space lists exactly the members of complex_set *)
+let complex_basis_ok (fs : int list list) : bool =
+  let x = complex_set fs and b = space_basis_of (complex_space fs) in
+  List.for_all (fun n ->
+      List.for_all (fun s -> simplicial_member x n s) (b n)
+      && List.for_all (fun l ->
+          simplicial_member x n (Vertices l)
+          = List.exists (fun s -> equal_simplex s (Vertices l)) (b n))
+        (vertex_subsets (largest_vertex fs) n))
+    [0; 1; 2; 3]
+
+let complex_tests =
+  [ check "valid facets"
+      (List.for_all valid_facets
+         [tetrahedron_boundary; torus7; projective_plane6;
+          triangle_and_edge]
+       && not (valid_facets []) && not (valid_facets [[]])
+       && not (valid_facets [[1; 0]]) && not (valid_facets [[-1; 0]]));
+    check "H(boundary of the tetrahedron)"
+      (complex_homology_is tetrahedron_boundary
+         [Ab (1, []); Ab (0, []); Ab (1, []); Ab (0, [])]);
+    check "H(torus)"
+      (complex_homology_is torus7
+         [Ab (1, []); Ab (2, []); Ab (1, []); Ab (0, [])]);
+    check "H(projective plane)"
+      (complex_homology_is projective_plane6
+         [Ab (1, []); Ab (0, [2]); Ab (0, []); Ab (0, [])]);
+    check "H(triangle and edge)"
+      (complex_homology_is triangle_and_edge
+         [Ab (2, []); Ab (0, []); Ab (0, []); Ab (0, [])]);
+    check "complex bases"
+      (List.for_all complex_basis_ok
+         [tetrahedron_boundary; torus7; projective_plane6;
+          triangle_and_edge]);
+    check "complex simplicial identities"
+      (List.for_all (fun n ->
+           simplicial_identities (complex_set torus7) n
+             (abstract_simplices (space_basis_of (complex_space torus7)) n))
+          [2; 3]);
+    check "Delta has no simplex of dimension -1"
+      (not (simplicial_member (delta_set 2) (-1) (Vertices [])));
+  ]
+
 let () =
   run_suite "simplicial sets"
     (degeneracy_tests @ finite_tests @ product_tests @ delta_product_tests
-     @ product_space_tests)
+     @ product_space_tests @ complex_tests)

@@ -146,23 +146,23 @@ let homology_tests = [
                        [Symbol "e2"]);
   check "RP2 basis" (basis_is_correct rp2 1 [Symbol "e0"; Symbol "e1"]);
   check "H_0(RP2) = Z"
-    (equal_abelian_group (homology_group rp2 0) (Ab (1, [])));
+    (equal_abelian_group (smith_homology_group rp2 0) (Ab (1, [])));
   check "H_1(RP2) = Z/2"
-    (equal_abelian_group (homology_group rp2 1) (Ab (0, [2])));
+    (equal_abelian_group (smith_homology_group rp2 1) (Ab (0, [2])));
   check "H_2(RP2) = 0"
-    (equal_abelian_group (homology_group rp2 2) (Ab (0, [])));
+    (equal_abelian_group (smith_homology_group rp2 2) (Ab (0, [])));
   check "H_1(T2) = Z^2"
-    (equal_abelian_group (homology_group torus 1) (Ab (2, [])));
+    (equal_abelian_group (smith_homology_group torus 1) (Ab (2, [])));
   check "H_2(T2) = Z"
-    (equal_abelian_group (homology_group torus 2) (Ab (1, [])));
+    (equal_abelian_group (smith_homology_group torus 2) (Ab (1, [])));
   (* x, y, z span a lattice; z - x = 6b + 12c = y so rank 2:
      image spanned by (2,4,0), (0,6,12): SNF 2, 6 *)
   check "H_1(tricky) = Z + Z/2 + Z/6"
-    (equal_abelian_group (homology_group tricky 1) (Ab (1, [2; 6])));
+    (equal_abelian_group (smith_homology_group tricky 1) (Ab (1, [2; 6])));
   check "H_2(tricky) = Z"
-    (equal_abelian_group (homology_group tricky 2) (Ab (1, [])));
+    (equal_abelian_group (smith_homology_group tricky 2) (Ab (1, [])));
   check "unit complex"
-    (equal_abelian_group (homology_group unit_complex 0) (Ab (1, [])));
+    (equal_abelian_group (smith_homology_group unit_complex 0) (Ab (1, [])));
   check "invariant factors" (invariant_factors [4; 6; 1; 3] = [6; 12]);
   check "invariant factors 2" (invariant_factors [2; 3] = [6]);
   check "diagonal of a 2x2"

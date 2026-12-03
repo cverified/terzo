@@ -17,6 +17,7 @@ open Tensor_products;;
 open Simplicial_sets;;
 open Spaces;;
 open Finite_simplicial_sets;;
+open Simplicial_complexes;;
 open Cartesian_products;;
 open Simplicial_groups;;
 open Loop_groups;;

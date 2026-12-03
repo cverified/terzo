@@ -27,20 +27,26 @@ let combination_is_zero (Cmbn (_, l)) : bool =
    coefficients.  The terms are collected in reverse order in an
    accumulator, so that the recursion is a loop: combinations can have
    hundreds of thousands of terms.  By recursion on the total length *)
+let rec add_terms_loop (l : (int * generator) list)
+    (m : (int * generator) list) (acc : (int * generator) list)
+  : (int * generator) list =
+  match l, m with
+  | [], _ -> List.rev_append acc m
+  | _, [] -> List.rev_append acc l
+  | (a, g) :: l', (b, h) :: m' ->
+    let c = compare_generator g h in
+    if c < 0 then add_terms_loop l' m ((a, g) :: acc)
+    else if c > 0 then add_terms_loop l m' ((b, h) :: acc)
+    else
+      let s = add_int a b in
+      if s = 0 then add_terms_loop l' m' acc
+      else add_terms_loop l' m' ((s, g) :: acc)
+
+(* the sum of two sorted term lists: add_terms_loop with an empty
+   accumulator *)
 let add_terms (l : (int * generator) list) (m : (int * generator) list)
   : (int * generator) list =
-  let rec go l m acc =
-    match l, m with
-    | [], _ -> List.rev_append acc m
-    | _, [] -> List.rev_append acc l
-    | (a, g) :: l', (b, h) :: m' ->
-      let c = compare_generator g h in
-      if c < 0 then go l' m ((a, g) :: acc)
-      else if c > 0 then go l m' ((b, h) :: acc)
-      else
-        let s = add_int a b in
-        if s = 0 then go l' m' acc else go l' m' ((s, g) :: acc) in
-  go l m []
+  add_terms_loop l m []
 
 (* the sum of two elements of C_n; the degrees must agree.  Kenzo: 2cmbn-add *)
 let add_combinations (Cmbn (m, l)) (Cmbn (n, k)) : combination =
@@ -69,15 +75,21 @@ let subtract_combinations (x : combination) (y : combination)
 (* merging the adjacent terms with equal generators of a term list
    sorted by generators (not necessarily strictly), with an accumulator
    as in add_terms; by recursion on the list *)
+let rec merge_sorted_terms_loop (l : (int * generator) list)
+    (acc : (int * generator) list) : (int * generator) list =
+  match l with
+  | [] -> List.rev acc
+  | (a, g) :: (b, h) :: l' when equal_generator g h ->
+    merge_sorted_terms_loop ((add_int a b, g) :: l') acc
+  | (a, g) :: l' ->
+    if a = 0 then merge_sorted_terms_loop l' acc
+    else merge_sorted_terms_loop l' ((a, g) :: acc)
+
+(* the merge of a sorted term list: merge_sorted_terms_loop with an
+   empty accumulator *)
 let merge_sorted_terms (l : (int * generator) list)
   : (int * generator) list =
-  let rec go l acc =
-    match l with
-    | [] -> List.rev acc
-    | (a, g) :: (b, h) :: l' when equal_generator g h ->
-      go ((add_int a b, g) :: l') acc
-    | (a, g) :: l' -> if a = 0 then go l' acc else go l' ((a, g) :: acc) in
-  go l []
+  merge_sorted_terms_loop l []
 
 (* the normal form of an arbitrary list of terms: sorted, merged and
    without zero coefficients *)

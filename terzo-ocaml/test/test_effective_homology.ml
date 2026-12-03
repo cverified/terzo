@@ -87,13 +87,13 @@ let reduction_tests =
            (Cmbn (0, [(2, s "v0")])));
       check "perturbed homology H_0 = Z/2"
         (let e = effective_chain_complex (reduction_bottom r') (basis small) in
-         equal_abelian_group (homology_group e 0) (Ab (0, [2]))
-         && equal_abelian_group (homology_group e 1) (Ab (0, [])));
+         equal_abelian_group (smith_homology_group e 0) (Ab (0, [2]))
+         && equal_abelian_group (smith_homology_group e 1) (Ab (0, [])));
       check "perturbed top homology agrees"
         (let e = effective_chain_complex (reduction_top r') (basis big) in
-         equal_abelian_group (homology_group e 0) (Ab (0, [2]))
-         && equal_abelian_group (homology_group e 1) (Ab (0, []))
-         && equal_abelian_group (homology_group e 2) (Ab (0, [])));
+         equal_abelian_group (smith_homology_group e 0) (Ab (0, [2]))
+         && equal_abelian_group (smith_homology_group e 1) (Ab (0, []))
+         && equal_abelian_group (smith_homology_group e 2) (Ab (0, [])));
       check_raises "a wrong bound is detected" (fun () ->
           let (r2, _) =
             basic_perturbation_lemma r
@@ -119,7 +119,7 @@ let easy_tests =
     [0; 1; 2]
   @ [ check "easy perturbation homology"
         (let e = effective_chain_complex (reduction_top re) (basis big) in
-         equal_abelian_group (homology_group e 0) (Ab (0, [3]))) ]
+         equal_abelian_group (smith_homology_group e 0) (Ab (0, [3]))) ]
 
 (* an equivalence C <<= C =>> D and its perturbation *)
 let e = equivalence_of_reduction r
@@ -172,12 +172,12 @@ let cone_gens e n = basis e n
 
 let cone_tests =
   [ check "H_0(cone 2) = Z/2"
-      (equal_abelian_group (homology_group cone_two 0) (Ab (0, [2])));
+      (equal_abelian_group (smith_homology_group cone_two 0) (Ab (0, [2])));
     check "H_1(cone 2) = 0"
-      (equal_abelian_group (homology_group cone_two 1) (Ab (0, [])));
+      (equal_abelian_group (smith_homology_group cone_two 1) (Ab (0, [])));
     check "cone of the identity is acyclic"
       (List.for_all (fun n ->
-           equal_abelian_group (homology_group cone_id n) (Ab (0, [])))
+           equal_abelian_group (smith_homology_group cone_id n) (Ab (0, [])))
           [0; 1; 2; 3]);
     check "cone d o d"
       (List.for_all (fun n ->
@@ -222,7 +222,7 @@ let rp2 =
 let rp2_rp2 = effective_tensor_product "RP2 x RP2" rp2 rp2
 
 let tensor_tests =
-  let h n = homology_group rp2_rp2 n in
+  let h n = smith_homology_group rp2_rp2 n in
   [ check "H_0(RP2 (x) RP2) = Z" (equal_abelian_group (h 0) (Ab (1, [])));
     check "H_1 = Z/2 + Z/2" (equal_abelian_group (h 1) (Ab (0, [2; 2])));
     check "H_2 = Z/2" (equal_abelian_group (h 2) (Ab (0, [2])));

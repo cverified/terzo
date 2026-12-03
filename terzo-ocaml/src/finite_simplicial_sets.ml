@@ -80,40 +80,45 @@ let moore (m : int) (n : int) : space =
 
 (* whether a list of vertices is strictly increasing, nonnegative and at
    most k *)
+let rec increasing_bounded (k : int) (l : int list) : bool =
+  (* whether a list is strictly increasing with a last element at most
+     k; by recursion on the list *)
+  match l with
+  | a :: (b :: _ as l') -> a < b && increasing_bounded k l'
+  | [a] -> a <= k
+  | [] -> true
+
 let increasing_vertices (k : int) (l : int list) : bool =
-  let rec increasing l =
-    match l with
-    | a :: (b :: _ as l') -> a < b && increasing l'
-    | [a] -> a <= k
-    | [] -> true in
-  increasing l && (match l with [] -> true | a :: _ -> a >= 0)
+  increasing_bounded k l && (match l with [] -> true | a :: _ -> a >= 0)
 
 (* the i-th face of a simplex of Delta: the i-th vertex removed *)
 let vertices_face (i : int) (l : int list) : int list =
   List.filteri (fun j _ -> j <> i) l
 
 (* the standard simplex Delta^k: the non-degenerate n-simplices are the
-   Vertices [v0; ...; vn] with 0 <= v0 < ... < vn <= k.  Kenzo: delta
-   (with a bound on the vertices) *)
-let standard_simplex_set (k : int) : simplicial_set =
+   Vertices [v0; ...; vn] with 0 <= v0 < ... < vn <= k and n >= 0.
+   Kenzo: delta (with a bound on the vertices).  Precondition: k >= 0 *)
+let delta_set (k : int) : simplicial_set =
   let member n x =
     match x with
-    | Vertices l -> List.length l = n + 1 && increasing_vertices k l
+    | Vertices l ->
+      n >= 0 && List.length l = n + 1 && increasing_vertices k l
     | Cell _ | Nerve _ | Crpr _ | Loop _ | Gbar _ -> false in
   let face i _ x =
     match x with
     | Vertices l -> Absm (Dgop [], Vertices (vertices_face i l))
     | Cell _ | Nerve _ | Crpr _ | Loop _ | Gbar _ ->
-      invalid_arg "standard_simplex: not a simplex of Delta" in
-  simplicial_set ("Delta" ^ string_of_int k) member (Vertices [0]) face
+      invalid_arg "delta: not a simplex of Delta" in
+  if k < 0 then invalid_arg "delta_set: negative dimension"
+  else simplicial_set ("Delta" ^ string_of_int k) member (Vertices [0]) face
 
 (* the subsets of [0, k] with n + 1 elements, increasing *)
 let vertex_subsets (k : int) (n : int) : int list list =
   List.map List.rev (subsets_of_size (k + 1) (n + 1))
 
 (* the standard simplex Delta^k as a space *)
-let standard_simplex (k : int) : space =
-  effective_space (standard_simplex_set k)
+let delta (k : int) : space =
+  effective_space (delta_set k)
     (fun n ->
       if n < 0 || n > k then []
       else
