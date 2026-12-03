@@ -1,10 +1,13 @@
-# Kenzo in pure OCaml
+# Terzo: Kenzo in pure OCaml
 
 ## The project
 
 This is a clean reimplementation of the basic functionality of Kenzo, the
 Common Lisp system for constructive algebraic topology (effective homology)
-by Francis Sergeraert and collaborators.  The goals, in order of importance:
+by Francis Sergeraert and collaborators.  Its working name is **Terzo**
+(Italian for "third"): the -zo of Kenzo (健三) is the 三 of "third son",
+and after EAT and Kenzo this is the third system of the family.  The
+library and the files are still called `kenzo`.  The goals, in order of importance:
 
 1. **Purely functional OCaml.**  No mutable state (see "Purity rules"
    below).  The code will later be ported to Rocq and to HOL Light (and so
