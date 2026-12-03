@@ -6,8 +6,10 @@ and \texttt{dune test} in \texttt{terzo-ocaml}, and with the new names in
 
 \begin{task}[Names]\label{task:rename}
 Four names of Terzo are constants of the HOL Light files that the port
-loads, and one name proposed in the plan is a constant of
-\texttt{Multivariate/polytope.ml}. Rename, in all files and tests:
+loads (\oc{homology_group}, \oc{standard_simplex}, \oc{cartesian_product},
+\oc{group_product}), and one name proposed in the plan is a constant of
+\texttt{Multivariate/polytope.ml}. Rename, in all files and tests (the
+other names of the table are renamed with them, for consistency):
 \begin{center}
 \small
 \begin{tabular}{@{}ll@{}}
@@ -41,7 +43,9 @@ toplevel: \oc{simplicial_member (standard_simplex_set 2) (-1) (Vertices
 [])} is \oc{true}.) Add \oc{n >= 0 &&} to that membership. Simplicial sets
 have no simplices in negative dimension (Definition~\ref{def:validss});
 check the membership predicates of the files of M1 to M4 for the same
-slip.
+slip. Also, \oc{delta_set k} for \(k<0\) has a base point that is not a
+member: make it raise \oc{invalid_arg} there, and state the
+precondition \(k\ge0\) in its comment.
 \end{task}
 
 \begin{task}[Finite simplicial complexes]\label{task:complexes}
@@ -143,10 +147,24 @@ for \hol{generator}, which nests through \hol{graded_generator list}.
 Every recursive function of \texttt{order.ml} and
 \oc{simplicial_sets.ml} and every later file about simplices or
 generators goes through this rule, so that the definitions keep the OCaml
-equations. Also check \hol{define} (or
-\hol{prove_general_recursive_function_exists} with a measure) on
-\oc{add_terms_loop} and \oc{diagonal_reduce}; the measure of the second is
-in Theorem~\ref{thm:diagonal}.
+equations.
+
+The recursions that are not structural need \hol{define} or
+\hol{prove_general_recursive_function_exists} with a measure:
+\oc{add_terms_loop} and the lifted loop of \oc{merge_sorted_terms} (which
+recurses on \oc{(a+b,g)::l'}; measure: the total length),
+\oc{add_scaled_row} (the total length), \oc{gcd_int} (\(\abs b\)),
+\oc{alternating_series} (the integer \(k\), with a guard \(k\le0\)),
+\oc{diagonal_reduce} (the measure of Theorem~\ref{thm:diagonal}), and
+\oc{subsets_of_size} of \oc{simplicial_sets.ml}. The last one does not
+terminate for \(k<0\) (the branch \((n-1,k-1)\) keeps \(n-k\) fixed), so
+change the OCaml text first to
+\begin{Verbatim}[fontsize=\small,xleftmargin=1em]
+if k = 0 then [[]] else if k < 0 || n < k then [] else ...
+\end{Verbatim}
+which has the measure \(n\) (the result is the same wherever the old one
+terminated). Check every other \oc{let rec} of M1 to M4 for the same
+question when it is ported.
 \end{task}
 
 \begin{task}[The guards of the correspondence]\label{task:guards}

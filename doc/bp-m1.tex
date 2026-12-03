@@ -116,6 +116,7 @@ scaled values; its chain is the sum of the scaled chains, which is the
 \subsection{Chain complexes}
 
 \begin{definition}[Valid chain complexes]\label{def:validcomplex}
+\leavevmode
 \begin{holtext}
 valid_complex (Chcm m d) <=>
   (!n g. m n g ==> combination_in m (n - &1) (d n g)) /\
@@ -131,6 +132,9 @@ valid_effective (Eff c b) <=>
   valid_complex c /\
   (!n. strictly_increasing (b n)) /\
   (!n g. MEM g (b n) <=> complex_member c n g)
+strictly_increasing l <=>
+  !i. i + 1 < LENGTH l
+      ==> compare_generator (EL i l) (EL (i + 1) l) < &0
 \end{holtext}
 \end{definition}
 
@@ -138,8 +142,9 @@ valid_effective (Eff c b) <=>
 If \hol{valid_complex c} then \hol{group_complex (complex_of c)}, and for
 \(x\) in \(C_n\) of \(c\),
 \hol{chain_of (differential_combination c x)} is the differential of
-\hol{complex_of c} applied to \hol{chain_of x}. If \(c\) and \(b\) satisfy
-the last two conditions of \hol{valid_effective} up to the order (the
+\hol{complex_of c} applied to \hol{chain_of x}. If \hol{valid_complex c},
+and \(c\) and \(b\) satisfy the last two conditions of \hol{valid_effective} up
+to the order (the
 elements of \(b\,n\) are exactly the generators), then
 \oc{effective_chain_complex c b} is valid: it sorts the basis.
 \end{lemma}
@@ -170,12 +175,19 @@ A linear map is valid if it maps every combination of its source in \(C_n\)
 to a combination of its target in \(C_{n+k}\), linearly:
 \begin{holtext}
 valid_map (Mrph s t k a) <=>
-  !n x. combination_in (complex_member s) n x
-        ==> combination_in (complex_member t) (n + k)
-              (apply_map (Mrph s t k a) x) /\
-            chain_of (apply_map (Mrph s t k a) x) =
-            map_frag (Mrph s t k a) n (chain_of x)
+  (!n g. complex_member s n g
+         ==> combination_in (complex_member t) (n + k)
+               (apply_map_generator (Mrph s t k a) n g)) /\
+  (!n x. combination_in (complex_member s) n x
+         ==> combination_in (complex_member t) (n + k)
+               (apply_map (Mrph s t k a) x) /\
+             chain_of (apply_map (Mrph s t k a) x) =
+             map_frag (Mrph s t k a) n (chain_of x))
 \end{holtext}
+The first clause is needed because \oc{linear_extension} returns \(f\,n\,g\)
+itself for a single term \((1,g)\), and calls \oc{invalid_arg} when it has
+the wrong degree; with it, Lemma~\ref{lem:maps}(b) holds whatever fixed
+value the HOL Light text returns there.
 A \emph{chain map} is a valid map of degree~0 that commutes with the
 differentials on generators:
 \begin{holtext}
@@ -216,7 +228,8 @@ Let \(f\), \(g\) be valid maps.
 \end{lemma}
 \begin{pf}{\ref{lem:combinations}, \ref{lem:linext}}
 By cases on the action. For (b): \oc{linear_extension} of a single term
-\((1,x)\) returns \(f\,n\,x\). The rest from Lemmas \ref{lem:combinations}
+\((1,x)\) returns \(f\,n\,x\), which has degree \(n+k\) by the first
+clause of \hol{valid_map}. The rest from Lemmas \ref{lem:combinations}
 and~\ref{lem:linext}, and \hol{FRAG_EXTEND_COMPOSE}-like reasoning:
 \hol{map_frag} of a valid map is a homomorphism on the carrier, determined
 by its values on generators.

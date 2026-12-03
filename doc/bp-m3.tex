@@ -41,6 +41,7 @@ in~\(K\).
 \end{definition}
 
 \begin{definition}[The chains of a vertex complex]\label{def:vchains}
+\leavevmode
 \begin{holtext}
 vertex_generators K n =
   {Gmsm (Vertices l) | l IN K /\ &(LENGTH l) = n + &1}
@@ -101,6 +102,30 @@ those of Definition~\ref{def:induced}: the image of an element chosen in
 the class.
 \end{definition}
 
+\begin{definition}[Relative induced maps]\label{def:relinduced}
+Let \(D\subseteq C\) and \(D'\subseteq C'\) be subcomplexes of group
+complexes, and \(f_n\colon C_n\to C'_n\) homomorphisms with \(d'_nf_n =
+f_{n-1}d_n\) on \(C_n\) and \(f_n(D_n)\subseteq D'_n\). Then
+\begin{holtext}
+relative_complex_induced (C,d) D (C',d') D' f n x =
+  right_coset (C' n) (relative_boundaries (C',d') D' n)
+              (f n (@z. z IN x))
+\end{holtext}
+maps the class of a relative cycle \(z\) to the class of \(f_nz\). It is a
+well-defined homomorphism \(H_n(C,D)\to H_n(C',D')\) (relative cycles go
+to relative cycles and relative boundaries to relative boundaries); the
+identity induces the identity and a composite the composite; and with
+\(D_n=\{0\}\), \(D'_n=\{0\}\) it is \hol{complex_induced}, since the
+relative cycles and boundaries are then the cycles and the boundaries. The
+maps \(i_n\) and \(j_n\) of Definition~\ref{def:relhom} are the instances
+for the identity from \((D,\{0\})\) to \((C,\{0\})\) and from
+\((C,\{0\})\) to \((C,D)\). The connecting maps are natural: for such an
+\(f\), \(\partial'_n\) after the relative map is the map induced by \(f\)
+on \(H_{n-1}(D)\to H_{n-1}(D')\) after \(\partial_n\) (both map the class
+of \(z\) to the class of \(d'_nf_nz = f_{n-1}d_nz\)). The proofs are those
+of Lemma~\ref{lem:functor}(a,b).
+\end{definition}
+
 \begin{theorem}[The exact sequence of a pair]\label{thm:les}
 In the situation of Definition~\ref{def:relhom}, \(i_n\), \(j_n\) and
 \(\partial_n\) are well-defined homomorphisms, and for every \(n\):
@@ -111,7 +136,7 @@ group_exactness (H_n(C,D), H_(n-1)(D), H_(n-1)(C)) (d_n, i_(n-1))
 \end{holtext}
 (written informally; \(d_n\) is the connecting map \(\partial_n\)).
 \end{theorem}
-\begin{pf}{\ref{def:relhom}}
+\begin{pf}{\ref{def:relhom}, \ref{def:relinduced}}
 Well-defined: cycles go to relative cycles, boundaries to relative
 boundaries, and \(d_n\) maps a relative cycle to a cycle of~\(D\) (since
 \(d\circ d=0\)) and a relative boundary \(d_{n+1}y+x\) to \(d_nx\), a
@@ -131,12 +156,15 @@ boundary of~\(D\). Exactness:
 
 \begin{lemma}[Algebraic excision]\label{lem:algexc}
 Let \(L\), \(S\) be subcomplexes of a vertex complex \(K\) with \(L\cup
-S=K\), and \(T=L\cap S\). The map induced by the identity on chains is
-an isomorphism from the relative homology of the chains of \(S\) and \(T\)
+S=K\), and \(T=L\cap S\). The map induced by the identity on chains
+(Definition~\ref{def:relinduced}) is an isomorphism from the relative homology
+of the chains of \(S\) and \(T\)
 to that of the chains of \(K\) and~\(L\), in every degree.
 \end{lemma}
-\begin{pf}{\ref{thm:les}}
-Write \(C^X\) for the chains of~\(X\). Surjective: a relative cycle \(c\)
+\begin{pf}{\ref{lem:vchains}, \ref{def:relinduced}}
+Write \(C^X\) for the chains of~\(X\); they are group complexes and
+subcomplexes of each other by Lemma~\ref{lem:vchains}. Surjective: a relative
+cycle \(c\)
 of \((C^K,C^L)\) splits as \(c=c'+e\) with \(c'\in C^S_n\) and \(e\in
 C^L_n\) (\hol{FRAG_SPLIT}, since the generators of \(K\) are those of \(S\)
 and~\(L\)). Then \(d c' = dc - de\) is in \(C^L\) and in \(C^S\), so in
@@ -233,7 +261,8 @@ Let \(L\) be a subcomplex of the vertex complex \(K\).
 \item \(\varphi\) is a well-defined homomorphism for every \(n\).
 \item (Inclusions.) For subcomplexes \(L'\subseteq L\), \(K'\subseteq K\)
   with \(L'\subseteq K'\), \(\varphi\) commutes with the maps induced by
-  the inclusions: the simplicial one of Definition~\ref{def:induced}, and
+  the inclusions: the simplicial one of Definition~\ref{def:relinduced},
+  and
   \holm{hom\_induced n (\(\mathcal T_{K'}\),\(\poly{L'}\)) (\(\mathcal
   T_K\),\(\poly L\)) (\textbackslash x. x)}.
 \item (Connecting maps.) On \(H_n(C^K,C^L)\), \(\varphi_L\circ\partial_n
@@ -241,7 +270,7 @@ Let \(L\) be a subcomplex of the vertex complex \(K\).
   (\(\mathcal T_K\),\(\poly L\))}.
 \end{enumerate}
 \end{lemma}
-\begin{pf}{\ref{lem:closedsimplex}, \ref{thm:les}}
+\begin{pf}{\ref{lem:closedsimplex}, \ref{thm:les}, \ref{def:relinduced}}
 (a) \hol{SIMPLICIAL_SIMPLEX_ORIENTED_SIMPLEX}: the image of the standard
 simplex is the closed simplex of \(l\), which lies in \(\poly K\) (in
 \(\poly L\)), by Lemma~\ref{lem:closedsimplex}(a). (b)
@@ -253,9 +282,9 @@ relative boundaries to relative boundaries; homomorphism by linearity.
 singular chain (\hol{CHAIN_MAP_ID}). Note that \holm{subtopology
 \(\mathcal T_K\) \(\poly{L}\)} is \(\mathcal T_L\)
 (\hol{SUBTOPOLOGY_SUBTOPOLOGY}, \(\poly L\subseteq\poly K\)). (e) For
-\(n\ge1\), the third clause of the specification of \hol{hom_boundary}
-(\texttt{homology.ml}, before its \hol{new_specification}) gives the class
-of \hol{chain_boundary n c}, which is the comparison of \(d_nx\) by (b).
+\(n\ge1\), \hol{HOM_BOUNDARY_CHAIN_BOUNDARY} (hypothesis \hol{1 <= p})
+gives the class of \hol{chain_boundary n c}, which is the comparison of
+\(d_nx\) by (b).
 For \(n\le0\) the target \holm{homology\_group (n-1,\(\mathcal T_L\))} is a
 group with one element.
 \end{pf}
@@ -300,7 +329,9 @@ between trivial groups is an isomorphism. For \(n=0\): \(\varphi_K\)
 maps \(a[v_0]\) to \(a\) times the class of \hol{frag_of}\,\(\sigma_{[v_0]}\),
 and both \(a\mapsto a[v_0]\) (Lemma~\ref{lem:simplexhom}) and \(a\mapsto
 a\,[\text{\hol{frag_of}}\,\sigma_{[v_0]}]\)
-(\hol{GROUP_ISOMORPHISM_INTEGER_ZEROTH_HOMOLOGY_GROUP}) are isomorphisms
+(\hol{GROUP_ISOMORPHISM_INTEGER_ZEROTH_HOMOLOGY_GROUP}, stated with
+\hol{group_zpow}; its hypothesis \hol{path_connected_space} comes from
+\hol{CONTRACTIBLE_IMP_PATH_CONNECTED_SPACE}) are isomorphisms
 from~\(\Z\).
 \end{pf}
 
@@ -319,6 +350,13 @@ so \(\poly L\cap\poly S=\poly T\) (Lemma~\ref{lem:closedsimplex}(c)). Let
 \(k+1\) be the length of \(s\), \(b\) its barycentre (coordinates
 \(1/(k+1)\) on \(s\)), and \(\mu(x) = \min_{i\in s}x_i\).
 
+\emph{\(b\notin\poly L\).} If \(b\) is in the closed simplex of
+\(t\in K\), its coordinates on \(s\) are positive, so every vertex of
+\(s\) is one of~\(t\): \(s\) is a subsequence of \(t\), and \(t=s\) by
+maximality. So \(b\) lies in no closed simplex of \(L\), and \(\poly
+L\subseteq\poly K\setminus\{b\}\), \(\poly T\subseteq\poly
+S\setminus\{b\}\).
+
 \emph{The radial projection.} For \(x\in\poly S\setminus\{b\}\),
 \(\mu(x)<1/(k+1)\) (otherwise all coordinates on \(s\) are \(1/(k+1)\) and
 \(x=b\)). Let \(r(x)_i = (x_i-\mu(x))/(1-(k+1)\mu(x))\) for \(i\in s\) and
@@ -333,10 +371,14 @@ convexity, and \(H(t,x)-b\) is a positive multiple of \(x-b\ne0\). Extend
 \(r\) and \(H\) by the identity on \(\poly L\): they agree on the
 intersection \(\poly T\), and \(\poly S\setminus\{b\}\) and \(\poly L\) are
 closed in \(\poly K\setminus\{b\}\), so the extensions are continuous
-(pasting, \hol{CONTINUOUS_MAP_CASES} or a closed-pasting lemma). So the
+(\hol{PASTING_LEMMA_EXISTS_CLOSED}, with the two closed sets). So the
 inclusions \(\poly T\to\poly S\setminus\{b\}\) and \(\poly L\to\poly
 K\setminus\{b\}\) are homotopy equivalences, and induce isomorphisms of
 the homology groups (\hol{HOMOTOPY_EQUIVALENCE_HOMOLOGY_GROUP_ISOMORPHISM}).
+Its hypothesis asks for \hol{homotopic_with} from \(r\circ\iota\) to
+\hol{I}; \(r\circ\iota\) is the identity only on the topspace, so go
+through \hol{HOMOTOPIC_WITH_EQUAL}, and from \(\iota\circ r\) to \hol{I}
+by the homotopy~\(H\).
 (If \(k=0\), \(\poly S=\{b\}\) and \(T=\emptyset\); all of this holds
 vacuously.)
 
@@ -374,8 +416,8 @@ For every vertex complex \(K\) and every \(n\), \(\varphi_K\) is an
 isomorphism from \hol{complex_homology (vertex_chains K) n} to
 \holm{homology\_group (n,\(\mathcal T_K\))}.
 \end{theorem}
-\begin{pf}{\ref{thm:les}, \ref{lem:algexc}, \ref{lem:comparison},
-\ref{lem:fullsimplex}, \ref{lem:geometry}}
+\begin{pf}{\ref{lem:vchains}, \ref{thm:les}, \ref{lem:algexc},
+\ref{lem:comparison}, \ref{lem:fullsimplex}, \ref{lem:geometry}}
 By induction on the number of simplices of \(K\), for all \(n\) at once.
 If \(K\) is empty, both groups are trivial (no generators;
 \hol{TRIVIAL_HOMOLOGY_GROUP_EMPTY}). If \(K\) is
@@ -412,6 +454,7 @@ Otherwise take \(s\in K\) of maximal length; it is maximal, and with
 \end{pf}
 
 \begin{theorem}[\hol{SIMPLICIAL_EQ_SINGULAR}]\label{thm:bridge}
+\leavevmode
 \begin{holtext}
 !fs n. valid_facets fs
        ==> simplicial_homology (complex_set fs) n isomorphic_group
@@ -424,6 +467,7 @@ Theorem~\ref{thm:vbridge}.
 \end{pf}
 
 \begin{theorem}[\hol{TERZO_SINGULAR_HOMOLOGY}]\label{thm:tsh}
+\leavevmode
 \begin{holtext}
 !fs n. valid_facets fs
        ==> group_of (space_homology (complex_space fs) n)

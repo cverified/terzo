@@ -19,7 +19,8 @@ have to be looked up when they are used (\texttt{hol-find}).
   \hol{ISOMORPHIC_FREE_ABELIAN_GROUPS},
   \hol{ISOMORPHIC_FREE_ABELIAN_GROUP_UNIONS},
   \hol{ISOMORPHIC_GROUP_INTEGER_FREE_ABELIAN_GROUP_SING},
-  \hol{ISOMORPHIC_SUM_INTEGER_GROUP}; \hol{product_group},
+  \hol{ISOMORPHIC_SUM_INTEGER_GROUP}, \hol{SUM_GROUP_EQ_PRODUCT_GROUP};
+  \hol{product_group},
   \hol{prod_group}, \hol{ISOMORPHIC_PRODUCT_GROUP_DISJOINT_UNION},
   \hol{ISOMORPHIC_PRODUCT_GROUP_INSERT}, \hol{ISOMORPHIC_GROUP_PROD_GROUPS},
   \hol{ISOMORPHIC_PROD_TRIVIAL_GROUP}; \hol{quotient_group},
@@ -38,7 +39,8 @@ have to be looked up when they are used (\texttt{hol-find}).
   \hol{singular_simplex}, \hol{singular_face}, \hol{chain_boundary},
   \hol{singular_relcycle}, \hol{singular_relboundary},
   \hol{homologous_rel}, \hol{relative_homology_group},
-  \hol{homology_group}, the specification of \hol{hom_boundary},
+  \hol{homology_group}, \hol{hom_boundary} with
+  \hol{HOM_BOUNDARY_CHAIN_BOUNDARY},
   \hol{oriented_simplex}, \hol{SINGULAR_FACE_ORIENTED_SIMPLEX},
   \hol{SIMPLICIAL_SIMPLEX_ORIENTED_SIMPLEX}, \hol{ORIENTED_SIMPLEX_EQ},
   \hol{CHAIN_MAP_OF}, \hol{HOM_INDUCED_CHAIN_MAP},
@@ -51,7 +53,8 @@ have to be looked up when they are used (\texttt{hol-find}).
   \hol{GROUP_ISOMORPHISM_INTEGER_ZEROTH_HOMOLOGY_GROUP},
   \hol{CONVEX_STANDARD_SIMPLEX}.
 \item \texttt{metric.ml}: \hol{contractible_space} and
-  \hol{CONTRACTIBLE_SPACE}, \hol{CONTINUOUS_MAP_CASES},
+  \hol{CONTRACTIBLE_SPACE}, \hol{CONTRACTIBLE_IMP_PATH_CONNECTED_SPACE},
+  \hol{PASTING_LEMMA_EXISTS_CLOSED}, \hol{HOMOTOPIC_WITH_EQUAL},
   \hol{CONTINUOUS_MAP_COMPONENTWISE_UNIV},
   \hol{CONTINUOUS_MAP_PRODUCT_PROJECTION}, \hol{OPEN_IN_PRODUCT_TOPOLOGY}.
 \end{itemize}
@@ -60,9 +63,8 @@ Two points about the form of these theorems. Harrison's degrees are
 \hol{relative_homology_group} is a one-element group in negative degrees;
 the comparison map of Definition~\ref{def:comparison} follows this. And
 \hol{hom_boundary} is introduced by \hol{new_specification}: its
-behaviour on classes of relative cycles is the third clause of the
-existence theorem in front of it, which should be saved as a theorem of its
-own when it is not one of the conjuncts already exported.
+behaviour on classes of relative cycles is the exported conjunct
+\hol{HOM_BOUNDARY_CHAIN_BOUNDARY}, for \hol{1 <= p}.
 
 \subsection{What the libraries do not have}
 
@@ -100,7 +102,8 @@ item & uses\\
 \ref{lem:positions} & \ref{lem:validterms}\\
 \ref{lem:diffmatrix} & \ref{lem:positions}, \ref{lem:complexof}\\
 \ref{thm:complex} & \ref{thm:diagonal}, \ref{lem:invfactors},
-  \ref{lem:cancel}, \ref{lem:diffmatrix}\\
+  \ref{lem:cancel}, \ref{lem:diffmatrix}, \ref{lem:reindex},
+  \ref{def:groupof}\\
 \ref{lem:dgop} & ---\\
 \ref{thm:chains} & \ref{lem:dgop}, \ref{lem:combinations},
   \ref{lem:complexof}\\
@@ -109,30 +112,35 @@ item & uses\\
 \ref{thm:finite} & \ref{lem:degvertex}, \ref{lem:dgop},
   \ref{def:table}\\
 \ref{lem:vchains} & \ref{thm:chains}, \ref{thm:finite}\\
-\ref{thm:les} & \ref{def:relhom}\\
-\ref{lem:algexc} & \ref{thm:les}\\
+\ref{def:relinduced} & \ref{def:relhom}, \ref{lem:functor}\\
+\ref{thm:les} & \ref{def:relhom}, \ref{def:relinduced}\\
+\ref{lem:algexc} & \ref{lem:vchains}, \ref{def:relinduced}\\
 \ref{lem:closedsimplex} & \ref{def:polyhedron}\\
-\ref{lem:comparison} & \ref{lem:closedsimplex}, \ref{thm:les}\\
+\ref{lem:comparison} & \ref{lem:closedsimplex}, \ref{thm:les},
+  \ref{def:relinduced}\\
 \ref{lem:simplexhom} & \ref{lem:vchains}\\
 \ref{lem:fullsimplex} & \ref{lem:simplexhom}, \ref{lem:closedsimplex},
   \ref{lem:comparison}\\
 \ref{lem:geometry} & \ref{lem:closedsimplex}\\
-\ref{thm:vbridge} & \ref{thm:les}, \ref{lem:algexc},
+\ref{thm:vbridge} & \ref{lem:vchains}, \ref{thm:les}, \ref{lem:algexc},
   \ref{lem:comparison}, \ref{lem:fullsimplex}, \ref{lem:geometry}\\
 \ref{thm:bridge} & \ref{lem:vchains}, \ref{thm:vbridge}\\
 \ref{thm:tsh} & \ref{thm:effspace}, \ref{thm:finite}, \ref{thm:bridge}\\
 \ref{lem:redhom} & \ref{lem:functor}\\
 \ref{lem:triv} & \ref{lem:maps}\\
+\ref{lem:extensional} & \ref{def:validred}, \ref{lem:maps}\\
 \ref{thm:space} & \ref{thm:complex}, \ref{lem:redhom}, \ref{thm:chains},
   \ref{lem:triv}\\
 \ref{lem:series} & \ref{lem:maps}, \ref{lem:combinations}\\
 \ref{lem:key} & \ref{lem:series}\\
 \ref{thm:bpl} & \ref{lem:key}, \ref{lem:maps}\\
-\ref{thm:otherpl} & \ref{thm:bpl}, \ref{lem:key}\\
+\ref{thm:otherpl} & \ref{thm:bpl}, \ref{lem:key},
+  \ref{lem:extensional}\\
 \ref{lem:conecmbn} & \ref{lem:combinations}\\
 \ref{thm:cones} & \ref{lem:conecmbn}, \ref{lem:maps}, \ref{lem:triv}\\
 \ref{thm:bicones} & \ref{lem:conecmbn}, \ref{lem:triv}\\
-\ref{thm:tensor} & \ref{lem:maps}, \ref{lem:combinations}\\
+\ref{thm:tensor} & \ref{lem:maps}, \ref{lem:combinations},
+  \ref{lem:complexof}\\
 \bottomrule
 \end{longtable}
 

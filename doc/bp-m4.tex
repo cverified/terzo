@@ -48,26 +48,6 @@ Lemma~\ref{lem:functor}(d), with \(FG=1\) and \(GF\) homotopic to the
 identity through~\(H\).
 \end{pf}
 
-\begin{theorem}[\hol{TERZO_SPACE_HOMOLOGY}]\label{thm:space}
-\begin{holtext}
-!q n. valid_efhm q
-      ==> group_of (efhm_homology q n) isomorphic_group
-          complex_homology (complex_of (efhm_complex q)) n
-!X n. is_space X
-      ==> group_of (space_homology X n) isomorphic_group
-          simplicial_homology (space_simplicial_set X) n
-\end{holtext}
-And \hol{is_space (effective_space x b)} under the hypotheses of
-Theorem~\ref{thm:effspace}; so \oc{sphere n}, \oc{moore m n}, \oc{delta
-k} and \oc{complex_space fs} are spaces.
-\end{theorem}
-\begin{pf}{\ref{thm:complex}, \ref{lem:redhom}, \ref{thm:chains},
-\ref{lem:triv}}
-\oc{efhm_homology (Efhm q e) n} is \oc{smith_homology_group e n}
-(Theorem~\ref{thm:complex}) and Lemma~\ref{lem:redhom} for~\(q\). The
-effective spaces: their equivalence is trivial (Lemma~\ref{lem:triv}).
-\end{pf}
-
 \begin{lemma}[Trivial and composite reductions]\label{lem:triv}
 For a valid complex \(c\), \oc{trivial_reduction c},
 \oc{trivial_equivalence c} and, for a valid reduction \(r\),
@@ -84,6 +64,46 @@ g_1h_2g_2 = 0\); in \(hh\) every term contains \(h_1h_1\), \(f_1h_1\),
 1-g_1f_1+g_1(1-g_2f_2)f_1 = 1-g_1g_2f_2f_1\), since \(f_1\), \(g_1\) are
 chain maps.
 \end{pf}
+
+\begin{lemma}[Validity is extensional]\label{lem:extensional}
+\hol{valid_reduction (Rdct c d f g h)} depends only on the memberships of
+\(c\) and \(d\), on the chains of their differentials on members, on the
+degrees and the memberships of the sources and targets of \(f\), \(g\),
+\(h\), and on \(F_n\), \(G_n\), \(H_n\) on the carriers, given that the maps
+are valid. So it is kept when a complex is replaced by one with the same
+membership whose differential has the same chain on every member (for
+instance \oc{perturbed_complex d delta'} with \(\Delta'=0\) by \(d\)), and a
+map by a valid one with the same degree, memberships and \hol{map_frag}
+(for instance \(\sigma g\) by \oc{retarget_map g} when \(\Phi G = G\)).
+\end{lemma}
+\begin{pf}{\ref{def:validred}, \ref{lem:maps}}
+Every clause of \hol{valid_reduction} and of \hol{valid_map} is stated in
+these terms: \hol{complex_of} only uses the membership and the chains of
+the differential, and the identities are between \hol{map_frag}s on
+carriers. Validity of the replacing map is a hypothesis.
+\end{pf}
+
+\begin{theorem}[\hol{TERZO_SPACE_HOMOLOGY}]\label{thm:space}
+\leavevmode
+\begin{holtext}
+!q n. valid_efhm q
+      ==> group_of (efhm_homology q n) isomorphic_group
+          complex_homology (complex_of (efhm_complex q)) n
+!X n. is_space X
+      ==> group_of (space_homology X n) isomorphic_group
+          simplicial_homology (space_simplicial_set X) n
+\end{holtext}
+And \hol{is_space (effective_space x b)} under the hypotheses of
+Theorem~\ref{thm:effspace}; so \oc{sphere n}, \oc{moore m n}, \oc{delta
+k} (for \(k\ge0\)) and \oc{complex_space fs} are spaces.
+\end{theorem}
+\begin{pf}{\ref{thm:complex}, \ref{lem:redhom}, \ref{thm:chains},
+\ref{lem:triv}}
+\oc{efhm_homology (Efhm q e) n} is \oc{smith_homology_group e n}
+(Theorem~\ref{thm:complex}) and Lemma~\ref{lem:redhom} for~\(q\). The
+effective spaces: their equivalence is trivial (Lemma~\ref{lem:triv}).
+\end{pf}
+
 
 \subsection{The perturbation lemmas}
 
@@ -103,9 +123,12 @@ degree 0 on \(C\)).
 \end{definition}
 
 \begin{lemma}[The series]\label{lem:series}
-Let \(r\), \(p\) be valid. For every chain \(x\in C_n\) there is a \(k\)
-with \(U^kx=0\), and then \(\Phi x = \sum_{i<k}(-U)^ix\) does not depend on
-\(k\). For a combination \(t\) with \(U^k\,\text{\hol{chain_of}}\,t=0\),
+Let \(r\), \(p\) be valid. (Powers \(U^k\) are taken for integers
+\(k\ge0\), as \hol{num_of_int k}-fold iterates.) For every chain \(x\in
+C_n\) there is a \(k\ge0\) with \(U^kx=0\), and then \(\Phi x =
+\sum_{i<k}(-U)^ix\) does not depend on
+\(k\). For a combination \(t\) and \(k\ge0\) with
+\(U^k\,\text{\hol{chain_of}}\,t=0\),
 \oc{alternating_series (apply_map hdelta) k t acc} is valid, with chain
 \(\text{\hol{chain_of acc}} + \Phi(\text{\hol{chain_of}}\,t)\), where \(hdelta
 =
@@ -215,14 +238,17 @@ Let \(r = \text{\oc{Rdct c d f g h}}\) be a valid reduction.
   equivalence.
 \end{enumerate}
 \end{theorem}
-\begin{pf}{\ref{thm:bpl}, \ref{lem:key}}
+\begin{pf}{\ref{thm:bpl}, \ref{lem:key}, \ref{lem:extensional}}
 (a) \((d+G\Delta F)^2 = G(d\Delta+\Delta d+\Delta\Delta)F = 0\); \((d+\Delta)F
 = F(d+G\Delta F)\) and \(G(d+\Delta) = (d+G\Delta F)G\) by \(FG=1\); and
 \((d+G\Delta F)H + H(d+G\Delta F) = dH+Hd\) by \(FH=0\), \(HG=0\). (b) \(\Delta
 G=0\) gives \(\Phi G = G\), so \(AG = 0\): the reduction of
-Theorem~\ref{thm:bpl} has \(\Delta'=0\) and \(G'=G\), and its other maps
-are those of \oc{special_perturbation_lemma}. (c) \(F\Delta=0\) gives
-\(FA=0\), so \(\Delta'=0\) and \(F'=F\). (d) (a) on the left reduction and
+Theorem~\ref{thm:bpl} has \(\Delta'=0\) on chains and \(G'=G\) on
+carriers, and its other maps are those of \oc{special_perturbation_lemma};
+the reduction that function returns, with bottom \(d\) and
+\oc{retarget_map g}, is then valid by Lemma~\ref{lem:extensional}. (c)
+\(F\Delta=0\) gives \(FA=0\), so \(\Delta'=0\) and \(F'=F\), and
+Lemma~\ref{lem:extensional} in the same way. (d) (a) on the left reduction and
 Theorem~\ref{thm:bpl} on the right one, which have the same top.
 \end{pf}
 
@@ -263,7 +289,9 @@ df\), and
 \text{\oc{Con0}}(lh_0lg_0
 \varphi lf_1x - lg_0\varphi lf_1lh_1x) = (1-gf)(\text{\oc{Con1}}\,x)\), because
 \(lh_0lg_0 = 0\) and \(lf_1lh_1=0\). The right reduction has the
-triangular maps of \oc{cone_triangle_map}, with the off-diagonal parts
+triangular maps of \oc{cone_triangle_map}, with the diagonals
+\((rf_0,rf_1)\), \((rg_0,rg_1)\) and \((rh_0,-rh_1)\) (note the sign), and
+the off-diagonal parts
 \(rf_0\,h\varphi\,rh_1\), \(-rh_0\,h\varphi\,rg_1\) and
 \(rh_0\,h\varphi\,rh_1\); for instance \(f\) commutes with \(d\) on
 \(\text{\oc{Con1}}\,x\) because \(d\,rf_0h\varphi rh_1 + rf_0h\varphi rg_1rf_1
@@ -289,11 +317,14 @@ of the top of \(r\) for a valid reduction \(r\) and a valid effective
 homology \(q\) of its bottom.
 \end{theorem}
 \begin{pf}{\ref{lem:conecmbn}, \ref{lem:triv}}
-\(d(b,c,d) = (db,\,f_1b+f_2d-dc,\,dd)\) squares to zero because \(f_1\),
-\(f_2\) are chain maps. With \(e_1 = (l_1, r_1)\), \(e_2 = (l_2,r_2)\),
+For reductions \(r_1\), \(r_2\) with \(f\)-maps \(\varphi\) and \(\psi\),
+the differential of the bicone is \(d(b,c,d) = (db,\,\varphi b+\psi
+d-dc,\,dd)\), which squares to zero because \(\varphi\) and \(\psi\) are
+chain maps. In \oc{compose_equivalences}, with \(e_1 = (l_1, r_1)\), \(e_2 =
+(l_2,r_2)\),
 \(l_1 = (f_1,g_1,h_1)\), \(r_1 = (f_2,g_2,h_2)\), \(l_2 =
 (f_3,g_3,h_3)\), \(r_2 = (f_4,g_4,h_4)\), the left reduction from the
-bicone of \(r_1\), \(l_2\) to \(A\) is
+bicone of \(r_1\), \(l_2\) (so \(\varphi=f_2\), \(\psi=f_3\)) to \(A\) is
 \begin{align*}
 lf(b,c,d) &= f_1b,\qquad lg(a) = (g_1a,\,0,\,-g_3f_2g_1a),\\
 lh(b,c,d) &= (h_1b,\,0,\,g_3c+h_3d-g_3f_2h_1b).
@@ -343,14 +374,16 @@ frag_extend (\a. frag_extend (\b. frag_of (Tnpr (Deg p a) (Deg q b))) v) u
   1\otimes(1-g_2f_2) = 1 - g_1f_1\otimes g_2f_2\), and \(fh\), \(hg\),
   \(hh\) vanish term by term (every term contains \(f_1h_1\), \(f_2h_2\),
   \(h_1g_1\), \(h_2g_2\), \(h_1h_1\) or \(h_2h_2\)).
-\item \oc{tensor_equivalences} of valid equivalences is valid, and
+\item \oc{tensor_equivalences} of valid equivalences is valid when its
+  arguments \(left\) and \(right\) are the tensor products of the left
+  bottoms and of the right bottoms (the top is built inside), and
   \oc{tensor_efhm cd q1 q2} is a valid effective homology of \(cd\) =
   the tensor product of the left complexes, provided that the effective
   complexes of \(q_1\) and \(q_2\) have no generators in negative degrees
   (\oc{effective_tensor_product} lists the degrees \(0\) to \(n\) only).
 \end{enumerate}
 \end{theorem}
-\begin{pf}{\ref{lem:maps}, \ref{lem:combinations}}
+\begin{pf}{\ref{lem:maps}, \ref{lem:combinations}, \ref{lem:complexof}}
 (a) Products of nonzero integers are nonzero, and the pairs are
 lexicographically increasing. (b) The two cross terms have signs
 \((-1)^{p-1}\) and \((-1)^p\). (c) By the Koszul rule on generators, then

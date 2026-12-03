@@ -84,9 +84,13 @@ the text uses, with the OCaml names and meanings and with indices in
 \oc{List.exists}, \oc{List.for_all}, \oc{List.mem}, \oc{List.filter_map},
 \oc{List.concat_map}, \oc{List.fold_left}, \oc{List.fold_right},
 \oc{List.rev}, \oc{List.rev_append}, \oc{List.rev_map},
-\oc{List.length} (as an integer), \oc{List.stable_sort},
-\oc{List.sort_uniq} and \oc{string_of_int} (the decimal digits, with a
-minus sign; it builds the names of cells such as \oc{Cell "s3"}). Where
+\oc{List.concat}, \oc{List.length} (as an integer), \oc{List.stable_sort},
+\oc{List.sort_uniq}, \oc{max} on integers, and \oc{string_of_int} (the
+decimal digits, with a minus sign; it builds the names of cells such as
+\oc{Cell "s3"}). \oc{List.iter} occurs only for side effects that do
+nothing (in \texttt{bicones.ml}), and the HOL Light text leaves it out.
+\oc{abelian_group_string} of \texttt{homology.ml} (with \oc{String.concat}
+and \oc{\^}) only prints, and is not ported. Where
 HOL Light has the function under another name (\hol{MEM}, \hol{EXISTS},
 \hol{ALL}, \hol{FILTER}, \hol{MAP}, \hol{REVERSE}, \hol{ITLIST}, \hol{EL})
 the prelude defines the OCaml name by it. The dotted names become
@@ -165,6 +169,7 @@ the two sets.
 \end{definition}
 
 \begin{definition}[The group complex of a chain complex]\label{def:complexof}
+\leavevmode
 \begin{holtext}
 complex_of (Chcm m d) =
   (\n. free_abelian_group {g | m n g}),
@@ -180,6 +185,7 @@ is its simplicial homology: the homology of its normalized chain complex.
 \end{definition}
 
 \begin{definition}[The group of an \oc{abelian_group}]\label{def:groupof}
+\leavevmode
 \begin{holtext}
 group_of (Ab r ts) =
   product_group {i | i < num_of_int r + LENGTH ts}

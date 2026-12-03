@@ -36,7 +36,8 @@ names of the constants are explained below):
                ==> group_of (smith_homology_group e n) isomorphic_group
                    complex_homology (complex_of (effective_complex e)) n
 
-    TERZO_SPACE_HOMOLOGY               (M2: effective spaces; M4: all)
+    TERZO_SPACE_HOMOLOGY       (M4; for effective spaces already in M2,
+                                as TERZO_EFFECTIVE_SPACE_HOMOLOGY)
       |- !sx n. is_space sx
                 ==> group_of (space_homology sx n) isomorphic_group
                     simplicial_homology (space_simplicial_set sx) n
@@ -257,7 +258,10 @@ In OCaml (each with `dune test`, and the names in `../CLAUDE.md`):
 4. `standard_simplex_set` (now `delta_set`) accepts `Vertices []` in
    dimension -1, so the chains of `Delta^k` have `H_(-1) = Z` while
    `smith_homology_group` gives 0: add `n >= 0` to its membership, with a
-   test (blueprint, Task "Simplices of negative dimension").
+   test (blueprint, Task "Simplices of negative dimension"); and make
+   `delta_set k` raise `invalid_arg` for `k < 0`.
+   `subsets_of_size n k` does not terminate for `k < 0`: test `k < 0`
+   together with `n < k` (blueprint, Task "Recursion over simplices").
 
 In HOL Light:
 
@@ -368,7 +372,7 @@ Proofs:
    `D a = 0` for degenerate `a` (the faces `d_k s_k` and `d_(k+1) s_k`
    cancel, the others are degenerate), and `D D = 0` from the
    identities.
-3. `is_space`, and `TERZO_SPACE_HOMOLOGY` for effective spaces (the
+3. `is_space`, and `TERZO_EFFECTIVE_SPACE_HOMOLOGY` (the
    equivalence is trivial, so this is M1).
 4. `IS_SPACE_SPHERE`, `IS_SPACE_MOORE`, `IS_SPACE_DELTA`,
    `IS_SPACE_COMPLEX_SPACE`, and for tables in general: a table
@@ -377,8 +381,8 @@ Proofs:
 ### M3. Simplicial and singular homology of a finite simplicial complex
 
 Needs `Multivariate/homology.ml` (see `CLAUDE.md` for its session).  The
-proof on paper is section 7 of the blueprint; before formalizing it,
-have a subagent that did not write it referee that section.  The route:
+proof on paper is section 6 of the blueprint (refereed once by a
+subagent, on 2026-12-03, and corrected).  The route:
 
 1. **Algebra** (`proof/exact.ml`, no topology).  Vertex complexes (finite
    sets of vertex lists closed under nonempty subsequences) and their
