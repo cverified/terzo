@@ -12,6 +12,10 @@ open Matrices
 open Simplicial_sets
 open Spaces
 open Finite_simplicial_sets
+open Reductions
+open Cones
+open Bicones
+open Tensor_products
 
 (* printing values as HOL Light terms *)
 let hol_int (n : int) : string =
@@ -38,12 +42,22 @@ let rec hol_simplex (x : simplex) : string =
 and hol_abstract_simplex (Absm (Dgop d, x)) : string =
   "Absm (Dgop " ^ hol_list hol_int d ^ ") (" ^ hol_simplex x ^ ")"
 
-let hol_generator (g : generator) : string =
+let rec hol_generator (g : generator) : string =
   match g with
   | Symbol s -> "Symbol " ^ hol_string s
   | Gmsm x -> "Gmsm (" ^ hol_simplex x ^ ")"
-  | Tnpr _ | Con0 _ | Con1 _ | Bcnb _ | Bcnc _ | Bcnd _ | Abar _ | Allp _ ->
-    failwith "hol_generator: not needed in these tests"
+  | Tnpr (a, b) ->
+    "Tnpr (" ^ hol_graded_generator a ^ ") (" ^ hol_graded_generator b ^ ")"
+  | Con0 x -> "Con0 (" ^ hol_generator x ^ ")"
+  | Con1 x -> "Con1 (" ^ hol_generator x ^ ")"
+  | Bcnb x -> "Bcnb (" ^ hol_generator x ^ ")"
+  | Bcnc x -> "Bcnc (" ^ hol_generator x ^ ")"
+  | Bcnd x -> "Bcnd (" ^ hol_generator x ^ ")"
+  | Abar l -> "Abar " ^ hol_list hol_graded_generator l
+  | Allp l -> "Allp " ^ hol_list hol_graded_generator l
+
+and hol_graded_generator (Deg (d, g)) : string =
+  "Deg (" ^ hol_int d ^ ") (" ^ hol_generator g ^ ")"
 
 let hol_combination (Cmbn (n, l)) : string =
   "Cmbn (" ^ hol_int n ^ ") "
@@ -97,6 +111,29 @@ let tests : (string * string) list =
     hol_abstract_simplex
       (abstract_face (space_simplicial_set (moore 2 2)) 0 2
          (degenerate_vertex 2 "*")));
+   ("differential (cone (identity_map (chains (space_simplicial_set \
+     (sphere (&2)))))) (&3) (Con1 (Gmsm (Cell \"s2\")))",
+    hol_combination
+      (differential
+         (cone "c" (identity_map (chains (space_simplicial_set (sphere 2)))))
+         3 (Con1 (Gmsm (Cell "s2")))));
+   ("differential (bicone (trivial_reduction (chains (delta_set (&1)))) \
+     (trivial_reduction (chains (delta_set (&1))))) (&0) \
+     (Bcnc (Gmsm (Vertices [&0; &1])))",
+    hol_combination
+      (differential
+         (bicone "b" (trivial_reduction (chains (delta_set 1)))
+            (trivial_reduction (chains (delta_set 1))))
+         0 (Bcnc (Gmsm (Vertices [0; 1])))));
+   ("differential (tensor_product (chains (delta_set (&1))) \
+     (chains (delta_set (&1)))) (&2) \
+     (Tnpr (Deg (&1) (Gmsm (Vertices [&0; &1]))) \
+     (Deg (&1) (Gmsm (Vertices [&0; &1]))))",
+    hol_combination
+      (differential
+         (tensor_product "t" (chains (delta_set 1)) (chains (delta_set 1)))
+         2 (Tnpr (Deg (1, Gmsm (Vertices [0; 1])),
+                  Deg (1, Gmsm (Vertices [0; 1]))))));
    ("invariant_factors [&2; &3; &4; &6]",
     hol_list hol_int (invariant_factors [2; 3; 4; 6]))]
   @ List.map (fun (Mtrx (c, rows) as m) ->
@@ -111,6 +148,17 @@ let tests : (string * string) list =
         ("complex_space " ^ hol_list (hol_list hol_int) fs)
         (Simplicial_complexes.complex_space fs) [0; 1; 2])
     [tetrahedron_boundary; torus7; projective_plane6]
+  @ List.map (fun n ->
+      ("efhm_homology (tensor_efhm (tensor_product (space_chains \
+        (sphere (&2))) (space_chains (sphere (&2)))) (space_efhm \
+        (sphere (&2))) (space_efhm (sphere (&2)))) (" ^ hol_int n ^ ")",
+       hol_group
+         (efhm_homology
+            (tensor_efhm "t"
+               (tensor_product "t" (space_chains (sphere 2))
+                  (space_chains (sphere 2)))
+               (space_efhm (sphere 2)) (space_efhm (sphere 2))) n)))
+    [2; 3; 4]
 
 let () =
   print_string

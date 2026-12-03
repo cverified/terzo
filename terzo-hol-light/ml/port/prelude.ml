@@ -193,6 +193,11 @@ let list_filter_map = new_recursive_definition list_RECURSION
         SOME y -> CONS y (list_filter_map f l)
       | NONE -> list_filter_map f l)`;;
 
+(* List.concat: the concatenation of a list of lists *)
+let list_concat = new_recursive_definition list_RECURSION
+  `(list_concat ([]:(A list)list) = []) /\
+   (list_concat (CONS l ls) = APPEND l (list_concat ls))`;;
+
 (* List.concat_map *)
 let list_concat_map = new_recursive_definition list_RECURSION
   `(list_concat_map (f:A->B list) [] = []) /\

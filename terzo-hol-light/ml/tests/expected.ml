@@ -10,6 +10,12 @@ let terzo_expected = [
    `Absm (Dgop []) (Vertices [&0; &3])`);
   (`abstract_face (space_simplicial_set (moore (&2) (&2))) (&0) (&2) (degenerate_vertex (&2) "*")`,
    `Absm (Dgop [&0]) (Cell "*")`);
+  (`differential (cone (identity_map (chains (space_simplicial_set (sphere (&2)))))) (&3) (Con1 (Gmsm (Cell "s2")))`,
+   `Cmbn (&2) [(&1,Con0 (Gmsm (Cell "s2")))]`);
+  (`differential (bicone (trivial_reduction (chains (delta_set (&1)))) (trivial_reduction (chains (delta_set (&1))))) (&0) (Bcnc (Gmsm (Vertices [&0; &1])))`,
+   `Cmbn (-- &1) [(&1,Bcnc (Gmsm (Vertices [&0]))); (-- &1,Bcnc (Gmsm (Vertices [&1])))]`);
+  (`differential (tensor_product (chains (delta_set (&1))) (chains (delta_set (&1)))) (&2) (Tnpr (Deg (&1) (Gmsm (Vertices [&0; &1]))) (Deg (&1) (Gmsm (Vertices [&0; &1]))))`,
+   `Cmbn (&1) [(-- &1,Tnpr (Deg (&0) (Gmsm (Vertices [&0]))) (Deg (&1) (Gmsm (Vertices [&0; &1])))); (&1,Tnpr (Deg (&0) (Gmsm (Vertices [&1]))) (Deg (&1) (Gmsm (Vertices [&0; &1])))); (&1,Tnpr (Deg (&1) (Gmsm (Vertices [&0; &1]))) (Deg (&0) (Gmsm (Vertices [&0])))); (-- &1,Tnpr (Deg (&1) (Gmsm (Vertices [&0; &1]))) (Deg (&0) (Gmsm (Vertices [&1]))))]`);
   (`invariant_factors [&2; &3; &4; &6]`,
    `[&2; &6; &12]`);
   (`diagonal_entries (Mtrx (&3) [[(&0,&2); (&1,&4)]; [(&0,&6); (&2,&3)]])`,
@@ -59,4 +65,10 @@ let terzo_expected = [
   (`space_homology (complex_space [[&1; &2; &4]; [&1; &2; &6]; [&1; &3; &4]; [&1; &3; &5]; [&1; &5; &6]; [&2; &3; &5]; [&2; &3; &6]; [&2; &4; &5]; [&3; &4; &6]; [&4; &5; &6]]) (&1)`,
    `Ab (&0) [&2]`);
   (`space_homology (complex_space [[&1; &2; &4]; [&1; &2; &6]; [&1; &3; &4]; [&1; &3; &5]; [&1; &5; &6]; [&2; &3; &5]; [&2; &3; &6]; [&2; &4; &5]; [&3; &4; &6]; [&4; &5; &6]]) (&2)`,
-   `Ab (&0) []`)];;
+   `Ab (&0) []`);
+  (`efhm_homology (tensor_efhm (tensor_product (space_chains (sphere (&2))) (space_chains (sphere (&2)))) (space_efhm (sphere (&2))) (space_efhm (sphere (&2)))) (&2)`,
+   `Ab (&2) []`);
+  (`efhm_homology (tensor_efhm (tensor_product (space_chains (sphere (&2))) (space_chains (sphere (&2)))) (space_efhm (sphere (&2))) (space_efhm (sphere (&2)))) (&3)`,
+   `Ab (&0) []`);
+  (`efhm_homology (tensor_efhm (tensor_product (space_chains (sphere (&2))) (space_chains (sphere (&2)))) (space_efhm (sphere (&2))) (space_efhm (sphere (&2)))) (&4)`,
+   `Ab (&1) []`)];;

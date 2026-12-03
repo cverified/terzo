@@ -11,7 +11,7 @@ PORT = os.path.join(HERE, "..", "ml", "port")
 ORDER = ["prelude", "integers", "datatypes", "order", "combinations",
          "chain_complexes", "matrices", "homology", "elementary_complexes",
          "reductions", "simplicial_sets", "spaces", "finite_simplicial_sets",
-         "simplicial_complexes"]
+         "simplicial_complexes", "cones", "bicones", "tensor_products"]
 DEFINERS = ("new_definition", "new_recursive_definition", "define",
             "new_specification", "tail_recursive_definition",
             "measured_definition")

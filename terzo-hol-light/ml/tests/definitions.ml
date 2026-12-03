@@ -4,13 +4,13 @@
 let terzo_definitions = [
   int_compare; char_code; string_compare; list_length; list_init_num;
   list_init; list_nth; list_nth_opt; list_filteri_from; list_filteri;
-  list_find_opt; list_filter_map; list_concat_map; list_fold_left;
-  list_rev_append; list_rev_map; insert_sorted; list_stable_sort;
-  remove_adjacent; list_sort_uniq; digits_of_num; string_of_int;
-  add_int; negate_int; subtract_int; multiply_int; quotient_int;
-  remainder_int; absolute_int; gcd_int; sign_power; compare_int;
-  compare_string; compare_list_def; compare_pair; compare_degeneracy;
-  simplex_constructor_index; compare_simplex_spec;
+  list_find_opt; list_filter_map; list_concat; list_concat_map;
+  list_fold_left; list_rev_append; list_rev_map; insert_sorted;
+  list_stable_sort; remove_adjacent; list_sort_uniq; digits_of_num;
+  string_of_int; add_int; negate_int; subtract_int; multiply_int;
+  quotient_int; remainder_int; absolute_int; gcd_int; sign_power;
+  compare_int; compare_string; compare_list_def; compare_pair;
+  compare_degeneracy; simplex_constructor_index; compare_simplex_spec;
   generator_constructor_index; compare_generator_spec; equal_simplex;
   equal_abstract_simplex; equal_degeneracy; equal_generator;
   compare_combination; equal_combination; equal_abelian_group;
@@ -56,4 +56,9 @@ let terzo_definitions = [
   degenerate_vertex; sphere; moore; increasing_bounded;
   increasing_vertices; vertices_face; delta_set; vertex_subsets; delta;
   valid_facets; largest_vertex; complex_simplex; complex_set;
-  sublists_of_length; complex_space];;
+  sublists_of_length; complex_space; split_cone_combination;
+  cone_combination; cone; effective_cone; cone_diagonal_map;
+  cone_triangle_map; cone_efhm; split_bicone_combination;
+  bicone_combination; bicone; compose_equivalences; reduction_then_efhm;
+  tensor_combinations; tensor_product; effective_tensor_product;
+  tensor_maps; tensor_reductions; tensor_equivalences; tensor_efhm];;
