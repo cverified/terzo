@@ -49,12 +49,13 @@ let terzo_library_match_conv tm =
 
 let terzo_generic_clause c =
   let yz,body = strip_abs c in
-  let vars,conj = strip_exists body in
-  let cs = conjuncts conj in
-  let z,rhs = dest_eq (last cs) in
+  let vars,pat = strip_exists body in
+  let p,args = strip_comb pat in
+  let geq,rz = strip_comb (last args) in
+  let rhs,z = hd rz,last rz in
   let r = genvar (itlist (mk_fun_ty o type_of) vars (type_of rhs)) in
-  list_mk_abs(yz,list_mk_exists(vars,
-    list_mk_conj(butlast cs @ [mk_eq(z,list_mk_comb(r,vars))])));;
+  let args' = butlast args @ [list_mk_comb(geq,[list_mk_comb(r,vars);z])] in
+  list_mk_abs(yz,list_mk_exists(vars,list_mk_comb(p,args')));;
 
 let rec terzo_generic_clauses tm =
   match tm with
@@ -80,16 +81,46 @@ let terzo_equality_theorems =
   map distinctness ["simplex"; "generator"] @
   [injectivity "abstract_simplex"; injectivity "graded_generator"];;
 
-let terzo_equality_conv tm =
+(* the equality theorems as conversions in a net: an injectivity clause
+   C a b = C a' b' <=> a = a' /\ b = b', or a distinctness clause in both
+   orientations, as (C a = D b) = F *)
+let terzo_equality_net =
+  let clauses th = map SPEC_ALL (CONJUNCTS (SPEC_ALL th)) in
+  let oriented th =
+    let th = SPEC_ALL th in
+    if is_neg (concl th)
+    then let th' = EQF_INTRO th in
+         [th'; CONV_RULE (LAND_CONV SYM_CONV) th']
+    else [th] in
+  let ths = flat (map oriented (flat (map clauses terzo_equality_theorems))) in
+  itlist (fun th -> enter [] (lhs (concl th),REWR_CONV th)) ths empty_net;;
+
+(* equality of two values: literals, booleans and data built from
+   constructors; a conjunction of equalities is evaluated from the left,
+   and stops at the first that is false *)
+let rec terzo_equality_conv tm =
   let l,r = dest_eq tm in
-  if l = r then EQT_INTRO (REFL l)
+  if aconv l r then EQT_INTRO (REFL l)
   else if is_intconst l && is_intconst r then INT_EQ_CONV tm
   else if is_numeral l && is_numeral r then NUM_EQ_CONV tm
-  else let th = (REWRITE_CONV terzo_equality_theorems THENC
-                 DEPTH_CONV (INT_EQ_CONV ORELSEC NUM_EQ_CONV) THENC
-                 REWRITE_CONV []) tm in
-       let v = rand (concl th) in
-       if v = `T` || v = `F` then th else failwith "terzo_equality_conv";;
+  else if type_of l = bool_ty then
+    (let th = REWRITE_CONV [] tm in
+     let v = rand (concl th) in
+     if v = `T` || v = `F` then th else failwith "terzo_equality_conv")
+  else
+    let th = tryfind (fun c -> c tm) (lookup tm terzo_equality_net) in
+    let v = rand (concl th) in
+    if v = `T` || v = `F` then th else TRANS th (terzo_conjunction_conv v)
+
+and terzo_conjunction_conv tm =
+  if is_conj tm then
+    let a,b = dest_conj tm in
+    let tha = terzo_equality_conv a in
+    if rand (concl tha) = `F`
+    then (LAND_CONV (K tha) THENC REWR_CONV (TAUT `F /\ t <=> F`)) tm
+    else (LAND_CONV (K tha) THENC REWR_CONV (TAUT `T /\ t <=> t`) THENC
+          terzo_conjunction_conv) tm
+  else terzo_equality_conv tm;;
 
 let terzo_compset =
   let cs = Compute.bool_compset () in
