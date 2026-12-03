@@ -45,7 +45,8 @@ let complex_of = new_recursive_definition chain_complex_RECURSION
 (* the meaning of a linear map on C_n: the linear extension of its values
    on generators *)
 let map_frag = new_definition
-  `map_frag m n = frag_extend (\g. chain_of (apply_map_generator m n g))`;;
+  `map_frag m n = frag_extend (\g. chain_of
+    (apply_map_generator m n g))`;;
 
 (* ------------------------------------------------------------------------- *)
 (* Valid chain complexes.                                                    *)

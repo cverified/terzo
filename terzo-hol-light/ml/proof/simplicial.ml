@@ -12,7 +12,8 @@ prioritize_int ();;
 (* the simplicial homology of a simplicial set: the homology of its
    normalized chain complex *)
 let simplicial_homology = new_definition
-  `simplicial_homology X n = complex_homology (complex_of (chains X)) n`;;
+  `simplicial_homology X n = complex_homology (complex_of
+    (chains X)) n`;;
 
 (* the comment of simplicial_set, made precise: no simplices in negative
    dimension, the base point is a vertex, faces of simplices are

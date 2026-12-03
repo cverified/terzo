@@ -6,6 +6,11 @@
 (* are not loaded here.                                                      *)
 (* ========================================================================= *)
 
+(* the libraries of HOL Light that the files below need, first, so that
+   hol-check takes them from its kept session *)
+needs "Library/grouptheory.ml";;
+needs "Multivariate/homology.ml";;
+
 (* M1: linear algebra, TERZO_COMPLEX_HOMOLOGY *)
 needs "proof/basics.ml";;
 needs "proof/combinations.ml";;

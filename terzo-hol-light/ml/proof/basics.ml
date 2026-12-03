@@ -161,7 +161,8 @@ let strictly_sorted_by = new_definition
    equally often *)
 let list_permutation = new_definition
   `list_permutation (l:A list) m <=>
-     !x. LENGTH (FILTER (\y. y = x) l) = LENGTH (FILTER (\y. y = x) m)`;;
+     !x. LENGTH (FILTER (\y. y = x) l) = LENGTH (FILTER (\y.
+       y = x) m)`;;
 
 (* a total order is a total preorder *)
 let TOTAL_ORDER_IMP_PREORDER = prove

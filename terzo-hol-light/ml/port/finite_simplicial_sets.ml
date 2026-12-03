@@ -9,8 +9,11 @@ needs "port/spaces.ml";;
 (* the simplicial set given by a table of entries (n, name, faces): the
    non-degenerate n-simplex Cell name with the faces d_0, ..., d_n (for
    n >= 1; vertices have no faces).  The base point is the first vertex
-   of the table.  Invariant (not checked here): the faces are abstract
-   simplices of the table, and the simplicial identities hold.  Where
+   of the table.  Invariant (not checked here): the dimensions are
+   nonnegative, no two entries have the same dimension and name, there
+   is a vertex, a vertex has the empty list of faces and an n-simplex
+   n + 1 faces, the faces are abstract (n-1)-simplices of the table, and
+   the simplicial identities hold (valid_table).  Where
    OCaml raises Invalid_argument, the base point is Cell "" and a face is
    the simplex itself.  Kenzo: build-finite-ss *)
 let finite_simplicial_set = new_definition

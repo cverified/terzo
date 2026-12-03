@@ -12,13 +12,15 @@ prioritize_int ();;
 (* a valid sparse row: columns strictly increasing, entries nonzero *)
 let valid_row = new_definition
   `valid_row (r:(int#int)list) <=>
-     strictly_sorted_by compare_int (MAP FST r) /\ ALL (\e. ~(SND e = &0)) r`;;
+     strictly_sorted_by compare_int (MAP FST r)
+       /\ ALL (\e. ~(SND e = &0)) r`;;
 
 (* the vector of a sparse row, in the free abelian group on the columns *)
 let row_frag = new_recursive_definition list_RECURSION
   `(row_frag [] = frag_0) /\
    (row_frag (CONS e r) =
-      frag_add (frag_cmul (SND e) (frag_of (FST e:int))) (row_frag r))`;;
+      frag_add (frag_cmul (SND e) (frag_of (FST e:int)))
+        (row_frag r))`;;
 
 (* the row space of a list of rows *)
 let row_space = new_definition
@@ -1520,20 +1522,6 @@ let ELIMINATION_STEP = prove
     ASM_MESON_TAC[ALL_MEM; FST];
     ASM_MESON_TAC[]]);;
 
-(* the elements of a filter-map are the SOME values of the elements
-   (as MEM_LIST_FILTER_MAP of proof/complexes.ml, which the session pB
-   does not have) *)
-let LIST_FILTER_MAP_MEM = prove
- (`!(f:A->B option) l y.
-     MEM y (list_filter_map f l) <=> ?x. MEM x l /\ f x = SOME y`,
-  GEN_TAC THEN LIST_INDUCT_TAC THEN
-    REWRITE_TAC[list_filter_map; MEM] THEN
-  GEN_TAC THEN
-  MP_TAC(ISPEC `(f:A->B option) h` (cases "option")) THEN STRIP_TAC THEN
-  ASM_REWRITE_TAC[option_DISTINCT; option_INJ] THEN
-  CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN ASM_REWRITE_TAC[MEM] THEN
-  ASM_MESON_TAC[option_DISTINCT; option_INJ]);;
-
 (* a filter-map of a valid row that keeps the columns and gives nonzero
    entries is a valid row *)
 let ROW_FILTER_MAP_VALID = prove
@@ -1564,7 +1552,7 @@ let ROW_FILTER_MAP_VALID = prove
     [ASM_REWRITE_TAC[]; ALL_TAC] THEN
   STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
   UNDISCH_TAC `ALL (\e:int#int. k < FST e) t` THEN
-  REWRITE_TAC[GSYM ALL_MEM; LIST_FILTER_MAP_MEM] THEN
+  REWRITE_TAC[GSYM ALL_MEM; MEM_LIST_FILTER_MAP] THEN
   REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN DISCH_TAC THEN
   MAP_EVERY X_GEN_TAC [`e:int#int`; `x:int#int`] THEN STRIP_TAC THEN
   FIRST_X_ASSUM(MP_TAC o SPECL [`x:int#int`; `e:int#int`]) THEN
@@ -1670,7 +1658,7 @@ let REDUCED_ROW_STEP = prove
   ASSUME_TAC THENL
    [FIRST_X_ASSUM(fun th -> if is_eq(concl th) && is_var(lhs(concl th))
       then SUBST1_TAC th else failwith "") THEN
-    REWRITE_TAC[LIST_FILTER_MAP_MEM; FORALL_PAIR_THM;
+    REWRITE_TAC[MEM_LIST_FILTER_MAP; FORALL_PAIR_THM;
       EXISTS_PAIR_THM] THEN
     REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
     MAP_EVERY X_GEN_TAC [`k':int`; `c':int`; `k:int`; `c:int`] THEN
@@ -1700,7 +1688,7 @@ let REDUCED_ROW_STEP = prove
   SUBGOAL_THEN `MEM (j:int,a:int) reduced_row` ASSUME_TAC THENL
    [FIRST_ASSUM(fun th -> if is_eq(concl th) && is_var(lhs(concl th))
       then SUBST1_TAC th else failwith "") THEN
-    REWRITE_TAC[LIST_FILTER_MAP_MEM] THEN
+    REWRITE_TAC[MEM_LIST_FILTER_MAP] THEN
       EXISTS_TAC `(j:int,a:int)` THEN
     ASM_REWRITE_TAC[] THEN CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN
     REWRITE_TAC[];

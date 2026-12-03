@@ -205,11 +205,13 @@ let DEGENERATE_BASE_POINT = prove
 let valid_table = new_definition
   `valid_table (t:(int#string#abstract_simplex list)list) <=>
      ALL (\e. &0 <= FST e) t /\
-     PAIRWISE (\e e'. ~(FST e = FST e' /\ FST (SND e) = FST (SND e'))) t /\
+     PAIRWISE (\e e'. ~(FST e = FST e'
+       /\ FST (SND e) = FST (SND e'))) t /\
      EX (\e. FST e = &0) t /\
      ALL (\e. if FST e = &0 then SND (SND e) = []
               else list_length (SND (SND e)) = FST e + &1) t /\
-     ALL (\e. ALL (abstract_member (finite_simplicial_set t) (FST e - &1))
+     ALL (\e. ALL (abstract_member (finite_simplicial_set t)
+       (FST e - &1))
                   (SND (SND e))) t /\
      (!n c faces i j.
         MEM (n,c,faces) t /\ &2 <= n /\ &0 <= i /\ i < j /\ j <= n

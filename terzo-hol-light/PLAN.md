@@ -33,7 +33,8 @@ names of the constants are explained below):
 
     TERZO_COMPLEX_HOMOLOGY                                         (M1)
       |- !e n. valid_effective e
-               ==> group_of (smith_homology_group e n) isomorphic_group
+               ==> normal_abelian_group (smith_homology_group e n) /\
+                   group_of (smith_homology_group e n) isomorphic_group
                    complex_homology (complex_of (effective_complex e)) n
 
     TERZO_SPACE_HOMOLOGY       (M4; for effective spaces already in M2,
@@ -42,9 +43,12 @@ names of the constants are explained below):
                 ==> group_of (space_homology sx n) isomorphic_group
                     simplicial_homology (space_simplicial_set sx) n
 
-    IS_SPACE_SPHERE, IS_SPACE_PRODUCT_SPACE, ...             (M2, M5-M9)
+    IS_SPACE_SPHERE, IS_SPACE_PRODUCT_SPACE, ...                (M4-M9)
       one for every construction: its result is a space when its
-      arguments are
+      arguments are (M2 proves the homology of the spheres, Moore
+      spaces, Delta and complex_space directly, by
+      TERZO_FINITE_SPACE_HOMOLOGY; is_space comes with the
+      equivalences in M4)
 
     SIMPLICIAL_EQ_SINGULAR                                         (M3)
       |- !fs n. valid_facets fs

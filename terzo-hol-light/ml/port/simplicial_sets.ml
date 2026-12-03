@@ -119,7 +119,7 @@ let degenerate = new_recursive_definition simplex_RECURSION
    are members (in their non-degenerate parts), and the simplicial
    identities d_i d_j = d_(j-1) d_i for i < j hold, with the faces of
    degenerate simplices given by face_of_degeneracy (valid_simplicial_set
-   in proof/simplicial_sets.ml).  Kenzo: simplicial-set *)
+   in proof/simplicial.ml).  Kenzo: simplicial-set *)
 let simplicial_set_INDUCT,simplicial_set_RECURSION = define_type
   "simplicial_set = Smst (int->simplex->bool) simplex
                          (int->int->simplex->abstract_simplex)";;

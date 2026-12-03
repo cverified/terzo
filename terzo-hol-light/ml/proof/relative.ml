@@ -13,7 +13,8 @@ prioritize_int ();;
    d n (D n) SUBSET D (n - 1) *)
 let group_subcomplex = new_definition
   `group_subcomplex ((C:int->A group),(d:int->A->A)) D <=>
-     !n. D n subgroup_of C n /\ (!x. x IN D n ==> d n x IN D (n - &1))`;;
+     !n. D n subgroup_of C n /\ (!x. x IN D n
+       ==> d n x IN D (n - &1))`;;
 
 (* the subcomplex as a group complex *)
 let subcomplex_complex = new_definition
@@ -34,14 +35,16 @@ let relative_boundaries = new_definition
 (* the relative homology group H_n(C,D) *)
 let relative_complex_homology = new_definition
   `relative_complex_homology ((C:int->A group),(d:int->A->A)) D n =
-     quotient_group (subgroup_generated (C n) (relative_cycles (C,d) D n))
+     quotient_group (subgroup_generated (C n) (relative_cycles
+       (C,d) D n))
                     (relative_boundaries (C,d) D n)`;;
 
 (* the map induced on relative homology *)
 let relative_complex_induced = new_definition
   `relative_complex_induced ((C:int->A group),(d:int->A->A))
                             (D:int->A->bool)
-                            ((C':int->B group),(d':int->B->B)) D' f n x =
+                            ((C':int->B group),
+                              (d':int->B->B)) D' f n x =
      right_coset (C' n) (relative_boundaries (C',d') D' n)
                  ((f:int->A->B) n (@z. z IN x))`;;
 
@@ -51,7 +54,8 @@ let relative_connecting = new_definition
   `relative_connecting ((C:int->A group),(d:int->A->A)) D n x =
      right_coset (C (n - &1))
        (group_image (subgroup_generated (C n) (D n),
-                     subgroup_generated (C (n - &1)) (D (n - &1))) (d n))
+                     subgroup_generated (C (n - &1)) (D
+                       (n - &1))) (d n))
        (d n (@z. z IN x))`;;
 
 (* the zero subcomplex *)
@@ -102,7 +106,8 @@ let RELATIVE_COMPLEX_INDUCED = prove
            (relative_complex_induced (C,d) D (C',d') D' f n) /\
          !z. z IN relative_cycles (C,d) D n
              ==> relative_complex_induced (C,d) D (C',d') D' f n
-                   (right_coset (C n) (relative_boundaries (C,d) D n) z) =
+                   (right_coset (C n) (relative_boundaries (C,
+                     d) D n) z) =
                  right_coset (C' n) (relative_boundaries (C',d') D' n)
                    (f n z)`,
   HOLE_TAC);;
@@ -136,7 +141,8 @@ let RELATIVE_CONNECTING = prove
            (relative_connecting (C,d) D n) /\
          !z. z IN relative_cycles (C,d) D n
              ==> relative_connecting (C,d) D n
-                   (right_coset (C n) (relative_boundaries (C,d) D n) z) =
+                   (right_coset (C n) (relative_boundaries (C,
+                     d) D n) z) =
                  right_coset (C (n - &1))
                    (group_image (subgroup_generated (C n) (D n),
                                  subgroup_generated (C (n - &1))
@@ -163,7 +169,8 @@ let EXACT_SEQUENCE_OF_PAIR = prove
            (complex_homology (subcomplex_complex (C,d) D) n,
             complex_homology (C,d) n,
             relative_complex_homology (C,d) D n)
-           (complex_induced (subcomplex_complex (C,d) D) (C,d) (\n x. x) n,
+           (complex_induced (subcomplex_complex (C,d) D) (C,
+             d) (\n x. x) n,
             relative_complex_induced (C,d) (zero_subcomplex C) (C,d) D
               (\n x. x) n) /\
          group_exactness
@@ -189,7 +196,8 @@ let vertex_subcomplex = new_definition
 let GROUP_SUBCOMPLEX_VERTEX = prove
  (`!K L. vertex_complex K /\ vertex_complex L /\ L SUBSET K
          ==> group_subcomplex (vertex_chains K) (vertex_subcomplex L) /\
-             subcomplex_complex (vertex_chains K) (vertex_subcomplex L) =
+             subcomplex_complex (vertex_chains K)
+               (vertex_subcomplex L) =
              vertex_chains L`,
   HOLE_TAC);;
 

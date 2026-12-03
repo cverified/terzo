@@ -12,7 +12,8 @@ prioritize_int ();;
 
 (* a vertex list: nonempty, nonnegative, strictly increasing *)
 let vertex_list = new_definition
-  `vertex_list l <=> ~(l = []) /\ ALL (\v. &0 <= v) l /\ PAIRWISE (<) l`;;
+  `vertex_list l <=> ~(l = []) /\ ALL (\v. &0 <= v) l
+    /\ PAIRWISE (<) l`;;
 
 (* l is a subsequence of m *)
 let subsequence = new_definition
@@ -51,7 +52,8 @@ let vertex_boundary = new_definition
      if n < &1 then frag_0
      else ITLIST (\i c. frag_add
                           (frag_cmul (sign_power i)
-                             (frag_of (Gmsm (Vertices (vertices_face i l)))))
+                             (frag_of (Gmsm (Vertices
+                               (vertices_face i l)))))
                           c)
                  (list_init (n + &1) (\i. i)) frag_0`;;
 
@@ -69,7 +71,8 @@ let GENERATOR_VERTICES = prove
    increasing lists of its elements *)
 let SUBSEQUENCE_INCREASING = prove
  (`!l m. PAIRWISE (<) m
-         ==> (subsequence l m <=> PAIRWISE (<) l /\ ALL (\v. MEM v m) l)`,
+         ==> (subsequence l m <=> PAIRWISE (<) l
+           /\ ALL (\v. MEM v m) l)`,
   HOLE_TAC);;
 
 let VERTEX_COMPLEX_FACET_SIMPLICES = prove
@@ -107,14 +110,17 @@ let SIMPLEX_HOMOLOGY = prove
  (`!l0. vertex_list l0
         ==> (!n. ~(n = &0)
                  ==> trivial_group
-                       (complex_homology (vertex_chains (simplex_faces l0)) n)) /\
+                       (complex_homology (vertex_chains (simplex_faces
+                         l0)) n)) /\
             group_isomorphism
               (integer_group,
                complex_homology (vertex_chains (simplex_faces l0)) (&0))
-              (\a. right_coset (FST (vertex_chains (simplex_faces l0)) (&0))
+              (\a. right_coset (FST (vertex_chains
+                (simplex_faces l0)) (&0))
                      (group_image
                         (FST (vertex_chains (simplex_faces l0)) (&1),
                          FST (vertex_chains (simplex_faces l0)) (&0))
                         (SND (vertex_chains (simplex_faces l0)) (&1)))
-                     (frag_cmul a (frag_of (Gmsm (Vertices [HD l0])))))`,
+                     (frag_cmul a (frag_of (Gmsm (Vertices
+                       [HD l0])))))`,
   HOLE_TAC);;

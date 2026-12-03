@@ -48,7 +48,8 @@ let GROUP_OF_INTEGER_MOD_2 = prove
 (* the group of Ab 0 [] is trivial *)
 let TRIVIAL_GROUP_OF_ZERO = prove
  (`trivial_group (group_of (Ab (&0) []))`,
-  REWRITE_TAC[group_of; TRIVIAL_PRODUCT_GROUP; LENGTH; NUM_OF_INT_OF_NUM;
+  REWRITE_TAC[group_of; TRIVIAL_PRODUCT_GROUP; LENGTH;
+    NUM_OF_INT_OF_NUM;
               ADD_CLAUSES; LT; IN_ELIM_THM]);;
 
 (* the theorem
@@ -60,7 +61,8 @@ let terzo_singular_homology fsdef n =
   let fs = rhs (concl fsdef) in
   let valid = EQT_ELIM (terzo_eval (mk_comb (`valid_facets`,fs))) in
   let value = terzo_eval
-    (list_mk_comb (`space_homology`,[mk_comb (`complex_space`,fs); n])) in
+    (list_mk_comb (`space_homology`,[mk_comb (`complex_space`,
+      fs); n])) in
   let th = MP (SPECL [fs; n] TERZO_SINGULAR_HOMOLOGY) valid in
   GEN_REWRITE_RULE ONCE_DEPTH_CONV [GSYM fsdef]
     (GEN_REWRITE_RULE ONCE_DEPTH_CONV [value] th);;
@@ -72,7 +74,8 @@ let terzo_isomorphic_group th gth =
 
 (* a group isomorphic to the group of the trivial value *)
 let terzo_trivial_group th =
-  EQ_MP (MATCH_MP ISOMORPHIC_GROUP_TRIVIALITY th) TRIVIAL_GROUP_OF_ZERO;;
+  EQ_MP (MATCH_MP ISOMORPHIC_GROUP_TRIVIALITY th)
+    TRIVIAL_GROUP_OF_ZERO;;
 
 (* the homology of the boundary of the tetrahedron, the 2-sphere: Z, 0,
    Z (each evaluation takes a few seconds) *)
