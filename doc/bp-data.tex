@@ -91,10 +91,13 @@ decimal digits, with a minus sign; it builds the names of cells such as
 nothing (in \texttt{bicones.ml}), and the HOL Light text leaves it out.
 \oc{abelian_group_string} of \texttt{homology.ml} (with \oc{String.concat}
 and \oc{\^}) only prints, and is not ported. Where
-HOL Light has the function under another name (\hol{MEM}, \hol{EXISTS},
-\hol{ALL}, \hol{FILTER}, \hol{MAP}, \hol{REVERSE}, \hol{ITLIST}, \hol{EL})
-the prelude defines the OCaml name by it. The dotted names become
-\oc{list_init}, \oc{list_nth} and so on.
+HOL Light has the function already (\hol{MEM}, \hol{EX}, \hol{ALL},
+\hol{FILTER}, \hol{MAP}, \hol{REVERSE}, \hol{ITLIST}, \hol{APPEND},
+\hol{int_max}), the port uses the HOL Light constant directly, so that the
+library's theorems about it apply; only the functions that HOL Light lacks
+are defined, and the dotted names become \oc{list_init}, \oc{list_nth}
+and so on. The prelude also has the two tools with which the recursions
+that are not structural are defined (Task~\ref{task:recursion}).
 \end{definition}
 
 \begin{remark}[Sorting]\label{rem:sort}

@@ -10,6 +10,12 @@ in question. Identities between such maps are meant on the carrier of the
 group of the right degree; by linearity it suffices to check them on the
 generators (\hol{frag_of x} for a member~\(x\)).
 
+After M2, \hol{delta} is a constant (the space \(\Delta^k\) of
+\oc{finite_simplicial_sets.ml}), so in the statements and proofs of M4
+a perturbation is not called \hol{delta}: they write \hol{dl} (and
+\hol{dl'}), and \oc{reductions.ml}, which is loaded before
+\oc{finite_simplicial_sets.ml}, keeps the OCaml variable names.
+
 \subsection{Reductions and equivalences}
 
 \begin{definition}[Valid reductions, equivalences, effective homology,

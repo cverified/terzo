@@ -33,3 +33,8 @@
  (name test_homotopy_groups)
  (modules test_homotopy_groups)
  (libraries terzo testlib))
+
+(executable
+ (name hol_expected)
+ (modules hol_expected)
+ (libraries terzo))
