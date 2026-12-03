@@ -1,0 +1,96 @@
+\section*{What this is}
+
+Terzo is a reimplementation in OCaml of the basic functionality of Kenzo,
+the Lisp program of Sergeraert and his collaborators that computes homology
+groups by the method of effective homology (the design is
+\texttt{doc/design.tex}). The HOL Light port defines the functions of Terzo
+in the logic and proves that they compute what they claim to compute. Its
+outline is \texttt{terzo-hol-light/PLAN.md}; this document is the
+mathematical part of the first five milestones of that outline:
+\begin{description}[font=\normalfont\bfseries,leftmargin=2.6em,
+  style=nextline]
+\item[M0] the preparation: changes to the OCaml text, the datatypes and a
+  prelude in HOL Light (Section~\ref{sec:m0});
+\item[M1] the homology of an effective chain complex by Smith normal form
+  (Sections \ref{sec:m1} and~\ref{sec:smith});
+\item[M2] simplicial sets, their normalized chain complexes, and the spaces
+  without perturbation (Section~\ref{sec:m2});
+\item[M3] simplicial homology is singular homology, for finite simplicial
+  complexes (Section~\ref{sec:m3});
+\item[M4] reductions, equivalences, the perturbation lemmas, cones,
+  bicones and tensor products (Section~\ref{sec:m4}).
+\end{description}
+Section~\ref{sec:data} fixes the representation that all of them use, and
+Section~\ref{sec:library} lists what is taken from the libraries, with the
+dependencies between the items. The milestones are done in the order M0,
+M1, M2, M3, M4; M3 and M4 do not depend on each other.
+
+Like the blueprint of the horned sphere (\texttt{\~{}/claude/hol-light/%
+horned}), this document lists every definition and every statement that
+the formalization will contain, with proofs that are detailed enough to
+formalize from. Nothing in it has been checked by a prover. Where the
+OCaml text is quoted, the quotation is the definition: the HOL Light text
+has the same names and the same equations, with the differences of
+Section~\ref{sec:data} and nothing else.
+
+\paragraph{The theorems.} The results that the five milestones are for:
+\begin{itemize}
+\item \hol{TERZO_COMPLEX_HOMOLOGY} (Theorem~\ref{thm:complex}): for a valid
+  effective chain complex \(e\), the abelian group that
+  \oc{smith_homology_group e n} returns is isomorphic to the \(n\)-th
+  homology group of the chain complex of \(e\).
+\item \hol{TERZO_SPACE_HOMOLOGY} (Theorem~\ref{thm:effspace} for the
+  spaces without perturbation, Theorem~\ref{thm:space} for all): for a
+  space \(X\) that Terzo builds, \oc{space_homology X n} is isomorphic to
+  the simplicial homology of its simplicial set.
+\item \hol{SIMPLICIAL_EQ_SINGULAR} and \hol{TERZO_SINGULAR_HOMOLOGY}
+  (Theorems \ref{thm:bridge} and~\ref{thm:tsh}): for a finite simplicial
+  complex, the simplicial homology, and so the group that Terzo computes,
+  is isomorphic to the singular homology of the polyhedron
+  (\hol{homology_group} of \texttt{Multivariate/homology.ml}).
+\item The constructions of Terzo up to M4 return valid structures
+  (\hol{valid_...} and \hol{is_space} theorems, Sections \ref{sec:m2}
+  and~\ref{sec:m4}).
+\end{itemize}
+
+\paragraph{The proofs.} Most of the mathematics is standard: the Smith
+normal form, the normalized chain complex, the basic perturbation lemma.
+Three arrangements were made for this document and are given in full:
+\begin{itemize}
+\item The proof for the Smith normal form (Section~\ref{sec:smith}) follows
+  the recursion of Terzo's \oc{diagonal_entries}: two facts about row and
+  column operations, and an induction on the set of columns, so that no
+  bookkeeping of the finished rows is needed. The rest is a cancellation
+  lemma for finitely generated abelian groups, which uses the torsion
+  theory of \texttt{Library/grouptheory.ml}.
+\item The bridge to singular homology (Section~\ref{sec:m3}) is an
+  induction on the number of simplices that removes one maximal simplex
+  at a time, with two uses of the five lemma; it needs neither
+  Mayer-Vietoris nor barycentric subdivision (the library has done the
+  subdivision once, in its excision axiom), and it never names a generator
+  of a homology group. The geometry is one radial projection.
+\item The basic perturbation lemma (Section~\ref{sec:m4}) is proved from a
+  single identity, \(dA + Ad + A\,gf\,A = 0\) for \(A = \delta(1 +
+  h\delta)^{-1}\), in the form of Crainic, adapted to the signs and the
+  locally nilpotent series of Terzo.
+\end{itemize}
+
+\paragraph{How the items are written.} Every item has a number, which is
+also its label. A proof starts with the items that it uses; the
+definitions of Section~\ref{sec:data} are used everywhere and are not
+listed. Names in typewriter type are those of the two texts: an OCaml
+name such as \oc{add_combinations} is also the name of the HOL Light
+constant, and names in capitals are HOL Light theorems, of the libraries
+or to be proved. The HOL Light names proposed here for the new constants
+were checked against the distribution (none of them is defined there);
+check new ones with \texttt{hol-find -n}.
+
+\paragraph{Which parts are routine.} Sections \ref{sec:data}
+and~\ref{sec:m0} are engineering. The lemmas about combinations
+(Section~\ref{sec:m1}) are many and easy, but they are where the
+representation by sorted lists meets the free abelian groups of the
+library, and everything later depends on them. The real work is
+Section~\ref{sec:smith} (the algorithm and the cancellation),
+Section~\ref{sec:m3} (the exact sequences, and the continuity of the
+radial projection in the product topology), and the bookkeeping of the
+validity predicates in Section~\ref{sec:m4}.

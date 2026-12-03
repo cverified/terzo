@@ -1,0 +1,367 @@
+\section{M4: reductions, equivalences and the perturbation lemmas}
+\label{sec:m4}
+
+Port: the rest of \texttt{reductions.ml}, then \texttt{cones.ml},
+\texttt{bicones.ml} and \oc{tensor_products.ml}; the theory only needs
+\texttt{Library/grouptheory.ml}. Throughout, \(F_n\) is
+\hol{map_frag f n} for a map called \(f\), and likewise \(G\), \(H\),
+\(\Delta\); \(d\) is the differential of \hol{complex_of} of the complex
+in question. Identities between such maps are meant on the carrier of the
+group of the right degree; by linearity it suffices to check them on the
+generators (\hol{frag_of x} for a member~\(x\)).
+
+\subsection{Reductions and equivalences}
+
+\begin{definition}[Valid reductions, equivalences, effective homology,
+spaces]\label{def:validred}
+The comment of \oc{reduction}, made precise: \hol{valid_reduction (Rdct c
+d f g h)} holds if \(c\) and \(d\) are valid complexes; \(f\) is a valid
+chain map with source \(c\) and target \(d\), \(g\) one with source \(d\)
+and target \(c\) (Definition~\ref{def:validmap}); \(h\) is a valid map of
+degree 1 with source and target \(c\); and
+\[
+FG = 1,\qquad dH + Hd = 1 - GF,\qquad FH = 0,\qquad HG = 0,\qquad HH = 0.
+\]
+Then
+\begin{holtext}
+valid_equivalence (Hmeq l r) <=>
+  valid_reduction l /\ valid_reduction r /\
+  reduction_top l = reduction_top r
+valid_efhm (Efhm q e) <=>
+  valid_equivalence q /\ valid_effective e /\
+  equivalence_right q = effective_complex e
+is_space (Space x q) <=>
+  valid_simplicial_set x /\ valid_efhm q /\ efhm_complex q = chains x
+\end{holtext}
+(the comments of \oc{equivalence}, \oc{effective_homology} and
+\oc{space}).
+\end{definition}
+
+\begin{lemma}[A reduction is an isomorphism on homology]\label{lem:redhom}
+For a valid reduction from \(c\) to \(d\), \(f\) induces isomorphisms
+\(H_n(c)\to H_n(d)\), with inverse induced by~\(g\). Hence a valid
+equivalence gives isomorphisms between the homology groups of its left
+and right bottom complexes.
+\end{lemma}
+\begin{pf}{\ref{lem:functor}}
+Lemma~\ref{lem:functor}(d), with \(FG=1\) and \(GF\) homotopic to the
+identity through~\(H\).
+\end{pf}
+
+\begin{theorem}[\hol{TERZO_SPACE_HOMOLOGY}]\label{thm:space}
+\begin{holtext}
+!q n. valid_efhm q
+      ==> group_of (efhm_homology q n) isomorphic_group
+          complex_homology (complex_of (efhm_complex q)) n
+!X n. is_space X
+      ==> group_of (space_homology X n) isomorphic_group
+          simplicial_homology (space_simplicial_set X) n
+\end{holtext}
+And \hol{is_space (effective_space x b)} under the hypotheses of
+Theorem~\ref{thm:effspace}; so \oc{sphere n}, \oc{moore m n}, \oc{delta
+k} and \oc{complex_space fs} are spaces.
+\end{theorem}
+\begin{pf}{\ref{thm:complex}, \ref{lem:redhom}, \ref{thm:chains},
+\ref{lem:triv}}
+\oc{efhm_homology (Efhm q e) n} is \oc{smith_homology_group e n}
+(Theorem~\ref{thm:complex}) and Lemma~\ref{lem:redhom} for~\(q\). The
+effective spaces: their equivalence is trivial (Lemma~\ref{lem:triv}).
+\end{pf}
+
+\begin{lemma}[Trivial and composite reductions]\label{lem:triv}
+For a valid complex \(c\), \oc{trivial_reduction c},
+\oc{trivial_equivalence c} and, for a valid reduction \(r\),
+\oc{equivalence_of_reduction r} are valid. If \(r_1\) is a valid reduction
+from \(c\) to \(d\) and \(r_2\) one from \(d\) to \(e\), then
+\oc{compose_reductions r2 r1} is a valid reduction from \(c\) to~\(e\).
+\end{lemma}
+\begin{pf}{\ref{lem:maps}}
+The trivial ones directly. The composite has \(f = f_2f_1\), \(g=g_1g_2\),
+\(h = h_1+g_1h_2f_1\): \(fg = f_2f_1g_1g_2 = f_2g_2=1\); \(fh = f_2f_1h_1
++ f_2f_1g_1h_2f_1 = f_2h_2f_1 = 0\); \(hg = h_1g_1g_2 + g_1h_2f_1g_1g_2 =
+g_1h_2g_2 = 0\); in \(hh\) every term contains \(h_1h_1\), \(f_1h_1\),
+\(h_1g_1\) or \(h_2h_2\); and \(dh+hd = (dh_1+h_1d) + g_1(dh_2+h_2d)f_1 =
+1-g_1f_1+g_1(1-g_2f_2)f_1 = 1-g_1g_2f_2f_1\), since \(f_1\), \(g_1\) are
+chain maps.
+\end{pf}
+
+\subsection{The perturbation lemmas}
+
+\begin{definition}[Valid perturbations]\label{def:validpert}
+For a reduction \(r = \text{\oc{Rdct c d f g h}}\), \hol{valid_perturbation r
+(Pert delta bound)} holds if \(\delta\) is a valid map of degree \(-1\)
+whose source and target have the membership of~\(c\); the perturbed
+complex \oc{perturbed_complex c delta} is valid (that is, \((d+\delta)^2
+= 0\)); and for every generator \(x\) of \(C_n\), \(\text{\oc{bound n x}}\ge0\)
+and
+\[
+(H\Delta)^{\text{\oc{bound n x}}}\,x = 0 .
+\]
+This is the comment of \oc{perturbation}, with ``the series has at most
+\oc{bound n x} nonzero terms'' made precise. Write \(U = H\Delta\) (of
+degree 0 on \(C\)).
+\end{definition}
+
+\begin{lemma}[The series]\label{lem:series}
+Let \(r\), \(p\) be valid. For every chain \(x\in C_n\) there is a \(k\)
+with \(U^kx=0\), and then \(\Phi x = \sum_{i<k}(-U)^ix\) does not depend on
+\(k\). For a combination \(t\) with \(U^k\,\text{\hol{chain_of}}\,t=0\),
+\oc{alternating_series (apply_map hdelta) k t acc} is valid, with chain
+\(\text{\hol{chain_of acc}} + \Phi(\text{\hol{chain_of}}\,t)\), where \(hdelta
+=
+\text{\oc{compose_maps h delta}}\). Hence the map \(\sigma\) of
+\oc{basic_perturbation_lemma} is valid, with \(\text{\hol{map_frag}}\,\sigma =
+\Phi\), and
+\[
+\Phi(1+U) = 1 = (1+U)\Phi .
+\]
+\end{lemma}
+\begin{pf}{\ref{lem:maps}, \ref{lem:combinations}}
+\(k\) is the largest bound of the generators of the support of \(x\). The
+series by induction on~\(k\): the current term is \(\pm U^it\), and when
+\(i\) reaches \(k\) it is zero, so the error case of the definition does
+not occur (a valid combination with chain 0 is empty,
+Lemma~\ref{lem:validterms}(b)). The two equations telescope.
+\end{pf}
+
+\begin{lemma}[The key identity]\label{lem:key}
+Let \(r\), \(p\) be valid, and \(A = \Delta\Phi\) (degree \(-1\)). Then
+\[
+A = \Delta - \Delta HA = \Delta - AH\Delta,\qquad H\Phi = H,\qquad
+dA + Ad + AGFA = 0 .
+\]
+\end{lemma}
+\begin{pf}{\ref{lem:series}}
+\(\Phi = 1 - U\Phi = 1 - \Phi U\) (Lemma~\ref{lem:series}) gives the first
+two, and \(H\Phi = H - HH\Delta\Phi = H\). For the third let \(E = dA + Ad +
+AGFA\). Since \((1+\Delta H)A = \Delta\) and \(A(1+H\Delta) = \Delta\),
+\begin{align*}
+(1+\Delta H)\,E\,(1+H\Delta)
+&= (1+\Delta H)d\Delta + \Delta d(1+H\Delta) + \Delta GF\Delta\\
+&= d\Delta + \Delta d + \Delta(Hd+dH+GF)\Delta
+ = d\Delta + \Delta d + \Delta\Delta = 0,
+\end{align*}
+by \(dH + Hd = 1-GF\) and \((d+\Delta)^2=0\). Multiplying on the right by
+\(\Phi\) gives \((1+\Delta H)E = 0\), so \(E = -\Delta HE\), and by
+induction \(E = (-1)^k(\Delta H)^kE = (-1)^k\Delta U^{k-1}HE\) for \(k\ge1\).
+For a chain \(x\) choose \(k\) with \(U^{k-1}(HEx)=0\)
+(Lemma~\ref{lem:series}); then \(Ex=0\).
+\end{pf}
+
+\begin{theorem}[The basic perturbation lemma]\label{thm:bpl}
+Let \(r = \text{\oc{Rdct c d f g h}}\) be a valid reduction and \(p\) a valid
+perturbation for it, and \(bb\) any function. Then
+\oc{basic_perturbation_lemma r p bb} is a pair \((r', p')\) with \(r'\) a
+valid reduction from \oc{perturbed_complex c delta} to
+\oc{perturbed_complex d delta'}, and \(p' = \text{\oc{Pert delta' bb}}\) with
+\(\delta'\) a valid map of degree \(-1\) on the bottom. In terms of \(A\):
+\[
+F' = F - FAH,\quad G' = G - HAG,\quad H' = H - HAH,\quad \Delta' = FAG .
+\]
+The same holds for \oc{basic_perturbation_lemma_with_top} when the given
+top complex has the membership of \(c\) and the differential \(d+\delta\).
+\end{theorem}
+\begin{pf}{\ref{lem:key}, \ref{lem:maps}}
+The maps of the OCaml text are \(F(1 - \Delta\Phi H)\), \(\Phi G\), \(\Phi
+H\) and \(F\Delta\Phi G\), which are the displayed ones because \(\Phi =
+1-H\Delta\Phi\). (When \oc{map_is_zero delta}, everything is retargeted
+and the claim is trivial.) With \(D = d+\Delta\) on the top and \(D' =
+d+FAG\) on the bottom, and \(FH=0\), \(HG=0\), \(HH=0\), \(FG=1\):
+\begin{itemize}
+\item \(F'G' = FG - FHAG - FAHG + FAHHAG = 1\); \(F'H'=0\), \(H'G'=0\) and
+  \(H'H'=0\) likewise, every other term containing \(FH\), \(HG\) or~\(HH\).
+\item \(D'^2 = dFAG + FAGd + FAGFAG = F(dA+Ad+AGFA)G = 0\), using that \(F\),
+  \(G\) are chain maps and \(dd=0\).
+\item \(D'F' = F'D\): the difference is \(-FdAH + FAGF - FAGFAH - F\Delta
+  + FAHd + FAH\Delta\). By \(AH\Delta = \Delta - A\) the terms \(-F\Delta
+  + FAH\Delta\) are \(-FA\), and by \(Hd = 1-GF-dH\) the term \(FAHd\) is
+  \(FA - FAGF - FAdH\); what remains is \(-F(dA+Ad+AGFA)H = 0\).
+\item \(DG' = G'D'\): the difference is, in the same way,
+  \(H(dA+Ad+AGFA)G = 0\), using \(\Delta HA = \Delta - A\) and \(dH =
+  1-GF-Hd\).
+\item \(DH'+H'D = 1-G'F'\): expand
+  \(DH'+H'D = (dH+Hd) + \Delta H + H\Delta - dHAH - HAHd - \Delta HAH -
+  HAH\Delta\). Replace \(dH\) and \(Hd\) by \(1-GF-Hd\) and \(1-GF-dH\) in
+  the fifth and sixth terms; the terms \(HdAH + HAdH = H(dA+Ad)H\) that
+  appear are \(-HAGFAH\). By \(\Delta HA = \Delta-A\) and \(AH\Delta =
+  \Delta-A\), \(\Delta HAH = \Delta H - AH\) and \(HAH\Delta = H\Delta -
+  HA\). Everything cancels except \(1 - GF + GFAH + HAGF - HAGFAH\), which
+  is \(1-(G-HAG)(F-FAH) = 1-G'F'\).
+\end{itemize}
+The validity of the maps is Lemma~\ref{lem:maps} and
+Lemma~\ref{lem:series}.
+\end{pf}
+
+\begin{theorem}[The other perturbation lemmas]\label{thm:otherpl}
+Let \(r = \text{\oc{Rdct c d f g h}}\) be a valid reduction.
+\begin{enumerate}[label=(\alph*)]
+\item (Easy.) If \(\delta\) is a valid map of degree \(-1\) on \(d\) with
+  \oc{perturbed_complex d delta} valid, then
+  \oc{easy_perturbation_lemma r (Pert delta b) tb} gives a valid reduction
+  from \((c, d+G\Delta F)\) to \((d,d+\Delta)\), with the same \(f\),
+  \(g\), \(h\), and the perturbation \(G\Delta F\) of the top. No bound
+  is needed.
+\item (Special.) If \(p\) is a valid perturbation for \(r\) with \(\Delta
+  G = 0\), \oc{special_perturbation_lemma r p new_c} is a valid reduction
+  from \(new_c\) (with the membership of \(c\) and the differential
+  \(d+\delta\)) to~\(d\).
+\item (Second special.) The same for \oc{special_perturbation_lemma_2}
+  when \(F\Delta = 0\).
+\item (Equivalences.) For a valid equivalence \(e\), a valid map \(\delta\)
+  of degree \(-1\) on its left bottom with a valid perturbed complex, and a
+  bound \(tb\) for which \holm{Pert (\(G_l\Delta F_l\)) tb} is a valid
+  perturbation for the right reduction (in the top perturbed by the easy
+  lemma), \oc{perturb_equivalence e (Pert delta b) tb rb} is a valid
+  equivalence.
+\end{enumerate}
+\end{theorem}
+\begin{pf}{\ref{thm:bpl}, \ref{lem:key}}
+(a) \((d+G\Delta F)^2 = G(d\Delta+\Delta d+\Delta\Delta)F = 0\); \((d+\Delta)F
+= F(d+G\Delta F)\) and \(G(d+\Delta) = (d+G\Delta F)G\) by \(FG=1\); and
+\((d+G\Delta F)H + H(d+G\Delta F) = dH+Hd\) by \(FH=0\), \(HG=0\). (b) \(\Delta
+G=0\) gives \(\Phi G = G\), so \(AG = 0\): the reduction of
+Theorem~\ref{thm:bpl} has \(\Delta'=0\) and \(G'=G\), and its other maps
+are those of \oc{special_perturbation_lemma}. (c) \(F\Delta=0\) gives
+\(FA=0\), so \(\Delta'=0\) and \(F'=F\). (d) (a) on the left reduction and
+Theorem~\ref{thm:bpl} on the right one, which have the same top.
+\end{pf}
+
+\subsection{Cones}
+
+\begin{lemma}[Cone combinations]\label{lem:conecmbn}
+\oc{cone_combination b a} of valid combinations is valid, with chain
+\(\iota_0(\text{\hol{chain_of}}\,b) + \iota_1(\text{\hol{chain_of}}\,a)\),
+where
+\(\iota_0\), \(\iota_1\) are the linear extensions of \oc{Con0},
+\oc{Con1} (the \oc{Con0} terms come first in the canonical order);
+\oc{split_cone_combination} is its inverse on combinations of cone
+generators. The same for \oc{bicone_combination} and
+\oc{split_bicone_combination}, with three parts.
+\end{lemma}
+\begin{pf}{\ref{lem:combinations}}
+By the canonical order and Lemma~\ref{lem:validterms}.
+\end{pf}
+
+\begin{theorem}[Cones]\label{thm:cones}
+Let \(\varphi\) be a valid chain map from \(A\) to \(B\) (valid complexes).
+Then \oc{cone phi} is a valid complex; \oc{effective_cone phi ea eb} is a
+valid effective complex for valid effective \(ea\), \(eb\) with
+complexes \(A\), \(B\); and for valid effective homologies of \(A\) and
+\(B\), \oc{cone_efhm (cone phi) phi efhm_a efhm_b} is a valid effective
+homology of \oc{cone phi}.
+\end{theorem}
+\begin{pf}{\ref{lem:conecmbn}, \ref{lem:maps}, \ref{lem:triv}}
+\(d^2(\text{\oc{Con1}}\,a) = \text{\oc{Con0}}(d\varphi a - \varphi da) = 0\).
+The left
+reduction of \oc{cone_efhm} has \(f = \mathrm{diag}(lf_0, lf_1)\), \(g =
+\mathrm{diag}(lg_0,lg_1)\), \(h=\mathrm{diag}(lh_0,-lh_1)\), between the
+cones of \(h\varphi = lg_0\varphi lf_1\) and of~\(\varphi\); for instance
+on \(\text{\oc{Con1}}\,x\),
+\(f d = \text{\oc{Con0}}(lf_0lg_0\varphi lf_1x) - \text{\oc{Con1}}(lf_1dx) =
+df\), and
+\((dh+hd)(\text{\oc{Con1}}\,x) = \text{\oc{Con1}}((dlh_1+lh_1d)x) +
+\text{\oc{Con0}}(lh_0lg_0
+\varphi lf_1x - lg_0\varphi lf_1lh_1x) = (1-gf)(\text{\oc{Con1}}\,x)\), because
+\(lh_0lg_0 = 0\) and \(lf_1lh_1=0\). The right reduction has the
+triangular maps of \oc{cone_triangle_map}, with the off-diagonal parts
+\(rf_0\,h\varphi\,rh_1\), \(-rh_0\,h\varphi\,rg_1\) and
+\(rh_0\,h\varphi\,rh_1\); for instance \(f\) commutes with \(d\) on
+\(\text{\oc{Con1}}\,x\) because \(d\,rf_0h\varphi rh_1 + rf_0h\varphi rg_1rf_1
+=
+rf_0h\varphi(1-rh_1d)\) by \(d\,rh_1 = 1-rg_1rf_1-rh_1d\). Every identity is
+checked in this way on \oc{Con0} and \oc{Con1} generators, with the
+reduction identities of the four reductions and the fact that \(h\varphi\)
+and \(e\varphi = rf_0\,h\varphi\,rg_1\) are chain maps. (The OCaml tests
+check the identities on samples, which guards against a sign
+slip in this document.)
+\end{pf}
+
+\subsection{Bicones and the composition of equivalences}
+
+\begin{theorem}[Bicones]\label{thm:bicones}
+For valid reductions \(r_1\) from \(B\) to \(C\) and \(r_2\) from \(D\) to
+\(C\), \oc{bicone r1 r2} is a valid complex. For valid equivalences
+\(e_1 = A\Leftarrow B\Rightarrow C\) and \(e_2 = C\Leftarrow
+D\Rightarrow E\) (the right bottom of \(e_1\) is the left bottom of
+\(e_2\)), \oc{compose_equivalences e1 e2} is a valid equivalence from \(A\)
+to~\(E\), and \oc{reduction_then_efhm r q} is a valid effective homology
+of the top of \(r\) for a valid reduction \(r\) and a valid effective
+homology \(q\) of its bottom.
+\end{theorem}
+\begin{pf}{\ref{lem:conecmbn}, \ref{lem:triv}}
+\(d(b,c,d) = (db,\,f_1b+f_2d-dc,\,dd)\) squares to zero because \(f_1\),
+\(f_2\) are chain maps. With \(e_1 = (l_1, r_1)\), \(e_2 = (l_2,r_2)\),
+\(l_1 = (f_1,g_1,h_1)\), \(r_1 = (f_2,g_2,h_2)\), \(l_2 =
+(f_3,g_3,h_3)\), \(r_2 = (f_4,g_4,h_4)\), the left reduction from the
+bicone of \(r_1\), \(l_2\) to \(A\) is
+\begin{align*}
+lf(b,c,d) &= f_1b,\qquad lg(a) = (g_1a,\,0,\,-g_3f_2g_1a),\\
+lh(b,c,d) &= (h_1b,\,0,\,g_3c+h_3d-g_3f_2h_1b).
+\end{align*}
+\(lf\,lg = f_1g_1 = 1\). \(lg\) is a chain map because \(f_3g_3=1\). The
+homotopy: the first components of \((d\,lh+lh\,d)(b,c,d)\) give
+\((dh_1+h_1d)b = b-g_1f_1b\), the second \(f_2h_1b + f_3(g_3c + h_3d -
+g_3f_2h_1b) = c\) (by
+\(f_3g_3=1\), \(f_3h_3=0\); \(lh\) has no second component), and the
+third \((dh_3+h_3d)d + g_3f_3d + g_3f_2(b - (dh_1+h_1d)b) = d +
+g_3f_2g_1f_1b\); together \((1-lg\,lf)(b,c,d)\). \(lf\,lh = f_1h_1 = 0\),
+\(lh\,lg = 0\) by \(h_1g_1=0\), \(h_3g_3=0\), and \(lh\,lh=0\) by
+\(h_1h_1=0\), \(h_3g_3=0\), \(h_3h_3=0\). The right reduction is the mirror
+image. \oc{reduction_then_efhm} composes with
+\oc{equivalence_of_reduction} (Lemma~\ref{lem:triv}).
+\end{pf}
+
+\subsection{Tensor products}
+
+\begin{definition}[Tensors of chains]\label{def:tensor}
+For chains \(u\) of degree \(p\) and \(v\) of degree \(q\), the tensor
+\(u\otimes v\) is the bilinear
+\begin{holtext}
+frag_extend (\a. frag_extend (\b. frag_of (Tnpr (Deg p a) (Deg q b))) v) u
+\end{holtext}
+\end{definition}
+
+\begin{theorem}[Tensor products]\label{thm:tensor}
+\begin{enumerate}[label=(\alph*)]
+\item \oc{tensor_combinations x y} of valid combinations is valid, with
+  chain \(\text{\hol{chain_of}}\,x\otimes\text{\hol{chain_of}}\,y\) (its terms
+  come out
+  sorted, since the order compares the left factor first).
+\item For valid complexes \(c\), \(d\), \oc{tensor_product c d} is valid:
+  \(d(a\otimes b) = da\otimes b + (-1)^pa\otimes db\) squares to zero.
+\item For valid maps \(f\), \(g\), \oc{tensor_maps s t f g} is valid on
+  the tensor complexes \(s\), \(t\) of their sources and targets, with
+  \((F\otimes G)(a\otimes b) = (-1)^{\abs g\,p}Fa\otimes Gb\) for \(a\) of
+  degree~\(p\). \((F\otimes G)(F'\otimes G') = (-1)^{\abs G\abs{F'}}FF'\otimes
+  GG'\), and \(d(F\otimes G) - (-1)^{\abs F+\abs G}(F\otimes G)d =
+  (dF - (-1)^{\abs F}Fd)\otimes G + (-1)^{\abs F}F\otimes(dG-(-1)^{\abs
+  G}Gd)\).
+\item For valid reductions \(r_1\), \(r_2\), \oc{tensor_reductions top
+  bottom r1 r2} is a valid reduction when \(top\) and \(bottom\) are the
+  tensor products of the tops and of the bottoms. Its \(h = h_1\otimes
+  g_2f_2 + 1\otimes h_2\) satisfies \(dh+hd = (1-g_1f_1)\otimes g_2f_2 +
+  1\otimes(1-g_2f_2) = 1 - g_1f_1\otimes g_2f_2\), and \(fh\), \(hg\),
+  \(hh\) vanish term by term (every term contains \(f_1h_1\), \(f_2h_2\),
+  \(h_1g_1\), \(h_2g_2\), \(h_1h_1\) or \(h_2h_2\)).
+\item \oc{tensor_equivalences} of valid equivalences is valid, and
+  \oc{tensor_efhm cd q1 q2} is a valid effective homology of \(cd\) =
+  the tensor product of the left complexes, provided that the effective
+  complexes of \(q_1\) and \(q_2\) have no generators in negative degrees
+  (\oc{effective_tensor_product} lists the degrees \(0\) to \(n\) only).
+\end{enumerate}
+\end{theorem}
+\begin{pf}{\ref{lem:maps}, \ref{lem:combinations}}
+(a) Products of nonzero integers are nonzero, and the pairs are
+lexicographically increasing. (b) The two cross terms have signs
+\((-1)^{p-1}\) and \((-1)^p\). (c) By the Koszul rule on generators, then
+linearity. (d) The computation in the statement: for \(a\) of degree \(p\),
+\((d(h_1\otimes g_2f_2) + (h_1\otimes g_2f_2)d)(a\otimes b) =
+(dh_1+h_1d)a\otimes g_2f_2b\), the two terms with \(h_1a\otimes dg_2f_2b\)
+having the signs \((-1)^{p+1}\) and \((-1)^p\); and \((d(1\otimes h_2) +
+(1\otimes h_2)d)(a\otimes b) = a\otimes(dh_2+h_2d)b\), the terms with
+\(da\otimes h_2b\) having the signs \((-1)^p\) and \((-1)^{p-1}\). (e) The
+basis lists exactly the tensors of basis elements in degrees \(p+q=n\)
+with \(p,q\ge0\); without generators of negative degree these are all
+the generators; \oc{effective_chain_complex} sorts them
+(Lemma~\ref{lem:complexof}).
+\end{pf}

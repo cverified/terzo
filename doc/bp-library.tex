@@ -1,0 +1,166 @@
+\section{The library, and the dependencies}\label{sec:library}
+
+\subsection{What is used from the library}
+
+M0, M1, M2 and M4 load \texttt{Library/grouptheory.ml} (with
+\texttt{Library/frag.ml}); M3 loads \texttt{Multivariate/homology.ml}. The
+statements of the following theorems were read for this blueprint (on
+2026-12-03, in the HOL Light of the opam switch \texttt{hol-light}); the
+others that the proofs mention by name are cited from their names and
+have to be looked up when they are used (\texttt{hol-find}).
+\begin{itemize}[before=\raggedright]
+\item \texttt{frag.ml}: \hol{frag_extend} and \hol{FRAG_EXTEND_OF},
+  \hol{_ADD}, \hol{_NEG}, \hol{_CMUL}, \hol{_SUM}, \hol{_EQ},
+  \hol{_COMPOSE}; \hol{FRAG_SUPPORT_FRAG_EXTEND}, \hol{FRAG_SPLIT},
+  \hol{FRAG_INDUCTION}, \hol{FRAG_EXPANSION}.
+\item \texttt{grouptheory.ml}: \hol{free_abelian_group} with
+  \hol{FREE_ABELIAN_GROUP}, \hol{FREE_ABELIAN_GROUP_INDUCT},
+  \hol{FREE_ABELIAN_GROUP_UNIVERSAL},
+  \hol{ISOMORPHIC_FREE_ABELIAN_GROUPS},
+  \hol{ISOMORPHIC_FREE_ABELIAN_GROUP_UNIONS},
+  \hol{ISOMORPHIC_GROUP_INTEGER_FREE_ABELIAN_GROUP_SING},
+  \hol{ISOMORPHIC_SUM_INTEGER_GROUP}; \hol{product_group},
+  \hol{prod_group}, \hol{ISOMORPHIC_PRODUCT_GROUP_DISJOINT_UNION},
+  \hol{ISOMORPHIC_PRODUCT_GROUP_INSERT}, \hol{ISOMORPHIC_GROUP_PROD_GROUPS},
+  \hol{ISOMORPHIC_PROD_TRIVIAL_GROUP}; \hol{quotient_group},
+  \hol{ISOMORPHIC_QUOTIENT_PROD_GROUP},
+  \hol{FIRST_GROUP_ISOMORPHISM_THEOREM}, \hol{_GEN}, \hol{_GEN_ALT};
+  \hol{integer_mod_group}, \hol{ISOMORPHIC_INTEGER_MOD_GROUPS},
+  \hol{ISOMORPHIC_GROUP_INTEGER_MOD_GROUP}; \hol{group_exactness},
+  \hol{short_exact_sequence}, \hol{SHORT_EXACT_SEQUENCE_NORMAL_SUBGROUP},
+  \hol{SPLITTING_LEMMA_FREE_ABELIAN_GROUP}, \hol{FIVE_LEMMA};
+  \hol{SUBGROUP_OF_TORSION}, \hol{TORSION_FREE_QUOTIENT_GROUP},
+  \hol{GROUP_ELEMENT_ORDER_PROD_GROUP},
+  \hol{FINITELY_GENERATED_ABELIAN_SUBGROUP},
+  \hol{FINITELY_GENERATED_GROUP_QUOTIENT_GROUP},
+  \hol{FINITELY_GENERATED_ABELIAN_GROUP_AS_PRODUCT_OF_INTEGER_GROUPS}.
+\item \texttt{homology.ml}: \hol{standard_simplex},
+  \hol{singular_simplex}, \hol{singular_face}, \hol{chain_boundary},
+  \hol{singular_relcycle}, \hol{singular_relboundary},
+  \hol{homologous_rel}, \hol{relative_homology_group},
+  \hol{homology_group}, the specification of \hol{hom_boundary},
+  \hol{oriented_simplex}, \hol{SINGULAR_FACE_ORIENTED_SIMPLEX},
+  \hol{SIMPLICIAL_SIMPLEX_ORIENTED_SIMPLEX}, \hol{ORIENTED_SIMPLEX_EQ},
+  \hol{CHAIN_MAP_OF}, \hol{HOM_INDUCED_CHAIN_MAP},
+  \hol{HOM_INDUCED_COMPOSE}, \hol{NATURALITY_HOM_INDUCED},
+  \hol{HOMOLOGY_EXACTNESS_AXIOM_1} to \hol{_3},
+  \hol{HOMOLOGY_EXCISION_AXIOM},
+  \hol{HOMOTOPY_EQUIVALENCE_HOMOLOGY_GROUP_ISOMORPHISM},
+  \hol{TRIVIAL_HOMOLOGY_GROUP_CONTRACTIBLE_SPACE},
+  \hol{TRIVIAL_HOMOLOGY_GROUP_EMPTY},
+  \hol{GROUP_ISOMORPHISM_INTEGER_ZEROTH_HOMOLOGY_GROUP},
+  \hol{CONVEX_STANDARD_SIMPLEX}.
+\item \texttt{metric.ml}: \hol{contractible_space} and
+  \hol{CONTRACTIBLE_SPACE}, \hol{CONTINUOUS_MAP_CASES},
+  \hol{CONTINUOUS_MAP_COMPONENTWISE_UNIV},
+  \hol{CONTINUOUS_MAP_PRODUCT_PROJECTION}, \hol{OPEN_IN_PRODUCT_TOPOLOGY}.
+\end{itemize}
+Two points about the form of these theorems. Harrison's degrees are
+\hol{:int} in the groups and \hol{:num} in the chains, and
+\hol{relative_homology_group} is a one-element group in negative degrees;
+the comparison map of Definition~\ref{def:comparison} follows this. And
+\hol{hom_boundary} is introduced by \hol{new_specification}: its
+behaviour on classes of relative cycles is the third clause of the
+existence theorem in front of it, which should be saved as a theorem of its
+own when it is not one of the conjuncts already exported.
+
+\subsection{What the libraries do not have}
+
+No matrices or Smith normal form, no chain complexes other than singular
+chains, no long exact sequence of an abstract pair, no simplicial sets or
+simplicial complexes with homology (\texttt{polytope.ml} defines
+\hol{simplicial_complex} without homology), and no perturbation lemma.
+All of that is in this document.
+
+\subsection{Dependencies}
+
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.72\textwidth}@{}}
+\toprule
+item & uses\\
+\midrule
+\endhead
+\ref{lem:division} & \ref{def:integers}\\
+\ref{lem:orders} & \ref{task:recursion}\\
+\ref{lem:validterms} & \ref{lem:orders}\\
+\ref{lem:combinations} & \ref{lem:orders}, \ref{lem:validterms},
+  \ref{rem:sort}\\
+\ref{lem:linext} & \ref{lem:combinations}\\
+\ref{lem:complexof} & \ref{lem:linext}, \ref{def:validcomplex},
+  \ref{rem:sort}\\
+\ref{lem:elementary} & \ref{lem:complexof}\\
+\ref{lem:maps} & \ref{lem:combinations}, \ref{lem:linext}\\
+\ref{lem:functor} & \ref{def:gc}\\
+\ref{lem:rowops} & \ref{lem:orders}\\
+\ref{lem:facts} & \ref{def:rows}\\
+\ref{thm:diagonal} & \ref{lem:division}, \ref{lem:rowops},
+  \ref{lem:facts}, \ref{lem:reindex}\\
+\ref{lem:gcdlcm} & \ref{lem:facts}, \ref{lem:division}\\
+\ref{lem:invfactors} & \ref{lem:gcdlcm}, \ref{lem:reindex}\\
+\ref{lem:cancel} & \ref{lem:reindex}\\
+\ref{lem:positions} & \ref{lem:validterms}\\
+\ref{lem:diffmatrix} & \ref{lem:positions}, \ref{lem:complexof}\\
+\ref{thm:complex} & \ref{thm:diagonal}, \ref{lem:invfactors},
+  \ref{lem:cancel}, \ref{lem:diffmatrix}\\
+\ref{lem:dgop} & ---\\
+\ref{thm:chains} & \ref{lem:dgop}, \ref{lem:combinations},
+  \ref{lem:complexof}\\
+\ref{thm:effspace} & \ref{thm:chains}, \ref{thm:complex}\\
+\ref{lem:degvertex} & ---\\
+\ref{thm:finite} & \ref{lem:degvertex}, \ref{lem:dgop},
+  \ref{def:table}\\
+\ref{lem:vchains} & \ref{thm:chains}, \ref{thm:finite}\\
+\ref{thm:les} & \ref{def:relhom}\\
+\ref{lem:algexc} & \ref{thm:les}\\
+\ref{lem:closedsimplex} & \ref{def:polyhedron}\\
+\ref{lem:comparison} & \ref{lem:closedsimplex}, \ref{thm:les}\\
+\ref{lem:simplexhom} & \ref{lem:vchains}\\
+\ref{lem:fullsimplex} & \ref{lem:simplexhom}, \ref{lem:closedsimplex},
+  \ref{lem:comparison}\\
+\ref{lem:geometry} & \ref{lem:closedsimplex}\\
+\ref{thm:vbridge} & \ref{thm:les}, \ref{lem:algexc},
+  \ref{lem:comparison}, \ref{lem:fullsimplex}, \ref{lem:geometry}\\
+\ref{thm:bridge} & \ref{lem:vchains}, \ref{thm:vbridge}\\
+\ref{thm:tsh} & \ref{thm:effspace}, \ref{thm:finite}, \ref{thm:bridge}\\
+\ref{lem:redhom} & \ref{lem:functor}\\
+\ref{lem:triv} & \ref{lem:maps}\\
+\ref{thm:space} & \ref{thm:complex}, \ref{lem:redhom}, \ref{thm:chains},
+  \ref{lem:triv}\\
+\ref{lem:series} & \ref{lem:maps}, \ref{lem:combinations}\\
+\ref{lem:key} & \ref{lem:series}\\
+\ref{thm:bpl} & \ref{lem:key}, \ref{lem:maps}\\
+\ref{thm:otherpl} & \ref{thm:bpl}, \ref{lem:key}\\
+\ref{lem:conecmbn} & \ref{lem:combinations}\\
+\ref{thm:cones} & \ref{lem:conecmbn}, \ref{lem:maps}, \ref{lem:triv}\\
+\ref{thm:bicones} & \ref{lem:conecmbn}, \ref{lem:triv}\\
+\ref{thm:tensor} & \ref{lem:maps}, \ref{lem:combinations}\\
+\bottomrule
+\end{longtable}
+
+\subsection{Where the items go}
+
+\begin{center}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.4\textwidth}@{}}
+\toprule
+file & items\\
+\midrule
+\oc{ml/port/*.ml} & the definitions of the OCaml text
+  (Section~\ref{sec:data}, Tasks \ref{task:hol0}, \ref{task:recursion})\\
+\oc{ml/proof/order.ml} & \ref{lem:orders}\\
+\oc{ml/proof/combinations.ml} & \ref{def:chain},
+  \ref{lem:validterms}--\ref{lem:linext}\\
+\oc{ml/proof/complexes.ml} & \ref{def:gc}, \ref{def:complexof},
+  \ref{def:validcomplex}--\ref{lem:functor}\\
+\oc{ml/proof/matrices.ml} & \ref{def:rows}--\ref{lem:invfactors}\\
+\oc{ml/proof/groups.ml} & \ref{def:groupof}, \ref{lem:cancel}\\
+\oc{ml/proof/homology.ml} & \ref{lem:positions}--\ref{thm:complex}\\
+\oc{ml/proof/simplicial_sets.ml} & \ref{lem:dgop}--\ref{thm:finite}\\
+\oc{ml/proof/exact.ml} & \ref{def:relhom}--\ref{lem:algexc}\\
+\oc{ml/proof/bridge.ml} & \ref{def:vcomplex}, \ref{def:vchains},
+  \ref{lem:vchains}, \ref{def:polyhedron}--\ref{rem:examples}\\
+\oc{ml/proof/reductions.ml} & \ref{def:validred}--\ref{thm:otherpl}\\
+\oc{ml/proof/cones.ml} & \ref{lem:conecmbn}, \ref{thm:cones}\\
+\oc{ml/proof/bicones.ml} & \ref{thm:bicones}\\
+\oc{ml/proof/tensor_products.ml} & \ref{def:tensor}, \ref{thm:tensor}\\
+\bottomrule
+\end{tabular}
+\end{center}

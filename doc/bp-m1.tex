@@ -1,0 +1,259 @@
+\section{M1, first part: orders, combinations, complexes and maps}
+\label{sec:m1}
+
+Port: \texttt{integers}, \texttt{order}, \texttt{combinations},
+\oc{chain_complexes}, \oc{elementary_complexes} (and in
+Section~\ref{sec:smith} \texttt{matrices} and \texttt{homology}). Only
+\texttt{Library/grouptheory.ml} is needed.
+
+\subsection{The orders}
+
+\begin{lemma}[The canonical orders are total orders]\label{lem:orders}
+Let \(c\) be one of the comparisons of \texttt{order.ml}:
+\oc{compare_int}, \oc{compare_string}, \oc{compare_degeneracy},
+\oc{compare_simplex}, \oc{compare_abstract_simplex}, \oc{compare_generator},
+\oc{compare_graded_generator} or \oc{compare_combination}. Then:
+\begin{enumerate}[label=(\alph*)]
+\item \(c\,x\,y = 0\) if and only if \(x=y\);
+\item \(c\,x\,y<0\) if and only if \(c\,y\,x>0\);
+\item \(c\,x\,y<0\) and \(c\,y\,z<0\) imply \(c\,x\,z<0\).
+\end{enumerate}
+So \oc{equal_generator g h} is \(g=h\), and likewise for the other
+equalities of \texttt{order.ml}. \oc{compare_list c} and \oc{compare_pair
+c c'} have (a)--(c) on the lists and pairs whose elements have them.
+\end{lemma}
+\begin{pf}{\ref{task:recursion}}
+For \oc{compare_list} by induction on the first list, for the pairs
+directly. For simplices and abstract simplices by the mutual induction
+theorem of their \hol{define_type}, and for generators and graded
+generators likewise; the constructor indices settle the comparisons of
+different constructors.
+\end{pf}
+
+From here on the proofs use \(=\) and \(<\) (for \(c\,x\,y<0\)) on the data,
+and a list is \emph{strictly increasing} if consecutive elements are in
+the relation~\(<\).
+
+\subsection{Combinations}
+
+\begin{lemma}[Valid term lists]\label{lem:validterms}
+Let \(l\) be a valid term list (Definition~\ref{def:chain}).
+\begin{enumerate}[label=(\alph*)]
+\item \hol{frag_support (terms_chain l)} is the set of the generators of
+  \(l\), and \hol{dest_frag (terms_chain l) g} is the coefficient of \(g\)
+  in \(l\), or 0.
+\item If \(m\) is a valid term list with \hol{terms_chain l = terms_chain
+  m}, then \(l=m\).
+\item \hol{terms_chain} of any term list is invariant under permutation of
+  the list, and \hol{terms_chain (APPEND l m)} is the sum.
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{lem:orders}}
+(a) by induction on \(l\): the generators are distinct. (b) by induction
+on the length: if both are nonempty, their first generators are the least
+elements of the same support, so they are equal, then the coefficients
+are equal by (a), and the tails have the same chain. A list with an empty
+support is empty, since the coefficients are nonzero. (c) by induction.
+\end{pf}
+
+\begin{lemma}[The operations on combinations]\label{lem:combinations}
+Let \(x\), \(y\) be combinations that lie in \(C_n\) of a membership
+predicate \(m\) (\hol{combination_in m n}). Then the results below lie in
+\(C_n\) of \(m\), with the chains given:
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+combination & its \hol{chain_of}\\
+\midrule
+\oc{zero_combination n} & \hol{frag_0}\\
+\oc{generator_combination n g}, \(m\,n\,g\) & \hol{frag_of g}\\
+\oc{add_combinations x y} & \hol{frag_add (chain_of x) (chain_of y)}\\
+\oc{scale_combination c x} & \hol{frag_cmul c (chain_of x)}\\
+\oc{negate_combination x} & \hol{frag_neg (chain_of x)}\\
+\oc{subtract_combinations x y} & \hol{frag_sub (chain_of x) (chain_of y)}\\
+\oc{combination_of_terms n l}, \(l\) in \(m\,n\) & \hol{terms_chain l}\\
+\oc{sum_combinations n xs}, \(xs\) in \(m\,n\) & the sum of the
+  chains\\
+\bottomrule
+\end{tabular}
+\end{center}
+Moreover \oc{coefficient x g} is \hol{dest_frag (chain_of x) g}, and
+\oc{combination_is_zero x} holds if and only if \hol{chain_of x =
+frag_0}.
+\end{lemma}
+\begin{pf}{\ref{lem:orders}, \ref{lem:validterms}, \ref{rem:sort}}
+\oc{add_terms} through its lifted loop: by induction on the total length
+of the two lists, \oc{add_terms_loop l m acc} is valid with chain
+\hol{terms_chain acc} \(+\) \hol{terms_chain l} \(+\) \hol{terms_chain m},
+when \(l\), \(m\) and \hol{REVERSE acc} are valid and every generator of
+\(acc\) is smaller than every generator of \(l\) and~\(m\). The sum of two
+nonzero coefficients that is zero is dropped. \oc{scale_terms}: a product
+of nonzero integers is nonzero. \oc{merge_sorted_terms} through its loop,
+for a list that is increasing but not necessarily strictly (an invariant
+as for \oc{add_terms}, with the coefficients of equal generators added);
+\oc{normalize_terms} by Remark~\ref{rem:sort}: the stable sort is a
+permutation, so the chain is kept (Lemma~\ref{lem:validterms}(c)), and it
+is sorted. The membership by \hol{FRAG_SUPPORT_ADD} and the like, and by
+(a) of Lemma~\ref{lem:validterms}.
+\end{pf}
+
+\begin{lemma}[Linear extension]\label{lem:linext}
+Let \(x\) lie in \(C_n\) of \(m\), and let \(f\,n\,g\) lie in
+\(C_{n+k}\) of \(m'\) for every generator \(g\) with \(m\,n\,g\). Then
+\oc{linear_extension k f x} lies in \(C_{n+k}\) of \(m'\), and its chain is
+\hol{frag_extend (\g. chain_of (f n g)) (chain_of x)}.
+\end{lemma}
+\begin{pf}{\ref{lem:combinations}}
+The three cases of the definition. The case \(x=[(1,g)]\) returns \(f\,n\,g\)
+itself, which lies in \(C_{n+k}\) by hypothesis, and \hol{FRAG_EXTEND_OF}.
+The general case is \oc{normalize_terms} of the concatenation of the
+scaled values; its chain is the sum of the scaled chains, which is the
+\hol{frag_extend} by its definition as a sum over the support
+(Lemma~\ref{lem:validterms}(a)).
+\end{pf}
+
+\subsection{Chain complexes}
+
+\begin{definition}[Valid chain complexes]\label{def:validcomplex}
+\begin{holtext}
+valid_complex (Chcm m d) <=>
+  (!n g. m n g ==> combination_in m (n - &1) (d n g)) /\
+  (!n g. m n g ==> frag_extend (\h. chain_of (d (n - &1) h))
+                               (chain_of (d n g)) = frag_0)
+\end{holtext}
+This is the comment of \oc{chain_complex}: the differential of a generator
+of \(C_n\) is a combination of generators of \(C_{n-1}\), and \(d\circ
+d=0\). An effective complex is valid if its complex is, and its basis in
+each degree is strictly increasing and enumerates the generators:
+\begin{holtext}
+valid_effective (Eff c b) <=>
+  valid_complex c /\
+  (!n. strictly_increasing (b n)) /\
+  (!n g. MEM g (b n) <=> complex_member c n g)
+\end{holtext}
+\end{definition}
+
+\begin{lemma}[The group complex of a valid complex]\label{lem:complexof}
+If \hol{valid_complex c} then \hol{group_complex (complex_of c)}, and for
+\(x\) in \(C_n\) of \(c\),
+\hol{chain_of (differential_combination c x)} is the differential of
+\hol{complex_of c} applied to \hol{chain_of x}. If \(c\) and \(b\) satisfy
+the last two conditions of \hol{valid_effective} up to the order (the
+elements of \(b\,n\) are exactly the generators), then
+\oc{effective_chain_complex c b} is valid: it sorts the basis.
+\end{lemma}
+\begin{pf}{\ref{lem:linext}, \ref{def:validcomplex}, \ref{rem:sort}}
+\hol{ABELIAN_FREE_ABELIAN_GROUP}; \hol{frag_extend} is additive
+(\hol{FRAG_EXTEND_ADD}, \hol{FRAG_EXTEND_NEG}) and maps a chain with
+support in \(C_n\) to one with support in \(C_{n-1}\)
+(\hol{FRAG_SUPPORT_FRAG_EXTEND}); \(d\circ d=0\) on all of \(C_n\) by
+\hol{FREE_ABELIAN_GROUP_INDUCT} from the generators. The second claim is
+Lemma~\ref{lem:linext}.
+\end{pf}
+
+\begin{lemma}[Elementary complexes]\label{lem:elementary}
+\oc{zero_complex} and \oc{unit_complex} are valid effective complexes.
+\oc{symbolic_complex bt dt} is valid when every entry \((n,s,t)\) of
+\(dt\) has \((n,s)\) in \(bt\) and \((n-1,s')\) in \(bt\) for every term
+\((a,s')\) of~\(t\), and the differential so given satisfies \(d\circ
+d=0\) (the condition of Definition~\ref{def:validcomplex}, on the table).
+\end{lemma}
+\begin{pf}{\ref{lem:complexof}}
+Directly; \oc{combination_of_terms} normalizes the terms of the table.
+\end{pf}
+
+\subsection{Linear maps}
+
+\begin{definition}[Valid linear maps and chain maps]\label{def:validmap}
+A linear map is valid if it maps every combination of its source in \(C_n\)
+to a combination of its target in \(C_{n+k}\), linearly:
+\begin{holtext}
+valid_map (Mrph s t k a) <=>
+  !n x. combination_in (complex_member s) n x
+        ==> combination_in (complex_member t) (n + k)
+              (apply_map (Mrph s t k a) x) /\
+            chain_of (apply_map (Mrph s t k a) x) =
+            map_frag (Mrph s t k a) n (chain_of x)
+\end{holtext}
+A \emph{chain map} is a valid map of degree~0 that commutes with the
+differentials on generators:
+\begin{holtext}
+valid_chain_map f <=>
+  valid_map f /\ map_degree f = &0 /\
+  !n g. complex_member (map_source f) n g
+        ==> map_frag f (n - &1) (chain_of
+              (differential (map_source f) n g)) =
+            frag_extend (\h. chain_of (differential (map_target f) n h))
+              (chain_of (apply_map_generator f n g))
+\end{holtext}
+\end{definition}
+
+\begin{lemma}[Operations on maps]\label{lem:maps}
+Let \(f\), \(g\) be valid maps.
+\begin{enumerate}[label=(\alph*)]
+\item \oc{zero_map}, \oc{identity_map c} and \oc{differential_map c} (for
+  a valid complex~\(c\)) are valid; \oc{map_on_generators s t k f} is
+  valid when \(f\,n\,x\) lies in \(C_{n+k}\) of \(t\) for every generator
+  \(x\) of \(C_n\) of~\(s\).
+\item For a valid map \(m\) and a generator \(x\) of its source,
+  \oc{apply_map_generator m n x} is
+  \oc{apply_map m (generator_combination n x)}.
+\item With the same source, target and degree, \oc{add_maps f g},
+  \oc{scale_map c f}, \oc{negate_map f}, \oc{subtract_maps f g} and
+  \oc{sum_maps} are valid, and their \hol{map_frag} is the sum, multiple,
+  \dots{} of those of \(f\) and~\(g\) on the carrier of \(C_n\).
+\item If the source of \(g\) has the membership of the target of \(f\),
+  then \oc{compose_maps g f}, \oc{compose_maps_memoized g f} and
+  \oc{memoize_map f} are valid, of degree the sum of the degrees, and
+  \hol{map_frag (compose_maps g f) n} is \hol{map_frag g (n + k)} after
+  \hol{map_frag f n} on the carrier of \(C_n\), where \(k\) is the degree
+  of~\(f\).
+\item \oc{retarget_map m s t} is valid when \(s\), \(t\) have the
+  memberships of the source and target of \(m\) (it changes nothing
+  else).
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{lem:combinations}, \ref{lem:linext}}
+By cases on the action. For (b): \oc{linear_extension} of a single term
+\((1,x)\) returns \(f\,n\,x\). The rest from Lemmas \ref{lem:combinations}
+and~\ref{lem:linext}, and \hol{FRAG_EXTEND_COMPOSE}-like reasoning:
+\hol{map_frag} of a valid map is a homomorphism on the carrier, determined
+by its values on generators.
+\end{pf}
+
+\subsection{Homology of maps}
+
+\begin{definition}[Induced maps]\label{def:induced}
+For group complexes \((C,d)\), \((C',d')\) and a family \(f_n\colon
+C_n\to C'_{n}\) of homomorphisms with \(d'_n f_n = f_{n-1} d_n\) on
+\(C_n\), the induced map \(H_n(C)\to H_n(C')\) maps the class of a cycle
+\(z\) to the class of \(f_n z\):
+\begin{holtext}
+complex_induced (C,d) (C',d') f n x =
+  right_coset (C' n) (group_image (C' (n + &1),C' n) (d' (n + &1)))
+              (f n (@z. z IN x))
+\end{holtext}
+\end{definition}
+
+\begin{lemma}[Functoriality and homotopy]\label{lem:functor}
+In the situation of Definition~\ref{def:induced}:
+\begin{enumerate}[label=(\alph*)]
+\item \hol{complex_induced ... f n} is a homomorphism \(H_n(C)\to
+  H_n(C')\) that maps the class of a cycle \(z\) to the class of~\(f_n z\);
+\item the identity induces the identity, and \(g\circ f\) induces the
+  composite;
+\item if \(f_n - g_n = d'_{n+1}k_n + k_{n-1}d_n\) on \(C_n\) for
+  homomorphisms \(k_n\colon C_n\to C'_{n+1}\), then \(f\) and \(g\) induce
+  the same map;
+\item hence, if \(g\circ f\) and \(f\circ g\) are homotopic to the
+  identities in the sense of (c), \(f\) induces an isomorphism, with
+  inverse induced by \(g\).
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{def:gc}}
+(a) \(f_n\) maps cycles to cycles and boundaries to boundaries, so the
+class of \(f_n z\) does not depend on the choice of \(z\) in its class.
+(b) from (a). (c) for a cycle \(z\), \(f_n z - g_n z = d'_{n+1}(k_n z)\)
+is a boundary. (d) from (b) and (c).
+\end{pf}

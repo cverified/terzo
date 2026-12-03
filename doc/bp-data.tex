@@ -1,0 +1,204 @@
+\section{The representation}\label{sec:data}
+
+This section fixes how the data of Terzo and the mathematics it is about
+are written in HOL Light. The rules for the two texts are section~2 of
+\texttt{PLAN.md}; they are repeated here only where a definition below
+depends on them.
+
+\subsection{The data}
+
+\begin{definition}[The datatypes]\label{def:types}
+The types of \texttt{terzo-ocaml/src/datatypes.ml} are made by one
+\hol{define_type} each (two for the mutual pairs), with the same
+constructors, curried: \hol{Dgop}, the mutual \hol{simplex} and
+\hol{abstract_simplex} (\hol{Cell}, \hol{Vertices}, \hol{Nerve},
+\hol{Crpr}, \hol{Loop}, \hol{Gbar}; \hol{Absm}), the mutual
+\hol{generator} and \hol{graded_generator} (\hol{Symbol}, \hol{Gmsm},
+\hol{Tnpr}, \hol{Con0}, \hol{Con1}, \hol{Bcnb}, \hol{Bcnc}, \hol{Bcnd},
+\hol{Abar}, \hol{Allp}; \hol{Deg}), \hol{Cmbn} and \hol{Ab}. Integers are
+\hol{:int} and strings \hol{:string}. The structures are types with one
+constructor whose arguments include functions:
+\begin{holtext}
+chain_complex = Chcm (int->generator->bool) (int->generator->combination)
+effective_chain_complex = Eff chain_complex (int->generator list)
+linear_map = Mrph chain_complex chain_complex int action
+action = Zero | On_generators (int->generator->combination)
+              | On_combinations (combination->combination)
+perturbation = Pert linear_map (int->generator->int)
+reduction = Rdct chain_complex chain_complex linear_map linear_map
+                 linear_map
+equivalence = Hmeq reduction reduction
+effective_homology = Efhm equivalence effective_chain_complex
+simplicial_set = Smst (int->simplex->bool) simplex
+                      (int->int->simplex->abstract_simplex)
+simplicial_map = Smmr simplicial_set simplicial_set
+                      (int->simplex->abstract_simplex)
+space = Space simplicial_set effective_homology
+matrix = Mtrx int ((int#int)list list)
+\end{holtext}
+The names of \oc{Chcm} and \oc{Smst} are dropped (rule~1 of the plan), so
+are the functions that only read a name (\oc{complex_name},
+\oc{simplicial_set_name}) and the name arguments of the constructions. The
+measurements of 2026-12-03 showed that \hol{define_type} accepts all of
+this.
+\end{definition}
+
+\begin{definition}[Integers]\label{def:integers}
+\oc{add_int}, \oc{negate_int}, \oc{subtract_int}, \oc{multiply_int} and
+\oc{absolute_int} are the operations of \hol{:int}. \oc{quotient_int}
+truncates towards zero, as OCaml does, and \oc{remainder_int} goes with
+it:
+\begin{holtext}
+quotient_int a b =
+  if b = &0 then &0 else
+  (if (&0 <= a) = (&0 < b) then &1 else -- &1) * (abs a div abs b)
+remainder_int a b = a - quotient_int a b * b
+\end{holtext}
+(\hol{div} and \hol{rem} of HOL Light are Euclidean, so they differ from
+OCaml's for negative arguments.) \oc{gcd_int} has the equation of the
+OCaml text, with termination by \(\abs b\). \oc{sign_power k} is \(1\) if
+\(k\) is even and \(-1\) otherwise. \oc{compare_int a b} is \(-1\), \(0\)
+or~\(1\) (OCaml's \oc{Int.compare}), and \oc{compare_string} is the
+lexicographic order of the character codes, a proper prefix first (OCaml's
+\oc{String.compare}). The exception \oc{Overflow} has no counterpart: a
+theorem is about a computation that did not overflow.
+\end{definition}
+
+\begin{lemma}[Division]\label{lem:division}
+For \(b\ne0\): \(a = q b + r\) with \(q = \text{\oc{quotient_int a b}}\), \(r =
+\text{\oc{remainder_int a b}}\), \(\abs r<\abs b\), and \(r=0\) or \(r\) has
+the
+sign of~\(a\). \(\text{\oc{gcd_int a b}}\ge0\) is a greatest common divisor
+of \(a\) and~\(b\), and it is \(0\) only for \(a=b=0\).
+\end{lemma}
+\begin{pf}{\ref{def:integers}}
+From the properties of \hol{div} on \(\abs a,\abs b\). The gcd by
+induction on~\(\abs b\), since \(\gcd(a,b)=\gcd(b,r)\).
+\end{pf}
+
+\begin{definition}[Prelude]\label{def:prelude}
+\texttt{ml/port/prelude.ml} defines the functions of OCaml's library that
+the text uses, with the OCaml names and meanings and with indices in
+\hol{:int}: \oc{List.init} (empty for a negative length), \oc{List.nth},
+\oc{List.nth_opt}, \oc{List.filteri}, \oc{List.find_opt},
+\oc{List.exists}, \oc{List.for_all}, \oc{List.mem}, \oc{List.filter_map},
+\oc{List.concat_map}, \oc{List.fold_left}, \oc{List.fold_right},
+\oc{List.rev}, \oc{List.rev_append}, \oc{List.rev_map},
+\oc{List.length} (as an integer), \oc{List.stable_sort},
+\oc{List.sort_uniq} and \oc{string_of_int} (the decimal digits, with a
+minus sign; it builds the names of cells such as \oc{Cell "s3"}). Where
+HOL Light has the function under another name (\hol{MEM}, \hol{EXISTS},
+\hol{ALL}, \hol{FILTER}, \hol{MAP}, \hol{REVERSE}, \hol{ITLIST}, \hol{EL})
+the prelude defines the OCaml name by it. The dotted names become
+\oc{list_init}, \oc{list_nth} and so on.
+\end{definition}
+
+\begin{remark}[Sorting]\label{rem:sort}
+For a comparison \(c\) that is a total preorder, a stable sort of a list
+is determined by its specification: it is the permutation of the list
+that is sorted by~\(c\) and keeps the order of elements that compare
+equal. So \oc{list_stable_sort} may be defined as insertion sort, and it is
+then equal to OCaml's merge sort on every input, not only similar to it.
+Likewise \oc{list_sort_uniq c l} for a total order~\(c\) is the strictly
+increasing list of the elements of~\(l\). These are the two lemmas to prove
+about them; nothing else depends on the algorithm.
+\end{remark}
+
+\begin{definition}[Partial functions and memoization]\label{def:partial}
+Where the OCaml text calls \oc{invalid_arg}, the HOL Light text returns a
+fixed value of the right type (the zero combination, the empty list, the
+argument itself), and says which in a comment; no theorem mentions this
+value, because the membership predicates and the validity predicates of
+this document are hypotheses wherever it could occur. The memoizers are
+the identity, so \oc{chain_complex member d} is \oc{Chcm member d},
+\oc{map_on_generators s t k f} is \oc{Mrph s t k (On_generators f)}, and
+\oc{memoize_map} and \oc{compose_maps_memoized} return the plain maps.
+Local recursive functions are lifted to the top level, in both texts
+(Task~\ref{task:lift}).
+\end{definition}
+
+\subsection{Chains and groups}
+
+\begin{definition}[Terms and their chains]\label{def:chain}
+A \emph{term list} is a list of pairs \((a,g)\) of an integer and a
+generator. Its chain is an element of the free abelian group on the
+generators:
+\begin{holtext}
+terms_chain [] = frag_0
+terms_chain (CONS (a,g) l) =
+  frag_add (frag_cmul a (frag_of g)) (terms_chain l)
+chain_of (Cmbn n l) = terms_chain l
+\end{holtext}
+A term list is \emph{valid}, \hol{valid_terms l}, if its generators are
+strictly increasing in the order \oc{compare_generator} and its
+coefficients are nonzero. A combination lies in \(C_n\) of a membership
+predicate \(m\) if
+\begin{holtext}
+combination_in m n (Cmbn k l) <=>
+  k = n /\ valid_terms l /\ (!a g. MEM (a,g) l ==> m n g)
+\end{holtext}
+\end{definition}
+
+\begin{definition}[Group complexes and their homology]\label{def:gc}
+A \emph{group complex} is a pair \((C,d)\) of a family of groups \(C\colon
+\text{\hol{int->A group}}\) and a family of maps
+\(d\colon\text{\hol{int->A->A}}\) such
+that every \(C_n\) is abelian, \(d_n\) is a homomorphism \(C_n\to
+C_{n-1}\), and \(d_{n-1}(d_n x)=0\) for \(x\in C_n\):
+\begin{holtext}
+group_complex (C,d) <=>
+  (!n. abelian_group (C n)) /\
+  (!n. group_homomorphism (C n,C (n - &1)) (d n)) /\
+  (!n x. x IN group_carrier (C n)
+         ==> d (n - &1) (d n x) = group_id (C (n - &2)))
+\end{holtext}
+Its \(n\)-th homology group is the cycles modulo the boundaries:
+\begin{holtext}
+complex_homology (C,d) n =
+  quotient_group
+    (subgroup_generated (C n) (group_kernel (C n,C (n - &1)) (d n)))
+    (group_image (C (n + &1),C n) (d (n + &1)))
+\end{holtext}
+The boundaries are a subgroup of the cycles, which is abelian, so the
+quotient is a group (\hol{QUOTIENT_GROUP}); write \(Z_n\) and \(B_n\) for
+the two sets.
+\end{definition}
+
+\begin{definition}[The group complex of a chain complex]\label{def:complexof}
+\begin{holtext}
+complex_of (Chcm m d) =
+  (\n. free_abelian_group {g | m n g}),
+  (\n. frag_extend (\g. chain_of (d n g)))
+\end{holtext}
+So \(C_n\) is the free abelian group on the generators of degree~\(n\), and
+the differential is the linear extension of the differential on
+generators. For a simplicial set~\(X\),
+\begin{holtext}
+simplicial_homology X n = complex_homology (complex_of (chains X)) n
+\end{holtext}
+is its simplicial homology: the homology of its normalized chain complex.
+\end{definition}
+
+\begin{definition}[The group of an \oc{abelian_group}]\label{def:groupof}
+\begin{holtext}
+group_of (Ab r ts) =
+  product_group {i | i < num_of_int r + LENGTH ts}
+    (\i. integer_mod_group
+           (if i < num_of_int r then 0
+            else num_of_int (EL (i - num_of_int r) ts)))
+\end{holtext}
+that is \(\Z^r\oplus\Z/t_1\oplus\dots\oplus\Z/t_k\)
+(\hol{integer_mod_group 0} is \hol{integer_group}). A value is
+\emph{normal}, \hol{normal_abelian_group (Ab r ts)}, if \(r\ge0\) and
+\(1<t_1\mid t_2\mid\dots\mid t_k\); the values that Terzo returns are
+normal (Theorem~\ref{thm:complex}), and two normal values with isomorphic
+groups are equal, which is not needed here.
+\end{definition}
+
+\begin{definition}[Linear maps and their meaning]\label{def:mapfrag}
+The meaning of a linear map \(m\) of degree \(k\) on \(C_n\) is the
+linear extension of its values on generators:
+\begin{holtext}
+map_frag m n = frag_extend (\g. chain_of (apply_map_generator m n g))
+\end{holtext}
+\end{definition}

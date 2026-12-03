@@ -1,0 +1,451 @@
+\section{M3: simplicial and singular homology of a finite simplicial
+complex}\label{sec:m3}
+
+This milestone needs \texttt{Multivariate/homology.ml}, with its session of
+about a gigabyte (see \texttt{terzo-hol-light/CLAUDE.md}). All its new
+files are in \texttt{ml/proof/}: there is no OCaml counterpart, except
+for \oc{complex_set} and \oc{complex_space}, which are ported in M2.
+
+The plan proposed to make Harrison's singular chains an instance of the
+abstract complexes of this document. That is not needed: the comparison
+map below goes directly into his groups, and his theorems are used as they
+are.
+
+\subsection{Complexes as sets of simplices}
+
+\begin{definition}[Vertex complexes]\label{def:vcomplex}
+A \emph{vertex list} is a nonempty strictly increasing list of
+nonnegative integers. A \emph{vertex complex} is a finite set \(K\) of
+vertex lists that contains every nonempty subsequence of each of its
+elements (\hol{vertex_complex K}). Its \(n\)-simplices are its lists of
+length \(n+1\). In HOL Light:
+\begin{holtext}
+vertex_list l <=> ~(l = []) /\ ALL (\v. &0 <= v) l /\ PAIRWISE (<) l
+subsequence l m <=> ?p. PAIRWISE (<) p /\ ALL (\i. i < LENGTH m) p /\
+                        l = MAP (\i. EL i m) p
+vertex_complex K <=>
+  FINITE K /\ (!l. l IN K ==> vertex_list l) /\
+  (!l m. m IN K /\ ~(l = []) /\ subsequence l m ==> l IN K)
+\end{holtext}
+(for a strictly increasing \(m\), the subsequences are the strictly
+increasing lists of elements of~\(m\); prove that and use whichever form
+is convenient). The vertex complex of a list of facets is
+\begin{holtext}
+facet_simplices fs =
+  {l | vertex_list l /\ ?f. MEM f fs /\ subsequence l f}
+\end{holtext}
+the \emph{faces} of a vertex list \(l\) are the nonempty subsequences,
+\hol{simplex_faces l}, and its boundary is \hol{simplex_faces l DELETE
+l}. A \emph{subcomplex} \(L\subseteq K\) is a vertex complex contained
+in~\(K\).
+\end{definition}
+
+\begin{definition}[The chains of a vertex complex]\label{def:vchains}
+\begin{holtext}
+vertex_generators K n =
+  {Gmsm (Vertices l) | l IN K /\ &(LENGTH l) = n + &1}
+vertex_boundary n l =
+  if n < &1 then frag_0 else
+  iterate frag_add (0..num_of_int n)
+    (\i. frag_cmul (--(&1) pow i)
+           (frag_of (Gmsm (Vertices (vertices_face (&i) l)))))
+vertex_chains K =
+  (\n. free_abelian_group (vertex_generators K n)),
+  (\n. frag_extend (\g. vertex_boundary n (generator_vertices g)))
+\end{holtext}
+where \hol{generator_vertices (Gmsm (Vertices l)) = l}.
+\end{definition}
+
+\begin{lemma}[Chains of complexes]\label{lem:vchains}
+For a vertex complex \(K\), \hol{vertex_chains K} is a group complex, and
+for a subcomplex \(L\), the carriers of \hol{vertex_chains L} are
+subgroups of those of \hol{vertex_chains K} with the same differential.
+For valid facets \(fs\) and every \(n\), \hol{simplicial_homology
+(complex_set fs) n} is equal to \hol{complex_homology (vertex_chains
+(facet_simplices fs)) n}.
+\end{lemma}
+\begin{pf}{\ref{thm:chains}, \ref{thm:finite}}
+The first claim as in Theorem~\ref{thm:chains} (the faces of a vertex
+list are non-degenerate, and the identity is the list lemma of
+Theorem~\ref{thm:finite}(c)). The last: the groups are the same, since a
+\oc{Vertices l} is a member of \oc{complex_set fs} in dimension \(n\)
+exactly when \(l\in\text{\hol{facet_simplices fs}}\) has length \(n+1\); and
+the
+two differentials agree on the generators, so on the carriers, and the
+homology depends only on the differential on the carriers.
+\end{pf}
+
+\subsection{The exact sequence of a pair}
+
+\begin{definition}[Relative homology]\label{def:relhom}
+Let \((C,d)\) be a group complex and \(D\) a family of subgroups
+\(D_n\subseteq C_n\) with \(d_n(D_n)\subseteq D_{n-1}\) (a
+\emph{subcomplex}). The relative cycles and boundaries are
+\[
+Z_n(C,D) = \{x\in C_n : d_nx\in D_{n-1}\},\qquad
+B_n(C,D) = \{d_{n+1}y + x : y\in C_{n+1},\ x\in D_n\},
+\]
+and
+\begin{holtext}
+relative_complex_homology (C,d) D n =
+  quotient_group (subgroup_generated (C n) (relative_cycles (C,d) D n))
+                 (relative_boundaries (C,d) D n)
+\end{holtext}
+\(D\) is a group complex with the subgroups and the same \(d\); with
+\(D_n=\{0\}\) the relative homology is \hol{complex_homology}. Three
+homomorphisms connect them: \(i_n\colon H_n(D)\to H_n(C)\) and \(j_n\colon
+H_n(C)\to H_n(C,D)\), which map the class of \(x\) to the class of \(x\),
+and the connecting map \(\partial_n\colon H_n(C,D)\to H_{n-1}(D)\), which
+maps the class of \(x\) to the class of~\(d_nx\). Their definitions are
+those of Definition~\ref{def:induced}: the image of an element chosen in
+the class.
+\end{definition}
+
+\begin{theorem}[The exact sequence of a pair]\label{thm:les}
+In the situation of Definition~\ref{def:relhom}, \(i_n\), \(j_n\) and
+\(\partial_n\) are well-defined homomorphisms, and for every \(n\):
+\begin{holtext}
+group_exactness (H_n(D), H_n(C), H_n(C,D)) (i_n, j_n)
+group_exactness (H_n(C), H_n(C,D), H_(n-1)(D)) (j_n, d_n)
+group_exactness (H_n(C,D), H_(n-1)(D), H_(n-1)(C)) (d_n, i_(n-1))
+\end{holtext}
+(written informally; \(d_n\) is the connecting map \(\partial_n\)).
+\end{theorem}
+\begin{pf}{\ref{def:relhom}}
+Well-defined: cycles go to relative cycles, boundaries to relative
+boundaries, and \(d_n\) maps a relative cycle to a cycle of~\(D\) (since
+\(d\circ d=0\)) and a relative boundary \(d_{n+1}y+x\) to \(d_nx\), a
+boundary of~\(D\). Exactness:
+\begin{itemize}
+\item at \(H_n(C)\): \(j_ni_n=0\) since a cycle of \(D\) is a relative
+  boundary. If \(j_n[z]=0\), then \(z=d_{n+1}y+x\) with \(x\in D_n\); \(x\)
+  is a cycle of \(D\) and \([z]=[x]=i_n[x]\).
+\item at \(H_n(C,D)\): \(\partial_nj_n[z]=[d_nz]=0\). If \(\partial_n[x]
+  =0\), then \(d_nx=d_nx'\) with \(x'\in D_n\); \(x-x'\) is a cycle and
+  \(j_n[x-x']=[x]\), since \(x'\in B_n(C,D)\).
+\item at \(H_{n-1}(D)\): \(i_{n-1}\partial_n[x]=[d_nx]=0\) in \(H_{n-1}(C)\).
+  If a cycle \(y\) of \(D\) is \(d_nx\) with \(x\in C_n\), then \(x\) is a
+  relative cycle and \(\partial_n[x]=[y]\). \qedhere
+\end{itemize}
+\end{pf}
+
+\begin{lemma}[Algebraic excision]\label{lem:algexc}
+Let \(L\), \(S\) be subcomplexes of a vertex complex \(K\) with \(L\cup
+S=K\), and \(T=L\cap S\). The map induced by the identity on chains is
+an isomorphism from the relative homology of the chains of \(S\) and \(T\)
+to that of the chains of \(K\) and~\(L\), in every degree.
+\end{lemma}
+\begin{pf}{\ref{thm:les}}
+Write \(C^X\) for the chains of~\(X\). Surjective: a relative cycle \(c\)
+of \((C^K,C^L)\) splits as \(c=c'+e\) with \(c'\in C^S_n\) and \(e\in
+C^L_n\) (\hol{FRAG_SPLIT}, since the generators of \(K\) are those of \(S\)
+and~\(L\)). Then \(d c' = dc - de\) is in \(C^L\) and in \(C^S\), so in
+\(C^T\) (a chain whose support is in both generator sets is in their
+intersection); so \(c'\) is a relative cycle of \((C^S,C^T)\), and its
+class maps to the class of~\(c\). Injective: if a relative cycle \(c'\) of
+\((C^S,C^T)\) is \(d b + x\) with \(b\in C^K_{n+1}\) and \(x\in C^L_n\),
+split \(b=b'+e\) with \(b'\in C^S\), \(e\in C^L\). Then \(c'-db' = de+x\)
+is in \(C^S\) and in \(C^L\), so in \(C^T\), and \(c'\) is a relative
+boundary of \((C^S,C^T)\).
+\end{pf}
+
+\subsection{The polyhedron and the comparison map}
+
+\begin{definition}[The polyhedron]\label{def:polyhedron}
+Points are in \hol{:num->real} with the product topology, as in
+\texttt{homology.ml}. A vertex \(v\) is the point
+\begin{holtext}
+vertex_point v = \i. if &i = v then &1 else &0
+\end{holtext}
+also written \(e_v\). The closed simplex of a vertex list \(l\) is
+\begin{holtext}
+closed_simplex l =
+  {x | (!i. &0 <= x i) /\ (!i. ~MEM (&i) l ==> x i = &0) /\
+       sum {i | MEM (&i) l} x = &1}
+\end{holtext}
+and the polyhedron of a vertex complex and its topology are
+\begin{holtext}
+realization K = UNIONS {closed_simplex l | l IN K}
+realization_topology K =
+  subtopology (product_topology (:num) (\i. euclideanreal))
+              (realization K)
+\end{holtext}
+Write \(\poly K\) and \(\mathcal T_K\) for them.
+\end{definition}
+
+\begin{lemma}[Closed simplices]\label{lem:closedsimplex}
+For vertex lists \(l\), \(m\) and vertex complexes \(K\), \(L\):
+\begin{enumerate}[label=(\alph*)]
+\item \hol{closed_simplex l} is the image of \hol{standard_simplex n},
+  \(n+1=\text{\hol{LENGTH}}\,l\), under \(x\mapsto\sum_{j\le n}x_j\,e_{l_j}\),
+  the
+  map of \hol{oriented_simplex n (\j. vertex_point (EL j l))}; it is convex,
+  and closed in the product topology. \(\poly K\) is closed.
+\item \hol{closed_simplex l INTER closed_simplex m} is the closed simplex
+  of the common vertices of \(l\) and \(m\), or empty if there are none;
+  closed simplices of subsequences are contained in that of~\(l\).
+\item \(\poly{K}\cap\poly{L} = \poly{K\cap L}\) for subcomplexes
+  \(K\), \(L\) of a vertex complex, and \(\poly{K\cup L} = \poly K\cup
+  \poly L\).
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{def:polyhedron}}
+(a) The coordinates of the image of \(x\) are \(x_j\) at \(l_j\) and 0
+elsewhere. Closed: an intersection of the closed sets \(\{x : x_i\ge0\}\),
+\(\{x:x_i=0\}\) and \(\{x:\sum_{i\in l}x_i=1\}\), each the preimage of a
+closed set under a continuous map (\hol{CONTINUOUS_MAP_PRODUCT_PROJECTION},
+finite sums); a finite union of closed sets. (b) A point of both has
+support in the common vertices, and its coordinates sum to 1. (c) From
+(b), since a complex contains the faces of its simplices.
+\end{pf}
+
+\begin{definition}[The comparison map]\label{def:comparison}
+For a vertex list \(l\) of length \(n+1\), its singular simplex is
+\(\sigma_l = \text{\hol{oriented_simplex n (\j. vertex_point (EL j l))}}\), and
+for \(n\ge0\) the comparison of chains is
+\begin{holtext}
+comparison_chain n =
+  frag_extend (\g. frag_of (oriented_simplex (num_of_int n)
+                     (\j. vertex_point (EL j (generator_vertices g)))))
+\end{holtext}
+For a vertex complex \(K\) with subcomplex \(L\), the comparison on
+homology maps \(H_n(C^K,C^L)\) to
+\hol{relative_homology_group (n,realization_topology K,realization L)}:
+for \(n\ge0\) the class of \(x\) goes to
+\holm{homologous\_rel (num\_of\_int n,\(\mathcal T_K\),\(\poly L\))
+(comparison\_chain n x)}, and for \(n<0\) everything goes to the unique
+element. Write \(\varphi\) for it, and \(\varphi_K\) for \(L=\emptyset\),
+which goes from \hol{complex_homology (vertex_chains K) n} to
+\holm{homology\_group (n,\(\mathcal T_K\))}.
+\end{definition}
+
+\begin{lemma}[The comparison is natural]\label{lem:comparison}
+Let \(L\) be a subcomplex of the vertex complex \(K\).
+\begin{enumerate}[label=(\alph*)]
+\item For \(l\in K\) of length \(n+1\), \(\sigma_l\) is a singular
+  \(n\)-simplex of \(\mathcal T_K\), and of \holm{subtopology \(\mathcal
+  T_K\) \(\poly L\)} if \(l\in L\).
+\item For \(n\ge1\) and \(k\le n\), \holm{singular\_face n k
+  \(\sigma_l\)} \(=\sigma_{l'}\), with \(l'\) the list \(l\) without its
+  \(k\)-th element. Hence \hol{chain_boundary n (comparison_chain n x)} \(=\)
+  \hol{comparison_chain (n-1)} \((d_nx)\) for \(x\) in the chains of \(K\)
+  in degree \(n\ge1\), and both sides are 0 for \(n=0\).
+\item \(\varphi\) is a well-defined homomorphism for every \(n\).
+\item (Inclusions.) For subcomplexes \(L'\subseteq L\), \(K'\subseteq K\)
+  with \(L'\subseteq K'\), \(\varphi\) commutes with the maps induced by
+  the inclusions: the simplicial one of Definition~\ref{def:induced}, and
+  \holm{hom\_induced n (\(\mathcal T_{K'}\),\(\poly{L'}\)) (\(\mathcal
+  T_K\),\(\poly L\)) (\textbackslash x. x)}.
+\item (Connecting maps.) On \(H_n(C^K,C^L)\), \(\varphi_L\circ\partial_n
+  = \beta\circ\varphi\), where \(\beta\) is \holm{hom\_boundary n
+  (\(\mathcal T_K\),\(\poly L\))}.
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{lem:closedsimplex}, \ref{thm:les}}
+(a) \hol{SIMPLICIAL_SIMPLEX_ORIENTED_SIMPLEX}: the image of the standard
+simplex is the closed simplex of \(l\), which lies in \(\poly K\) (in
+\(\poly L\)), by Lemma~\ref{lem:closedsimplex}(a). (b)
+\hol{SINGULAR_FACE_ORIENTED_SIMPLEX}; the signs of \hol{chain_boundary} are
+\((-1)^k\), those of \hol{vertex_boundary} \((-1)^i\). (c) By (a) and (b)
+relative cycles go to relative cycles (\hol{singular_relcycle}) and
+relative boundaries to relative boundaries; homomorphism by linearity.
+(d) \hol{HOM_INDUCED_CHAIN_MAP}, and \hol{chain_map n (\x. x) c = c} for a
+singular chain (\hol{CHAIN_MAP_ID}). Note that \holm{subtopology
+\(\mathcal T_K\) \(\poly{L}\)} is \(\mathcal T_L\)
+(\hol{SUBTOPOLOGY_SUBTOPOLOGY}, \(\poly L\subseteq\poly K\)). (e) For
+\(n\ge1\), the third clause of the specification of \hol{hom_boundary}
+(\texttt{homology.ml}, before its \hol{new_specification}) gives the class
+of \hol{chain_boundary n c}, which is the comparison of \(d_nx\) by (b).
+For \(n\le0\) the target \holm{homology\_group (n-1,\(\mathcal T_L\))} is a
+group with one element.
+\end{pf}
+
+\subsection{The full simplex}
+
+\begin{lemma}[The simplicial homology of a simplex]\label{lem:simplexhom}
+Let \(K=\text{\hol{simplex_faces}}\,l_0\) and \(v_0\) the first vertex of
+\(l_0\).
+Then \(H_n(K)\) is trivial for \(n\ne0\), and \(a\mapsto a[v_0]\) is an
+isomorphism from \(\Z\) to \(H_0(K)\).
+\end{lemma}
+\begin{pf}{\ref{lem:vchains}}
+The cone with vertex \(v_0\): let \(h(l) = v_0l\) (the list \(l\) with
+\(v_0\) in front) if \(v_0\notin l\), and \(h(l)=0\) otherwise, extended
+linearly; \(h\) maps \(n\)-chains of \(K\) to \((n+1)\)-chains of \(K\),
+since \(v_0\) is the least vertex of \(l_0\). For \(n\ge1\) and an
+\(n\)-simplex \(l=[w_0,\dots,w_n]\): if \(v_0\notin l\),
+\(d\,h(l) = l - \sum_i(-1)^iv_0(l\setminus w_i) = l - h(dl)\); if
+\(v_0=w_0\), \(h(l)=0\) and \(h(dl) = h(l\setminus w_0) = l\), because the
+other faces contain \(v_0\). So \(dh+hd=1\) in degrees \(n\ge1\), and
+every cycle of positive degree is a boundary. In degree 0, \(dh(w) = w -
+v_0\) for every vertex \(w\) (also for \(w=v_0\)), so every class is a
+multiple of \([v_0]\); and the sum of the coefficients vanishes on
+boundaries, so \(a[v_0]=0\) only for \(a=0\). Negative degrees have no
+generators.
+\end{pf}
+
+\begin{lemma}[The comparison for a simplex]\label{lem:fullsimplex}
+For \(K = \text{\hol{simplex_faces}}\,l_0\), \(\varphi_K\) is an isomorphism in
+every degree.
+\end{lemma}
+\begin{pf}{\ref{lem:simplexhom}, \ref{lem:closedsimplex},
+\ref{lem:comparison}}
+\(\poly K\) is the closed simplex of \(l_0\), which is convex and nonempty,
+so \(\mathcal T_K\) is contractible (\hol{CONTRACTIBLE_SPACE}, with the
+homotopy \((t,x)\mapsto(1-t)x+te_{v_0}\), continuous by
+\hol{CONTINUOUS_MAP_COMPONENTWISE_UNIV}) and path-connected. For \(n\ne0\)
+both groups are trivial (Lemma~\ref{lem:simplexhom},
+\hol{TRIVIAL_HOMOLOGY_GROUP_CONTRACTIBLE_SPACE}), and a homomorphism
+between trivial groups is an isomorphism. For \(n=0\): \(\varphi_K\)
+maps \(a[v_0]\) to \(a\) times the class of \hol{frag_of}\,\(\sigma_{[v_0]}\),
+and both \(a\mapsto a[v_0]\) (Lemma~\ref{lem:simplexhom}) and \(a\mapsto
+a\,[\text{\hol{frag_of}}\,\sigma_{[v_0]}]\)
+(\hol{GROUP_ISOMORPHISM_INTEGER_ZEROTH_HOMOLOGY_GROUP}) are isomorphisms
+from~\(\Z\).
+\end{pf}
+
+\subsection{Geometry: removing a maximal simplex}
+
+\begin{lemma}[Excision of a maximal simplex]\label{lem:geometry}
+Let \(K\) be a vertex complex, \(s\in K\) maximal (no other element of
+\(K\) has \(s\) as a subsequence), \(L=K\setminus\{s\}\),
+\(S=\text{\hol{simplex_faces}}\,s\) and \(T = S\setminus\{s\}\). Then
+\holm{hom\_induced n (\(\mathcal T_S\),\(\poly T\)) (\(\mathcal
+T_K\),\(\poly L\)) (\textbackslash x. x)} is an isomorphism for every~\(n\).
+\end{lemma}
+\begin{pf}{\ref{lem:closedsimplex}}
+\(L\), \(S\), \(T\) are vertex complexes, \(K=L\cup S\) and \(L\cap S=T\),
+so \(\poly L\cap\poly S=\poly T\) (Lemma~\ref{lem:closedsimplex}(c)). Let
+\(k+1\) be the length of \(s\), \(b\) its barycentre (coordinates
+\(1/(k+1)\) on \(s\)), and \(\mu(x) = \min_{i\in s}x_i\).
+
+\emph{The radial projection.} For \(x\in\poly S\setminus\{b\}\),
+\(\mu(x)<1/(k+1)\) (otherwise all coordinates on \(s\) are \(1/(k+1)\) and
+\(x=b\)). Let \(r(x)_i = (x_i-\mu(x))/(1-(k+1)\mu(x))\) for \(i\in s\) and
+\(r(x)_i=0\) otherwise. Then \(r(x)\) is in the closed simplex of \(s\)
+and has a zero coordinate on \(s\), so it is in \(\poly T\); \(r(x) = x\)
+for \(x\in\poly T\), where \(\mu(x)=0\); \(r\) is continuous on
+\(\poly S\setminus\{b\}\) (a minimum of finitely many coordinates, a
+positive denominator; \hol{CONTINUOUS_MAP_COMPONENTWISE_UNIV}); and
+\(r(x)-b = (x-b)/(1-(k+1)\mu(x))\). The homotopy \(H(t,x) =
+(1-t)r(x)+tx\) stays in \(\poly S\setminus\{b\}\): in the closed simplex by
+convexity, and \(H(t,x)-b\) is a positive multiple of \(x-b\ne0\). Extend
+\(r\) and \(H\) by the identity on \(\poly L\): they agree on the
+intersection \(\poly T\), and \(\poly S\setminus\{b\}\) and \(\poly L\) are
+closed in \(\poly K\setminus\{b\}\), so the extensions are continuous
+(pasting, \hol{CONTINUOUS_MAP_CASES} or a closed-pasting lemma). So the
+inclusions \(\poly T\to\poly S\setminus\{b\}\) and \(\poly L\to\poly
+K\setminus\{b\}\) are homotopy equivalences, and induce isomorphisms of
+the homology groups (\hol{HOMOTOPY_EQUIVALENCE_HOMOLOGY_GROUP_ISOMORPHISM}).
+(If \(k=0\), \(\poly S=\{b\}\) and \(T=\emptyset\); all of this holds
+vacuously.)
+
+\emph{Three isomorphisms.} (i) The inclusion \((\poly S,\poly T)\to(\poly
+S,\poly S\setminus\{b\})\) induces isomorphisms of relative homology: the
+five lemma (\hol{FIVE_LEMMA}) on the exact sequences of the two pairs
+(\hol{HOMOLOGY_EXACTNESS_AXIOM_1} to \hol{_3}), with the isomorphism just
+found on the subspaces and the identity on \(\poly S\); the squares commute
+by \hol{NATURALITY_HOM_INDUCED} and \hol{HOM_INDUCED_COMPOSE}. (ii) The
+same for \((\poly K,\poly L)\to(\poly K,\poly K\setminus\{b\})\). (iii)
+Excision (\hol{HOMOLOGY_EXCISION_AXIOM}, with \(top=\mathcal T_K\),
+\(s=\poly K\), \(t = \poly K\setminus\{b\}\), \(u = \poly
+K\setminus\poly S\)): the inclusion \((\poly S,\poly S\setminus\{b\})\to
+(\poly K,\poly K\setminus\{b\})\) induces isomorphisms. Its hypothesis:
+the interior of \(t\) in \(\mathcal T_K\) is \(t\) (points are closed),
+and the closure of \(u\) misses \(b\). For the latter let \(O = \{x :
+x_i>0 \text{ for all } i\in s\}\), open in the product topology (finitely
+many coordinates, \hol{OPEN_IN_PRODUCT_TOPOLOGY}), with \(b\in O\). A
+point of \(\poly K\cap O\) is in the closed simplex of some \(t\in K\), and
+its positive coordinates on \(s\) make \(s\) a subsequence of \(t\), so
+\(t=s\) by maximality: \(\poly K\cap O\subseteq\poly S\). So \(u\) lies in
+the closed set \(\poly K\setminus O\), and so does its closure.
+
+The composites \((\poly S,\poly T)\to(\poly K,\poly L)\to(\poly K,\poly
+K\setminus\{b\})\) and \((\poly S,\poly T)\to(\poly S,\poly
+S\setminus\{b\})\to(\poly K,\poly K\setminus\{b\})\) are the same inclusion
+(\hol{HOM_INDUCED_COMPOSE}), and three of the four maps are isomorphisms,
+so the fourth is one.
+\end{pf}
+
+\subsection{The induction}
+
+\begin{theorem}[Simplicial and singular homology]\label{thm:vbridge}
+For every vertex complex \(K\) and every \(n\), \(\varphi_K\) is an
+isomorphism from \hol{complex_homology (vertex_chains K) n} to
+\holm{homology\_group (n,\(\mathcal T_K\))}.
+\end{theorem}
+\begin{pf}{\ref{thm:les}, \ref{lem:algexc}, \ref{lem:comparison},
+\ref{lem:fullsimplex}, \ref{lem:geometry}}
+By induction on the number of simplices of \(K\), for all \(n\) at once.
+If \(K\) is empty, both groups are trivial (no generators;
+\hol{TRIVIAL_HOMOLOGY_GROUP_EMPTY}). If \(K\) is
+\hol{simplex_faces}\,\(l_0\), this is Lemma~\ref{lem:fullsimplex}.
+Otherwise take \(s\in K\) of maximal length; it is maximal, and with
+\(L\), \(S\), \(T\) as in Lemma~\ref{lem:geometry}, each of \(L\), \(S\),
+\(T\) has fewer simplices than~\(K\) (\(S\ne K\)), so \(\varphi_L\),
+\(\varphi_S\) and \(\varphi_T\) are isomorphisms in every degree.
+\begin{enumerate}
+\item \(\varphi\colon H_n(C^S,C^T)\to H_n(\mathcal T_S,\poly T)\) is an
+  isomorphism: the five lemma on
+  \[
+  H_n(T)\to H_n(S)\to H_n(S,T)\to H_{n-1}(T)\to H_{n-1}(S)
+  \]
+  and the singular sequence of the pair (\hol{HOMOLOGY_EXACTNESS_AXIOM_1}
+  to \hol{_3}), with the vertical maps \(\varphi_T\), \(\varphi_S\),
+  \(\varphi\), \(\varphi_T\), \(\varphi_S\); exactness by
+  Theorem~\ref{thm:les}, the squares by Lemma~\ref{lem:comparison}(d,e).
+\item \(\varphi\colon H_n(C^K,C^L)\to H_n(\mathcal T_K,\poly L)\) is an
+  isomorphism: in the square of the inclusions of \((S,T)\) into
+  \((K,L)\), which commutes by Lemma~\ref{lem:comparison}(d), the
+  simplicial side is an isomorphism by Lemma~\ref{lem:algexc}, the
+  singular side by Lemma~\ref{lem:geometry}, and the other comparison
+  by~1.
+\item \(\varphi_K\) is an isomorphism in degree \(n\): the five lemma on
+  \[
+  H_{n+1}(K,L)\to H_n(L)\to H_n(K)\to H_n(K,L)\to H_{n-1}(L)
+  \]
+  and its singular counterpart, with the vertical maps \(\varphi\),
+  \(\varphi_L\), \(\varphi_K\), \(\varphi\), \(\varphi_L\), of which the
+  four outer ones are isomorphisms by 2 and the induction hypothesis.
+  \qedhere
+\end{enumerate}
+\end{pf}
+
+\begin{theorem}[\hol{SIMPLICIAL_EQ_SINGULAR}]\label{thm:bridge}
+\begin{holtext}
+!fs n. valid_facets fs
+       ==> simplicial_homology (complex_set fs) n isomorphic_group
+           homology_group (n,realization_topology (facet_simplices fs))
+\end{holtext}
+\end{theorem}
+\begin{pf}{\ref{lem:vchains}, \ref{thm:vbridge}}
+\hol{facet_simplices fs} is a vertex complex; Lemma~\ref{lem:vchains} and
+Theorem~\ref{thm:vbridge}.
+\end{pf}
+
+\begin{theorem}[\hol{TERZO_SINGULAR_HOMOLOGY}]\label{thm:tsh}
+\begin{holtext}
+!fs n. valid_facets fs
+       ==> group_of (space_homology (complex_space fs) n)
+           isomorphic_group
+           homology_group (n,realization_topology (facet_simplices fs))
+\end{holtext}
+\end{theorem}
+\begin{pf}{\ref{thm:effspace}, \ref{thm:finite}, \ref{thm:bridge}}
+Theorem~\ref{thm:effspace} for \oc{complex_space fs}
+(Theorem~\ref{thm:finite}(c)), and Theorem~\ref{thm:bridge}.
+\end{pf}
+
+\begin{remark}[Examples]\label{rem:examples}
+With \oc{smith_homology_group} evaluated in the logic for the facets of
+Task~\ref{task:complexes} (by rewriting, or \texttt{compute.ml}),
+Theorem~\ref{thm:tsh} gives theorems about singular homology such as
+\(H_1(\poly{\mathbb{RP}^2})\cong\Z/2\), in the form
+\begin{holtext}
+|- homology_group (&1,realization_topology
+                       (facet_simplices projective_plane_facets))
+   isomorphic_group integer_mod_group 2
+\end{holtext}
+Do the boundary of the tetrahedron first; the torus and the projective
+plane if the evaluation takes seconds, not minutes.
+\end{remark}

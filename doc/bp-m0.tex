@@ -1,0 +1,163 @@
+\section{M0: preparation}\label{sec:m0}
+
+The changes to the OCaml text come first, each with \texttt{dune build}
+and \texttt{dune test} in \texttt{terzo-ocaml}, and with the new names in
+\texttt{CLAUDE.md}.
+
+\begin{task}[Names]\label{task:rename}
+Four names of Terzo are constants of the HOL Light files that the port
+loads, and one name proposed in the plan is a constant of
+\texttt{Multivariate/polytope.ml}. Rename, in all files and tests:
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+old & new\\
+\midrule
+\oc{homology_group}, \oc{homology_groups} &
+\oc{smith_homology_group}, \oc{smith_homology_groups}\\
+\oc{standard_simplex_set}, \oc{standard_simplex} &
+\oc{delta_set}, \oc{delta}\\
+\oc{cartesian_product} & \oc{product_set}\\
+\oc{group_product} & \oc{simplicial_product}\\
+\oc{group_inverse} & \oc{simplicial_inverse}\\
+\oc{group_unit} & \oc{simplicial_unit}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The finite simplicial complexes of Task~\ref{task:complexes} are
+\oc{complex_set} and \oc{complex_space}, not \oc{simplicial_complex}.
+\end{task}
+
+\begin{task}[Simplices of negative dimension]\label{task:negative}
+\oc{standard_simplex_set} (now \oc{delta_set}) accepts \oc{Vertices []} as
+a simplex of dimension \(-1\): its membership is \oc{List.length l = n + 1
+&& increasing_vertices k l}, which holds for \(n=-1\) and \(l=[]\). So the
+normalized chain complex of \(\Delta^k\) has the generator
+\oc{Gmsm (Vertices [])} in degree~\(-1\) and homology \(\Z\) there, while
+its basis is empty in negative degrees and \oc{space_homology} returns~0:
+the theorem of M2 would be false for \(\Delta^k\). (Checked in the
+toplevel: \oc{simplicial_member (standard_simplex_set 2) (-1) (Vertices
+[])} is \oc{true}.) Add \oc{n >= 0 &&} to that membership. Simplicial sets
+have no simplices in negative dimension (Definition~\ref{def:validss});
+check the membership predicates of the files of M1 to M4 for the same
+slip.
+\end{task}
+
+\begin{task}[Finite simplicial complexes]\label{task:complexes}
+A new file \oc{simplicial_complexes.ml} after
+\oc{finite_simplicial_sets.ml}, with this text (or an equivalent one
+that keeps the names and the meaning):
+\begin{Verbatim}[fontsize=\small,xleftmargin=1em]
+(* whether a list of facets describes a finite simplicial complex: it
+   is not empty, and every facet is a nonempty strictly increasing
+   list of nonnegative vertices *)
+let valid_facets (fs : int list list) : bool = ...
+
+(* the simplicial set of the complex with the given facets: the
+   non-degenerate n-simplices are the Vertices l with l a strictly
+   increasing list of n + 1 vertices of one facet; the faces are those
+   of Delta, and the base point is the first vertex of the first
+   facet.  Precondition: valid_facets fs *)
+let complex_set (fs : int list list) : simplicial_set =
+  let top = List.fold_left (fun m f -> List.fold_left max m f) 0 fs in
+  let member n x =
+    match x with
+    | Vertices l ->
+      n >= 0 && List.length l = n + 1 && increasing_vertices top l
+      && List.exists (fun f -> List.for_all (fun v -> List.mem v f) l) fs
+    | Cell _ | Nerve _ | Crpr _ | Loop _ | Gbar _ -> false in
+  let face i _ x =
+    match x with
+    | Vertices l -> Absm (Dgop [], Vertices (vertices_face i l))
+    | Cell _ | Nerve _ | Crpr _ | Loop _ | Gbar _ ->
+      invalid_arg "complex_set: not a simplex of the complex" in
+  match fs with
+  | (v :: _) :: _ -> simplicial_set "complex" member (Vertices [v]) face
+  | _ -> invalid_arg "complex_set: no vertex"
+
+(* the increasing sublists of length k of a list; by recursion on l *)
+let rec sublists_of_length (k : int) (l : int list) : int list list = ...
+
+(* the space of the complex with the given facets *)
+let complex_space (fs : int list list) : space =
+  effective_space (complex_set fs) (fun n ->
+      if n < 0 then []
+      else
+        sort_simplices
+          (List.concat_map (fun f ->
+               List.map (fun l -> Vertices l) (sublists_of_length (n + 1) f))
+             fs))
+\end{Verbatim}
+Tests with known values (the triangulations were checked numerically, with
+the Betti numbers over \(\mathbb{Q}\), \(\mathbb{F}_2\) and
+\(\mathbb{F}_3\)):
+\begin{itemize}
+\item the boundary of the tetrahedron, facets 012, 013, 023 and 123:
+  \(H_0\), \(H_1\), \(H_2\) are \(\Z,0,\Z\);
+\item the torus with 7 vertices, facets \(\{i,i+1,i+3\}\) and
+  \(\{i,i+2,i+3\}\) modulo~7 (each sorted): \(\Z,\Z^2,\Z\);
+\item the projective plane with 6 vertices, facets 124, 126, 134, 135,
+  156, 235, 236, 245, 346, 456: \(\Z,\Z/2,0\);
+\item a facet that is a face of another facet, and two components (a
+  triangle and an edge): \(\Z^2,0,0\).
+\end{itemize}
+\end{task}
+
+\begin{task}[Local recursive functions]\label{task:lift}
+HOL Light has no local recursive definitions. Lift each local
+\oc{let rec} of the files of M1 to M4 to the top level, in the OCaml text,
+with what it uses of its surroundings as arguments and a name of its own:
+\oc{go} in \oc{add_terms} and in \oc{merge_sorted_terms}, \oc{scan} in
+\oc{smallest_entry}, \oc{reduce} in \oc{diagonal_entries}, \oc{insert} in
+\oc{invariant_factors}, \oc{decreasing} in \oc{degeneracy_valid},
+\oc{insert} in \oc{insert_degeneracy}, \oc{increasing} in
+\oc{increasing_vertices}. Names such as \oc{add_terms_loop},
+\oc{diagonal_reduce} and \oc{insert_invariant_factor} say what they are.
+Local functions that are not recursive (\oc{member}, \oc{d},
+\oc{lower_above}, \oc{better}) may stay local: HOL Light has
+\hol{let ... in} in terms.
+\end{task}
+
+\begin{task}[The datatypes and the prelude]\label{task:hol0}
+\texttt{ml/port/prelude.ml} (Definition~\ref{def:prelude} and
+Remark~\ref{rem:sort}) and \texttt{ml/port/datatypes.ml}
+(Definition~\ref{def:types}). The structures are defined in the port file
+of the OCaml file that defines them (\hol{chain_complex} in
+\oc{chain_complexes.ml}, and so on), as in OCaml.
+\end{task}
+
+\begin{task}[Recursion over simplices]\label{task:recursion}
+\hol{new_recursive_definition} fails (\hol{term_pmatch}) for functions
+over \hol{simplex}, which nests through two list types
+(\hol{(abstract_simplex#int)list} and \hol{abstract_simplex list}), and
+the OCaml text recurses through higher-order functions:
+\oc{compare_simplex (Gbar l) (Gbar m) = compare_list
+compare_abstract_simplex l m}. Write one derived rule that takes the
+clauses as they are written in the OCaml text and returns them as a
+theorem: it defines the function, mutually with auxiliary functions on the
+lists and on the letters, by instantiating \hol{simplex_RECURSION}, and
+then proves each written clause from the definition (for a clause through
+\oc{compare_list} or \oc{List.map}: by induction on the list). The same
+for \hol{generator}, which nests through \hol{graded_generator list}.
+Every recursive function of \texttt{order.ml} and
+\oc{simplicial_sets.ml} and every later file about simplices or
+generators goes through this rule, so that the definitions keep the OCaml
+equations. Also check \hol{define} (or
+\hol{prove_general_recursive_function_exists} with a measure) on
+\oc{add_terms_loop} and \oc{diagonal_reduce}; the measure of the second is
+in Theorem~\ref{thm:diagonal}.
+\end{task}
+
+\begin{task}[The guards of the correspondence]\label{task:guards}
+\texttt{tools/parallel.py} pairs the definitions of the two texts by name
+and reports the names that only one text has and the files whose order
+differs. The tests by evaluation: a test executable of \texttt{terzo-ocaml}
+writes \texttt{ml/tests/expected.ml}, small results printed as HOL Light
+terms (a differential of a chain complex of a sphere, a face of a simplex
+of \(\Delta^3\), \oc{diagonal_entries} of a few matrices, and
+\oc{smith_homology_group} of the sphere \(S^2\), of the Moore space
+\(M(\Z/2,2)\) and of the boundary of the tetrahedron); and
+\texttt{ml/tests/run.ml} evaluates the same expressions in the logic, by
+rewriting with the definitions or with \texttt{compute.ml}, and compares.
+\end{task}

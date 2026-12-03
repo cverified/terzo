@@ -6,6 +6,12 @@ work shows a better one, and then change this file in the same commit, so
 that it always says what is being done.  `CLAUDE.md` in this directory
 says how to work, and `../CLAUDE.md` has the design of Terzo.
 
+For M0 to M4 there is a blueprint, `../doc/blueprint.pdf` (built from
+`../doc/blueprint.tex` and `../doc/bp-*.tex` with `pdflatex`): every
+definition and statement, with proofs detailed enough to formalize
+from, and the HOL Light names.  Follow it, and correct it in the same
+commit where the work shows it to be wrong.
+
 A milestone that is done gets a line in `MILESTONES.md` (date and time,
 what, how long the whole text takes to load) and its section here shrinks
 to that.
@@ -40,14 +46,18 @@ names of the constants are explained below):
       arguments are
 
     SIMPLICIAL_EQ_SINGULAR                                         (M3)
-      |- !fs n. facets fs
+      |- !fs n. valid_facets fs
                 ==> simplicial_homology (complex_set fs) n
-                    isomorphic_group homology_group (n,polyhedron fs)
+                    isomorphic_group
+                    homology_group
+                      (n,realization_topology (facet_simplices fs))
 
     TERZO_SINGULAR_HOMOLOGY                    (M3, from the ones above)
-      |- !fs n. facets fs
-                ==> group_of (space_homology (simplicial_complex fs) n)
-                    isomorphic_group homology_group (n,polyhedron fs)
+      |- !fs n. valid_facets fs
+                ==> group_of (space_homology (complex_space fs) n)
+                    isomorphic_group
+                    homology_group
+                      (n,realization_topology (facet_simplices fs))
 
 Not goals (see `../CLAUDE.md`): the realization of simplicial sets that
 are not complexes; that the realizations of `loop_space`,
@@ -195,11 +205,11 @@ long exact sequence are defined in the same style (M1 and M3).
     terms_chain [] = frag_0 /\
     terms_chain (CONS (a,g) l) =
       frag_add (frag_cmul a (frag_of g)) (terms_chain l)
-    chain (Cmbn n l) = terms_chain l
+    chain_of (Cmbn n l) = terms_chain l
 
     complex_of (Chcm member d) =
       (\n. free_abelian_group {g | member n g}),
-      (\n. frag_extend (\g. chain (d n g)))
+      (\n. frag_extend (\g. chain_of (d n g)))
 
     group_of (Ab r ts) =
       product_group {i | i < r + LENGTH ts}
@@ -212,7 +222,7 @@ long exact sequence are defined in the same style (M1 and M3).
 `valid_reduction`, `valid_simplicial_set`, ... are the invariants that
 the comments of the OCaml text state, one predicate for each structure,
 with the same wording in its comment.  They talk about the meaning (the
-`chain` of a combination), and about the representation only where a
+`chain_of` of a combination), and about the representation only where a
 later function needs it (the terms are sorted and have no zero
 coefficient).  `is_space (Space x e)` says that `x` is a valid
 simplicial set, that `e` is valid effective homology, and that the left
@@ -234,7 +244,7 @@ In OCaml (each with `dune test`, and the names in `../CLAUDE.md`):
    after `finite_simplicial_sets.ml`): `complex_set fs`, the simplicial
    set whose non-degenerate `n`-simplices are the `Vertices l` with `l`
    an increasing list of `n + 1` vertices that is a sublist of one of
-   the facets `fs`, and `simplicial_complex fs`, the space
+   the facets `fs`, and `complex_space fs`, the space
    (`effective_space`, with the simplices listed and sorted).  Tests
    with known values: the boundary of the tetrahedron (`Z`, 0, `Z`),
    the torus with 7 vertices, facets `{i, i+1, i+3}` and `{i, i+2, i+3}`
@@ -242,13 +252,17 @@ In OCaml (each with `dune test`, and the names in `../CLAUDE.md`):
    vertices, facets 124 126 134 135 156 235 236 245 346 456 (`Z`,
    `Z/2`, 0).  The two triangulations were checked numerically (Betti
    numbers over `Q`, `F_2` and `F_3`).
-3. Lift the local recursive functions of the files of M1 and M2 (rule 7
+3. Lift the local recursive functions of the files of M1 to M4 (rule 7
    of section 2); those of later files with their milestone.
+4. `standard_simplex_set` (now `delta_set`) accepts `Vertices []` in
+   dimension -1, so the chains of `Delta^k` have `H_(-1) = Z` while
+   `smith_homology_group` gives 0: add `n >= 0` to its membership, with a
+   test (blueprint, Task "Simplices of negative dimension").
 
 In HOL Light:
 
-4. `ml/port/prelude.ml`, and `ml/port/datatypes.ml` with `define_type`.
-5. A rule for recursive definitions over `simplex` with
+5. `ml/port/prelude.ml`, and `ml/port/datatypes.ml` with `define_type`.
+6. A rule for recursive definitions over `simplex` with
    `abstract_simplex`: instantiate `simplex_RECURSION` (it has one
    function for each of the five types involved: the two types, the
    lists of abstract simplices, the lists of letters, and the letters)
@@ -257,7 +271,7 @@ In HOL Light:
    `simplicial_sets.ml` and every later file about simplices needs it.
    Likewise check `define` on a function with a measure over
    `generator`.
-6. `tools/parallel.py` and the tests by evaluation (section 2).
+7. `tools/parallel.py` and the tests by evaluation (section 2).
 
 ### M1. Linear algebra: the homology of an effective complex
 
@@ -274,8 +288,8 @@ Proofs, in this order:
    this the proofs use `=`.
 2. **Combinations** (`proof/combinations.ml`).  Each function returns a
    valid combination when its arguments are valid, and means what its
-   comment says: `chain (add_combinations c d) = frag_add (chain c)
-   (chain d)`, and so on for `scale`, `negate`, `subtract`,
+   comment says: `chain_of (add_combinations c d) = frag_add
+   (chain_of c) (chain_of d)`, and so on for `scale`, `negate`, `subtract`,
    `combination_of_terms` (which sorts and merges), `sum_combinations`
    and `linear_extension` (which is `frag_extend`).  Also: two valid
    combinations with the same chain are equal.
@@ -357,79 +371,44 @@ Proofs:
 3. `is_space`, and `TERZO_SPACE_HOMOLOGY` for effective spaces (the
    equivalence is trivial, so this is M1).
 4. `IS_SPACE_SPHERE`, `IS_SPACE_MOORE`, `IS_SPACE_DELTA`,
-   `IS_SPACE_SIMPLICIAL_COMPLEX`, and for tables in general: a table
+   `IS_SPACE_COMPLEX_SPACE`, and for tables in general: a table
    whose faces satisfy the identities gives a space.
 
 ### M3. Simplicial and singular homology of a finite simplicial complex
 
-Needs `Multivariate/homology.ml` (see `CLAUDE.md` for its session).  Write
-the proof on paper first (`doc/bridge.tex`, in the manner of
-`doc/design.tex`): every definition and statement with a proof detailed
-enough to formalize from, and have a subagent that did not write it
-referee it.  The route:
+Needs `Multivariate/homology.ml` (see `CLAUDE.md` for its session).  The
+proof on paper is section 7 of the blueprint; before formalizing it,
+have a subagent that did not write it referee that section.  The route:
 
-Definitions.  For facets `fs` (a finite list of nonempty increasing
-lists of vertices), the simplices are the nonempty sublists.  The
-vertex `v` is the point `\i. if i = v then &1 else &0` of `:num->real`;
-the closed simplex of `l` is the set of points with nonnegative
-coordinates, zero outside `l`, and sum 1; `polyhedron fs` is the union
-of the closed simplices, as a subspace of `product_topology (:num) (\i.
-euclideanreal)` (it lies in `standard_simplex k` for `k` the largest
-vertex).  The singular simplex of `Vertices l` is `oriented_simplex n
-(\j. vertex (EL j l))`.
-
-1. **The comparison map.**  `Gmsm (Vertices l)` goes to that singular
-   simplex; by `SINGULAR_FACE_ORIENTED_SIMPLEX` this commutes with the
-   differentials (in a simplicial complex no face is degenerate), so it
-   is a map of complexes `phi` from `complex_of (chains (complex_set
-   fs))` to the singular chains of the polyhedron, natural for
-   subcomplexes.
-2. **Algebra** (`proof/exact.ml`, no topology).  For a complex and a
-   subcomplex: relative cycles and boundaries as in `homology.ml`
-   (`singular_relcycle`), the three exactness statements of the long
-   exact sequence, in the form of `HOMOLOGY_EXACTNESS_AXIOM_1` to `_3`,
-   and that a map of pairs commutes with the connecting map.  Harrison's
-   proofs of the axioms are this algebra for singular chains and can be
-   followed.  Algebraic excision: if the generators of `C` are those of
-   `C'` and `D` together, and those of `D'` the common ones, then `(C',
-   D') -> (C, D)` is an isomorphism on relative homology.
-3. **Singular chains as an instance.**  `chain_group` with
-   `chain_boundary` is a `group_complex` (degrees in `:num` there,
-   `:int` here), and its `complex_homology` and relative homology are
-   Harrison's groups; so his theorems can be used for the instance.
-4. **The full simplex.**  For the complex of all faces of one simplex,
-   `phi` is an isomorphism on homology: on the simplicial side the cone
-   with the smallest vertex is a contraction, on the singular side the
-   closed simplex is convex, so contractible; in degree 0 both groups
-   are `Z`, generated by a vertex.
-5. **Geometry.**  For a facet `s` of a complex `K` that is not all of
-   `K`, with `L` the complex without `s`, the inclusion of the pair
-   (closed simplex of `s`, its boundary) in (`|K|`, `|L|`) is an
-   isomorphism on relative singular homology.  With `b` the barycentre
-   of `s`: the boundary is a deformation retract of the closed simplex
-   without `b`, and `|L|` of `|K|` without `b` (the radial projection
-   from `b`, the identity on `|L|`); and `HOMOLOGY_EXCISION_AXIOM`
-   removes `|K|` minus the closed simplex from the pair (`|K|`, `|K|`
-   without `b`).  This is the only place with real topology: the
-   formula of the projection in barycentric coordinates and its
-   continuity.
-6. **Induction on the number of simplices**, for all complexes at once
-   (the empty one included): `phi` is an isomorphism on homology in
-   every degree.  A full simplex is step 4.  Otherwise take a facet `s`
-   and `L` as in step 5.  `phi` is an isomorphism for the boundary of
-   `s` (induction) and for the full simplex of `s`, so by `FIVE_LEMMA`
-   on the sequences of that pair for its relative groups; by step 5
-   and algebraic excision then for the pair (`K`, `L`); and with the
-   induction hypothesis for `L` and `FIVE_LEMMA` again, for `K`.  This
-   needs no Mayer-Vietoris sequence, and it never has to name a
-   generator of `H_m` of a simplex modulo its boundary.
+1. **Algebra** (`proof/exact.ml`, no topology).  Vertex complexes (finite
+   sets of vertex lists closed under nonempty subsequences) and their
+   chains; relative homology of a complex and a subcomplex, the three
+   exactness statements of the long exact sequence, and algebraic
+   excision (via `FRAG_SPLIT`).
+2. **The comparison map** (`proof/bridge.ml`).  `Gmsm (Vertices l)` goes
+   to `oriented_simplex n (\j. vertex_point (EL j l))` in
+   `realization_topology K`, a subspace of `product_topology (:num)
+   (\i. euclideanreal)`; on homology it goes directly into Harrison's
+   `relative_homology_group`, and commutes with `hom_induced` and
+   `hom_boundary`.  (Singular chains need not be made an instance of
+   the abstract complexes.)
+3. **The full simplex.**  The cone on the smallest vertex on the
+   simplicial side; contractibility on the singular side; `Z` in degree 0.
+4. **Geometry.**  For a maximal simplex `s` of `K`, with `L` the complex
+   without it: the inclusion of (closed simplex of `s`, its boundary) in
+   (`|K|`, `|L|`) is an isomorphism on relative singular homology (the
+   radial projection from the barycentre, the five lemma, and
+   `HOMOLOGY_EXCISION_AXIOM`).
+5. **Induction on the number of simplices**, with `FIVE_LEMMA` twice.
 
 Then `SIMPLICIAL_EQ_SINGULAR` and `TERZO_SINGULAR_HOMOLOGY`.  As
 examples, evaluate `smith_homology_group` in the logic for the boundary
 of the tetrahedron, and for the torus and the projective plane of M0 if
 the evaluation is fast enough: theorems such as
 
-    |- homology_group (&1,polyhedron projective_plane_facets)
+    |- homology_group
+         (&1,realization_topology
+               (facet_simplices projective_plane_facets))
        isomorphic_group integer_mod_group 2
 
 ### M4. Reductions, equivalences and the perturbation lemmas
@@ -475,7 +454,7 @@ J. IGPL, 2014).  Read how they treated the homotopy before starting: if
 the recursive definition of Eilenberg and MacLane is easier to verify
 than the closed formula of `shih_homotopy`, change Terzo to it (rule 8),
 after measuring what it costs.  From here on every milestone starts
-with its proof on paper, as M3 does.
+with its proof on paper, as M0 to M4 do (the blueprint).
 
 ### M6. Fibrations
 

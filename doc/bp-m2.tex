@@ -1,0 +1,194 @@
+\section{M2: simplicial sets and their chains}\label{sec:m2}
+
+Port: \oc{simplicial_sets}, \texttt{spaces},
+\oc{finite_simplicial_sets}, \oc{simplicial_complexes}, and from
+\texttt{reductions} what \texttt{spaces} needs (the types,
+\oc{trivial_reduction}, \oc{trivial_equivalence},
+\oc{effective_homology_of_effective}, \oc{efhm_homology}). The functions of
+\oc{simplicial_sets.ml} that this milestone does not use
+(\oc{extract_common_degeneracy}, \oc{simplicial_chain_map},
+\oc{shuffle_sign}, \dots) are ported now and proved about when a later
+milestone uses them.
+
+\subsection{Degeneracies and faces}
+
+A degeneracy operator \oc{Dgop K} on simplices of dimension~\(n\) is
+\emph{valid} (\oc{degeneracy_valid n (Dgop K)}) if \(K\) is strictly
+decreasing with all indices in \([0,n-1]\); then \(K=[]\) or its head is
+its largest index. The face of an abstract simplex is computed by
+\oc{abstract_face} through \oc{face_of_degeneracy}.
+
+\begin{lemma}[Faces of degeneracies]\label{lem:dgop}
+\begin{enumerate}[label=(\alph*)]
+\item \oc{compose_degeneracies J K} has length \(\abs J+\abs K\), and
+  \oc{compose_degeneracies (Dgop []) K = K}.
+\item \oc{abstract_face X i n (Absm (Dgop []) x) = face X i n x}.
+\item Let \(K\ne[]\) be valid in dimension \(n\), with largest index \(k\),
+  and \(a=\text{\oc{Absm (Dgop K) y}}\). Then \oc{abstract_face X k n a} and
+  \oc{abstract_face X (k+1) n a} are both \oc{Absm (Dgop (TL K)) y}, and
+  for every other \(i\) in \([0,n]\), \oc{abstract_face X i n a} is
+  degenerate (its degeneracy is not empty).
+\end{enumerate}
+\end{lemma}
+\begin{pf}{}
+(a) \oc{insert_degeneracy} adds one index, by induction on \(K\); the
+second claim since the fold is over the empty list. (b)
+\oc{face_of_degeneracy i (Dgop [])} is \oc{(Dgop [], Some i)}. (c) For
+\(i=k\): \(k\in K\), and \oc{lower_above k K} removes \(k\) and lowers
+nothing, since \(k\) is the largest. For \(i=k+1\): \(k+1\notin K\) and
+\(i-1=k\in K\), the same. For another \(i\) with \(i\in K\) or \(i-1\in
+K\), the removed index \(c\) is not~\(k\), so \(K\) has at least two
+elements and the result keeps \(\abs K-1\ge1\) of them. Otherwise the
+result is \oc{Absm (compose_degeneracies d' e) z} with \(\abs{d'}=\abs K\ge
+1\), which is degenerate by~(a), whatever the face \(e\) is.
+\end{pf}
+
+\subsection{Simplicial sets and the normalized chain complex}
+
+\begin{definition}[Valid simplicial sets]\label{def:validss}
+The comment of \oc{simplicial_set}, made precise:
+\begin{holtext}
+valid_simplicial_set (Smst m base face) <=>
+  (!n x. m n x ==> &0 <= n) /\ m (&0) base /\
+  (!n x i. m n x /\ &1 <= n /\ &0 <= i /\ i <= n
+           ==> abstract_member (Smst m base face) (n - &1)
+                 (face i n x)) /\
+  (!n x i j. m n x /\ &2 <= n /\ &0 <= i /\ i < j /\ j <= n
+             ==> abstract_face (Smst m base face) i (n - &1)
+                   (face j n x) =
+                 abstract_face (Smst m base face) (j - &1) (n - &1)
+                   (face i n x))
+\end{holtext}
+There are no simplices in negative dimension, the base point is a vertex,
+faces of simplices are simplices (an abstract simplex is a member when its
+degeneracy is valid and its non-degenerate part is a member), and the
+simplicial identity \(d_id_j=d_{j-1}d_i\) (\(i<j\)) holds on the
+non-degenerate simplices, with the faces of the possibly degenerate faces
+computed by \oc{abstract_face}. Nothing more is needed for the chain
+complex.
+\end{definition}
+
+\begin{theorem}[The normalized chain complex]\label{thm:chains}
+If \hol{valid_simplicial_set X} then \hol{valid_complex (chains X)}. If
+moreover \(b\,n\) lists exactly the non-degenerate \(n\)-simplices for
+every \(n\), then \hol{valid_effective (effective_chains X b)}.
+\end{theorem}
+\begin{pf}{\ref{lem:dgop}, \ref{lem:combinations}, \ref{lem:complexof}}
+For an abstract simplex \(a\) let \(\bar a\) be \hol{frag_of (Gmsm y)} if
+\(a=\text{\oc{Absm (Dgop []) y}}\) and \hol{frag_0} if \(a\) is degenerate (the
+chain of \oc{abstract_chain}), and for \(n\ge1\) let
+\[
+D_n(a) = \sum_{i=0}^{n}(-1)^i\,\overline{\text{\oc{abstract_face X i n a}}},
+\]
+and \(D_n(a)=0\) for \(n\le0\). By the definition of \oc{chains} and
+Lemma~\ref{lem:dgop}(b),
+\[
+\text{\hol{chain_of}}\,(d_n(\text{\oc{Gmsm x}})) =
+D_n(\text{\oc{Absm (Dgop []) x}})
+\]
+for a member~\(x\) (\oc{combination_of_terms} keeps the chain). The
+differential lies in \(C_{n-1}\): the non-degenerate faces
+of a member are members.
+
+\emph{Degenerate simplices.} For a degenerate \(a\) whose degeneracy is
+valid in dimension \(n\ge1\), \(D_n(a)=0\): by Lemma~\ref{lem:dgop}(c) the
+terms for \(i=k\) and \(i=k+1\) are equal with opposite signs, and the
+others are~0.
+
+\emph{\(d\circ d=0\).} For a member \(x\) of dimension \(n\le1\) the
+claim is trivial, since \(d_{n-1}=0\) on \(C_{n-1}\). For \(n\ge2\), the
+linear extension of \(d_{n-1}\) applied to \(D_n(\text{\oc{Absm (Dgop [])
+x}})\)
+is \(\sum_i(-1)^iD_{n-1}(\text{\oc{face X i n x}})\): for a non-degenerate face
+this is the first observation, and for a degenerate one both sides are 0
+by the previous paragraph (the face is an abstract member, so its
+degeneracy is valid). Writing \(a_{ij} =
+\overline{\text{\oc{abstract_face X j (n-1) (face X i n x)}}}\), the sum is
+\(\sum_{i=0}^{n}\sum_{j=0}^{n-1}(-1)^{i+j}a_{ij}\). The map
+\((i,j)\mapsto(j,i-1)\) is a bijection from the pairs with \(j<i\) onto
+those with \(j\ge i\), with \(a_{ij}=a_{j,i-1}\) by the simplicial
+identity of Definition~\ref{def:validss}, and it changes the sign. So the
+sum is~0.
+
+The effective complex: \oc{effective_chains} maps the basis to the
+\oc{Gmsm} generators; Lemma~\ref{lem:complexof}.
+\end{pf}
+
+\begin{theorem}[\hol{TERZO_SPACE_HOMOLOGY} for effective spaces]
+\label{thm:effspace}
+\begin{holtext}
+!X b n. valid_simplicial_set X /\
+        (!k x. MEM x (b k) <=> simplicial_member X k x)
+        ==> group_of (space_homology (effective_space X b) n)
+            isomorphic_group simplicial_homology X n
+\end{holtext}
+\end{theorem}
+\begin{pf}{\ref{thm:chains}, \ref{thm:complex}}
+\oc{space_homology (effective_space X b) n} unfolds to
+\oc{smith_homology_group (effective_chains X b) n}, and the complex of
+\oc{effective_chains X b} is \oc{chains X}.
+\end{pf}
+
+\subsection{The finite simplicial sets of Terzo}
+
+\begin{lemma}[Degenerate vertices]\label{lem:degvertex}
+Let \(m\ge1\) and \(0\le i\le m\). Then
+\oc{abstract_face X i m (degenerate_vertex m v)} is
+\oc{degenerate_vertex (m-1) v}. If \oc{Cell v} is a vertex of~\(X\),
+\oc{degenerate_vertex m v} is an abstract member in dimension~\(m\).
+The same holds for \oc{degenerate_base_point}.
+\end{lemma}
+\begin{pf}{}
+The degeneracy is \([m-1;\dots;0]\). For \(i\le m-1\), \(i\) is in it; for
+\(i=m\), \(i-1\) is. In both cases \oc{lower_above} removes the largest
+index and lowers nothing, which leaves \([m-2;\dots;0]\).
+\end{pf}
+
+\begin{definition}[Valid tables]\label{def:table}
+A table of entries \((n,c,faces)\) is valid if: every \(n\ge0\); no two
+entries have the same \(n\) and~\(c\); there is an entry with \(n=0\);
+entries with \(n=0\) have no faces and entries with \(n\ge1\) have \(n+1\)
+faces; every face is an abstract member of dimension \(n-1\) of the
+simplicial set of the table; and the simplicial identity of
+Definition~\ref{def:validss} holds for every entry with \(n\ge2\).
+\end{definition}
+
+\begin{theorem}[The finite simplicial sets]\label{thm:finite}
+\begin{enumerate}[label=(\alph*)]
+\item For a valid table \(t\), \oc{finite_simplicial_set t} is a valid
+  simplicial set, and \oc{table_basis t} lists its non-degenerate
+  simplices.
+\item The tables of \oc{sphere n} (\(n\ge1\)) and of \oc{moore m n}
+  (\(n\ge2\), \(1\le m\), \(2m\le n+2\)) are valid.
+\item \oc{delta_set k} (after Task~\ref{task:negative}) and \oc{complex_set
+  fs} (for \oc{valid_facets fs}) are valid simplicial sets, and the bases
+  of \oc{delta k} and \oc{complex_space fs} list their non-degenerate
+  simplices.
+\end{enumerate}
+So Theorem~\ref{thm:effspace} holds for \oc{sphere n}, \oc{moore m n},
+\oc{delta k} and \oc{complex_space fs}.
+\end{theorem}
+\begin{pf}{\ref{lem:degvertex}, \ref{lem:dgop}, \ref{def:table}}
+(a) The lookup finds the unique entry; \oc{sort_simplices} by
+Remark~\ref{rem:sort}. (b) In the sphere every face of the top simplex is
+\oc{degenerate_vertex (n-1) "*"}, so both sides of every identity are
+\oc{degenerate_vertex (n-2) "*"} (Lemma~\ref{lem:degvertex}). In the Moore
+space the faces of the \(n\)-simplex are degenerate vertices, and those of
+the \((n+1)\)-simplex are the \(n\)-simplex or degenerate vertices; in
+every case a face of a face is \oc{degenerate_vertex (n-1) "*"}, so again
+both sides agree. The names of the three cells are distinct. (c) Faces are
+\oc{vertices_face}, which is non-degenerate, and the identity is the list
+lemma
+\begin{holtext}
+vertices_face i (vertices_face j l) = vertices_face (j-1) (vertices_face i l)
+\end{holtext}
+for \(i<j<\text{\hol{LENGTH}}\,l\)
+(on \oc{list_filteri}). A face of a strictly increasing list of
+vertices of a facet is again one. The bases: \oc{subsets_of_size N K} lists
+exactly the strictly decreasing lists of length \(K\) with elements in
+\([0,N-1]\), by induction on~\(N\), so \oc{vertex_subsets k n} lists the
+increasing ones of length \(n+1\) in \([0,k]\); \oc{sublists_of_length k l}
+lists the subsequences of length \(k\) of \(l\), by induction on \(l\),
+and for a strictly increasing \(l\) these are the strictly increasing
+lists of elements of~\(l\).
+\end{pf}

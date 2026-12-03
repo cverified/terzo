@@ -718,9 +718,18 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   `homology_group` becomes `smith_homology_group`, `standard_simplex`
   becomes `delta` (Kenzo's name), `cartesian_product` becomes
   `product_set`, and `group_product` becomes `simplicial_product`.
+  The new HOL Light names avoid `chain` (`Library/wo.ml`),
+  `polyhedron` and `simplicial_complex` (`Multivariate/polytope.ml`)
+  and `barycentre`: the chain of a combination is `chain_of`, and the
+  polyhedron of a complex is `realization`.
 - **Finite simplicial complexes** are added to Terzo for the second
-  goal: `simplicial_complex facets`, a subcomplex of `Delta` with
-  `Vertices` simplices.
+  goal: `complex_set facets`, a subcomplex of `Delta` with `Vertices`
+  simplices, and `complex_space facets`, its space.
+- **The blueprint** for milestones M0 to M4 is `doc/blueprint.pdf`
+  (from `doc/blueprint.tex` and `doc/bp-*.tex`): the definitions,
+  statements and proofs that the port formalizes.  It found that
+  `standard_simplex_set` accepts `Vertices []` in dimension -1 (a bug
+  of Terzo, fixed in M0).
 - **The setup** is the kit in `~/claude/hol-light/kit` (the `hol`
   commands; `kit/LAYER.md` is the text for the agent), with the sessions
   running in `terzo-hol-light/ml`.
