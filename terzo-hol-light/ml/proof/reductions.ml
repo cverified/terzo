@@ -5,6 +5,22 @@
 
 needs "proof/finite.ml";;
 
+(* the simplifier with conditional rewrites nested up to depth 20, not
+   3: the side conditions say that a chain lies in a carrier, and they
+   are proved by the rules for the maps, one for each map applied; used
+   in perturbation.ml and bicones.ml *)
+let DEEP_SIMP_CONV thl = GEN_SIMPLIFY_CONV TOP_DEPTH_SQCONV (basic_ss
+  []) 20 thl;;
+
+(* the same, as a tactic *)
+let DEEP_SIMP_TAC thl = CONV_TAC(DEEP_SIMP_CONV thl);;
+
+(* the chain of a generator, as a combination of any degree *)
+let CHAIN_OF_GENERATOR_COMBINATION = prove
+ (`!n g. chain_of (generator_combination n g) = frag_of g`,
+  REWRITE_TAC[generator_combination; chain_of; terms_chain] THEN
+  CONV_TAC FRAG_MODULE);;
+
 (* ------------------------------------------------------------------------- *)
 (* Definition "Valid reductions, equivalences, effective homology, spaces". *)
 (* ------------------------------------------------------------------------- *)

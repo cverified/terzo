@@ -5,6 +5,7 @@
 (* ========================================================================= *)
 
 needs "proof/reductions.ml";;
+needs "proof/cones.ml";;
 needs "port/bicones.ml";;
 
 (* ------------------------------------------------------------------------- *)
@@ -19,46 +20,6 @@ let bicone_member = new_definition
      | Bcnc x -> mc (n + &1) x
      | Bcnd x -> md n x
      | _ -> F`;;
-
-(* the generators of the terms with a constructor C applied to their
-   generators *)
-let TERMS_CONSTRUCTOR_SND = prove
- (`!(C:generator->generator) l.
-     MAP SND (MAP (\(a:int,g). (a,C g)) l) = MAP C (MAP SND l)`,
-  GEN_TAC THEN LIST_INDUCT_TAC THEN ASM_REWRITE_TAC[MAP] THEN
-  STRUCT_CASES_TAC(ISPEC `h:int#generator` PAIR_SURJECTIVE) THEN
-  REWRITE_TAC[]);;
-
-(* the terms with a constructor C applied to their generators *)
-let TERMS_CONSTRUCTOR_MEM = prove
- (`!(C:generator->generator) l a g.
-     MEM (a,g) (MAP (\(a:int,g). (a,C g)) l) <=>
-     ?x. g = C x /\ MEM (a,x) l`,
-  REWRITE_TAC[MEM_MAP; EXISTS_PAIR_THM; PAIR_EQ] THEN MESON_TAC[]);;
-
-(* a constructor that keeps the order keeps term lists valid *)
-let TERMS_CONSTRUCTOR_VALID = prove
- (`!C:generator->generator.
-     (!a b. compare_generator (C a) (C b) = compare_generator a b)
-     ==> !l. valid_terms (MAP (\(a:int,g). (a,C g)) l) <=>
-             valid_terms l`,
-  GEN_TAC THEN DISCH_TAC THEN LIST_INDUCT_TAC THEN
-  REWRITE_TAC[MAP; VALID_TERMS_CLAUSES] THEN
-  STRUCT_CASES_TAC(ISPEC `h:int#generator` PAIR_SURJECTIVE) THEN
-  ASM_REWRITE_TAC[VALID_TERMS_CLAUSES; TERMS_CONSTRUCTOR_SND] THEN
-  REWRITE_TAC[MEM_MAP] THEN ASM_MESON_TAC[]);;
-
-(* the chain of the terms with a constructor C applied to their
-   generators is the linear extension of C on the chain *)
-let TERMS_CONSTRUCTOR_CHAIN = prove
- (`!(C:generator->generator) l.
-     terms_chain (MAP (\(a:int,g). (a,C g)) l) =
-     frag_extend (\x. frag_of (C x)) (terms_chain l)`,
-  GEN_TAC THEN LIST_INDUCT_TAC THEN
-  ASM_REWRITE_TAC[MAP; terms_chain; FRAG_EXTEND_0] THEN
-  STRUCT_CASES_TAC(ISPEC `h:int#generator` PAIR_SURJECTIVE) THEN
-  REWRITE_TAC[terms_chain; FRAG_EXTEND_ADD; FRAG_EXTEND_CMUL;
-    FRAG_EXTEND_OF]);;
 
 (* the order of the three kinds of bicone generators *)
 let COMPARE_BICONE_PARTS = prove
@@ -136,7 +97,8 @@ let BICONE_COMBINATION_CHAIN = prove
     `j:(int#generator)list` THEN
   REWRITE_TAC[bicone_combination] THEN
   CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
-  REWRITE_TAC[chain_of; TERMS_CHAIN_APPEND; TERMS_CONSTRUCTOR_CHAIN]);;
+  REWRITE_TAC[chain_of; TERMS_CHAIN_APPEND;
+    TERMS_CHAIN_MAP_CONSTRUCTOR]);;
 
 (* bicone_combination of valid combinations is valid, with chain the sum
    of the images of the three chains *)
@@ -162,8 +124,8 @@ let BICONE_COMBINATION = prove
   CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
   REWRITE_TAC[combination_in] THEN
   STRIP_TAC THEN ASM_REWRITE_TAC[VALID_TERMS_APPEND] THEN
-  ASM_SIMP_TAC[TERMS_CONSTRUCTOR_VALID; COMPARE_GENERATOR;
-    TERMS_CONSTRUCTOR_SND; MEM_APPEND; TERMS_CONSTRUCTOR_MEM;
+  ASM_SIMP_TAC[VALID_TERMS_MAP_CONSTRUCTOR; COMPARE_GENERATOR;
+    MAP_SND_MAP_CONSTRUCTOR; MEM_APPEND; MEM_TERMS_MAP_CONSTRUCTOR;
     MAP_APPEND] THEN
   REWRITE_TAC[MEM_MAP] THEN
   REPEAT CONJ_TAC THENL
@@ -172,17 +134,6 @@ let BICONE_COMBINATION = prove
     ALL_TAC] THEN
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   ASM_REWRITE_TAC[BICONE_MEMBER_CLAUSES] THEN ASM_MESON_TAC[]);;
-
-(* list_filter_map of a concatenation *)
-let FILTER_MAP_APPEND = prove
- (`!(f:A->B option) l m.
-     list_filter_map f (APPEND l m) =
-     APPEND (list_filter_map f l) (list_filter_map f m)`,
-  GEN_TAC THEN LIST_INDUCT_TAC THEN
-  ASM_REWRITE_TAC[APPEND; list_filter_map] THEN GEN_TAC THEN
-  MP_TAC(ISPEC `(f:A->B option) h` (cases "option")) THEN STRIP_TAC THEN
-  ASM_REWRITE_TAC[] THEN CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
-  REWRITE_TAC[APPEND]);;
 
 (* a match on an option *)
 let SELECT_OPTION_CLAUSES = prove
@@ -415,7 +366,7 @@ let SPLIT_BICONE_COMBINATION = prove
       `ld:(int#generator)list` THEN
     REWRITE_TAC[combination_in] THEN STRIP_TAC THEN
     ASM_REWRITE_TAC[BICONE_COMBINATION_CMBN; SPLIT_BICONE_CMBN] THEN
-    SIMP_TAC(FILTER_MAP_APPEND :: BICONE_SELECT ::
+    SIMP_TAC(LIST_FILTER_MAP_APPEND :: BICONE_SELECT ::
       BICONE_SELECT_INSTANCES) THEN
     REWRITE_TAC[APPEND; APPEND_NIL]]);;
 
@@ -884,12 +835,6 @@ let REDUCTION_HOMOTOPY_SOLVED = prove
       `frag_add:generator frag->generator frag->generator frag`))
       (concl th))) THEN
   ASM_REWRITE_TAC[] THEN CONV_TAC FRAG_MODULE);;
-
-(* SIMP_TAC, with the side conditions of conditional rewrites solved to
-   depth 8 instead of 3: the facts about carriers and combinations here
-   come in chains of conditional facts *)
-let DEEP_SIMP_TAC thl =
-  CONV_TAC(GEN_SIMPLIFY_CONV TOP_DEPTH_SQCONV (basic_ss []) 8 thl);;
 
 (* a side of the bicone of reductions X -> C <- Y, when X also reduces
    to E: the reduction of the bicone to E, given abstractly by the parts
