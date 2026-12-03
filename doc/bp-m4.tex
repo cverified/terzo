@@ -28,7 +28,10 @@ degree 1 with source and target \(c\); and
 \[
 FG = 1,\qquad dH + Hd = 1 - GF,\qquad FH = 0,\qquad HG = 0,\qquad HH = 0.
 \]
-Then
+(In \texttt{proof/reductions.ml}: \hol{map_source f = c}, \dots{} as
+equations, and the five identities between \hol{map_frag}s on the
+carriers of the groups of \hol{complex_of c} and \hol{complex_of d},
+with the degrees written out.) Then
 \begin{holtext}
 valid_equivalence (Hmeq l r) <=>
   valid_reduction l /\ valid_reduction r /\
@@ -124,8 +127,11 @@ and
 (H\Delta)^{\text{\oc{bound n x}}}\,x = 0 .
 \]
 This is the comment of \oc{perturbation}, with ``the series has at most
-\oc{bound n x} nonzero terms'' made precise. Write \(U = H\Delta\) (of
-degree 0 on \(C\)).
+\oc{bound n x} nonzero terms'' made precise (the power is \hol{ITER} of
+\texttt{Library/iter.ml}). Write \(U = H\Delta\) (of degree 0 on \(C\)).
+In HOL Light the map \(\sigma\) that \oc{basic_perturbation_lemma} builds
+is \hol{perturbation_sigma c h dl b}, and the partial sums
+\(\sum_{i<k}(-U)^ix\) are \hol{perturbation_series U k x}.
 \end{definition}
 
 \begin{lemma}[The series]\label{lem:series}
@@ -265,10 +271,12 @@ Theorem~\ref{thm:bpl} on the right one, which have the same top.
 \(\iota_0(\text{\hol{chain_of}}\,b) + \iota_1(\text{\hol{chain_of}}\,a)\),
 where
 \(\iota_0\), \(\iota_1\) are the linear extensions of \oc{Con0},
-\oc{Con1} (the \oc{Con0} terms come first in the canonical order);
+\oc{Con1} (the \oc{Con0} terms come first in the canonical order), and
+membership \hol{cone_member};
 \oc{split_cone_combination} is its inverse on combinations of cone
 generators. The same for \oc{bicone_combination} and
-\oc{split_bicone_combination}, with three parts.
+\oc{split_bicone_combination}, with three parts (membership
+\hol{bicone_member}).
 \end{lemma}
 \begin{pf}{\ref{lem:combinations}}
 By the canonical order and Lemma~\ref{lem:validterms}.
@@ -352,7 +360,7 @@ image. \oc{reduction_then_efhm} composes with
 
 \begin{definition}[Tensors of chains]\label{def:tensor}
 For chains \(u\) of degree \(p\) and \(v\) of degree \(q\), the tensor
-\(u\otimes v\) is the bilinear
+\(u\otimes v\) is the bilinear \hol{tensor_frag p q u v} =
 \begin{holtext}
 frag_extend (\a. frag_extend (\b. frag_of (Tnpr (Deg p a) (Deg q b))) v) u
 \end{holtext}

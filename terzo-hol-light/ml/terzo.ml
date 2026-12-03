@@ -1,6 +1,6 @@
 (* ========================================================================= *)
 (* Terzo in HOL Light: loads the definitions (port/) and the theorems       *)
-(* (proof/) of milestones M0 to M3, and prints the number of axioms (3:     *)
+(* (proof/) of milestones M0 to M4, and prints the number of axioms (3:     *)
 (* extensionality, choice and infinity).  The tests by evaluation are       *)
 (* tests/run.ml and the examples tests/examples.ml; they take minutes and   *)
 (* are not loaded here.                                                      *)
@@ -10,6 +10,7 @@
    hol-check takes them from its kept session *)
 needs "Library/grouptheory.ml";;
 needs "Multivariate/homology.ml";;
+needs "Library/iter.ml";;
 
 (* M1: linear algebra, TERZO_COMPLEX_HOMOLOGY *)
 needs "proof/basics.ml";;
@@ -30,6 +31,14 @@ needs "proof/vertex_complexes.ml";;
 needs "proof/relative.ml";;
 needs "proof/polyhedra.ml";;
 needs "proof/singular.ml";;
+
+(* M4: reductions, equivalences, the perturbation lemmas, cones, bicones
+   and tensor products; TERZO_SPACE_HOMOLOGY *)
+needs "proof/reductions.ml";;
+needs "proof/perturbation.ml";;
+needs "proof/cones.ml";;
+needs "proof/bicones.ml";;
+needs "proof/tensor_products.ml";;
 
 (* the number of axioms *)
 Format.print_string
