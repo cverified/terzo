@@ -6,6 +6,8 @@
 (* if a test fails.                                                          *)
 (* ========================================================================= *)
 
+(* the library first, so that hol-check takes it from its kept session *)
+needs "Library/grouptheory.ml";;
 needs "tests/eval.ml";;
 needs "tests/expected.ml";;
 

@@ -7,6 +7,10 @@
 (* minute.                                                                   *)
 (* ========================================================================= *)
 
+(* the libraries first, so that hol-check takes them from its kept
+   session *)
+needs "Library/grouptheory.ml";;
+needs "Multivariate/homology.ml";;
 needs "tests/eval.ml";;
 needs "proof/singular.ml";;
 
