@@ -535,3 +535,30 @@ each of them is a decision of its own for Freek once M5 is done.
   repaired.
 - The line in `MILESTONES.md`, what was learned in `../CLAUDE.md`, a
   commit.
+
+## 7. Size (an estimate, 2026-12-03)
+
+Asked for by Freek; to be compared with the lines of `MILESTONES.md`.
+The basis is thin: the lines of OCaml of each milestone, and one project
+of the same kind (`~/claude/hol-light/horned`: 10,900 lines of HOL
+Light, of which Opus wrote the last 7,700 in six and a half hours from a
+blueprint).  For comparison: `Multivariate/homology.ml` is 11,400 lines
+and `Library/grouptheory.ml` 16,400.
+
+| milestone | OCaml | HOL Light (thousands of lines) | hours of agent |
+|---|---|---|---|
+| M0 preparation | | 1 | 5-10 |
+| M1 linear algebra | 840 | 6-9 | 10-20 |
+| M2 simplicial sets | 460 | 3-4 | 5-10 |
+| M3 singular homology | | 7-9, and a proof on paper | 15-25 |
+| M4 perturbation lemmas | 660 | 9-12 | 15-30 |
+| M5 Eilenberg-Zilber | 180 | 10-15, and a proof on paper | 30-50 |
+| M6 fibrations | 200 | 6-10, and a proof on paper | 15-30 |
+| M7 classifying spaces | 700 | 8-12, and a proof on paper | 20-40 |
+| M8 loop spaces | 670 | 10-15, and a proof on paper | 25-50 |
+| M9 Whitehead tower | 370 | 6-9, and a proof on paper | 15-30 |
+
+Together 65 to 95 thousand lines and 150 to 300 hours.  M0 to M3 are a
+quarter of it.  The numbers for M5 to M9 can be wrong by a factor of
+two: the proofs there are long combinatorics, and for M6 to M9 they have
+to be worked out on paper from sketches first.
