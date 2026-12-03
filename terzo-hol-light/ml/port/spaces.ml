@@ -10,7 +10,9 @@ needs "port/simplicial_sets.ml";;
 
 (* Space x efhm is the simplicial set x with the effective homology efhm
    of its normalized chain complex: the left complex of the equivalence
-   of efhm is chains x.  Kenzo: a simplicial set with its efhm slot *)
+   of efhm is chains x, and its effective complex, like the chains, has
+   no generators in negative degrees.  Kenzo: a simplicial set with its
+   efhm slot *)
 let space_INDUCT,space_RECURSION = define_type
   "space = Space simplicial_set effective_homology";;
 

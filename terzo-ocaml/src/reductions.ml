@@ -8,10 +8,10 @@ open Homology
 
 (* Pert (delta, bound) is a perturbation delta (of degree -1) of the
    differential d of a chain complex: (d + delta)^2 = 0.  The bound says
-   that the series sum (-h delta)^i x and sum (-delta h)^i x of the
-   perturbation lemma have at most bound n x nonzero terms on a
-   generator x of degree n, for the homotopy h of the reduction it is
-   used with.  It comes from a filtration that delta lowers and that h
+   that the series sum (-h delta)^i x of the perturbation lemma has at
+   most bound n x nonzero terms on a generator x of degree n:
+   (h delta)^(bound n x) x = 0, for the homotopy h of the reduction it
+   is used with.  It comes from a filtration that delta lowers and that h
    preserves.  Kenzo has no bound, and iterates until zero. *)
 type perturbation = Pert of linear_map * (int -> generator -> int)
 

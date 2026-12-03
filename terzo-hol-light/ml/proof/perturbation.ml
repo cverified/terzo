@@ -2522,10 +2522,73 @@ let VALID_SPECIAL_PERTURBATION_LEMMA_2 = prove
     FIRST (map MATCH_MP_TAC (CONJUNCTS th))) THEN
   ASM_SIMP_TAC[]);;
 
+(* iterations of two maps that agree on a set, which the first maps into
+   itself, agree on that set *)
+let ITER_AGREE_ON = prove
+ (`!(u:A->A) v s y.
+     (!z. z IN s ==> u z = v z /\ u z IN s) /\ y IN s
+     ==> !k. ITER k u y = ITER k v y /\ ITER k u y IN s`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN INDUCT_TAC THEN
+  ASM_REWRITE_TAC[ITER] THEN ASM_MESON_TAC[]);;
+
+(* the right bound of perturb_equivalence_with_left, for the perturbation
+   tdl of the top that the easy lemma makes, as a valid perturbation of
+   the right reduction: tdl agrees with g dl f on chains, and the top
+   with tdl is valid *)
+let EASY_TOP_PERTURBATION = prove
+ (`!c f g e f2 g2 h2 dl tdl tb.
+     valid_reduction (Rdct c e f2 g2 h2) /\
+     valid_map tdl /\ map_degree tdl = -- &1 /\
+     complex_member (map_source tdl) = complex_member c /\
+     complex_member (map_target tdl) = complex_member c /\
+     valid_complex (perturbed_complex c tdl) /\
+     (!n x.
+        x IN group_carrier (FST (complex_of c) n)
+        ==> map_frag tdl n x =
+            map_frag g (n - &1) (map_frag dl n (map_frag f n x))) /\
+     (!n x. complex_member c n x
+            ==> &0 <= tb n x /\
+                ITER (num_of_int (tb n x))
+                  (\y. map_frag h2 (n - &1)
+                         (map_frag g (n - &1)
+                            (map_frag dl n (map_frag f n y))))
+                  (frag_of x) = frag_0)
+     ==> valid_perturbation (Rdct c e f2 g2 h2) (Pert tdl tb)`,
+  REPEAT GEN_TAC THEN
+    REWRITE_TAC[valid_perturbation; valid_reduction] THEN
+  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPECL [`n:int`; `x:generator`]) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
+  MP_TAC(ISPECL
+    [`\y. map_frag h2 (n - &1) (map_frag tdl n y)`;
+     `\y. map_frag h2 (n - &1)
+            (map_frag g (n - &1) (map_frag dl n (map_frag f n y)))`;
+     `group_carrier (FST (complex_of c) n)`; `frag_of x:generator frag`]
+    ITER_AGREE_ON) THEN
+  ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN
+  CONJ_TAC THENL
+   [ALL_TAC;
+    ASM_REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM;
+      FRAG_SUPPORT_OF] THEN
+    ASM SET_TAC[]] THEN
+  X_GEN_TAC `z:generator frag` THEN DISCH_TAC THEN
+  ASM_SIMP_TAC[] THEN
+  MP_TAC(ISPECL [`tdl:linear_map`; `c:chain_complex`; `c:chain_complex`;
+    `n:int`; `z:generator frag`] MAP_FRAG_CARRIER_ENDS) THEN
+  ASM_REWRITE_TAC[INT_ARITH `n + -- &1:int = n - &1`] THEN
+  DISCH_TAC THEN
+  MP_TAC(ISPECL [`h2:linear_map`; `c:chain_complex`; `c:chain_complex`;
+    `n - &1`; `map_frag tdl n z`] MAP_FRAG_CARRIER_ENDS) THEN
+  ASM_SIMP_TAC[INT_ARITH `n - &1 + &1:int = n`]);;
+
 (* (d) a perturbation of the left bottom of a valid equivalence, with the
    perturbed left complex given, gives a valid equivalence, when the
-   perturbation g dl f of the top that the easy lemma makes is a valid
-   perturbation for the right reduction *)
+   bound tb of the top bounds the series of h G dl F there, for the
+   homotopy h of the right reduction and the maps F, G of the left one:
+   the left complex is the given one, and the right complex is the right
+   complex of e, perturbed *)
 let VALID_PERTURB_EQUIVALENCE_WITH_LEFT = prove
  (`!e dl b new_left tb rb.
      valid_equivalence e /\
@@ -2541,16 +2604,34 @@ let VALID_PERTURB_EQUIVALENCE_WITH_LEFT = prove
                 frag_add (chain_of (differential
                   (equivalence_left e) n x))
                   (chain_of (apply_map_generator dl n x))) /\
-     valid_perturbation (right_reduction e)
-       (SND (easy_perturbation_lemma_with_bottom (left_reduction e)
-               (Pert dl b) new_left tb))
+     (!n x. complex_member (equivalence_top e) n x
+            ==> &0 <= tb n x /\
+                ITER (num_of_int (tb n x))
+                  (\y. map_frag (reduction_h (right_reduction e))
+                         (n - &1)
+                         (map_frag (reduction_g (left_reduction e))
+                            (n - &1)
+                            (map_frag dl n
+                               (map_frag (reduction_f
+                                 (left_reduction e))
+                                  n y))))
+                  (frag_of x) = frag_0)
      ==> valid_equivalence
            (perturb_equivalence_with_left e (Pert dl b) new_left tb rb)
              /\
          equivalence_left
            (perturb_equivalence_with_left e (Pert dl b)
              new_left tb rb) =
-         new_left`,
+         new_left /\
+         ?dl'. equivalence_right
+                 (perturb_equivalence_with_left e (Pert dl b)
+                    new_left tb rb) =
+               perturbed_complex (equivalence_right e) dl' /\
+               valid_map dl' /\ map_degree dl' = -- &1 /\
+               complex_member (map_source dl') =
+               complex_member (equivalence_right e) /\
+               complex_member (map_target dl') =
+               complex_member (equivalence_right e)`,
   GEN_TAC THEN
   X_CHOOSE_THEN `l:reduction` (X_CHOOSE_THEN `r:reduction` SUBST1_TAC)
     (ISPEC `e:equivalence` (cases "equivalence")) THEN
@@ -2564,8 +2645,10 @@ let VALID_PERTURB_EQUIVALENCE_WITH_LEFT = prove
     `r:reduction`, [`c':chain_complex`; `e:chain_complex`;
                     `f2:linear_map`; `g2:linear_map`;
                       `h2:linear_map`]] THEN
-  REWRITE_TAC[valid_equivalence; equivalence_left; reduction_top;
-              reduction_bottom; left_reduction; right_reduction] THEN
+  REWRITE_TAC[valid_equivalence; equivalence_left; equivalence_right;
+              equivalence_top; reduction_top; reduction_bottom;
+              reduction_f; reduction_g; reduction_h; left_reduction;
+              right_reduction] THEN
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o
     check (fun th -> concl th = `c:chain_complex = c'`)) THEN
@@ -2579,26 +2662,26 @@ let VALID_PERTURB_EQUIVALENCE_WITH_LEFT = prove
     `g':linear_map`
     (X_CHOOSE_THEN `h':linear_map` (X_CHOOSE_THEN `tdl:linear_map`
       STRIP_ASSUME_TAC)))) THEN
-  FIRST_X_ASSUM(MP_TAC o check (fun th ->
-    can (find_term ((=) `easy_perturbation_lemma_with_bottom`)) (concl
-      th)
-    && is_comb (concl th) &&
-    fst(dest_const(fst(strip_comb(concl
-      th)))) = "valid_perturbation")) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  REWRITE_TAC[perturb_equivalence_with_left] THEN
-  CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
-  REWRITE_TAC[UNWIND_THM1; UNWIND_THM2; EXISTS_UNIQUE_REFL; SELECT_REFL;
-              EXISTS_REFL; injectivity "equivalence"] THEN
-  CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
-  ASM_REWRITE_TAC[reduction_top; valid_equivalence; equivalence_left;
-                  reduction_bottom] THEN
   STRIP_ASSUME_TAC(REWRITE_RULE[valid_reduction]
     (ASSUME `valid_reduction (Rdct c d f g h)`)) THEN
   STRIP_ASSUME_TAC(REWRITE_RULE[valid_reduction]
     (ASSUME `valid_reduction
                (Rdct (perturbed_complex c tdl) new_left f' g'
                  h')`)) THEN
+  SUBGOAL_THEN `valid_perturbation (Rdct c e f2 g2 h2) (Pert tdl tb)`
+    ASSUME_TAC THENL
+   [MATCH_MP_TAC EASY_TOP_PERTURBATION THEN
+    MAP_EVERY EXISTS_TAC [`f:linear_map`; `g:linear_map`;
+      `dl:linear_map`] THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  REWRITE_TAC[perturb_equivalence_with_left] THEN
+  CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+  REWRITE_TAC[UNWIND_THM1; UNWIND_THM2; EXISTS_UNIQUE_REFL; SELECT_REFL;
+              EXISTS_REFL; injectivity "equivalence"] THEN
+  CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
+  ASM_REWRITE_TAC[reduction_top; valid_equivalence; equivalence_left;
+                  equivalence_right; reduction_bottom] THEN
   MP_TAC(SPECL [`c:chain_complex`; `tdl:linear_map`]
     PERTURBED_COMPLEX_PARTS) THEN
   ASM_REWRITE_TAC[] THEN
@@ -2615,10 +2698,13 @@ let VALID_PERTURB_EQUIVALENCE_WITH_LEFT = prove
     `g3:linear_map`
     (X_CHOOSE_THEN `h3:linear_map` (X_CHOOSE_THEN `dl3:linear_map`
       STRIP_ASSUME_TAC)))) THEN
-  ASM_REWRITE_TAC[reduction_top]);;
+  ASM_REWRITE_TAC[reduction_top; reduction_bottom] THEN
+  EXISTS_TAC `dl3:linear_map` THEN ASM_REWRITE_TAC[]);;
 
 (* (d) a perturbation of the left bottom of a valid equivalence gives a
-   valid equivalence *)
+   valid equivalence, under the same bound as for the one above: the left
+   complex is the perturbed one, and the right complex is the right
+   complex of e, perturbed *)
 let VALID_PERTURB_EQUIVALENCE = prove
  (`!e dl b tb rb.
      valid_equivalence e /\
@@ -2628,13 +2714,29 @@ let VALID_PERTURB_EQUIVALENCE = prove
      complex_member (map_target dl) =
      complex_member (equivalence_left e) /\
      valid_complex (perturbed_complex (equivalence_left e) dl) /\
-     valid_perturbation (right_reduction e)
-       (SND (easy_perturbation_lemma_with_bottom (left_reduction e)
-               (Pert dl b) (perturbed_complex (equivalence_left e) dl)
-               tb))
+     (!n x. complex_member (equivalence_top e) n x
+            ==> &0 <= tb n x /\
+                ITER (num_of_int (tb n x))
+                  (\y. map_frag (reduction_h (right_reduction e))
+                         (n - &1)
+                         (map_frag (reduction_g (left_reduction e))
+                            (n - &1)
+                            (map_frag dl n
+                               (map_frag (reduction_f
+                                 (left_reduction e))
+                                  n y))))
+                  (frag_of x) = frag_0)
      ==> valid_equivalence (perturb_equivalence e (Pert dl b) tb rb) /\
          equivalence_left (perturb_equivalence e (Pert dl b) tb rb) =
-         perturbed_complex (equivalence_left e) dl`,
+         perturbed_complex (equivalence_left e) dl /\
+         ?dl'. equivalence_right (perturb_equivalence e (Pert dl
+           b) tb rb) =
+               perturbed_complex (equivalence_right e) dl' /\
+               valid_map dl' /\ map_degree dl' = -- &1 /\
+               complex_member (map_source dl') =
+               complex_member (equivalence_right e) /\
+               complex_member (map_target dl') =
+               complex_member (equivalence_right e)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   REWRITE_TAC[perturb_equivalence; perturbation_map] THEN
   CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN

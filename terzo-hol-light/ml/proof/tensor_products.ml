@@ -446,8 +446,10 @@ let MAP_FRAG_TENSOR_MAPS_DEGREE = prove
 let VALID_TENSOR_MAPS = prove
  (`!s t f g.
      valid_map f /\ valid_map g /\
-     s = tensor_product (map_source f) (map_source g) /\
-     t = tensor_product (map_target f) (map_target g)
+     complex_member s =
+     complex_member (tensor_product (map_source f) (map_source g)) /\
+     complex_member t =
+     complex_member (tensor_product (map_target f) (map_target g))
      ==> valid_map (tensor_maps s t f g) /\
          map_source (tensor_maps s t f g) = s /\
          map_target (tensor_maps s t f g) = t /\
@@ -462,8 +464,6 @@ let VALID_TENSOR_MAPS = prove
                  (tensor_frag (p + map_degree f) (q + map_degree g)
                     (map_frag f p u) (map_frag g q v))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  REPEAT(FIRST_X_ASSUM(SUBST_ALL_TAC o check
-    (is_var o lhs o concl))) THEN
   REWRITE_TAC[tensor_maps; LET_DEF; LET_END_DEF] THEN
   COND_CASES_TAC THENL
    [REWRITE_TAC[VALID_ZERO_MAP; ZERO_MAP_PARTS] THEN
@@ -477,6 +477,7 @@ let VALID_TENSOR_MAPS = prove
   RULE_ASSUM_TAC(REWRITE_RULE[VALID_MAP_ALT]) THEN
   CONJ_TAC THENL
    [MATCH_MP_TAC VALID_MAP_ON_GENERATORS THEN REPEAT GEN_TAC THEN
+    ASM_REWRITE_TAC[] THEN
     DISCH_THEN(fun th -> MP_TAC th THEN STRIP_ASSUME_TAC(MATCH_MP
       (CONJUNCT1(CONJUNCT2 TENSOR_PRODUCT_CLAUSES)) th)) THEN
     ASM_REWRITE_TAC[TENSOR_PRODUCT_CLAUSES] THEN STRIP_TAC THEN
@@ -519,8 +520,10 @@ let VALID_TENSOR_MAPS = prove
 let TENSOR_MAPS_FRAG = prove
  (`!s t f g n p q u v.
      valid_map f /\ valid_map g /\
-     s = tensor_product (map_source f) (map_source g) /\
-     t = tensor_product (map_target f) (map_target g) /\
+     complex_member s =
+     complex_member (tensor_product (map_source f) (map_source g)) /\
+     complex_member t =
+     complex_member (tensor_product (map_target f) (map_target g)) /\
      u IN group_carrier (FST (complex_of (map_source f)) p) /\
      v IN group_carrier (FST (complex_of (map_source g)) q)
      ==> map_frag (tensor_maps s t f g) n (tensor_frag p q u v) =

@@ -9,8 +9,9 @@ open Simplicial_sets
 
 (* Space (x, efhm) is the simplicial set x with the effective homology
    efhm of its normalized chain complex: the left complex of the
-   equivalence of efhm is chains x (built once, and shared).  Kenzo: a
-   simplicial set with its efhm slot. *)
+   equivalence of efhm is chains x (built once, and shared), and its
+   effective complex, like the chains, has no generators in negative
+   degrees.  Kenzo: a simplicial set with its efhm slot. *)
 type space = Space of simplicial_set * effective_homology
 
 (* the simplicial set of a space *)

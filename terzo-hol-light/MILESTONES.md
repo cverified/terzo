@@ -21,3 +21,10 @@ The four were done together, from 2026-12-03 17:50 to 22:35, by Claude
   `proof/singular.ml`, 5,810 lines; `ml/terzo.ml` (everything) loads in
   68 s.  Examples in `tests/examples.ml` (H_0, H_1, H_2 of the boundary
   of the tetrahedron, H_1 of the projective plane is Z/2; 2 minutes).
+- **M4** (2026-12-04 00:25, from 2026-12-03 22:36): `TERZO_SPACE_HOMOLOGY`
+  and `IS_SPACE_*`, the validity of reductions, equivalences, the
+  basic, easy and special perturbation lemmas, cones, bicones and
+  tensor products; `port/cones.ml`, `port/bicones.ml` and
+  `port/tensor_products.ml` (370 lines, with evaluation tests),
+  `proof/reductions.ml` to `proof/tensor_products.ml`, 6,880 lines;
+  `ml/terzo.ml` (everything) loads in 92 s.

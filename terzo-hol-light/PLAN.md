@@ -230,8 +230,9 @@ with the same wording in its comment.  They talk about the meaning (the
 `chain_of` of a combination), and about the representation only where a
 later function needs it (the terms are sorted and have no zero
 coefficient).  `is_space (Space x e)` says that `x` is a valid
-simplicial set, that `e` is valid effective homology, and that the left
-complex of its equivalence is `chains x`.
+simplicial set, that `e` is valid effective homology, that the left
+complex of its equivalence is `chains x`, and that its effective complex
+has no generators in negative degrees.
 
 ## 5. The milestones
 
@@ -255,36 +256,17 @@ where the equivalences are; M2 proves their homology directly
 
 ### M4. Reductions, equivalences and the perturbation lemmas
 
-Needs only `Library/grouptheory.ml`, as do M5 to M9.
-
-Port: the rest of `reductions`, then `cones`, `bicones`,
-`tensor_products`.
-
-1. `valid_reduction`: the two complexes, `f` and `g` maps of complexes,
-   `h` of degree 1, and the five identities.  A valid reduction gives an
-   isomorphism on homology (`f` and `g` are inverse there, by the
-   homotopy).  The same for an equivalence; `is_space`, and so
-   `TERZO_SPACE_HOMOLOGY` for every space.  `IS_SPACE_SPHERE`,
-   `IS_SPACE_MOORE`, `IS_SPACE_DELTA` and `IS_SPACE_COMPLEX_SPACE`
-   follow from `TERZO_EFFECTIVE_SPACE_HOMOLOGY` and the lemmas of
-   `finite.ml` (`SPHERE_TABLE`, `MOORE_TABLE`, `DELTA_SPACE`,
-   `COMPLEX_SPACE`).
-2. `trivial_reduction`, `compose_reductions`: valid.
-3. The perturbation lemmas.  `valid_perturbation`: `delta` has degree
-   -1, `d + delta` is a differential, and the bound holds (the
-   composite of `h` and `delta` applied `bound n g` times to `g` is
-   zero).  `alternating_series` then is the sum of the series, by the
-   recursion on the bound.  `basic_perturbation_lemma`,
-   `easy_perturbation_lemma`, the two special ones and
-   `perturb_equivalence`: valid.  The proof of the basic lemma is in
-   every text on the subject, and was machine checked in Isabelle/HOL by
-   Aransay, Ballarin and Rubio ("A mechanized proof of the Basic
-   Perturbation Lemma", J. Automated Reasoning, 2008; cited from
-   memory, as are the other references of this file).
-4. `cone`, with its effective homology; `bicone` and
-   `compose_equivalences`; `tensor_product`, `tensor_reductions` and
-   `tensor_equivalences`: valid, with the signs of the Koszul rule.
-   Cones and bicomplexes were done in Coq by Dominguez and Rubio.
+Done: see `MILESTONES.md`.  The theorems are in `ml/proof/`:
+`reductions.ml` (`valid_reduction`, `valid_equivalence`, `valid_efhm`,
+`is_space`, `TERZO_SPACE_HOMOLOGY`, `IS_SPACE_*`), `perturbation.ml`
+(`valid_perturbation` with the bound by `ITER`, the basic, easy and
+special lemmas, `VALID_PERTURB_EQUIVALENCE`), `cones.ml`, `bicones.ml`
+(`VALID_COMPOSE_EQUIVALENCES`, `VALID_REDUCTION_THEN_EFHM`) and
+`tensor_products.ml` (the Koszul rule, `VALID_TENSOR_EFHM`).  For M5
+and later: a construction that uses a perturbation lemma proves the
+bound condition of `valid_perturbation` from its filtration;
+`VALID_REDUCTION_EXTENSIONAL` and `VALID_RETARGET_MAP` move reductions
+and maps to complexes with the same membership.
 
 ### M5. Cartesian products: the Eilenberg-Zilber reduction
 

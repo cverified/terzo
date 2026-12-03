@@ -40,10 +40,14 @@ valid_efhm (Efhm q e) <=>
   valid_equivalence q /\ valid_effective e /\
   equivalence_right q = effective_complex e
 is_space (Space x q) <=>
-  valid_simplicial_set x /\ valid_efhm q /\ efhm_complex q = chains x
+  valid_simplicial_set x /\ valid_efhm q /\ efhm_complex q = chains x /\
+  (!n g. complex_member (effective_complex (efhm_effective q)) n g
+         ==> &0 <= n)
 \end{holtext}
 (the comments of \oc{equivalence}, \oc{effective_homology} and
-\oc{space}).
+\oc{space}; the last condition, that the effective complex has no
+generators in negative degrees, like the chains, is what the effective
+tensor product of two spaces needs).
 \end{definition}
 
 \begin{lemma}[A reduction is an isomorphism on homology]\label{lem:redhom}
@@ -244,10 +248,12 @@ Let \(r = \text{\oc{Rdct c d f g h}}\) be a valid reduction.
   when \(F\Delta = 0\).
 \item (Equivalences.) For a valid equivalence \(e\), a valid map \(\delta\)
   of degree \(-1\) on its left bottom with a valid perturbed complex, and a
-  bound \(tb\) for which \holm{Pert (\(G_l\Delta F_l\)) tb} is a valid
-  perturbation for the right reduction (in the top perturbed by the easy
-  lemma), \oc{perturb_equivalence e (Pert delta b) tb rb} is a valid
-  equivalence.
+  bound \(tb\) on the top with \((H_rG_l\Delta F_l)^{tb(x)}x = 0\) for
+  every generator \(x\) (the bound condition of a valid perturbation of
+  the right reduction by \(G_l\Delta F_l\)),
+  \oc{perturb_equivalence e (Pert delta b) tb rb} is a valid equivalence,
+  whose left complex is the perturbed one and whose right complex is the
+  right complex of \(e\) perturbed by a valid map of degree \(-1\).
 \end{enumerate}
 \end{theorem}
 \begin{pf}{\ref{thm:bpl}, \ref{lem:key}, \ref{lem:extensional}}
@@ -261,7 +267,10 @@ the reduction that function returns, with bottom \(d\) and
 \oc{retarget_map g}, is then valid by Lemma~\ref{lem:extensional}. (c)
 \(F\Delta=0\) gives \(FA=0\), so \(\Delta'=0\) and \(F'=F\), and
 Lemma~\ref{lem:extensional} in the same way. (d) (a) on the left reduction and
-Theorem~\ref{thm:bpl} on the right one, which have the same top.
+Theorem~\ref{thm:bpl} on the right one, which have the same top: by (a)
+the top perturbation of the easy lemma is valid, and it agrees with
+\(G_l\Delta F_l\) on chains, so the iterations of \(H_rG_l\Delta F_l\)
+on the top are those of the perturbation lemma.
 \end{pf}
 
 \subsection{Cones}
@@ -375,7 +384,8 @@ frag_extend (\a. frag_extend (\b. frag_of (Tnpr (Deg p a) (Deg q b))) v) u
 \item For valid complexes \(c\), \(d\), \oc{tensor_product c d} is valid:
   \(d(a\otimes b) = da\otimes b + (-1)^pa\otimes db\) squares to zero.
 \item For valid maps \(f\), \(g\), \oc{tensor_maps s t f g} is valid on
-  the tensor complexes \(s\), \(t\) of their sources and targets, with
+  complexes \(s\), \(t\) with the membership of the tensor complexes of
+  their sources and targets, with
   \((F\otimes G)(a\otimes b) = (-1)^{\abs g\,p}Fa\otimes Gb\) for \(a\) of
   degree~\(p\). \((F\otimes G)(F'\otimes G') = (-1)^{\abs G\abs{F'}}FF'\otimes
   GG'\), and \(d(F\otimes G) - (-1)^{\abs F+\abs G}(F\otimes G)d =

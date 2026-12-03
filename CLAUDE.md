@@ -757,6 +757,32 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   - `hol-check` takes the libraries from its kept session only when
     the checked file itself `needs` them, so `terzo.ml` and the test
     files name the libraries first.
+- **M4 is done** (2026-12-04): reductions, equivalences, the
+  perturbation lemmas, cones, bicones and tensor products are valid,
+  and `TERZO_SPACE_HOMOLOGY` holds for every space (`is_space`), in
+  6,900 more lines of proof; `ml/terzo.ml` now loads in 92 s.  What was
+  learned:
+  - `Library/iter.ml` (`ITER`, used for the bound of a perturbation)
+    fails to load under `type_invention_error := true`, so the port
+    loads it with the flag off.
+  - `valid_reduction` states the sources and targets of `f`, `g`, `h`
+    as equalities of complexes, which holds literally for everything
+    Terzo builds; where a construction changes a complex only up to
+    membership, `VALID_REDUCTION_EXTENSIONAL` replaces it.
+  - The perturbation lemmas are proved once for abstract families of
+    additive maps on carriers, and then instantiated with `map_frag`.
+  - The review of the statements found four things that later
+    milestones would have run into, all repaired: `is_space` also
+    says that the effective complex has no generators in negative
+    degrees (the effective tensor product needs it);
+    `left_degree_bound` (`twisted_products.ml`) is `max 0 p + 1`, not
+    `p + 1`, because the top of `fibration_total_space` has bicone
+    generators in negative left degree; `VALID_PERTURB_EQUIVALENCE`
+    asks only for the bound, and says that the right complex is a
+    perturbed complex; `VALID_TENSOR_MAPS` asks only for the
+    membership of the tensor complexes.
+  - Agents working in parallel prove the same helpers under different
+    names; merge them when landing.
 
 ## Reference material
 

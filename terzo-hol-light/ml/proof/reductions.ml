@@ -63,11 +63,15 @@ let valid_efhm = new_recursive_definition effective_homology_RECURSION
      equivalence_right q = effective_complex e`;;
 
 (* the comment of space: a valid simplicial set with valid effective
-   homology of its normalized chain complex *)
+   homology of its normalized chain complex, whose effective complex,
+   like the chains, has no generators in negative degrees (the effective
+   tensor product of two spaces needs this) *)
 let is_space = new_recursive_definition space_RECURSION
   `is_space (Space x q) <=>
      valid_simplicial_set x /\ valid_efhm q
-       /\ efhm_complex q = chains x`;;
+       /\ efhm_complex q = chains x /\
+     (!n g. complex_member (effective_complex (efhm_effective q)) n g
+            ==> &0 <= n)`;;
 
 (* ------------------------------------------------------------------------- *)
 (* Helpers: the group complexes of valid complexes and maps.                 *)
@@ -375,10 +379,6 @@ let MAP_FRAG_IDENTITY = prove
   MP_TAC(ISPEC `\n:int g:generator. T` COMBINATION_GENERATOR) THEN
   SIMP_TAC[] THEN DISCH_THEN(K ALL_TAC) THEN
   REWRITE_TAC[ETA_AX; GSYM FRAG_EXPANSION]);;
-
-(* ------------------------------------------------------------------------- *)
-(* Lemma "Trivial and composite reductions".                                 *)
-(* ------------------------------------------------------------------------- *)
 
 (* the trivial reduction of a valid complex is valid *)
 let VALID_TRIVIAL_REDUCTION = prove
@@ -708,7 +708,10 @@ let IS_SPACE_EFFECTIVE_SPACE = prove
   STRIP_TAC THEN
   ASM_SIMP_TAC[VALID_TRIVIAL_EQUIVALENCE; trivial_equivalence;
                equivalence_left; equivalence_right; trivial_reduction;
-               reduction_bottom]);;
+               reduction_bottom; efhm_effective; CHAINS_MEMBER] THEN
+  FIRST_ASSUM(MP_TAC o CONJUNCT1 o
+    GEN_REWRITE_RULE I [VALID_SIMPLICIAL_SET_ALT]) THEN
+  REWRITE_TAC[effective_complex; CHAINS_MEMBER] THEN MESON_TAC[]);;
 
 (* the space of a valid table is a space *)
 let IS_SPACE_FINITE_SPACE = prove

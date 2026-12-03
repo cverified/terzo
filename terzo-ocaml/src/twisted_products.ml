@@ -73,10 +73,12 @@ let base_dimension_bound (n : int) (x : generator) : int =
 (* the bound of a perturbation of a tensor product that lowers the left
    degree by at least two while the homotopy raises it by at most one
    (the twisted tensor products of a reduced fibre): the left degree
-   plus one *)
+   plus one, and 1 for a negative left degree (the generators Bcnc and
+   Bcnd of a bicone, which the perturbation of the top of
+   fibration_total_space sends to 0) *)
 let left_degree_bound (_ : int) (x : generator) : int =
   match x with
-  | Tnpr (Deg (p, _), _) -> p + 1
+  | Tnpr (Deg (p, _), _) -> max 0 p + 1
   | _ -> invalid_arg "left_degree_bound: not a tensor"
 
 (* the twisted Eilenberg-Zilber reduction C(B x_tau G) => C B (x)_t C G,
