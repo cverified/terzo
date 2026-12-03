@@ -47,8 +47,9 @@ directories with the name Terzo:
 - `terzo-ocaml/`: the OCaml port, a dune project (`dune-project`, `src`,
   `test`, `bench`, `top.ml`) with the library `terzo`.  Run `dune` and
   the toplevel from that directory.
-- `terzo-hol-light/`: the HOL Light port, when it is started (see
-  `REMARKS.md`).
+- `terzo-hol-light/`: the HOL Light port (see "The HOL Light port"
+  below): `PLAN.md` is the outline of the work and `CLAUDE.md` says how
+  to work there.
 - `doc/`: the design document (`design.tex`), and `CLAUDE.md` and
   `REMARKS.md` in the root.
 
@@ -667,15 +668,62 @@ Kenzo on the same computations.
   (`add_terms`), which took `prove_general_recursive_function_exists`
   and three lines with a `MEASURE`.  Evaluating that merge on lists of
   three and four terms by rewriting took 0.14 s.  Loading: the core
-  54 s, with `Library/grouptheory.ml` 165 s; `Multivariate/metric.ml`
-  and `homology.ml` (47,000 lines) were not loaded.  In the library:
+  54 s, with `Library/grouptheory.ml` 165 s; `Multivariate/homology.ml`
+  with `metric.ml` and `grouptheory.ml` (63,000 lines together) 6
+  minutes from nothing, and the process is then 970 MB.  In the library:
   `grouptheory.ml` has free abelian groups, sums and products,
   `integer_mod_group`, quotients, exact sequences, `FIVE_LEMMA` and the
   structure of finitely generated abelian groups, but no matrices or
   Smith normal form; `homology.ml` has singular homology only (its
   `simplicial_chain` is about affine singular simplices), and
   `polytope.ml` defines `simplicial_complex` and `triangulation`
-  without homology.
+  without homology.  Of the 325 names of Terzo, four are constants of
+  files that the port loads (`homology_group`, `standard_simplex`,
+  `cartesian_product`, `group_product`); `basis`, `matrix`, `cone` and
+  `sphere` are constants of `Multivariate` files that it does not load.
+
+## The HOL Light port
+
+Decided on 2026-12-03 (the discussion is `REMARKS.md` at commit 485e5be).
+The outline of the work is `terzo-hol-light/PLAN.md`.
+
+- **The first goal: Terzo computes simplicial homology.**  The functions
+  of Terzo are defined in HOL Light, and the group that `space_homology`
+  returns is proved isomorphic to the homology of the normalized chain
+  complex of the simplicial set, for every space that Terzo builds.
+  This is algebra and combinatorics on top of `Library/grouptheory.ml`.
+- **The second goal: simplicial homology is singular homology, for
+  finite simplicial complexes.**  For a subcomplex of a simplex, given
+  by its facets, that homology is proved isomorphic to the singular
+  homology (`Multivariate/homology.ml`) of its polyhedron.  Finite
+  complexes are enough for now (Freek); the realization of arbitrary
+  simplicial sets is not planned.
+- **Not planned**: that the realizations of loop spaces, classifying
+  spaces and the stages of the Whitehead tower are the spaces of those
+  names (Kan, Milnor, Hurewicz), so the theorem about the tower is about
+  `H_n` of a stage, not about `pi_n`; large computations inside the
+  logic; the memoization.
+- **Two parallel texts, made by hand.**  A HOL Light file for each OCaml
+  file, with the same names and the same equations.  The names of the
+  objects and the memoization are left out, `invalid_arg` is a fixed
+  value, and the integers are those of HOL; the full list of what may
+  differ is section 2 of the plan.  Where a definition is awkward to
+  verify, the OCaml text changes too, so that the texts stay parallel.
+  There is no translator: the correspondence is checked by reading the
+  pairs of definitions, and by evaluating small cases in the logic and
+  comparing them with OCaml.
+- **Names are unique against HOL Light too**, which has one name space
+  of constants.  Four names of Terzo are constants of the files that the
+  port loads, and get new names as the first step of the port:
+  `homology_group` becomes `smith_homology_group`, `standard_simplex`
+  becomes `delta` (Kenzo's name), `cartesian_product` becomes
+  `product_set`, and `group_product` becomes `simplicial_product`.
+- **Finite simplicial complexes** are added to Terzo for the second
+  goal: `simplicial_complex facets`, a subcomplex of `Delta` with
+  `Vertices` simplices.
+- **The setup** is the kit in `~/claude/hol-light/kit` (the `hol`
+  commands; `kit/LAYER.md` is the text for the agent), with the sessions
+  running in `terzo-hol-light/ml`.
 
 ## Reference material
 
@@ -779,6 +827,9 @@ for odd n, and pi\_4(S^3) = Z/2 (via `chml-clss`, `z-whitehead`,
       OCAMLTOP_INCLUDE_PATH=$HOME/.opam/hol-light/lib/toplevel \
       LINE_EDITOR=env opam exec --switch=hol-light -- \
       ~/.opam/hol-light/bin/hol.sh < script.ml > script.out 2>&1
+
+  `~/claude/hol-light/kit/bin/hol.sh` sets this environment itself, and
+  the sessions of the kit are started with it.
 
 - For the ports: Rocq 9.0.0 (`rocq`, in the opam switch `rocq.9.0.0`),
   HOL Light (opam switch `hol-light`, `~/.opam/hol-light/bin/hol.sh`), and
