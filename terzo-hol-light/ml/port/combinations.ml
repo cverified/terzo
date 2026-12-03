@@ -31,11 +31,13 @@ let combination_is_zero = new_recursive_definition combination_RECURSION
    accumulator; by recursion on the total length *)
 let add_terms_loop = define
   `(add_terms_loop [] m acc = list_rev_append acc m) /\
-   (add_terms_loop (CONS p l) [] acc = list_rev_append acc (CONS p l)) /\
+   (add_terms_loop (CONS p l) [] acc = list_rev_append acc (CONS p l))
+     /\
    (add_terms_loop (CONS (a,g) l) (CONS (b,h) m) acc =
       let c = compare_generator g h in
       if c < &0 then add_terms_loop l (CONS (b,h) m) (CONS (a,g) acc)
-      else if c > &0 then add_terms_loop (CONS (a,g) l) m (CONS (b,h) acc)
+      else if c > &0 then add_terms_loop (CONS (a,
+        g) l) m (CONS (b,h) acc)
       else let s = add_int a b in
            if s = &0 then add_terms_loop l m acc
            else add_terms_loop l m (CONS (s,g) acc))`;;
@@ -67,7 +69,8 @@ let negate_combination = new_definition
 
 (* the difference of two elements of C_n.  Kenzo: 2cmbn-sbtr *)
 let subtract_combinations = new_definition
-  `subtract_combinations x y = add_combinations x (negate_combination y)`;;
+  `subtract_combinations x y = add_combinations x
+    (negate_combination y)`;;
 
 (* merging the adjacent terms with equal generators of a term list sorted
    by generators (not necessarily strictly), with an accumulator as in
@@ -94,7 +97,8 @@ let merge_sorted_terms = new_definition
 let normalize_terms = new_definition
   `normalize_terms (l:(int#generator)list) =
      merge_sorted_terms
-       (list_stable_sort (\(a:int,g) (b:int,h). compare_generator g h) l)`;;
+       (list_stable_sort (\(a:int,g) (b:int,
+         h). compare_generator g h) l)`;;
 
 (* the element of C_n with the given terms, in any order and possibly
    with repetitions and zero coefficients.  Kenzo: make-cmbn with
@@ -126,7 +130,8 @@ let linear_extension = new_recursive_definition combination_RECURSION
      else Cmbn (n + k)
             (normalize_terms
                (list_concat_map
-                  (\(a,g). scale_terms a (combination_terms (f n g))) l))`;;
+                  (\(a,g). scale_terms a (combination_terms (f n
+                    g))) l))`;;
 
 (* the generators that occur in a combination *)
 let combination_generators = new_recursive_definition

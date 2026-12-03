@@ -72,36 +72,43 @@ let smallest_entry = new_definition
    the rows still to be treated, with the entries found so far in reverse
    order in acc.  Termination by lexicographic induction on (number of
    nonzero rows, smallest absolute value of an entry); the recursion is
-   a tail call, so the function exists without that proof, which is
-   Theorem "diagonal_entries" of the blueprint *)
-let diagonal_reduce = new_specification ["diagonal_reduce"]
-  (prove_general_recursive_function_exists
-   `?diagonal_reduce. !rows (acc:int list).
-      diagonal_reduce rows acc =
-      let rows = FILTER (\r:(int#int)list. ~(r = [])) rows in
-      match smallest_entry rows with
-        NONE -> acc
-      | SOME (v,len,p,j,a) ->
-          let pivot_row = list_nth rows p in
-          let others = list_filteri (\q r. ~(q = p)) rows in
-          let others' =
-            MAP (\r. let b = row_entry r j in
-                     if b = &0 then r
-                     else add_scaled_row r (negate_int (quotient_int b a))
-                            pivot_row)
-                others in
-          if EX (\r. ~(row_entry r j = &0)) others'
-          then diagonal_reduce (CONS pivot_row others') acc
-          else
-            let reduced_row =
-              list_filter_map
-                (\(k,c). if k = j then SOME (k,c)
-                         else let r = remainder_int c a in
-                              if r = &0 then NONE else SOME (k,r))
-                pivot_row in
-            if LENGTH reduced_row = 1
-            then diagonal_reduce others' (CONS (absolute_int a) acc)
-            else diagonal_reduce (CONS reduced_row others') acc`);;
+   tail call, so the function exists without that proof (the proof is
+   Theorem "diagonal" of the blueprint) *)
+let diagonal_reduce = tail_recursive_definition ["diagonal_reduce"]
+  `?diagonal_reduce. !rows (acc:int list).
+     diagonal_reduce rows acc =
+     let rows = FILTER (\r:(int#int)list. ~(r = [])) rows in
+     match smallest_entry rows with
+       NONE -> acc
+     | SOME (v,len,p,j,a) ->
+         let pivot_row = list_nth rows p in
+         let others = list_filteri (\q r. ~(q = p)) rows in
+         let others' =
+           MAP (\r. let b = row_entry r j in
+                    if b = &0 then r
+                    else add_scaled_row r (negate_int
+                      (quotient_int b a))
+                           pivot_row)
+               others in
+         if EX (\r. ~(row_entry r j = &0)) others'
+         then diagonal_reduce (CONS pivot_row others') acc
+         else
+           let reduced_row =
+             list_filter_map
+               (\(k,c). if k = j then SOME (k,c)
+                        else let r = remainder_int c a in
+                             if r = &0 then NONE else SOME (k,r))
+               pivot_row in
+           if LENGTH reduced_row = 1
+           then diagonal_reduce others' (CONS (absolute_int a) acc)
+           else diagonal_reduce (CONS reduced_row others') acc`
+  (REPEAT GEN_TAC THEN REWRITE_TAC[LET_DEF; LET_END_DEF] THEN
+   SPEC_TAC(`smallest_entry (FILTER (\r:(int#int)list.
+     ~(r = [])) rows)`,
+            `s:(int#int#int#int#int)option`) THEN
+   MATCH_MP_TAC option_INDUCT THEN REWRITE_TAC[FORALL_PAIR_THM] THEN
+   REWRITE_TAC[] THEN REPEAT GEN_TAC THEN REPEAT COND_CASES_TAC THEN
+   MESON_TAC[]);;
 
 (* the diagonal entries of a matrix: diagonal_reduce on its rows *)
 let diagonal_entries = new_recursive_definition matrix_RECURSION
@@ -115,16 +122,16 @@ let lcm_int = new_definition
    chain *)
 let insert_invariant_factor = new_recursive_definition list_RECURSION
   `(insert_invariant_factor d [] = if d > &1 then [d] else []) /\
-   (insert_invariant_factor d (CONS t chain) =
+   (insert_invariant_factor d (CONS t ts) =
       let g = gcd_int d t and m = lcm_int d t in
-      if g > &1 then CONS g (insert_invariant_factor m chain)
-      else insert_invariant_factor m chain)`;;
+      if g > &1 then CONS g (insert_invariant_factor m ts)
+      else insert_invariant_factor m ts)`;;
 
 (* the invariant factors of the group Z/d1 + ... + Z/dk (all di >= 1):
    the list 1 < t1 | ... | tm with the same direct sum *)
 let invariant_factors = new_definition
   `invariant_factors l =
-     list_fold_left (\chain d. insert_invariant_factor d chain) [] l`;;
+     list_fold_left (\ts d. insert_invariant_factor d ts) [] l`;;
 
 (* the rank of a matrix *)
 let matrix_rank = new_definition

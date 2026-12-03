@@ -41,7 +41,8 @@ let COMPARE_LIST = prove
    (!cmp x l:A list. compare_list cmp (CONS x l) [] = &1) /\
    (!cmp x l y m:A list.
       compare_list cmp (CONS x l) (CONS y m) =
-      let c = cmp x y in if ~(c = &0) then c else compare_list cmp l m)`,
+      let c = cmp x y in if ~(c = &0) then c else
+        compare_list cmp l m)`,
   REWRITE_TAC[compare_list_def; NOT_CONS_NIL; HD; TL]);;
 
 (* lexicographic order of pairs *)
@@ -56,7 +57,8 @@ let compare_degeneracy = new_recursive_definition degeneracy_RECURSION
      compare_list compare_int l (match d with Dgop m -> m)`;;
 
 (* the position of a constructor of simplex in the type definition *)
-let simplex_constructor_index = new_recursive_definition simplex_RECURSION
+let simplex_constructor_index = new_recursive_definition
+  simplex_RECURSION
   `(simplex_constructor_index (Cell s) = &0) /\
    (simplex_constructor_index (Vertices l) = &1) /\
    (simplex_constructor_index (Nerve l) = &2) /\
@@ -79,19 +81,23 @@ let compare_simplex_spec = new_specification
   (BETA_RULE (ISPECL
    [`\s:string y. match y with
                     Cell t -> compare_string s t
-                  | _ -> compare_int (&0) (simplex_constructor_index y)`;
+                  | _ -> compare_int (&0)
+                    (simplex_constructor_index y)`;
     `\l:int list y. match y with
                       Vertices m -> compare_list compare_int l m
-                    | _ -> compare_int (&1) (simplex_constructor_index y)`;
+                    | _ -> compare_int (&1)
+                      (simplex_constructor_index y)`;
     `\l:int list y. match y with
                       Nerve m -> compare_list compare_int l m
-                    | _ -> compare_int (&2) (simplex_constructor_index y)`;
+                    | _ -> compare_int (&2)
+                      (simplex_constructor_index y)`;
     `\(a1:abstract_simplex) (b1:abstract_simplex)
       (r1:abstract_simplex->int) (s1:abstract_simplex->int) y.
        match y with
          Crpr a2 b2 -> (let c = r1 a2 in if ~(c = &0) then c else s1 b2)
        | _ -> compare_int (&3) (simplex_constructor_index y)`;
-    `\(w:(abstract_simplex#int)list) (r:(abstract_simplex#int)list->int) y.
+    `\(w:(abstract_simplex#int)list)
+      (r:(abstract_simplex#int)list->int) y.
        match y with
          Loop w' -> r w'
        | _ -> compare_int (&4) (simplex_constructor_index y)`;
@@ -117,7 +123,8 @@ let compare_simplex_spec = new_specification
        else let c = r (HD w') in if ~(c = &0) then c else s (TL w')`;
     `\(e1:int) (a1:abstract_simplex) (r:abstract_simplex->int)
       (p:abstract_simplex#int).
-       let c = r (FST p) in if ~(c = &0) then c else compare_int e1 (SND p)`]
+       let c = r (FST p) in if ~(c = &0) then c else compare_int
+         e1 (SND p)`]
    simplex_RECURSION));;
 
 (* the auxiliary functions are the ones of the OCaml text *)
@@ -127,7 +134,8 @@ let COMPARE_LETTER = prove
               compare_pair]);;
 
 let COMPARE_ABSTRACT_SIMPLEX_LIST = prove
- (`compare_abstract_simplex_list = compare_list compare_abstract_simplex`,
+ (`compare_abstract_simplex_list = compare_list
+   compare_abstract_simplex`,
   REWRITE_TAC[FUN_EQ_THM] THEN LIST_INDUCT_TAC THEN
   ASM_REWRITE_TAC[compare_simplex_spec; compare_list_def]);;
 
@@ -135,7 +143,8 @@ let COMPARE_LETTER_LIST = prove
  (`compare_letter_list =
    compare_list (compare_pair compare_abstract_simplex compare_int)`,
   REWRITE_TAC[FUN_EQ_THM] THEN LIST_INDUCT_TAC THEN
-  ASM_REWRITE_TAC[compare_simplex_spec; compare_list_def; COMPARE_LETTER]);;
+  ASM_REWRITE_TAC[compare_simplex_spec; compare_list_def;
+    COMPARE_LETTER]);;
 
 (* the clauses of compare_simplex in the OCaml text *)
 let COMPARE_SIMPLEX = prove
@@ -149,7 +158,8 @@ let COMPARE_SIMPLEX = prove
       let c = compare_abstract_simplex a1 a2 in
       if ~(c = &0) then c else compare_abstract_simplex b1 b2) /\
    (!l m. compare_simplex (Loop l) (Loop m) =
-          compare_list (compare_pair compare_abstract_simplex compare_int)
+          compare_list (compare_pair compare_abstract_simplex
+            compare_int)
             l m) /\
    (!l m. compare_simplex (Gbar l) (Gbar m) =
           compare_list compare_abstract_simplex l m) /\
@@ -203,10 +213,12 @@ let compare_generator_spec = new_specification
   (BETA_RULE (ISPECL
    [`\s:string h. match h with
                     Symbol t -> compare_string s t
-                  | _ -> compare_int (&0) (generator_constructor_index h)`;
+                  | _ -> compare_int (&0)
+                    (generator_constructor_index h)`;
     `\x:simplex h. match h with
                      Gmsm y -> compare_simplex x y
-                   | _ -> compare_int (&1) (generator_constructor_index h)`;
+                   | _ -> compare_int (&1)
+                     (generator_constructor_index h)`;
     `\(a1:graded_generator) (b1:graded_generator)
       (r1:graded_generator->int) (s1:graded_generator->int) h.
        match h with
@@ -259,29 +271,38 @@ let COMPARE_GRADED_GENERATOR_LIST = prove
 
 (* the clauses of compare_generator in the OCaml text *)
 let COMPARE_GENERATOR = prove
- (`(!s t. compare_generator (Symbol s) (Symbol t) = compare_string s t) /\
+ (`(!s t. compare_generator (Symbol s) (Symbol t) = compare_string s t)
+   /\
    (!x y. compare_generator (Gmsm x) (Gmsm y) = compare_simplex x y) /\
    (!a1 b1 a2 b2.
       compare_generator (Tnpr a1 b1) (Tnpr a2 b2) =
       let c = compare_graded_generator a1 a2 in
       if ~(c = &0) then c else compare_graded_generator b1 b2) /\
-   (!a b. compare_generator (Con0 a) (Con0 b) = compare_generator a b) /\
-   (!a b. compare_generator (Con1 a) (Con1 b) = compare_generator a b) /\
-   (!a b. compare_generator (Bcnb a) (Bcnb b) = compare_generator a b) /\
-   (!a b. compare_generator (Bcnc a) (Bcnc b) = compare_generator a b) /\
-   (!a b. compare_generator (Bcnd a) (Bcnd b) = compare_generator a b) /\
+   (!a b. compare_generator (Con0 a) (Con0 b) = compare_generator a b)
+     /\
+   (!a b. compare_generator (Con1 a) (Con1 b) = compare_generator a b)
+     /\
+   (!a b. compare_generator (Bcnb a) (Bcnb b) = compare_generator a b)
+     /\
+   (!a b. compare_generator (Bcnc a) (Bcnc b) = compare_generator a b)
+     /\
+   (!a b. compare_generator (Bcnd a) (Bcnd b) = compare_generator a b)
+     /\
    (!l m. compare_generator (Abar l) (Abar m) =
           compare_list compare_graded_generator l m) /\
    (!l m. compare_generator (Allp l) (Allp m) =
           compare_list compare_graded_generator l m) /\
-   (!g h. ~(generator_constructor_index g = generator_constructor_index h)
+   (!g h. ~(generator_constructor_index
+     g = generator_constructor_index h)
           ==> compare_generator g h =
               compare_int (generator_constructor_index g)
                 (generator_constructor_index h))`,
-  REWRITE_TAC[compare_generator_spec; COMPARE_GRADED_GENERATOR_LIST] THEN
+  REWRITE_TAC[compare_generator_spec;
+    COMPARE_GRADED_GENERATOR_LIST] THEN
   REPEAT GEN_TAC THEN
   MAP_EVERY (fun t -> STRUCT_CASES_TAC
-    (SPEC t (CONJUNCT1 generator_CASES))) [`g:generator`; `h:generator`] THEN
+    (SPEC t (CONJUNCT1 generator_CASES))) [`g:generator`;
+      `h:generator`] THEN
   REWRITE_TAC[compare_generator_spec; generator_constructor_index;
               distinctness "generator"] THEN
   CONV_TAC INT_REDUCE_CONV);;
@@ -290,7 +311,8 @@ let COMPARE_GENERATOR = prove
 let COMPARE_GRADED_GENERATOR = prove
  (`!m g n h.
      compare_graded_generator (Deg m g) (Deg n h) =
-     let c = compare_int m n in if ~(c = &0) then c else compare_generator g h`,
+     let c = compare_int m n in if ~(c = &0) then c else
+       compare_generator g h`,
   REWRITE_TAC[compare_generator_spec]);;
 
 (* equality of simplices *)
@@ -319,7 +341,8 @@ let compare_combination = new_recursive_definition combination_RECURSION
           if ~(c = &0) then c
           else compare_list
                  (\(a,g) (b,h). let c = compare_generator g h in
-                                if ~(c = &0) then c else compare_int a b)
+                                if ~(c = &0) then c else
+                                  compare_int a b)
                  l k)`;;
 
 (* equality of combinations *)
@@ -327,7 +350,8 @@ let equal_combination = new_definition
   `equal_combination a b <=> compare_combination a b = &0`;;
 
 (* equality of abelian groups *)
-let equal_abelian_group = new_recursive_definition abelian_group_RECURSION
+let equal_abelian_group = new_recursive_definition
+  abelian_group_RECURSION
   `equal_abelian_group (Ab r t) y <=>
      match y with
        Ab s u -> r = s /\ compare_list compare_int t u = &0`;;

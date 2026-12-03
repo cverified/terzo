@@ -133,15 +133,18 @@ let add_maps = new_definition
   `add_maps f g =
      if map_is_zero f then g
      else if map_is_zero g then f
-     else map_on_combinations (map_source f) (map_target f) (map_degree f)
+     else map_on_combinations (map_source f) (map_target f)
+       (map_degree f)
             (\x. add_combinations (apply_map f x) (apply_map g x))`;;
 
 (* c f *)
 let scale_map = new_definition
   `scale_map c f =
-     if c = &0 then zero_map (map_source f) (map_target f) (map_degree f)
+     if c = &0 then zero_map (map_source f) (map_target f)
+       (map_degree f)
      else if map_is_zero f \/ c = &1 then f
-     else map_on_combinations (map_source f) (map_target f) (map_degree f)
+     else map_on_combinations (map_source f) (map_target f)
+       (map_degree f)
             (\x. scale_combination c (apply_map f x))`;;
 
 (* -f.  Kenzo: opps *)

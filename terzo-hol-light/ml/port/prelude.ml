@@ -25,6 +25,14 @@ prioritize_int ();;
 (* constants names.                                                          *)
 (* ------------------------------------------------------------------------- *)
 
+(* num_of_int is strictly increasing on the nonnegative integers, for
+   measures on integers *)
+let NUM_OF_INT_LT = prove
+ (`!a b. &0 <= a /\ a < b ==> num_of_int a < num_of_int b`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[GSYM INT_OF_NUM_LT] THEN
+  SUBGOAL_THEN `&0 <= b` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  ASM_SIMP_TAC[INT_OF_NUM_OF_INT]);;
+
 let measured_definition names meas tm =
   let th = prove_general_recursive_function_exists tm in
   let th' = itlist (fun h th ->
@@ -32,9 +40,75 @@ let measured_definition names meas tm =
       EXISTS_TAC meas THEN REWRITE_TAC[WF_MEASURE] THEN
       REWRITE_TAC[MEASURE; FORALL_PAIR_THM] THEN
       REPEAT STRIP_TAC THEN
-      RULE_ASSUM_TAC(REWRITE_RULE[MEASURE; FORALL_PAIR_THM; LENGTH]) THEN
-      ASM_REWRITE_TAC[LENGTH] THEN ASM_ARITH_TAC)) th) (hyp th) th in
+      RULE_ASSUM_TAC(REWRITE_RULE[MEASURE; FORALL_PAIR_THM;
+        LENGTH]) THEN
+      ASM_REWRITE_TAC[LENGTH] THEN
+      FIRST [ASM_ARITH_TAC;
+             MATCH_MP_TAC NUM_OF_INT_LT THEN ASM_ARITH_TAC])) th)
+    (hyp th) th in
   new_specification names th';;
+
+(* ------------------------------------------------------------------------- *)
+(* A tool: a tail-recursive definition, which needs no termination proof.   *)
+(* ------------------------------------------------------------------------- *)
+
+(* a function whose value at x is either its value at another point y or
+   a value z that does not depend on it (tail recursion) exists, without
+   any termination argument: where the recursion does not terminate the
+   function has an unspecified value *)
+let TAIL_RECURSION_EXISTS = prove
+ (`!Phi:(A->B)->A->B.
+     (!x. (?y. !f. Phi f x = f y) \/ (?z. !f. Phi f x = z))
+     ==> ?f. !x. f x = Phi f x`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`\x. ?y. !f. (Phi:(A->B)->A->B) f x = f y`;
+                 `\x. @y. !f. (Phi:(A->B)->A->B) f x = f y`;
+                 `\x. @z. !f. (Phi:(A->B)->A->B) f x = z`]
+                   WF_REC_TAIL) THEN
+  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `f:A->B` THEN
+  DISCH_TAC THEN X_GEN_TAC `x:A` THEN
+  FIRST_ASSUM(fun th -> GEN_REWRITE_TAC LAND_CONV [th]) THEN
+  REWRITE_TAC[] THEN COND_CASES_TAC THENL
+   [FIRST_ASSUM(MP_TAC o SELECT_RULE) THEN MESON_TAC[];
+    SUBGOAL_THEN `?z. !f. (Phi:(A->B)->A->B) f x = z` MP_TAC THENL
+     [ASM_MESON_TAC[]; DISCH_THEN(MP_TAC o SELECT_RULE) THEN
+       MESON_TAC[]]]);;
+
+(* tail_recursive_definition names tm tac: tm is ?f. !x1 ... xn. f x1 ...
+   xn = body, where every call of f in body is in tail position, and tac
+   proves, for the arguments x1 ... xn, that body is either a call of
+   (the function standing for) f or does not depend on it (typically by
+   case splits and MESON_TAC[]); the constants are introduced by
+   new_specification *)
+let tail_recursive_definition names tm tac =
+  let f,bod = dest_exists tm in
+  let xs,eq = strip_forall bod in
+  let rhs = rand eq in
+  let tup = end_itlist (curry mk_pair) xs in
+  let avoid = frees tm @ xs in
+  let g = variant avoid (mk_var("g",
+    mk_fun_ty (type_of tup) (type_of rhs))) in
+  let y = variant avoid (mk_var("y",type_of tup))
+  and z = variant avoid (mk_var("z",type_of rhs)) in
+  let fc = list_mk_abs(xs,mk_comb(g,tup)) in
+  let body = vsubst [fc,f] rhs in
+  let phi = mk_abs(g,mk_gabs(tup,body)) in
+  let norm t = rand(concl(TOP_DEPTH_CONV GEN_BETA_CONV t)) in
+  let pre = norm (list_mk_forall(xs,
+    mk_disj(mk_exists(y,mk_forall(g,mk_eq(body,mk_comb(g,y)))),
+            mk_exists(z,mk_forall(g,mk_eq(body,z)))))) in
+  let pre_th = prove(pre,tac) in
+  let th = prove(tm,
+    MP_TAC(ISPEC phi TAIL_RECURSION_EXISTS) THEN ANTS_TAC THENL
+     [REWRITE_TAC[FORALL_PAIR_THM] THEN
+      CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN
+        MATCH_ACCEPT_TAC pre_th;
+      DISCH_THEN(X_CHOOSE_TAC g) THEN EXISTS_TAC fc THEN
+      REPEAT GEN_TAC THEN
+        CONV_TAC(LAND_CONV(TOP_DEPTH_CONV BETA_CONV)) THEN
+      FIRST_ASSUM(fun th -> GEN_REWRITE_TAC LAND_CONV [th]) THEN
+      CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN REFL_TAC]) in
+  new_specification names th;;
 
 (* ------------------------------------------------------------------------- *)
 (* Int.compare and String.compare.                                           *)
@@ -122,7 +196,8 @@ let list_filter_map = new_recursive_definition list_RECURSION
 (* List.concat_map *)
 let list_concat_map = new_recursive_definition list_RECURSION
   `(list_concat_map (f:A->B list) [] = []) /\
-   (list_concat_map f (CONS x l) = APPEND (f x) (list_concat_map f l))`;;
+   (list_concat_map f (CONS x l) = APPEND (f x)
+     (list_concat_map f l))`;;
 
 (* List.fold_left f a [x1; ...; xn] = f (... (f a x1) ...) xn *)
 let list_fold_left = new_recursive_definition list_RECURSION
@@ -173,7 +248,8 @@ let list_sort_uniq = new_definition
 let digits_of_num = define
   `digits_of_num n =
      if n = 0 then []
-     else APPEND (digits_of_num (n DIV 10)) [EL (n MOD 10) "0123456789"]`;;
+     else APPEND (digits_of_num (n DIV 10)) [EL (n MOD 10)
+       "0123456789"]`;;
 
 (* string_of_int: the decimal digits, with a minus sign *)
 let string_of_int = new_definition
