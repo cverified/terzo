@@ -1,6 +1,6 @@
 (* ========================================================================= *)
 (* Terzo in HOL Light: loads the definitions (port/) and the theorems       *)
-(* (proof/) of milestones M0 to M4, and prints the number of axioms (3:     *)
+(* (proof/) of milestones M0 to M5, and prints the number of axioms (3:     *)
 (* extensionality, choice and infinity).  The tests by evaluation are       *)
 (* tests/run.ml and the examples tests/examples.ml; they take minutes and   *)
 (* are not loaded here.                                                      *)
@@ -39,6 +39,12 @@ needs "proof/perturbation.ml";;
 needs "proof/cones.ml";;
 needs "proof/bicones.ml";;
 needs "proof/tensor_products.ml";;
+
+(* M5: monotone maps acting on simplices, Cartesian products and the
+   Eilenberg-Zilber reduction; IS_SPACE_PRODUCT_SPACE *)
+needs "proof/monotone.ml";;
+needs "proof/operators.ml";;
+needs "proof/cartesian_products.ml";;
 
 (* the number of axioms *)
 Format.print_string
