@@ -799,7 +799,8 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   Alexander-Whitney is unchanged.  The recursions have the shapes that
   HOL Light's termination prover handles quickly: conditions at the top
   of the right-hand side, not inside the arguments of `APPEND`, and few
-  arguments (with seven, proving that the recursion exists took 12 s).  Applying the
+  arguments (with seven, proving that the recursion exists took 12 s).
+  Applying the
   recursive operator directly to every generator was measured and
   rejected: with the faces shared between terms, `pi_6(S^3)` took
   0.82 s and `H_0..6(Omega^2 S^3)` 1.68 s (against 0.49 s and
