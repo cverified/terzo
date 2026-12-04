@@ -784,6 +784,29 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   - Agents working in parallel prove the same helpers under different
     names; merge them when landing.
 
+- **The Eilenberg-Zilber maps by operators** (2026-12-04, for M5, by
+  rule 8 of the plan).  A monotone map `[m] -> [n]` is the list of its
+  values, and a _bivariate operator_ is a list of terms
+  `(c, (alpha, beta))` (the bivariate simplicial polynomials of the
+  ACL2 proof of Lamban, Martin-Mateos, Rubio and Ruiz-Reina).  The
+  shuffle map is now given by the recursion
+  `EML_(p,q) = (id, s_0) EML_(p-1,q)' + (-1)^p (s_0, id) EML_(p,q-1)'`
+  (`shuffle_operator`), and the Shih homotopy by blocks `(k, p)` that
+  apply the `k`-th derivative of a shuffle operator to
+  `(s_(k-1)` of a front face of `a`, `d_k^(p-1) b)`, which is the
+  unrolled recursion `h_n = -(h_(n-1)' + s_0 (EML AW)_n')` of
+  Eilenberg and MacLane; Alexander-Whitney is unchanged.  Applying the
+  recursive operator directly to every generator was measured and
+  rejected: with the faces shared between terms, `pi_6(S^3)` took
+  0.82 s and `H_0..6(Omega^2 S^3)` 1.68 s (against 0.49 s and
+  0.16 s), and without sharing `H_0..8(Omega^2 S^3)` 347 s.  The block
+  evaluation keeps the old times: `pi_6(S^3)` 0.50 s, `pi_6(S^2)`
+  2.1 s, `H_0..6(Omega^2 S^3)` 0.15 s, `H_0..8(Omega^2 S^3)` 14.9 s
+  and 890 MB, `H_0..9(K(Z/2, 3))` 0.19 s, `H_0..10(K(Z, 3))` 0.07 s.
+  The operator identity behind the homotopy is exact:
+  `h_n d + d h_(n-1) = 1 - (EML AW)_n - (s_(n-1) d_n, s_(n-1) d_n)` for
+  `n >= 1`, whose last term is degenerate (checked for `n <= 7`).
+
 ## Reference material
 
 - The current Lisp Kenzo is the repackaged version by Gerd Heber, cloned in
