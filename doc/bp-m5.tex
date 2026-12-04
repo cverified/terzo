@@ -122,9 +122,9 @@ composites need.
 \item \(\delta^n_n\circ\sigma^{n-1}_{n-1}\) repeats at \(n-1\) (\(n\ge1\)).
 \item If \(\nu\) repeats at \(t\), so does \(\mu\circ\nu\). If \(\mu\)
   repeats at \(\nu(t)\) and \(\nu(t+1)=\nu(t)+1\), then \(\mu\circ\nu\)
-  repeats at~\(t\). If \(\mu\) repeats at~\(t\), then
-  \(\mu=\mu_0\circ\sigma^t\), where \(\mu_0\) is \(\mu\) without its
-  element number~\(t+1\).
+  repeats at~\(t\). If \(\mu\) (into \([n]\)) repeats at~\(t\), then
+  \(\mu=\mu_0\circ\sigma^t\) for a monotone \(\mu_0\) into \([n]\) one
+  element shorter (\(\mu\) without its element number~\(t+1\)).
 \item If \(\mu\) (into \([n]\)) misses \(v\), then
   \(\text{\hol{lower_monotone}}\,v\,\mu\) is monotone into \([n-1]\) and
   \(\mu=\delta^v\circ\text{\hol{lower_monotone}}\,v\,\mu\). Conversely
@@ -234,8 +234,9 @@ Let \(X\) be valid, \(a\) an abstract member of \(X\) of dimension~\(n\),
   \([n]\), \((\text{\oc{abstract_simplex x}})\cdot\mu =
   \text{\oc{Absm (Dgop (monotone_repeats 0 mu)) x}}\).
 \item If \(\mu\) repeats at \(t\), then \(a\cdot\mu\) is degenerate:
-  \(a\cdot\mu = \text{\oc{degenerate_once t}}\,(a\cdot\mu_0)\) with
-  \(\mu_0\) as in Lemma~\ref{lem:monotone}(e).
+  \(a\cdot\mu = \text{\oc{degenerate_once t b}}\) for an abstract member
+  \(b\) of dimension \(m-1\) (namely \(a\cdot\mu_0\), with \(\mu_0\) as in
+  Lemma~\ref{lem:monotone}(e)).
 \end{enumerate}
 \end{lemma}
 \begin{pf}{\ref{def:validss}, \ref{lem:dgop}, \ref{lem:monotone}}
@@ -300,7 +301,8 @@ statement, and \oc{degenerate (Dgop []) a} is~\(a\). For \(a =
 is \oc{Absm (compose_degeneracies J L) y} = \oc{degenerate J a} by (d) and
 Lemma~\ref{lem:monotone}(h), (g); \(\sigma^j=\pi_{[j]}\) and
 \oc{degenerate_once j a} = \oc{degenerate (Dgop [j]) a}. (e) By (b) and
-(c), \(a\cdot\mu = (a\cdot\mu_0)\cdot\sigma^t\).
+(c), \(a\cdot\mu = (a\cdot\mu_0)\cdot\sigma^t\), and \(a\cdot\mu_0\) is an
+abstract member by~(a).
 \end{pf}
 
 \begin{corollary}[Simplicial identities]\label{cor:simpid}

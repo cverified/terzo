@@ -1495,18 +1495,6 @@ let FACE_MONOTONE_PROPERTIES = prove
      [ASM_ARITH_TAC; ASM_SIMP_TAC[LIST_INIT_PROPERTIES]] THEN
     REPEAT COND_CASES_TAC THEN ASM_ARITH_TAC]);;
 
-(* the elements of list_filter_map *)
-let MEM_LIST_FILTER_MAP = prove
- (`!(f:A->B option) l y.
-     MEM y (list_filter_map f l) <=> ?x. MEM x l /\ f x = SOME y`,
-  GEN_TAC THEN LIST_INDUCT_TAC THEN
-    REWRITE_TAC[list_filter_map; MEM] THEN
-  GEN_TAC THEN MP_TAC(ISPEC `(f:A->B option) h` (cases "option")) THEN
-  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  CONV_TAC(ONCE_DEPTH_CONV MATCH_CONV) THEN
-  ASM_REWRITE_TAC[MEM; option_DISTINCT; option_INJ] THEN
-  ASM_MESON_TAC[option_DISTINCT; option_INJ]);;
-
 (* the elements of a list with c removed and the elements above c lowered
    by one *)
 let MEM_LOWER_ABOVE = prove
@@ -2552,12 +2540,6 @@ let abstract_action = new_definition
 (* Lemma "The action".                                                       *)
 (* ------------------------------------------------------------------------- *)
 
-(* the surjection of the identity degeneracy is the identity *)
-let DEGENERACY_SURJECTION_EMPTY = prove
- (`!n. degeneracy_surjection n (Dgop []) = identity_monotone n`,
-  REWRITE_TAC[degeneracy_surjection; identity_monotone; FILTER;
-    list_length; LENGTH; INT_SUB_RZERO]);;
-
 (* a monotone list is nonempty, into a nonempty [0, n] *)
 let MONOTONE_LIST_NONEMPTY = prove
  (`!n mu. monotone_list n mu ==> &0 <= n /\ &1 <= list_length mu`,
@@ -3238,7 +3220,7 @@ let ACTION_ELEMENTARY = prove
   REPEAT CONJ_TAC THENL
    [DISCH_TAC THEN CONJ_TAC THENL
      [FIRST_X_ASSUM(MP_TAC o SPECL [`n:int`; `Dgop []`]) THEN
-      REWRITE_TAC[DEGENERACY_SURJECTION_EMPTY; degeneracy_valid;
+      REWRITE_TAC[DEGENERACY_SURJECTION_IDENTITY; degeneracy_valid;
         decreasing_nonnegative; degeneracy_length; list_length; LENGTH;
         INT_SUB_RZERO] THEN
       DISCH_THEN SUBST1_TAC THEN
@@ -3285,7 +3267,7 @@ let ACTION_SURJECTION = prove
   REPEAT STRIP_TAC THEN
   ASM_SIMP_TAC[abstract_simplex; ABSTRACT_ACTION_ABSM;
     degeneracy_length;
-    list_length; LENGTH; INT_SUB_RZERO; DEGENERACY_SURJECTION_EMPTY;
+    list_length; LENGTH; INT_SUB_RZERO; DEGENERACY_SURJECTION_IDENTITY;
     COMPOSE_MONOTONE_IDENTITY; SIMPLEX_ACTION_SURJECTIVE]);;
 
 (* the degeneracy map sigma_j : [n + 1] -> [n] is a monotone list *)
@@ -3587,7 +3569,7 @@ let COMPOSE_DEGENERACIES_RIGHT_IDENTITY = prove
   MP_TAC(SPECL [`m:int`; `d:degeneracy`; `Dgop []`]
     DEGENERACY_SURJECTION_COMPOSE) THEN
   ASM_REWRITE_TAC[degeneracy_valid; decreasing_nonnegative;
-    DEGENERACY_SURJECTION_EMPTY] THEN
+    DEGENERACY_SURJECTION_IDENTITY] THEN
   STRIP_TAC THEN
   MP_TAC(SPECL [`m:int`; `d:degeneracy`]
     DEGENERACY_SURJECTION_GENERAL) THEN

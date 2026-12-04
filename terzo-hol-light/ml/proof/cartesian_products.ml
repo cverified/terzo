@@ -608,24 +608,6 @@ let ABSTRACT_MEMBER_DIMENSION = prove
   MP_TAC(SPEC `d:degeneracy` DEGENERACY_LENGTH_NONNEG) THEN
   INT_ARITH_TAC);;
 
-(* the face d_i of an abstract member is the action of delta_i, and an
-   abstract member *)
-let ABSTRACT_FACE_ACTION = prove
- (`!X n a i.
-     valid_simplicial_set X /\ abstract_member X n a /\
-     &1 <= n /\ &0 <= i /\ i <= n
-     ==> abstract_face X i n a = abstract_action X n a
-       (face_monotone n i) /\
-         abstract_member X (n - &1) (abstract_face X i n a)`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MP_TAC(SPECL [`n:int`; `i:int`] FACE_MONOTONE_RANGE) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `a:abstract_simplex`;
-    `face_monotone n i`] ACTION_MEMBER) THEN
-  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `a:abstract_simplex`]
-    ACTION_ELEMENTARY) THEN
-  ASM_SIMP_TAC[]);;
-
 (* well-founded induction on the nonnegative integers *)
 let INT_NONNEG_WF_INDUCT = prove
  (`!P. (!n. &0 <= n /\ (!m. &0 <= m /\ m < n ==> P m) ==> P n)
@@ -678,7 +660,7 @@ let FRONT_FACES_ACTION = prove
   SUBGOAL_THEN `~(n <= &0) /\ &1 <= n - r` STRIP_ASSUME_TAC THENL
    [ASM_ARITH_TAC; ASM_SIMP_TAC[LIST_NTH_CONS_POS]] THEN
   MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `a:abstract_simplex`;
-    `n:int`] ABSTRACT_FACE_ACTION) THEN
+    `n:int`] ABSTRACT_FACE_AS_ACTION) THEN
   ANTS_TAC THENL [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; STRIP_TAC] THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `n - &1`) THEN
   ANTS_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
@@ -724,7 +706,7 @@ let BACK_FACES_ACTION = prove
   SUBGOAL_THEN `~(n <= &0) /\ &1 <= p` STRIP_ASSUME_TAC THENL
    [ASM_ARITH_TAC; ASM_SIMP_TAC[LIST_NTH_CONS_POS]] THEN
   MP_TAC(SPECL [`Y:simplicial_set`; `n:int`; `b:abstract_simplex`;
-    `&0:int`] ABSTRACT_FACE_ACTION) THEN
+    `&0:int`] ABSTRACT_FACE_AS_ACTION) THEN
   ANTS_TAC THENL [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; STRIP_TAC] THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `n - &1`) THEN
   ANTS_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
@@ -779,7 +761,7 @@ let ITERATED_FACES_ACTION = prove
     STRIP_ASSUME_TAC THENL
    [ASM_ARITH_TAC; ASM_SIMP_TAC[LIST_NTH_CONS_POS]] THEN
   MP_TAC(SPECL [`Y:simplicial_set`; `n:int`; `b:abstract_simplex`;
-    `i:int`] ABSTRACT_FACE_ACTION) THEN
+    `i:int`] ABSTRACT_FACE_AS_ACTION) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `j - &1`) THEN
   ANTS_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
@@ -984,11 +966,6 @@ let OPERATOR_INTO_THEN = prove
   REWRITE_TAC[PAIR_EQ] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
   MATCH_MP_TAC MONOTONE_LIST_COMPOSE THEN ASM_MESON_TAC[]);;
 
-(* the length of a composite *)
-let LIST_LENGTH_COMPOSE = prove
- (`!mu nu. list_length (compose_monotone mu nu) = list_length nu`,
-  REWRITE_TAC[compose_monotone; list_length; LENGTH_MAP]);;
-
 (* the type of theta . Phi *)
 let OPERATOR_THEN_TYPE = prove
  (`!m1 m2 n1 n2 k1 k2 theta phi.
@@ -1003,7 +980,7 @@ let OPERATOR_THEN_TYPE = prove
   DISCH_THEN(X_CHOOSE_THEN `a:int list` (X_CHOOSE_THEN `b:int list`
     (X_CHOOSE_THEN `f1:int list` (X_CHOOSE_THEN `f2:int list`
       STRIP_ASSUME_TAC)))) THEN
-  ASM_REWRITE_TAC[LIST_LENGTH_COMPOSE] THEN
+  ASM_REWRITE_TAC[LIST_LENGTH_COMPOSE_MONOTONE] THEN
   REMOVE_THEN "th" (MP_TAC o SPECL [`a:int list`; `b:int list`]) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
   UNDISCH_TAC `(f1,f2) IN frag_support
@@ -1236,7 +1213,7 @@ let PRODUCT_DIFFERENTIAL_EVAL = prove
   REWRITE_TAC[FRAG_EXTEND_CMUL; FRAG_EXTEND_OF] THEN AP_TERM_TAC THEN
   SUBGOAL_THEN `&1 <= n /\ &0 <= i /\ i <= n` STRIP_ASSUME_TAC THENL
    [ASM_ARITH_TAC; ALL_TAC] THEN
-  ASM_SIMP_TAC[pair_frag; GSYM ABSTRACT_FACE_ACTION]);;
+  ASM_SIMP_TAC[pair_frag; GSYM ABSTRACT_FACE_AS_ACTION]);;
 
 (* the tensor of a chain with a sum over a list *)
 let TENSOR_FRAG_ITLIST_SUM_RIGHT = prove
@@ -1296,7 +1273,7 @@ let TENSOR_DIFFERENTIAL_EVAL = prove
     MP_TAC(SPECL [`q:int`; `q:int`] IDENTITY_MONOTONE_FACTS) THEN
     ASM_SIMP_TAC[INT_LE_REFL; INT_ARITH `(q + &1) - &1 = q`] THEN
     REPEAT STRIP_TAC THEN
-    ASM_SIMP_TAC[tensor_pair_frag; GSYM ABSTRACT_FACE_ACTION;
+    ASM_SIMP_TAC[tensor_pair_frag; GSYM ABSTRACT_FACE_AS_ACTION;
       ACTION_ELEMENTARY];
     REWRITE_TAC[face_sum] THEN COND_CASES_TAC THENL
      [REWRITE_TAC[FRAG_EXTEND_0; TENSOR_FRAG_CLAUSES] THEN
@@ -1316,7 +1293,7 @@ let TENSOR_DIFFERENTIAL_EVAL = prove
     MP_TAC(SPECL [`p:int`; `p:int`] IDENTITY_MONOTONE_FACTS) THEN
     ASM_SIMP_TAC[INT_LE_REFL; INT_ARITH `(p + &1) - &1 = p`] THEN
     REPEAT STRIP_TAC THEN
-    ASM_SIMP_TAC[tensor_pair_frag; GSYM ABSTRACT_FACE_ACTION;
+    ASM_SIMP_TAC[tensor_pair_frag; GSYM ABSTRACT_FACE_AS_ACTION;
       ACTION_ELEMENTARY]]);;
 
 (* the chain of a concatenation of lists of terms *)
@@ -2183,7 +2160,7 @@ let SHIH_BLOCK_TERM = prove
   CONJ_TAC THENL
    [DISCH_TAC THEN ASM_REWRITE_TAC[] THEN
     MATCH_MP_TAC(CONJUNCT1 EVAL_DEGENERATE_TERMS) THEN
-    ASM_REWRITE_TAC[LIST_LENGTH_COMPOSE; abstract_simplex;
+    ASM_REWRITE_TAC[LIST_LENGTH_COMPOSE_MONOTONE; abstract_simplex;
       ABSTRACT_MEMBER_ABSM; degeneracy_valid; degeneracy_length;
       list_length; LENGTH; INT_SUB_RZERO] THEN
     RULE_ASSUM_TAC(REWRITE_RULE[degeneracy_length; list_length]) THEN
@@ -2347,29 +2324,6 @@ let SHIH_BLOCK_EVAL = prove
     FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
     ASM_MESON_TAC[]]);;
 
-(* the derivative of a monotone list into [n] is one into [n + 1] *)
-let DERIVATIVE_MONOTONE_LIST = prove
- (`!n mu. monotone_list n mu
-          ==> monotone_list (n + &1) (derivative_monotone mu)`,
-  REPEAT GEN_TAC THEN DISCH_TAC THEN
-  SUBGOAL_THEN `0 < LENGTH (mu:int list)` ASSUME_TAC THENL
-   [ASM_MESON_TAC[monotone_list; LENGTH_EQ_NIL; LT_NZ]; ALL_TAC] THEN
-  MP_TAC(SPECL [`n:int`; `mu:int list`;
-    `0`] MONOTONE_LIST_EL_RANGE) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [monotone_list]) THEN
-  REWRITE_TAC[monotone_list; derivative_monotone; NOT_CONS_NIL; ALL;
-    ALL_MAP; o_DEF; LENGTH; LENGTH_MAP] THEN
-  STRIP_TAC THEN REPEAT CONJ_TAC THENL
-   [INT_ARITH_TAC;
-    ASM_ARITH_TAC;
-    UNDISCH_TAC `ALL (\v. &0 <= v /\ v <= n) mu` THEN
-    MATCH_MP_TAC MONO_ALL THEN INT_ARITH_TAC;
-    INDUCT_TAC THEN REWRITE_TAC[EL; HD; TL; LT_SUC] THEN DISCH_TAC THEN
-    ASM_SIMP_TAC[EL_MAP; ARITH_RULE `SUC i < n ==> i < n`] THEN
-    REWRITE_TAC[GSYM EL] THEN ASM_SIMP_TAC[EL_MAP; GSYM EL] THEN
-    ASM_SIMP_TAC[INT_LE_RADD] THEN ASM_ARITH_TAC]);;
-
 (* a monotone mu into [n]: 0, ..., k - 1, k + mu is monotone into
    [k + n] *)
 let SHIFTED_MONOTONE_LIST = prove
@@ -2384,7 +2338,7 @@ let SHIFTED_MONOTONE_LIST = prove
     REWRITE_TAC[GSYM DERIVATIVE_SHIFTED_LIST] THEN REPEAT STRIP_TAC THEN
     REWRITE_TAC[GSYM INT_OF_NUM_SUC;
       INT_ARITH `(&k + &1) + n = (&k + n) + &1`] THEN
-    MATCH_MP_TAC DERIVATIVE_MONOTONE_LIST THEN ASM_SIMP_TAC[]]);;
+    MATCH_MP_TAC MONOTONE_LIST_DERIVATIVE THEN ASM_SIMP_TAC[]]);;
 
 (* the k-th derivative of an operator of type (m1, m2) -> (n1, n2) has
    type (k + m1, k + m2) -> (k + n1, k + n2) *)
@@ -2406,13 +2360,6 @@ let SHIH_FAMILY_TYPE = prove
     (SPECL [`a - &k`; `b - &k`] SHUFFLE_FAMILY_OPERATOR_TYPE))) THEN
   REWRITE_TAC[INT_ARITH `&k + (a - &k) + (b - &k) = (a + b) - &k`;
     INT_ARITH `&k + (a - &k) = a`]);;
-
-(* the k-th derivative of the shuffle family fits every operator *)
-let FITS_SHIH_FAMILY = prove
- (`!k theta. operator_fits theta (iterated_family_derivative k
-                                    shuffle_family)`,
-  REWRITE_TAC[operator_fits] THEN MESON_TAC[SHIH_FAMILY_TYPE;
-    operator_type]);;
 
 (* theta . Phi for a sum theta over a list *)
 let OPERATOR_THEN_ITLIST_SUM = prove
@@ -2675,7 +2622,7 @@ let SHIH_HOMOTOPY_EVAL = prove
                  (aw_operator ((n + &1) - &K))`;
     `iterated_family_derivative K shuffle_family`]
       OPERATOR_THEN_ASSOC) THEN
-  REWRITE_TAC[FITS_SHIH_FAMILY] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+  REWRITE_TAC[SHUFFLE_FAMILY_FITS] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
   MP_TAC(SPECL [`n:int`; `&K:int`] SHIH_BLOCKS_OPERATOR) THEN
   ASM_REWRITE_TAC[NUM_OF_INT_OF_NUM] THEN DISCH_THEN SUBST1_TAC THEN
   REWRITE_TAC[OPERATOR_THEN_ITLIST_SUM; PRODUCT_EVAL_ITLIST_SUM] THEN
@@ -2703,7 +2650,7 @@ let SHIH_HOMOTOPY_EVAL = prove
               shih_right n (&K) p)`;
     `iterated_family_derivative K shuffle_family`;
     `u:abstract_simplex`; `v:abstract_simplex`] EVAL_OPERATOR_THEN) THEN
-  ASM_REWRITE_TAC[FITS_SHIH_FAMILY; operator_into; FRAG_SUPPORT_OF;
+  ASM_REWRITE_TAC[SHUFFLE_FAMILY_FITS; operator_into; FRAG_SUPPORT_OF;
     IN_SING; PAIR_EQ] THEN
   ANTS_TAC THENL
    [REPEAT GEN_TAC THEN DISCH_THEN(CONJUNCTS_THEN SUBST1_TAC) THEN
@@ -3105,7 +3052,7 @@ let SHIH_ERROR_TYPE = prove
   REWRITE_TAC[operator_type; FRAG_SUPPORT_0; NOT_IN_EMPTY;
     FRAG_SUPPORT_OF; IN_SING; PAIR_EQ] THEN
   REPEAT GEN_TAC THEN DISCH_THEN(CONJUNCTS_THEN SUBST1_TAC) THEN
-  REWRITE_TAC[LIST_LENGTH_COMPOSE] THEN
+  REWRITE_TAC[LIST_LENGTH_COMPOSE_MONOTONE] THEN
   MP_TAC(SPECL [`n:int`; `n:int`] FACE_MONOTONE_RANGE) THEN
   MP_TAC(SPECL [`n - &1`; `n - &1`; `n - &1`]
     DEGENERACY_MONOTONE_FACTS) THEN

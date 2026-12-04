@@ -270,19 +270,23 @@ and maps to complexes with the same membership.
 
 ### M5. Cartesian products: the Eilenberg-Zilber reduction
 
-Port: `cartesian_products`.  `product_set x y` is a valid simplicial set;
-`alexander_whitney`, `eilenberg_maclane` and `shih_homotopy` form a
-valid reduction from the chains of the product to the tensor product of
-the chains; `IS_SPACE_PRODUCT_SPACE`.  This is the first milestone whose
-proof is long combinatorics (shuffles, and the homotopy).  The theorem
-was verified in ACL2 by Lamban, Martin-Mateos, Rubio and Ruiz-Reina
-(the normalization theorem, and "Verifying the bridge between
-simplicial topology and algebra: the Eilenberg-Zilber algorithm", Logic
-J. IGPL, 2014).  Read how they treated the homotopy before starting: if
-the recursive definition of Eilenberg and MacLane is easier to verify
-than the closed formula of `shih_homotopy`, change Terzo to it (rule 8),
-after measuring what it costs.  From here on every milestone starts
-with its proof on paper, as M0 to M4 do (the blueprint).
+Done: see `MILESTONES.md`.  The blueprint is `doc/bp-m5.tex`; Terzo was
+changed by rule 8 (the shuffle map by a recursion on operators, the
+Shih homotopy by blocks of the unrolled recursion of Eilenberg and
+MacLane; see `../CLAUDE.md`).  The theorems are in `ml/proof/`:
+`monotone.ml` (monotone maps as lists, their action on the abstract
+simplices of a valid simplicial set: `abstract_action`, `ACTION_*`;
+product simplices, `VALID_PRODUCT_SET`), `operators.ml` (bivariate
+operators, `operator_then`; the operators of the differentials, of
+Alexander-Whitney, of the shuffle map and of the Shih homotopy
+`shih_recursion`; `CHAIN_MAP_OPERATORS`, `SHIH_HOMOTOPY_OPERATOR`,
+`SHIH_SHAPES`, `TERMS_THAT_VANISH`) and `cartesian_products.ml` (the
+evaluation of operators on pairs of simplices, `EVAL_MAP_THEN`, Terzo's
+maps as operators `*_EVAL`, `VALID_EILENBERG_ZILBER`,
+`IS_SPACE_PRODUCT_SPACE`).  For M6 and later: a map on the chains of a
+product is proved by its operator; `FRONT_FACES_ACTION`,
+`BACK_FACES_ACTION` and `ITERATED_FACES_ACTION` give the faces of any
+valid simplicial set as actions (the coalgebra of M8 uses them).
 
 ### M6. Fibrations
 
@@ -294,7 +298,11 @@ Eilenberg-Zilber reduction, and the perturbation it induces on the
 tensor product one of the tensor product of the equivalences (the
 filtration by the degree of the base); `IS_SPACE_FIBRATION_TOTAL_SPACE`.
 The mathematics: Brown, Shih, and Rubio and Sergeraert, "Constructive
-algebraic topology" (2002).
+algebraic topology" (2002).  The bound of the twisting perturbation
+needs a lemma that M5 does not have (found by the review of M5): the
+non-degenerate part of `a . mu` is that of an iterated face of the
+non-degenerate part of `a`, so its dimension does not grow; state it in
+the M6 blueprint and prove it by the recursion of `simplex_action`.
 
 ### M7. Classifying spaces and Eilenberg-MacLane spaces
 
