@@ -1,0 +1,918 @@
+\section{M5: Cartesian products and the Eilenberg-Zilber reduction}
+\label{sec:m5}
+
+Port: \oc{cartesian_products.ml}, and the functions on monotone maps that
+it uses from \oc{simplicial_sets.ml} (\oc{compose_monotone},
+\oc{identity_monotone}, \oc{degeneracy_monotone}, \oc{monotone_repeats}).
+The goals:
+\begin{holtext}
+VALID_PRODUCT_SET
+  !X Y. valid_simplicial_set X /\ valid_simplicial_set Y
+        ==> valid_simplicial_set (product_set X Y)
+VALID_EILENBERG_ZILBER
+  !X Y. valid_simplicial_set X /\ valid_simplicial_set Y
+        ==> valid_reduction
+              (eilenberg_zilber X Y (chains (product_set X Y))
+                 (tensor_product (chains X) (chains Y)))
+IS_SPACE_PRODUCT_SPACE
+  !sx sy. is_space sx /\ is_space sy ==> is_space (product_space sx sy)
+\end{holtext}
+
+\paragraph{The approach.} The Eilenberg-Zilber theorem was verified in
+ACL2 by Lamb\'an, Mart\'{\i}n-Mateos, Rubio and Ruiz-Reina (ISSAC 2013,
+and Logic J.\ IGPL 22, 2014). Their proof does not compute with simplices
+but with \emph{bivariate simplicial polynomials}: formal sums of pairs of
+operators, which act on the pairs of simplices of \(X\times Y\). The three
+maps are such polynomials; the reduction identities become identities
+between polynomials, proved once and for all; and the Shih homotopy is
+defined by the recursion of Eilenberg and MacLane,
+\[
+h_0 = 0,\qquad h_n = -\bigl(h_{n-1}' + s_0\,(\mathrm{EML}\circ
+\mathrm{AW})_n'\bigr),
+\]
+where \(\theta'\) (the \emph{derivative}) shifts every operator of
+\(\theta\) up by one index. We follow this proof, with one change of
+representation: an operator is not a word in the face and degeneracy
+operators in canonical form, but a monotone map \([m]\to[n]\), written as
+the list of its values. Composition is then a \oc{List.map}, the derivative
+of \(\mu\) is \(0::(\mu+1)\), and the identities of the operators are
+identities of lists. The price is a lemma that monotone maps act on the
+abstract simplices of a valid simplicial set (Lemma~\ref{lem:action}),
+which ACL2 needed too, as the soundness of its canonical forms.
+
+Terzo was changed for this milestone (rule~8 of the plan; the timings are
+in \texttt{../CLAUDE.md}, ``The Eilenberg-Zilber maps by operators''): the
+shuffle map is now given by the recursion
+\[
+\mathrm{EML}_{p,q} = (1, s_0)\,\mathrm{EML}_{p-1,q}' +
+(-1)^p\,(s_0, 1)\,\mathrm{EML}_{p,q-1}'
+\]
+(\oc{shuffle_operator}), and the Shih homotopy is evaluated by blocks
+\((k,p)\) that apply the \(k\)-th derivative of a shuffle operator to a
+pair of simplices (\oc{shih_blocks}); these blocks are the unrolled
+recursion above (Lemma~\ref{lem:unrolled}). The Alexander-Whitney map is
+unchanged. The identities below were checked by computer on the
+operators for \(n\le7\) and \(p,q\le4\) before they were proved.
+
+\paragraph{Notation.} \([n]=\{0,\dots,n\}\). For a list \(\mu\), \(\mu(t)\)
+is its element number~\(t\) (\hol{EL}), and \(\abs\mu\) its length.
+\(\delta^i_n:[n-1]\to[n]\) is the face map that misses~\(i\),
+\(\sigma^j_n:[n+1]\to[n]\) the degeneracy map that hits \(j\) twice, and
+\(1_n\) the identity of~\([n]\); the indices \(n\) are dropped when they
+are clear. For an abstract simplex \(a\) and a monotone map~\(\mu\),
+\(a\cdot\mu\) is the action of Definition~\ref{def:action}; so
+\(a\cdot\delta^i=d_ia\) and \(a\cdot\sigma^j=s_ja\). An operator is applied
+on the right: \((a,b)\cdot\theta\) first, then the next operator.
+
+The theory is in three files: \hol{proof/monotone.ml}
+(Sections~\ref{sec:m5mono} to~\ref{sec:m5prod}), \hol{proof/operators.ml}
+(Sections~\ref{sec:m5op} to~\ref{sec:m5shapes}) and
+\hol{proof/cartesian_products.ml} (Section~\ref{sec:m5ez}).
+
+\subsection{Monotone maps as lists}\label{sec:m5mono}
+
+\begin{definition}[Monotone maps]\label{def:monotone}
+\hol{monotone_list n mu}: \(\mu\) is a nonempty list of integers in
+\([0,n]\) that never decreases; it is the monotone map
+\([\abs\mu-1]\to[n]\). The port defines \oc{compose_monotone mu nu} (the
+composite \(\mu\circ\nu\), \(\text{\hol{MAP}}\,(\lambda i.\,\mu(i))\,\nu\)),
+\oc{identity_monotone n} (\(1_n\)), \oc{degeneracy_monotone n j}
+(\(\sigma^j_n\)), \oc{derivative_monotone mu}
+(\(\mu' = 0::\text{\hol{MAP}}\,(\lambda
+v.\,v+1)\,\mu\), the map \([m+1]\to[n+1]\) that leaves \(0\) alone) and
+\oc{monotone_repeats 0 mu}. The proofs add:
+\begin{itemize}
+\item \hol{face_monotone n i} \(=\delta^i_n\), the list of the \(k<n\) with
+  \(k\) replaced by \(k+1\) when \(k\ge i\);
+\item \hol{repeats_at mu t}: \(t+1<\abs\mu\) and \(\mu(t)=\mu(t+1)\); \(\mu\)
+  is \emph{injective} if it repeats nowhere, and \emph{surjective onto
+  \([n]\)} if every element of \([n]\) is one of its values; otherwise it
+  \emph{misses} the values that are not;
+\item \hol{lower_monotone v mu}: the values above \(v\) lowered by one;
+\item \hol{degeneracy_surjection n (Dgop K)} \(=\pi_K\), the list of the
+  \(t-\#\{j\in K: j<t\}\) for \(t\in[0,n]\): the surjection
+  \([n]\to[n-\abs K]\) of the comment of \oc{degeneracy}.
+\end{itemize}
+\end{definition}
+
+The repeats of a monotone surjection determine it: two monotone
+surjections \([m]\to[k]\) with the same repeats are equal (both start
+at~0 and go up by one exactly where they do not repeat). This is the
+principle behind (g) to~(j) below.
+
+\begin{lemma}[Monotone lists]\label{lem:monotone}
+Let \(\mu\), \(\nu\), \(\rho\) be monotone lists of the sizes that the
+composites need.
+\begin{enumerate}[label=(\alph*)]
+\item \(\mu\circ\nu\) is monotone; \((\mu\circ\nu)\circ\rho =
+  \mu\circ(\nu\circ\rho)\) when the values of \(\rho\) are below
+  \(\abs\nu\) and those of \(\nu\) below \(\abs\mu\); \(\mu\circ1 =
+  \mu\) and \(1\circ\mu=\mu\).
+\item \((\mu\circ\nu)'=\mu'\circ\nu'\), \(1_n'=1_{n+1}\),
+  \((\delta^i_n)'=\delta^{i+1}_{n+1}\), \((\sigma^j_n)'=\sigma^{j+1}_{n+1}\),
+  and \(\delta^0\circ\mu = \mu'\circ\delta^0\) (both are \(\mu\) with every
+  value raised by one).
+\item \(\delta^w_n\circ\delta^v_{n-1}=\delta^v_n\circ\delta^{w-1}_{n-1}\) for
+  \(v<w\); \(\sigma^0_n\circ\delta^0_{n+1}=\sigma^0_n\circ\delta^1_{n+1}=1_n\);
+  \(\sigma^0_n\circ\delta^{i+1}_{n+1}=\delta^i_n\circ\sigma^0_{n-1}\) for
+  \(1\le i\le n\).
+\item \(\delta^n_n\circ\sigma^{n-1}_{n-1}\) repeats at \(n-1\) (\(n\ge1\)).
+\item If \(\nu\) repeats at \(t\), so does \(\mu\circ\nu\). If \(\mu\)
+  repeats at \(\nu(t)\) and \(\nu(t+1)=\nu(t)+1\), then \(\mu\circ\nu\)
+  repeats at~\(t\). If \(\mu\) repeats at~\(t\), then
+  \(\mu=\mu_0\circ\sigma^t\), where \(\mu_0\) is \(\mu\) without its
+  element number~\(t+1\).
+\item If \(\mu\) (into \([n]\)) misses \(v\), then
+  \(\text{\hol{lower_monotone}}\,v\,\mu\) is monotone into \([n-1]\) and
+  \(\mu=\delta^v\circ\text{\hol{lower_monotone}}\,v\,\mu\). Conversely
+  \(\text{\hol{lower_monotone}}\,v\,(\delta^v\circ\rho)=\rho\), and if
+  \(\delta^v\circ\rho\) misses \(w>v\), then \(\rho\) misses \(w-1\).
+\item For \(K\) valid in dimension \(n\), \(\pi_K\) is a monotone
+  surjection \([n]\to[n-\abs K]\) that repeats exactly at the elements of
+  \(K\), and \(\text{\hol{monotone_repeats}}\,0\,\pi_K = K\). For a monotone
+  surjection \(\mu:[m]\to[k]\), \oc{Dgop (monotone_repeats 0 mu)} is valid
+  in dimension~\(m\), has \(m-k\) indices, and its \(\pi\) is~\(\mu\).
+\item \(\pi_{\text{\oc{compose_degeneracies J K}}}=\pi_K\circ\pi_J\), for
+  \(J\) valid in dimension \(m\) and \(K\) in dimension \(m-\abs J\); in
+  particular \(\pi_{\text{\oc{insert_index j K}}}=\pi_K\circ\sigma^j\).
+\item Let \(K\) be valid in dimension \(n\ge1\) and \(0\le i\le n\). If
+  \(\text{\oc{face_of_degeneracy i K}}=(K',\text{\oc{NONE}})\), then
+  \(\pi_K\circ\delta^i=\pi_{K'}\); if it is \((K',\text{\oc{SOME i'}})\),
+  then \(\pi_K\circ\delta^i=\delta^{i'}\circ\pi_{K'}\).
+\item Let \(K\), \(L\) be valid in dimension \(n\), and let
+  \oc{extract_common_degeneracy K L} be \((C,R_1,R_2)\). Then \(C\) is
+  valid in dimension \(n\), \(R_1\) and \(R_2\) are valid in dimension
+  \(n-\abs C\) and have no index in common, \(K\) is
+  \oc{compose_degeneracies C R1} and \(L\) is \oc{compose_degeneracies C
+  R2}. Any \(C\), \(R_1\), \(R_2\) with these properties are these.
+\end{enumerate}
+\end{lemma}
+\begin{pf}{}
+(a) to (f) by induction on the lists. (g) \(\pi_K\) steps from \(t\) to
+\(t+1\) by \([t\notin K]\). For a surjection, \oc{monotone_repeats} lists
+its repeats in decreasing order, and there are \(m-k\) of them; the
+principle gives \(\pi=\mu\). (h) For \(J=[j]\): the repeats of
+\(\pi_K\circ\sigma^j\) are \(j\), the \(t<j\) in \(K\) and the \(t>j\) with
+\(t-1\in K\), which are those of \oc{insert_index j K}; the principle. In
+general by induction on \(J\), since \oc{compose_degeneracies} is an
+\hol{ITLIST} of \oc{insert_degeneracy}, with (a). (i) If \(i\in K\) or
+\(i-1\in K\), the value \(\pi_K(i)\) is also taken at \(i+1\) or \(i-1\),
+so \(\pi_K\circ\delta^i\) is a surjection, whose repeats are the indices
+of \(K\) other than the absorbed one, the larger ones lowered by one:
+\(K'\). Otherwise \(\pi_K\circ\delta^i\) misses exactly
+\(i'=\pi_K(i)=i-\#\{j\in K:j<i\}\), and lowering it gives a surjection with
+the repeats \(K'\); then (f). (j) The repeats of \(\pi_{R_1}\circ\pi_C\)
+are \(C\) and the \(t\) with \(\pi_C(t)\in R_1\). With \(C=K\cap L\) and
+\(R_1=\{\pi_C(t): t\in K\setminus C\}\) (what \oc{extract_common_degeneracy}
+computes), these are exactly \(K\), since \(\pi_C\) is injective on the
+positions outside~\(C\); (h) and the principle. Uniqueness: the common
+repeats of \(\pi_{R_1}\circ\pi_C\) and \(\pi_{R_2}\circ\pi_C\) are \(C\)
+and the \(t\) with \(\pi_C(t)\in R_1\cap R_2=\emptyset\), so \(C\) is the
+set of common repeats of \(\pi_K\) and \(\pi_L\); then \(\pi_{R_1}\) is
+determined by \(\pi_K=\pi_{R_1}\circ\pi_C\), because \(\pi_C\) is
+surjective, and \(R_1\) by~(g).
+\end{pf}
+
+\subsection{Monotone maps act on abstract simplices}\label{sec:m5act}
+
+\begin{definition}[The action]\label{def:action}
+For a simplicial set \(X\), \hol{simplex_action X n x mu} (for a
+non-degenerate \(n\)-simplex \(x\) and \(\mu\) into \([n]\)) is defined by
+recursion on~\(n\):
+\begin{itemize}
+\item if \(n\le0\) or \(\mu\) is surjective onto \([n]\), it is \oc{Absm
+  (Dgop (monotone_repeats 0 mu)) x};
+\item otherwise let \(v\) be the largest value in \([0,n]\) that \(\mu\)
+  misses, and \(\text{\oc{face X v n x}}=\text{\oc{Absm L y}}\); it is
+  \hol{simplex_action X (n - &1 - |L|) y} \((\pi_L\circ
+  \text{\hol{lower_monotone}}\,v\,\mu)\), with \(\pi_L\) in dimension \(n-1\).
+\end{itemize}
+For an abstract \(n\)-simplex, \hol{abstract_action X n (Absm L y) mu} =
+\hol{simplex_action X (n - |L|) y} \((\pi_L\circ\mu)\), written
+\((\text{\oc{Absm L y}})\cdot\mu\): \(\mu\) acts on \(s_Ly\) through
+\(y\).
+\end{definition}
+
+\begin{lemma}[The action]\label{lem:action}
+Let \(X\) be valid, \(a\) an abstract member of \(X\) of dimension~\(n\),
+\(\mu:[m]\to[n]\) and \(\nu:[k]\to[m]\) monotone.
+\begin{enumerate}[label=(\alph*)]
+\item \(a\cdot\mu\) is an abstract member of dimension~\(m\).
+\item \((a\cdot\mu)\cdot\nu = a\cdot(\mu\circ\nu)\).
+\item \(a\cdot1_n=a\); \(a\cdot\delta^i_n = \text{\oc{abstract_face X i n
+  a}}\) (\(n\ge1\), \(0\le i\le n\)); \(a\cdot\sigma^j_n =
+  \text{\oc{degenerate_once j a}}\) (\(0\le j\le n\)); \(a\cdot\pi_J =
+  \text{\oc{degenerate J a}}\) for \(J\) valid in dimension \(m\) with
+  \(m-\abs J=n\).
+\item For a non-degenerate member \(x\) and a surjection \(\mu\) onto
+  \([n]\), \((\text{\oc{abstract_simplex x}})\cdot\mu =
+  \text{\oc{Absm (Dgop (monotone_repeats 0 mu)) x}}\).
+\item If \(\mu\) repeats at \(t\), then \(a\cdot\mu\) is degenerate:
+  \(a\cdot\mu = \text{\oc{degenerate_once t}}\,(a\cdot\mu_0)\) with
+  \(\mu_0\) as in Lemma~\ref{lem:monotone}(e).
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{def:validss}, \ref{lem:dgop}, \ref{lem:monotone}}
+(d) is the first clause of the definition, and (a) follows by the same
+recursion: the degeneracy of the first clause is valid by
+Lemma~\ref{lem:monotone}(g), and the faces of members are abstract members
+(Definition~\ref{def:validss}). Since \(\text{\oc{Absm L y}}=
+(\text{\oc{abstract_simplex y}})\cdot\pi_L\) by (d) and
+Lemma~\ref{lem:monotone}(g), and \(\pi_L\circ(\mu\circ\nu) =
+(\pi_L\circ\mu)\circ\nu\), it suffices to prove (b) for non-degenerate
+\(a=x\). We prove, by induction on~\(n\), three statements for the
+non-degenerate members \(x\) of dimension~\(n\) and the abstract members
+\(a\) of dimension~\(n\):
+\begin{itemize}
+\item[(C)] \(x\cdot(\delta^v\circ\rho) = (\text{\oc{face X v n x}})\cdot\rho\)
+  for \(0\le v\le n\) and \(\rho\) into \([n-1]\);
+\item[(B)] \((x\cdot\mu)\cdot\nu = x\cdot(\mu\circ\nu)\);
+\item[(F)] \(a\cdot\delta^i = \text{\oc{abstract_face X i n a}}\);
+\end{itemize}
+in this order, (C) using (B) and (F) in dimension \(n-1\), (B) using (C)
+in dimension \(n\) and (B) below~\(n\), (F) using (C) in dimensions up
+to~\(n\).
+
+(C): let \(w\) be the largest value missed by \(\delta^v\circ\rho\); it
+exists, and \(w\ge v\). If \(w=v\), (C) is the definition, since
+\(\text{\hol{lower_monotone}}\,v\,(\delta^v\circ\rho)=\rho\). If \(w>v\), then
+\(\rho\) misses \(w-1\), so \(\rho=\delta^{w-1}\circ\rho_1\) and
+\(\delta^v\circ\rho=\delta^w\circ\delta^v\circ\rho_1\)
+(Lemma~\ref{lem:monotone}(f), (c)); then \(n\ge2\), because a list into
+\([0]\) misses nothing. By the definition, then (B) and (F) in
+dimension \(n-1\), the simplicial identity of
+Definition~\ref{def:validss}, and (F) and (B) again,
+\[
+x\cdot(\delta^v\circ\rho) = d_wx\cdot(\delta^v\circ\rho_1) =
+d_v d_wx\cdot\rho_1 = d_{w-1}d_vx\cdot\rho_1 =
+d_vx\cdot(\delta^{w-1}\circ\rho_1) = d_vx\cdot\rho,
+\]
+where \(d_v\) of an abstract simplex is \oc{abstract_face}.
+
+(B): if \(\mu\) is surjective, \(x\cdot\mu = \text{\oc{Absm (Dgop
+(monotone_repeats 0 mu)) x}}\), and acting on it with \(\nu\) is acting on
+\(x\) with \(\pi\circ\nu=\mu\circ\nu\) (Lemma~\ref{lem:monotone}(g)).
+Otherwise \(\mu=\delta^v\circ\mu_1\) with \(v\) the largest missed value,
+and \((x\cdot\mu)\cdot\nu = (d_vx\cdot\mu_1)\cdot\nu = d_vx\cdot(\mu_1\circ\nu)
+= x\cdot(\delta^v\circ\mu_1\circ\nu)\), by the definition, (B) for the
+non-degenerate part of \(d_vx\), whose dimension is below~\(n\), and~(C).
+
+(F): let \(a=\text{\oc{Absm L y}}\). If \oc{face_of_degeneracy i L} is
+\((L',\text{\oc{NONE}})\), then \(\pi_L\circ\delta^i=\pi_{L'}\) and
+\(a\cdot\delta^i = \text{\oc{Absm L' y}}\), which is \oc{abstract_face}
+(Lemma~\ref{lem:monotone}(i), (g)). If it is \((L',\text{\oc{SOME i'}})\),
+then \(a\cdot\delta^i=y\cdot(\delta^{i'}\circ\pi_{L'}) =
+(\text{\oc{face X i' (n - |L|) y}})\cdot\pi_{L'}\) by (C); with
+\(\text{\oc{face X i' (n - |L|) y}}=\text{\oc{Absm e z}}\) this is
+\(z\cdot(\pi_e\circ\pi_{L'}) = \text{\oc{Absm (compose_degeneracies L' e)
+z}}\) by (d) and Lemma~\ref{lem:monotone}(h), which is \oc{abstract_face}
+again.
+
+The rest of (c): \(1_n\) is a surjection with no repeats. For \(a =
+\text{\oc{Absm L y}}\), \(a\cdot\pi_J = y\cdot(\pi_L\circ\pi_J)\), which
+is \oc{Absm (compose_degeneracies J L) y} = \oc{degenerate J a} by (d) and
+Lemma~\ref{lem:monotone}(h), (g); \(\sigma^j=\pi_{[j]}\) and
+\oc{degenerate_once j a} = \oc{degenerate (Dgop [j]) a}. (e) By (b) and
+(c), \(a\cdot\mu = (a\cdot\mu_0)\cdot\sigma^t\).
+\end{pf}
+
+\begin{corollary}[Simplicial identities]\label{cor:simpid}
+For a valid \(X\) and an abstract member \(a\) of dimension \(n\ge2\),
+\oc{abstract_face X i (n-1) (abstract_face X j n a)} =
+\oc{abstract_face X (j-1) (n-1) (abstract_face X i n a)} for
+\(0\le i<j\le n\).
+\end{corollary}
+\begin{pf}{\ref{lem:action}}
+Both sides are \(a\cdot(\delta^j\circ\delta^i)=a\cdot(\delta^i\circ
+\delta^{j-1})\), by (c), (b) and Lemma~\ref{lem:monotone}(c).
+\end{pf}
+
+\subsection{The product of two simplicial sets}\label{sec:m5prod}
+
+\begin{lemma}[Product simplices]\label{lem:prodsimplex}
+Let \(X\), \(Y\) be valid and \(u\), \(v\) abstract members of \(X\) and
+\(Y\) of dimension~\(n\).
+\begin{enumerate}[label=(\alph*)]
+\item If the degeneracies of \(u\) and \(v\) have no index in common,
+  \(\text{\oc{product_simplex u v}}=\text{\oc{Absm (Dgop []) (Crpr u v)}}\).
+\item \(\text{\oc{product_simplex u v}}=\text{\oc{Absm C (Crpr u' v')}}\)
+  with \(u=\text{\oc{degenerate C u'}}\), \(v=\text{\oc{degenerate C v'}}\),
+  \(C\) valid in dimension~\(n\), and \(u'\), \(v'\) abstract members of
+  dimension \(n-\abs C\) without common degeneracies.
+\item For \(J\) valid in a dimension \(m\) with \(m-\abs J=n\),
+\begin{holtext}
+product_simplex (degenerate J u) (degenerate J v) =
+degenerate J (product_simplex u v)
+\end{holtext}
+\item If \(u=\text{\oc{degenerate_once t u0}}\) and \(v =
+  \text{\oc{degenerate_once t v0}}\), then \oc{product_simplex u v} is
+  degenerate, and \hol{abstract_frag (product_simplex u v) = frag_0}.
+\item \oc{product_simplex u v} is an abstract member of \oc{product_set X
+  Y} of dimension~\(n\), and for \(n\ge1\), \(0\le i\le n\),
+\begin{holtext}
+abstract_face (product_set X Y) i n (product_simplex u v) =
+product_simplex (abstract_face X i n u) (abstract_face Y i n v)
+\end{holtext}
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{lem:dgop}, \ref{lem:monotone}, \ref{lem:action}}
+(a) and (b) are Lemma~\ref{lem:monotone}(j) (with \(C=[]\) for (a)), the
+membership of \(u'\) because \(\pi_K=\pi_{R_1}\circ\pi_C\) has the
+surjection \(\pi_{R_1}\) on the members' side. (c) By (b), \oc{degenerate J
+u} = \oc{degenerate (compose_degeneracies J C) u'}, and likewise for \(v\),
+with \(u'\), \(v'\) without common degeneracies; the uniqueness in
+Lemma~\ref{lem:monotone}(j). (d) is (c) with \(J=[t]\). (e) The membership
+by (b). For the face, write the left side with (b) as \oc{abstract_face}
+of \oc{Absm C (Crpr u' v')}. If \oc{face_of_degeneracy i C} is
+\((C',\text{\oc{NONE}})\), it is \oc{Absm C' (Crpr u' v')}; and \(d_iu =
+u'\cdot(\pi_C\circ\delta^i) = u'\cdot\pi_{C'} = \text{\oc{degenerate C'
+u'}}\) by Lemma~\ref{lem:action}(b), (c) and
+Lemma~\ref{lem:monotone}(i), likewise for \(v\), so the right side is the
+same by (c) and~(a). If it is \((C',\text{\oc{SOME i'}})\), the left side
+is \oc{degenerate C'} of the face \(i'\) of \oc{Crpr u' v'} in the
+product, which is \oc{product_simplex} \((d_{i'}u')\,(d_{i'}v')\) by the
+definition of \oc{product_set}; and \(d_iu = u'\cdot(\delta^{i'}\circ
+\pi_{C'}) = \text{\oc{degenerate C'}}\,(d_{i'}u')\), likewise for~\(v\);
+then~(c).
+\end{pf}
+
+\begin{theorem}[\hol{VALID_PRODUCT_SET}]\label{thm:prodset}
+If \(X\) and \(Y\) are valid simplicial sets, so is \oc{product_set X Y}.
+\end{theorem}
+\begin{pf}{\ref{def:validss}, \ref{cor:simpid}, \ref{lem:prodsimplex}}
+The members of the product are the \oc{Crpr u v} of abstract members of
+the same dimension without common degeneracies, so their dimensions are
+nonnegative; the base point is \oc{Crpr} of the two base points, as
+abstract simplices. The face \(i\) of a member \oc{Crpr u v} is
+\oc{product_simplex}~\((d_iu)\,(d_iv)\), an abstract member by
+Lemma~\ref{lem:prodsimplex}(e). The simplicial identity: by
+Lemma~\ref{lem:prodsimplex}(e) twice, both sides are \oc{product_simplex}
+of the faces \(d_id_j=d_{j-1}d_i\) of \(u\) and of \(v\)
+(Corollary~\ref{cor:simpid}).
+\end{pf}
+
+\subsection{Bivariate operators}\label{sec:m5op}
+
+\begin{definition}[Operators]\label{def:operator}
+An \emph{operator} is a frag of pairs of lists of integers, of type
+\hol{(int list#int list) frag}: the formal sum of its terms \(c(\alpha,
+\beta)\). A list of terms of Terzo, as \oc{compose_operators} takes them,
+is turned into one by \hol{operator_frag}, the sum of the
+\(c\,\text{\hol{frag_of}}\,(\alpha,\beta)\). A \emph{family} is a function
+\(\Phi:\text{\hol{int->int->}}\)operator; a single operator \(\varphi\) is the
+constant family. The operations:
+\begin{itemize}
+\item \(\theta\cdot\Phi\) (\hol{operator_then theta Phi}), ``\(\theta\),
+  then \(\Phi\)'': every term \(c(\alpha,\beta)\) of \(\theta\) is
+  replaced by the sum of the \(c\,d\,(\alpha\circ\varphi_1,
+  \beta\circ\varphi_2)\) over the terms \(d(\varphi_1,\varphi_2)\) of
+  \(\Phi\,(\abs\alpha-1)\,(\abs\beta-1)\). So the family member is chosen by
+  the source dimensions of each term; this is what makes the composition
+  typed.
+\item \(\theta'\) (\hol{operator_derivative}): every \((\alpha,\beta)\)
+  replaced by \((\alpha',\beta')\); for a family,
+  \(\Phi'\,p\,q=(\Phi\,(p-1)\,(q-1))'\), and \(\theta^{(k)}\), \(\Phi^{(k)}\)
+  are the iterates.
+\item \(\Delta_0\theta\): every \((\alpha,\beta)\) replaced by
+  \((\delta^0\circ\alpha,\delta^0\circ\beta)\) (all values raised by one).
+\end{itemize}
+\(\theta\) has \emph{type} \((m_1,m_2)\to(n_1,n_2)\) if every
+\((\alpha,\beta)\) in its support has \(\alpha:[m_1]\to[n_1]\) and
+\(\beta:[m_2]\to[n_2]\) monotone; a family has \emph{targets} if every
+\(\Phi\,p\,q\) has a type \((\cdot,\cdot)\to(p,q)\).
+\end{definition}
+
+\begin{lemma}[The calculus of operators]\label{lem:calculus}
+\begin{enumerate}[label=(\alph*)]
+\item \(\theta\cdot\Phi\) is additive in \(\theta\) and in every member of
+  \(\Phi\), and so are \(\theta'\) and \(\Delta_0\theta\).
+\item Write \(\bar l\) for \hol{operator_frag l}. Then
+  \oc{compose_operators l l'} gives \(\bar l\cdot\bar{l'}\),
+  \oc{derivative_operator l} gives \(\bar l'\), \oc{iterated_derivative k
+  l} the \(k\)-th derivative, \(l\,@\,l'\) the sum, and multiplying the
+  coefficients by \(c\) multiplies by~\(c\).
+\item \((\theta\cdot\Phi)\cdot\Psi = \theta\cdot(\lambda p\,q.\,
+  \Phi\,p\,q\cdot\Psi)\) when \(\Phi\) has targets; types compose.
+\item \((\theta\cdot\Phi)'=\theta'\cdot\Phi'\).
+\item \(\Delta_0\theta = (\delta^0_{n_1+1},\delta^0_{n_2+1})\cdot\theta\) for
+  \(\theta\) of type \((\cdot,\cdot)\to(n_1,n_2)\).
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{lem:monotone}}
+(a) and (b): \hol{frag_extend}. (c) Lemma~\ref{lem:monotone}(a), on the
+terms; the lengths of \(\alpha\circ\varphi_1\) and \(\varphi_1\) are equal,
+so \(\Psi\) is chosen alike on both sides. (d)
+Lemma~\ref{lem:monotone}(b). (e) The definition of \(\delta^0\).
+\end{pf}
+
+\subsection{The operators of the Eilenberg-Zilber reduction}
+\label{sec:m5ops}
+
+\begin{definition}[The operators]\label{def:ezops}
+\begin{itemize}
+\item \(P_n=\sum_{i=0}^n(-1)^i(\delta^i_n,\delta^i_n)\) for \(n\ge1\),
+  and 0 for \(n\le0\) (\hol{product_boundary_operator n}): the
+  differential of \(C(X\times Y)\). As a family, \(P=\lambda p\,q.\,P_p\).
+\item \(T_{p,q}\) (\hol{tensor_boundary_operator p q}) \(=
+  \sum_{i=0}^p(-1)^i(\delta^i_p,1_q) + (-1)^p\sum_{j=0}^q(-1)^j
+  (1_p,\delta^j_q)\), the first sum only for \(p\ge1\), the second only
+  for \(q\ge1\): the differential of \(C(X)\otimes C(Y)\).
+\item \(\mathrm{AW}_n\) (\hol{aw_operator n}) \(=\sum_{r=0}^n
+  (\varphi_{n,r},\psi_{n,r})\) with \(\varphi_{n,r}=[0,\dots,r]\) and
+  \(\psi_{n,r}=[r,\dots,n]\): the front \(r\)-face and the back
+  \((n-r)\)-face. As a family, \(\lambda p\,q.\,\mathrm{AW}_p\).
+\item \(E_{p,q}\) \(=\text{\hol{operator_frag}}\,(\text{\oc{shuffle_operator p
+  q}})\), and \(E=\lambda p\,q.\,E_{p,q}\). With \(A_{p,q} =
+  (1_p,\sigma^0_q)\), \(B_{p,q}=(\sigma^0_p,1_q)\) and \(E_{p,q}=0\) when
+  \(p<0\) or \(q<0\), the definition of \oc{shuffle_operator} reads
+  \(E_{0,0}=(1_0,1_0)\) and
+  \(E_{p,q}=A_{p,q}\cdot E_{p-1,q}' + (-1)^pB_{p,q}\cdot E_{p,q-1}'\) for
+  \(p,q\ge0\), \(p+q\ge1\).
+\item \(G_n\) (\hol{gf_operator n}) \(=\mathrm{AW}_n\cdot E\), the operator
+  of \(gf\).
+\item \(S_n=(\sigma^0_n,\sigma^0_n)\);
+  \(h_n\) (\hol{shih_recursion n}) \(=0\) for \(n\le0\) and
+  \(h_n=-(h_{n-1}'+S_n\cdot G_n')\) for \(n\ge1\); as a family,
+  \(h=\lambda p\,q.\,h_p\).
+\item \(e_n\) (\hol{shih_error n}) \(=(\delta^n_n\circ\sigma^{n-1}_{n-1},
+  \delta^n_n\circ\sigma^{n-1}_{n-1})\) for \(n\ge1\), 0 for \(n\le0\).
+\item \(1_{p,q}=(1_p,1_q)\).
+\end{itemize}
+Their types: \(P_n:(n-1,n-1)\to(n,n)\), \(T_{p,q}\) is a sum of parts of
+types \((p-1,q)\to(p,q)\) and \((p,q-1)\to(p,q)\), \(\mathrm{AW}_n\) a sum
+of parts of types \((r,n-r)\to(n,n)\), \(E_{p,q}:(p+q,p+q)\to(p,q)\),
+\(G_n:(n,n)\to(n,n)\), \(h_n:(n+1,n+1)\to(n,n)\). All the families have
+targets.
+\end{definition}
+
+\begin{lemma}[Shuffles]\label{lem:shuffles}
+For \(p,q\ge0\), every term \((c,(\mu,\nu))\) of \oc{shuffle_operator p q}
+has \(c=\pm1\), \(\mu\) a monotone surjection \([p+q]\to[p]\) and \(\nu\)
+one \([p+q]\to[q]\), and at every \(t<p+q\) exactly one of \(\mu\),
+\(\nu\) repeats (a \emph{shuffle pair}: at each step one of the two goes
+up by one). Moreover \(E_{0,q} = (0_q,1_q)\), where \(0_q\) is the list of
+\(q+1\) zeros.
+\end{lemma}
+\begin{pf}{\ref{lem:monotone}}
+By induction on \(p+q\), along the recursion: a term of \(A\cdot E'\) is
+\((\mu',\sigma^0\circ\nu')\), where \(\mu'\) steps at~0 and
+\(\sigma^0\circ\nu'\) repeats at~0, and at \(t+1\) they step as \(\mu\) and
+\(\nu\) at \(t\); \(B\cdot E'\) likewise. For \(p=0\) only the second part
+of the recursion is present, with sign~1, and
+\(\sigma^0_0\circ0_{q-1}'=0_q\), \(1_{q-1}'=1_q\).
+\end{pf}
+
+\begin{lemma}[Derivatives and boundaries]\label{lem:derbound}
+For \(\theta\) of type \((m,m)\to(n_1,n_2)\) with \(m\ge1\),
+\[
+\theta'\cdot P = \Delta_0\theta - (\theta\cdot P)',
+\]
+and for \(\theta\) of type \((\cdot,\cdot)\to(m-1,m-1)\) with \(m\ge2\),
+\[
+P_{m+1}\cdot\theta' = (\delta^0_{m+1},\delta^0_{m+1})\cdot\theta' -
+(P_m\cdot\theta)'.
+\]
+\end{lemma}
+\begin{pf}{\ref{lem:monotone}, \ref{lem:calculus}}
+In the first, \(P\) is \(P_{m+1}\) on the left and \(P_m\) on the right.
+The term \(i=0\) is \(\alpha'\circ\delta^0=\delta^0\circ\alpha\)
+(Lemma~\ref{lem:monotone}(b)), and for \(1\le i\le m+1\),
+\(\alpha'\circ\delta^i_{m+1}=(\alpha\circ\delta^{i-1}_m)'\), with the sign
+\((-1)^i=-(-1)^{i-1}\). The second in the same way, with
+\(\delta^i_{m+1}\circ\alpha'=(\delta^{i-1}_m\circ\alpha)'\) for \(i\ge1\).
+\end{pf}
+
+\begin{theorem}[Chain maps]\label{thm:chainops}
+\begin{enumerate}[label=(\alph*)]
+\item \(\mathrm{AW}_n\cdot T = P_n\cdot\mathrm{AW}\) for \(n\ge0\).
+\item \(E_{p,q}\cdot P = T_{p,q}\cdot E\) for \(p,q\ge0\).
+\item \(G_n\cdot P = P_n\cdot G\) for \(n\ge0\).
+\end{enumerate}
+\end{theorem}
+\begin{pf}{\ref{lem:monotone}, \ref{lem:calculus}, \ref{lem:shuffles},
+\ref{lem:derbound}}
+(a) The left side is the sum over \(r\) of
+\(\sum_{i=0}^r(-1)^i(\varphi_{n,r}\circ\delta^i,\psi_{n,r})\) (for \(r\ge1\))
+and \((-1)^r\sum_{j=0}^{n-r}(-1)^j(\varphi_{n,r},\psi_{n,r}\circ\delta^j)\)
+(for \(r<n\)). The term \(i=r\), \((\varphi_{n,r-1},\psi_{n,r})\) with sign
+\((-1)^r\), cancels the term \(j=0\) for \(r-1\), which is the same pair
+with sign \((-1)^{r-1}\). For \(i<r\),
+\((\varphi_{n,r}\circ\delta^i,\psi_{n,r}) = (\delta^i\circ\varphi_{n-1,r-1},
+\delta^i\circ\psi_{n-1,r-1})\); for \(j\ge1\),
+\((\varphi_{n,r},\psi_{n,r}\circ\delta^j) = (\delta^{r+j}\circ
+\varphi_{n-1,r},\delta^{r+j}\circ\psi_{n-1,r})\), with the sign
+\((-1)^{r+j}\). These are the terms of \(P_n\cdot\mathrm{AW}\), each once:
+the pairs \((i,r')\) with \(i\le r'\) come from the first kind
+(\(r=r'+1\)), those with \(i>r'\) from the second (\(r=r'\), \(j=i-r'\)).
+
+(b) For \(p+q=0\) both sides are 0, and for \(p+q=1\) a direct computation
+(\(E_{1,0}=([0,1],[0,0])\), \(E_{0,1}=([0,0],[0,1])\)). For \(p+q\ge2\) by
+induction on \(p+q\). Write \(T_{p,q}=T^1_{p,q}+(-1)^pT^2_{p,q}\) for the
+two sums. By the recursion, Lemma~\ref{lem:calculus}(c) and
+Lemma~\ref{lem:derbound},
+\[
+E_{p,q}\cdot P = A\cdot\bigl(\Delta_0E_{p-1,q}-(E_{p-1,q}\cdot P)'\bigr)
+ + (-1)^pB\cdot\bigl(\Delta_0E_{p,q-1}-(E_{p,q-1}\cdot P)'\bigr).
+\]
+By Lemma~\ref{lem:calculus}(e) and Lemma~\ref{lem:monotone}(c),
+\(A\cdot\Delta_0 = (\delta^0_p,1_q)\cdot{}\) and \(B\cdot\Delta_0 =
+(1_p,\delta^0_q)\cdot{}\): these are the terms \(i=0\) and \(j=0\) of
+\(T_{p,q}\cdot E\). By induction, \((E_{p-1,q}\cdot P)' = (T_{p-1,q}\cdot
+E)' = T_{p-1,q}'\cdot E'\), and likewise for \(E_{p,q-1}\). Now by
+Lemma~\ref{lem:monotone}(b), (c),
+\begin{align*}
+A\cdot T^1{}'_{p-1,q} &= \textstyle\sum_{i\ge1}(-1)^{i-1}
+  (\delta^i_p,1_q)\cdot A_{p-1,q},\\
+A\cdot T^2{}'_{p-1,q} &= 1_{p,q} + \textstyle\sum_{j\ge1}(-1)^j
+  (1_p,\delta^j_q)\cdot A_{p,q-1},\\
+B\cdot T^1{}'_{p,q-1} &= 1_{p,q} + \textstyle\sum_{i\ge1}(-1)^i
+  (\delta^i_p,1_q)\cdot B_{p-1,q},\\
+B\cdot T^2{}'_{p,q-1} &= \textstyle\sum_{j\ge1}(-1)^{j-1}
+  (1_p,\delta^j_q)\cdot B_{p,q-1},
+\end{align*}
+using \(\sigma^0\circ\delta^1=1\) and \(\sigma^0\circ\delta^{i+1} =
+\delta^i\circ\sigma^0\). The two terms \(1_{p,q}\cdot E_{p-1,q-1}'\) come
+with the signs \(-(-1)^{p-1}\) (from \(A\cdot T^2\)) and \(-(-1)^p\) (from
+\(B\cdot T^1\)), and cancel. The remaining four sums are, term by term,
+the terms \(i\ge1\) and \(j\ge1\) of \(T_{p,q}\cdot E\) after expanding
+\(E_{p-1,q}=A\cdot E_{p-2,q}'+(-1)^{p-1}B\cdot E_{p-1,q-1}'\) and
+\(E_{p,q-1}=A\cdot E_{p-1,q-1}'+(-1)^pB\cdot E_{p,q-2}'\): the signs are
+\((-1)^i\), \((-1)^{p-1+i}\), \((-1)^{p+j}\) and \((-1)^j\) on both sides.
+(The parts with a negative index are 0 on both sides.)
+
+(c) \(G_n\cdot P = \mathrm{AW}_n\cdot(E\cdot P) = \mathrm{AW}_n\cdot
+(T\cdot E) = (\mathrm{AW}_n\cdot T)\cdot E = (P_n\cdot\mathrm{AW})\cdot E =
+P_n\cdot G\), by (b), (a) and Lemma~\ref{lem:calculus}(c).
+\end{pf}
+
+\begin{theorem}[The homotopy]\label{thm:homotopyop}
+For \(n\ge0\), with \(h_{-1}=0\),
+\[
+h_n\cdot P + P_n\cdot h = 1_{n,n} - G_n - e_n.
+\]
+\end{theorem}
+\begin{pf}{\ref{lem:monotone}, \ref{lem:calculus}, \ref{lem:derbound},
+\ref{thm:chainops}}
+For \(n=0\) both sides are 0: \(h_0=0\), \(P_0=0\), and \(G_0=(1_0,1_0)\),
+\(e_0=0\). Let \(n\ge1\), and let \(r_{n-1}=h_{n-1}+h_{n-2}'+S_{n-1}\cdot
+G_{n-1}'\), which is 0 for \(n\ge2\) by the recursion, and \(r_0=S_0\)
+(\(G_0'=1_{1,1}\)). By the recursion and Lemma~\ref{lem:derbound},
+\[
+h_n\cdot P = -\Delta_0h_{n-1} + (h_{n-1}\cdot P)' - S_n\cdot\Delta_0G_n +
+S_n\cdot(G_n\cdot P)'.
+\]
+Here \(S_n\cdot\Delta_0G_n = G_n\) (\(\sigma^0\circ\delta^0=1\)), and
+\(G_n\cdot
+P=P_n\cdot G\) (Theorem~\ref{thm:chainops}(c)), whose derivative is
+\(\sum_{i=0}^n(-1)^i(\delta^{i+1},\delta^{i+1})\cdot G_{n-1}'\); with
+\(\sigma^0\circ\delta^1=1\) and \(\sigma^0\circ\delta^{i+1} =
+\delta^i\circ\sigma^0\),
+\[
+S_n\cdot(G_n\cdot P)' = G_{n-1}' + (P_n-(\delta^0,\delta^0))\cdot
+S_{n-1}\cdot G_{n-1}'.
+\]
+On the other side \(h_{n-1}=-h_{n-2}'-S_{n-1}\cdot G_{n-1}'+r_{n-1}\), and
+by Lemma~\ref{lem:derbound} with \(m=n-1\), \(P_n\cdot h_{n-2}' =
+(\delta^0,\delta^0)\cdot h_{n-2}'-(P_{n-1}\cdot h)'\) (for \(n\ge3\); for
+\(n\le2\), \(h_{n-2}=0\)). Adding up, the terms with \(S_{n-1}\cdot G_{n-1}'\)
+and the terms \((\delta^0,\delta^0)\cdot{}\) combine into
+\[
+h_n\cdot P+P_n\cdot h = (h_{n-1}\cdot P+P_{n-1}\cdot h)' - G_n + G_{n-1}'
+ + (P_n-(\delta^0,\delta^0))\cdot r_{n-1}.
+\]
+For \(n=1\) the first term is 0 and the last is
+\(-(\delta^1_1,\delta^1_1)\cdot S_0 = -e_1\), and \(G_0'=1_{1,1}\). For
+\(n\ge2\), by induction the first term is
+\((1_{n-1,n-1}-G_{n-1}-e_{n-1})' = 1_{n,n}-G_{n-1}'-e_n\), since
+\((\delta^{n-1}\circ\sigma^{n-2})'=\delta^n\circ\sigma^{n-1}\), and the last
+is~0.
+\end{pf}
+
+\begin{lemma}[The unrolled homotopy]\label{lem:unrolled}
+For \(n\ge0\),
+\[
+h_n = \sum_{k=1}^n(-1)^k\,(\sigma^{k-1}_n,\sigma^{k-1}_n)\cdot
+G_{n+1-k}^{(k)},\qquad G_m^{(k)}=\mathrm{AW}_m^{(k)}\cdot E^{(k)},
+\]
+and \((\sigma^{k-1}_n,\sigma^{k-1}_n)\cdot\mathrm{AW}_m^{(k)} =
+\sum_{p=0}^m(\lambda_{k,p},\rho_{k,p})\) for \(m=n+1-k\), where
+\(\lambda_{k,p}=\varphi_{n,k+p-1}\circ\sigma^{k-1}_{k+p-1}\) (the front
+\((k+p-1)\)-face, then \(s_{k-1}\)) and \(\rho_{k,p}\) is the list
+\(0,\dots,k-1,k+p-1,\dots,n\): for \(p\ge1\) the composite of the faces
+\(\delta^k\) taken \(p-1\) times, so that \(b\cdot\rho_{k,p}=d_k^{p-1}b\),
+and for \(p=0\) the map \(\sigma^{k-1}_n\).
+\end{lemma}
+\begin{pf}{\ref{lem:monotone}, \ref{lem:calculus}}
+By induction on \(n\): \(-h_{n-1}' = \sum_{k=2}^{n}(-1)^k(\sigma^{k-1},
+\sigma^{k-1})\cdot G^{(k)}_{n+1-k}\) by Lemma~\ref{lem:calculus}(d) and
+\((\sigma^{k-2})'=\sigma^{k-1}\), and \(-S_n\cdot G_n'\) is the term
+\(k=1\). The derivative of \(\mathrm{AW}_m\cdot E\) by
+Lemma~\ref{lem:calculus}(d). The last formula on the lists:
+\(\varphi_{m,p}^{(k)}=\varphi_{n+1,k+p}\) and \(\psi_{m,p}^{(k)}\) is
+\(0,\dots,k-1,k+p,\dots,n+1\).
+\end{pf}
+
+\subsection{The shapes of the terms}\label{sec:m5shapes}
+
+\begin{definition}[Shih terms]\label{def:shihterm}
+A pair \((\alpha,\beta)\) of lists of length \(n+2\) is a \emph{Shih term}
+of \(h_n\) with parameters \(1\le k\le n\) and \(0\le p\le n+1-k\) if
+\(\alpha(t)=\beta(t)=t\) for \(t<k\), \(\alpha(k)=k-1\),
+\(\beta(k)=k-1+p\), and at every \(t\) with \(k\le t\le n\) exactly one of
+\(\alpha\), \(\beta\) goes up by one and the other stays. So
+\(\alpha\) repeats at \(k-1\), \(\beta\) jumps by \(p\) there, and from
+\(k\) on the pair climbs a staircase; \(\alpha\) makes its \(p\) steps
+there at the values \(k-1,\dots,k+p-2\), and \(\beta\) its steps at the
+values \(k-1+p,\dots,n-1\).
+\end{definition}
+
+\begin{lemma}[Shapes]\label{lem:shapes}
+Every pair in the support of \(h_n\) is a Shih term (\(n\ge1\)).
+\end{lemma}
+\begin{pf}{\ref{lem:shuffles}, \ref{lem:unrolled}}
+By Lemma~\ref{lem:unrolled}, a pair in the support is
+\((\sigma^{k-1}\circ\varphi^{(k)}_{m,p}\circ\mu^{(k)}, \sigma^{k-1}\circ
+\psi^{(k)}_{m,p}\circ\nu^{(k)})\) for a shuffle pair \((\mu,\nu)\) of
+\(E_{p,m-p}\) (Lemma~\ref{lem:shuffles}), \(m=n+1-k\). The \(k\)-th
+derivatives are the identity below \(k\) and send \(k\) to \(k\) and
+\(k+p\); above \(k\), \(\varphi^{(k)}\) is the identity and
+\(\psi^{(k)}\) adds \(p\), and \(\sigma^{k-1}\) subtracts one, so the unit
+steps of the shuffle pair survive.
+\end{pf}
+
+\begin{lemma}[Terms that vanish]\label{lem:vanish}
+Call a pair \(D\)-\emph{degenerate} if its two lists repeat at a common
+position, and \(\otimes\)-\emph{degenerate} if one of its lists is not
+injective.
+\begin{enumerate}[label=(\alph*)]
+\item \(E_{p,q}\cdot\mathrm{AW} = 1_{p,q}+R\) with every pair in the
+  support of \(R\) \(\otimes\)-degenerate (\(p,q\ge0\)).
+\item Every pair in the support of \(h_n\cdot\mathrm{AW}\) is
+  \(\otimes\)-degenerate.
+\item Every pair in the support of \(E_{p,q}\cdot h\) is \(D\)-degenerate.
+\item Every pair in the support of \(h_n\cdot h\) is \(D\)-degenerate.
+\item For \(0\le j<n\), every pair in the support of
+  \((\sigma^j_{n-1},\sigma^j_{n-1})\cdot h_n\) is \(D\)-degenerate, and
+  every pair in that of \((\sigma^j_{n-1},\sigma^j_{n-1})\cdot\mathrm{AW}_n\)
+  is \(\otimes\)-degenerate.
+\item Every pair in the support of \((\sigma^j_{p-1},1_q)\cdot E_{p,q}\)
+  (\(j<p\)) and of \((1_p,\sigma^j_{q-1})\cdot E_{p,q}\) (\(j<q\)) is
+  \(D\)-degenerate.
+\item The pair of \(e_n\) is \(D\)-degenerate.
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{lem:monotone}, \ref{lem:shuffles}, \ref{lem:shapes}}
+The repeats of composites come from Lemma~\ref{lem:monotone}(e). Below,
+an \(\alpha\)-step of a staircase is a position where \(\alpha\) goes up
+and \(\beta\) stays.
+
+(a) By induction on \(p+q\); for \(p+q=0\), \(E_{0,0}\cdot\mathrm{AW}_0 =
+1_{0,0}\). For \(\theta\) of source dimension \(n-1\),
+\(\theta'\cdot\mathrm{AW}_n\) is the sum of the \(([0],\beta')\) and the
+pairs \(((\alpha\circ\varphi_{r-1})',\delta^0\circ\beta\circ\psi_{r-1})\),
+\(r\ge1\), since \(\varphi_{n,r}=\varphi_{n-1,r-1}'\) and
+\(\psi_{n,r}=\delta^0\circ\psi_{n-1,r-1}\). After \(A\) the first become
+\(([0],\beta\circ\sigma^0)\), which are \(\otimes\)-degenerate, and the
+second \(((\alpha\circ\varphi_{r-1})',\beta\circ\psi_{r-1})\), which are
+\(\otimes\)-degenerate exactly when the pairs of
+\(E_{p-1,q}\cdot\mathrm{AW}\) are; by induction this part is
+\(1_{p,q}\) plus \(\otimes\)-degenerate pairs. After \(B\), the second
+become \(((\alpha\circ\varphi_{r-1})\circ\sigma^0,\dots)\), with a repeat
+at~0, and the first stay \(([0],\nu')\) for the shuffle pairs
+\((\mu,\nu)\) of \(E_{p,q-1}\); \(\nu\) is a surjection
+\([p+q-1]\to[q-1]\), injective only if \(p=0\). For \(p=0\),
+\(E_{0,q-1}=(0_{q-1},1_{q-1})\) gives \(([0],1_q)=1_{0,q}\), and the
+first part is absent.
+
+(b) Let \((\alpha,\beta)\) be a Shih term with parameters \(k\), \(p\);
+a pair of \(h_n\cdot\mathrm{AW}\) is \((\alpha\circ\varphi_r,\beta\circ
+\psi_r)\) with \(\varphi_r=[0,\dots,r]\) and \(\psi_r=[r,\dots,n+1]\). If
+\(r\ge k\), \(\alpha\circ\varphi_r\) repeats at \(k-1\). If \(r\le k-1\):
+\(\beta\) repeats at some \(t\ge k-1\) (at \(k-1\) if \(p=0\), and at an
+\(\alpha\)-step of the staircase if \(p\ge1\)), so \(\beta\circ\psi_r\)
+repeats at \(t-r\).
+
+(c) A pair is \((\mu\circ\alpha,\nu\circ\beta)\) with \((\mu,\nu)\) a
+shuffle pair of \(E_{p,q}\) and \((\alpha,\beta)\) a Shih term with
+parameters \(k\), \(p'\). If \(p'=0\), both repeat at \(k-1\). Otherwise
+look at the \(\alpha\)-steps of the staircase, at the values
+\(v=k-1,\dots,k+p'-2\). If \(\mu\) repeats at one of these \(v\), the
+pair repeats at that step. If not, \(\mu\) steps at all of them, so
+\(\nu\) repeats at all of them (shuffle pair), so
+\(\nu(k-1)=\nu(k-1+p')\): \(\nu\circ\beta\) repeats at \(k-1\), and so
+does \(\mu\circ\alpha\).
+
+(d) A pair is \((\alpha_1\circ\alpha_2,\beta_1\circ\beta_2)\) with Shih
+terms \((\alpha_1,\beta_1)\) of \(h_n\) (parameters \(k_1\), \(p_1\)) and
+\((\alpha_2,\beta_2)\) of \(h_{n+1}\) (parameters \(k_2\), \(p_2\)). If
+\(p_2=0\), it repeats at \(k_2-1\). Otherwise let \(W=[k_2-1,
+k_2+p_2-2]\), the values of the \(\alpha_2\)-steps of the second
+staircase. If \(\alpha_1\) stays at some \(v\in W\) (that is, \(v=k_1-1\),
+or \(v\ge k_1\) is a \(\beta_1\)-step), the pair repeats at the
+\(\alpha_2\)-step at~\(v\). Otherwise \(\alpha_1\) moves at every \(v\in
+W\); as \(\alpha_1\) stays at \(k_1-1\), either \(W\subseteq[k_1,n]\) or
+\(W\subseteq[0,k_1-2]\).
+\begin{itemize}
+\item If \(W\subseteq[k_1,n]\), every \(v\in W\) is an \(\alpha_1\)-step,
+  so \(\beta_1\) is constant on \([k_2-1,k_2+p_2-1]\); then
+  \(\beta_1\circ\beta_2\) repeats at \(k_2-1\), and so does
+  \(\alpha_1\circ\alpha_2\).
+\item If \(W\subseteq[0,k_1-2]\), then \(k_2+p_2-1\le k_1-1\). The second
+  staircase makes a \(\beta_2\)-step at every value in
+  \([k_2-1+p_2,n]\), and \(\alpha_1\circ\alpha_2\) stays there. If
+  \(p_1=0\), \(\beta_1\) stays at \(k_1-1\), which is in that range; if
+  \(p_1\ge1\), \(\beta_1\) stays at the \(\alpha_1\)-steps of the first
+  staircase, which are in \([k_1,n]\). Either way the pair repeats at a
+  \(\beta_2\)-step.
+\end{itemize}
+
+(e) A pair is \((\sigma^j\circ\alpha,\sigma^j\circ\beta)\) for a Shih term
+with parameters \(k\), \(p\). If \(j\le k-2\), both repeat at~\(j\) (a
+diagonal step from \(j\) to \(j+1\)). If \(j=k-1\) and \(p=0\), at
+\(k-1\). If \(k-1\le j\le k+p-2\), at the \(\alpha\)-step at the value
+\(j\), where \(\beta\) stays. If \(j\ge k-1+p\), at the \(\beta\)-step at
+the value \(j\), which exists because \(j\le n-1\). For
+\(\mathrm{AW}_n\): \((\sigma^j\circ\varphi_r,\sigma^j\circ\psi_r)\); if
+\(r>j\), \(\varphi_r\) contains \(j\) and \(j+1\); if \(r\le j\),
+\(\psi_r\) does.
+
+(f) \(\mu\) steps from \(j\) to \(j+1\) at some \(t\) (it is a
+surjection), so \(\sigma^j\circ\mu\) repeats at \(t\), and \(\nu\)
+repeats at \(t\) (shuffle pair). (g) Lemma~\ref{lem:monotone}(d).
+\end{pf}
+
+\subsection{The Eilenberg-Zilber reduction}\label{sec:m5ez}
+
+\begin{definition}[Evaluation]\label{def:evaluate}
+For valid \(X\), \(Y\), abstract simplices \(u\), \(v\):
+\hol{pair_frag u v} \(=\) \hol{abstract_frag (product_simplex u v)}, a
+chain of \(C(X\times Y)\), 0 when the pair has a common degeneracy;
+\hol{tensor_pair_frag p q u v} \(=\) \hol{tensor_frag p q (abstract_frag
+u) (abstract_frag v)}, a chain of \(C(X)\otimes C(Y)\), 0 when \(u\) or
+\(v\) is degenerate. For \(u\) of dimension \(p\) and \(v\) of
+dimension~\(q\),
+\begin{align*}
+\text{\hol{product_eval X Y p q theta u v}} &=
+  \textstyle\sum c\;\text{\hol{pair_frag}}\,(u\cdot\alpha)\,(v\cdot\beta),\\
+\text{\hol{tensor_eval X Y p q theta u v}} &=
+  \textstyle\sum c\;\text{\hol{tensor_pair_frag}}\\
+ &\qquad(\abs\alpha-1)\,(\abs\beta-1)\,(u\cdot\alpha)\,(v\cdot\beta),
+\end{align*}
+over the terms \(c(\alpha,\beta)\) of \(\theta\) (\hol{frag_extend}).
+\end{definition}
+
+So a pair with a \(D\)-degenerate pair \((\alpha,\beta)\) contributes 0 to
+\hol{product_eval} (Lemma~\ref{lem:action}(e),
+Lemma~\ref{lem:prodsimplex}(d)), and a \(\otimes\)-degenerate one 0 to
+\hol{tensor_eval}. A generator \oc{Gmsm (Crpr a b)} of \(C(X\times Y)\) is
+\hol{pair_frag a b} (Lemma~\ref{lem:prodsimplex}(a)), and a generator
+\oc{Tnpr (Deg p (Gmsm x)) (Deg q (Gmsm y))} of \(C(X)\otimes C(Y)\) is
+\hol{tensor_pair_frag} of \(x\) and \(y\) as abstract simplices.
+
+\begin{lemma}[Evaluating composites]\label{lem:evalcomp}
+Let \(F\) be a valid map such that for all abstract members \(u\), \(v\)
+of the right dimensions, \(F\) applied to \hol{pair_frag u v} (or
+\hol{tensor_pair_frag p q u v}) is the evaluation of \(\Phi\,p\,q\) on
+\((u,v)\). Then \(F\) applied to the evaluation of \(\theta\) on \((u,v)\)
+is the evaluation of \(\theta\cdot\Phi\) on \((u,v)\), for \(\theta\) of
+type \((\cdot,\cdot)\to(p,q)\).
+\end{lemma}
+\begin{pf}{\ref{lem:action}, \ref{lem:calculus}}
+\hol{map_frag} is additive; on a term, \(F\) applied to the pair
+\((u\cdot\alpha,v\cdot\beta)\) of abstract members
+(Lemma~\ref{lem:action}(a)) gives the evaluation of \(\Phi\) there, and
+\((u\cdot\alpha)\cdot\varphi_1 = u\cdot(\alpha\circ\varphi_1)\)
+(Lemma~\ref{lem:action}(b)).
+\end{pf}
+
+\begin{lemma}[Terzo's maps are the operators]\label{lem:terzoops}
+Let \(X\), \(Y\) be valid, \(c\) the complex \oc{chains (product_set X
+Y)}, \(t\) the complex \oc{tensor_product (chains X) (chains Y)}, and
+\(u\), \(v\) abstract members of the dimensions that the evaluation
+needs. Then:
+\begin{enumerate}[label=(\alph*)]
+\item the differential of \(c\) on \hol{pair_frag u v} is the evaluation of
+  \(P_n\);
+\item the differential of \(t\) on \hol{tensor_pair_frag p q u v} is the
+  evaluation of \(T_{p,q}\);
+\item \oc{alexander_whitney X Y c t} on \hol{pair_frag u v} is the
+  evaluation of \(\mathrm{AW}_n\);
+\item \oc{eilenberg_maclane t c} on \hol{tensor_pair_frag p q u v} is the
+  evaluation of \(E_{p,q}\);
+\item \oc{shih_homotopy X Y c} on \hol{pair_frag u v} is the evaluation of
+  \(h_n\).
+\end{enumerate}
+The three maps are valid, with sources, targets and degrees as in a
+reduction from \(c\) to~\(t\).
+\end{lemma}
+\begin{pf}{\ref{thm:chains}, \ref{thm:tensor}, \ref{lem:monotone},
+\ref{lem:action}, \ref{lem:prodsimplex}, \ref{lem:shuffles},
+\ref{lem:unrolled}, \ref{lem:vanish}}
+(a) With \(D_n\) of Theorem~\ref{thm:chains} for the product (valid by
+Theorem~\ref{thm:prodset}): the differential of \hol{abstract_frag w} is
+\(D_n(w)\) for every abstract member~\(w\) (both are 0 for a degenerate
+\(w\)), and the faces of
+\oc{product_simplex u v} are \oc{product_simplex} \((u\cdot\delta^i)\,
+(v\cdot\delta^i)\) (Lemma~\ref{lem:prodsimplex}(e),
+Lemma~\ref{lem:action}(c)). (b) The differential of \oc{tensor_product}
+(Theorem~\ref{thm:tensor}(b)) with \(D_p\) and \(D_q\) of \(X\) and
+\(Y\). In (c), (d), (e) a degenerate input (\hol{pair_frag} of a pair with a
+common degeneracy, or \hol{tensor_pair_frag} with a degenerate factor)
+gives 0 on the left. On the right it gives the evaluation of
+\((\sigma^j,\sigma^j)\cdot\theta\) (or \((\sigma^j,1)\cdot\theta\),
+\((1,\sigma^j)\cdot\theta\)) on the pair without that degeneracy
+(Lemma~\ref{lem:action}(c), (b), Lemma~\ref{lem:prodsimplex}(b)), which
+is 0 by Lemma~\ref{lem:vanish}(e), (f). So there only non-degenerate
+inputs remain.
+
+(c) \oc{front_faces X n a} lists \(a\cdot\varphi_{n,r}\) for
+\(r=n,\dots,0\) and \oc{back_faces Y n b} lists \(b\cdot\psi_{n,n-r}\)
+(by induction, Lemma~\ref{lem:action}(b), (c)); \oc{alexander_whitney}
+keeps the terms whose two faces are non-degenerate, as
+\hol{tensor_pair_frag} does. (d) For non-degenerate \(u\), \(v\) and a
+shuffle pair \((\mu,\nu)\), \(u\cdot\mu = \text{\oc{Absm (Dgop
+(monotone_repeats 0 mu)) u}}\) (Lemma~\ref{lem:action}(d)), and the
+repeats of \(\mu\) and \(\nu\) are disjoint, so \hol{pair_frag} is the
+generator \oc{Gmsm (Crpr ...)} that \oc{eilenberg_maclane} writes
+(Lemma~\ref{lem:prodsimplex}(a)); the coefficients agree by
+Lemma~\ref{lem:calculus}(b).
+
+(e) By Lemma~\ref{lem:unrolled}, the evaluation of \(h_n\) on \((a,b)\) is
+the sum over \(k\in[1,n]\) and \(p\in[0,n+1-k]\) of \((-1)^k\) times the
+evaluation of \(E^{(k)}_{p,n+1-k-p}\) on \((a\cdot\lambda_{k,p},
+b\cdot\rho_{k,p})\). For \(p=0\) every term is \(D\)-degenerate (both
+lists start with \(\sigma^{k-1}\) on positions the derivative leaves
+alone), so the block is~0, and \oc{shih_blocks} starts at \(p=1\). For
+\(p\ge1\), \oc{shih_blocks} computes \(a\cdot\lambda_{k,p} =
+\text{\oc{degenerate_once (k-1)}}\) of the front face from
+\oc{front_faces}, and \(b\cdot\rho_{k,p}=d_k^{p-1}b\) by iterated
+\oc{abstract_face} (Lemma~\ref{lem:action}(b), (c)), and
+\oc{iterated_derivative k (shuffle_operator p q)} is \(E^{(k)}_{p,q}\).
+\oc{shih_block_terms} is then right by the following claim, for
+\(\text{left}=\text{\oc{Absm d1 x}}\), \(\text{right}=\text{\oc{Absm d2
+y}}\) and a term \((\mu,\nu)\) of \(E^{(k)}_{p,q}\) (a shuffle pair after
+\(k\) diagonal steps): if \(d_1\) or \(d_2\) has an index \(\ge k\), or
+\(d_1\) and \(d_2\) have an index in common, the pair
+\((\pi_{d_1}\circ\mu,\pi_{d_2}\circ\nu)\) repeats at a common position, so
+its evaluation is 0; otherwise \(\text{left}\cdot\mu =
+\text{\oc{degenerate (Dgop (monotone_repeats 0 mu)) left}}\) (and so for
+right, by Lemma~\ref{lem:action}(d), (c) and
+Lemma~\ref{lem:monotone}(h)), and the two have no common degeneracy, so
+the term is the generator that \oc{shih_block_terms} writes, with the
+coefficient \((-1)^kc\). Proof of the claim: an index \(j\in d_1\cap d_2\)
+with \(j<k\) is a common repeat, because \(\mu\) and \(\nu\) step from
+\(j\) to \(j+1\) at~\(j\). An index \(j\ge k\) of \(d_1\): \(\mu\) steps
+from \(j\) to \(j+1\) at some \(t\ge k\), where \(\nu\) repeats; so
+\(\pi_{d_1}\circ\mu\) and \(\nu\) repeat at~\(t\). Otherwise a common
+repeat at \(t<k\) would need \(t\in d_1\cap d_2\), and one at \(t\ge k\)
+would need the stepping one of \(\mu\), \(\nu\) to step at a value \(\ge
+k\) in \(d_1\) or~\(d_2\).
+
+Validity: the values are \oc{combination_of_terms} of generators that are
+members of the target (abstract members without common degeneracy, or
+tensors of non-degenerate members), by the same computations.
+\end{pf}
+
+\begin{theorem}[\hol{VALID_EILENBERG_ZILBER}]\label{thm:ez}
+For valid \(X\), \(Y\), \oc{eilenberg_zilber X Y c t} is a valid
+reduction, with \(c\) and \(t\) as in Lemma~\ref{lem:terzoops}.
+\end{theorem}
+\begin{pf}{\ref{def:validred}, \ref{thm:chains}, \ref{thm:tensor},
+\ref{thm:prodset}, \ref{thm:chainops}, \ref{thm:homotopyop},
+\ref{lem:vanish}, \ref{lem:evalcomp}, \ref{lem:terzoops}}
+The complexes are valid by Theorems~\ref{thm:prodset}, \ref{thm:chains}
+and~\ref{thm:tensor}, and so are the maps (Lemma~\ref{lem:terzoops}). By
+linearity, every identity is checked on a generator: \hol{pair_frag a b}
+or \hol{tensor_pair_frag p q x y}. There, by Lemmas~\ref{lem:terzoops}
+and~\ref{lem:evalcomp}, each side is the evaluation of an operator:
+\begin{itemize}
+\item \(df=fd\) and \(dg=gd\): Theorem~\ref{thm:chainops}(a), (b).
+\item \(fg=1\): the evaluation of \(E_{p,q}\cdot\mathrm{AW}\), which is
+  \hol{tensor_pair_frag p q x y} by Lemma~\ref{lem:vanish}(a).
+\item \(dh+hd=1-gf\): the evaluation of \(h_n\cdot P+P_n\cdot h = 1_{n,n}
+  - G_n - e_n\) (Theorem~\ref{thm:homotopyop}); \(1_{n,n}\) gives the
+  generator, \(G_n=\mathrm{AW}_n\cdot E\) gives \(gf\), and \(e_n\) gives 0
+  (Lemma~\ref{lem:vanish}(g)).
+\item \(fh=0\), \(hg=0\), \(hh=0\): Lemma~\ref{lem:vanish}(b), (c), (d).
+\end{itemize}
+\end{pf}
+
+\begin{theorem}[\hol{IS_SPACE_PRODUCT_SPACE}]\label{thm:prodspace}
+If \hol{is_space sx} and \hol{is_space sy}, then \hol{is_space
+(product_space sx sy)}.
+\end{theorem}
+\begin{pf}{\ref{def:validred}, \ref{thm:bicones}, \ref{thm:tensor},
+\ref{thm:prodset}, \ref{thm:ez}}
+Let \(\text{\oc{sx}}=\text{\oc{Space X ex}}\), \(\text{\oc{sy}} =
+\text{\oc{Space Y ey}}\); \hol{efhm_complex ex = chains X} and
+\hol{efhm_complex ey = chains Y}, so the complex \(t\) of
+\oc{product_space} is \oc{tensor_product (chains X) (chains Y)}. The
+product set is valid (Theorem~\ref{thm:prodset}); the Eilenberg-Zilber
+reduction is valid with bottom~\(t\) (Theorem~\ref{thm:ez});
+\oc{tensor_efhm} is a valid effective homology of \(t\)
+(Theorem~\ref{thm:tensor}(e), with the nonnegative degrees of
+\hol{is_space}); \oc{reduction_then_efhm} gives a valid effective homology
+of the top, \oc{chains (product_set X Y)} (Theorem~\ref{thm:bicones}).
+Its effective complex is that of \oc{tensor_efhm}, whose generators are
+tensors of generators of degrees \(p,q\ge0\), so of degree \(p+q\ge0\).
+\end{pf}
