@@ -97,8 +97,9 @@ v.\,v+1)\,\mu\), the map \([m+1]\to[n+1]\) that leaves \(0\) alone) and
 \end{definition}
 
 The repeats of a monotone surjection determine it: two monotone
-surjections \([m]\to[k]\) with the same repeats are equal (both start
-at~0 and go up by one exactly where they do not repeat). This is the
+surjections \([m]\to[k_1]\) and \([m]\to[k_2]\) with the same repeats are
+equal, and so \(k_1=k_2\) (both start at~0 and go up by one exactly where
+they do not repeat). This is the
 principle behind (g) to~(j) below.
 
 \begin{lemma}[Monotone lists]\label{lem:monotone}
@@ -159,10 +160,14 @@ composites need.
 \end{enumerate}
 \end{lemma}
 \begin{pf}{}
-(a) to (f) by induction on the lists. (g) \(\pi_K\) steps from \(t\) to
+(a) to (f) element by element: a list is determined by its length and
+its elements, and the composites, derivatives, faces and lowerings are
+given element by element (\oc{list_nth}). (g) \(\pi_K\) steps from \(t\) to
 \(t+1\) by \([t\notin K]\). For a surjection, \oc{monotone_repeats} lists
-its repeats in decreasing order, and there are \(m-k\) of them; the
-principle gives \(\pi=\mu\). (h) For \(J=[j]\): the repeats of
+its repeats in decreasing order, so \(K\) is valid in dimension~\(m\), and
+\(\pi_K\) is a monotone surjection onto \([m-\abs K]\) with the repeats
+of~\(\mu\); the principle gives \(\pi_K=\mu\) and \(m-\abs K=k\) (compare
+the last elements). (h) For \(J=[j]\): the repeats of
 \(\pi_K\circ\sigma^j\) are \(j\), the \(t<j\) in \(K\) and the \(t>j\) with
 \(t-1\in K\), which are those of \oc{insert_index j K}; the principle. In
 general by induction on \(J\), since \oc{compose_degeneracies} is an
@@ -183,7 +188,10 @@ surjection with the repeats \(K'\); then (f).
 \(\pi_C(t)\in R_1\). With \(C=K\cap L\) and
 \(R_1=\{\pi_C(t): t\in K\setminus C\}\) (what \oc{extract_common_degeneracy}
 computes), these are exactly \(K\), since \(\pi_C\) is injective on the
-positions outside~\(C\); (h) and the principle. Uniqueness: the common
+positions outside~\(C\). So \oc{compose_degeneracies C R1} and \(K\) are
+strictly decreasing lists with the same members (by (h) and (g)), and so
+equal. (For \(n<0\) the only valid degeneracy is \([]\), and (j) is a
+computation.) Uniqueness: the common
 repeats of \(\pi_{R_1}\circ\pi_C\) and \(\pi_{R_2}\circ\pi_C\) are \(C\)
 and the \(t\) with \(\pi_C(t)\in R_1\cap R_2=\emptyset\), so \(C\) is the
 set of common repeats of \(\pi_K\) and \(\pi_L\); then \(\pi_{R_1}\) is
