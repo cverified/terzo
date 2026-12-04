@@ -40,7 +40,8 @@ let lower_monotone = new_definition
 
 (* the surjection pi_K : [n] -> [n - |K|] of a degeneracy operator, with
    pi_K t = t - #{j in K | j < t} *)
-let degeneracy_surjection = new_recursive_definition degeneracy_RECURSION
+let degeneracy_surjection =
+  new_recursive_definition degeneracy_RECURSION
   `degeneracy_surjection n (Dgop k) =
      list_init (n + &1) (\t. t - list_length (FILTER (\j. j < t) k))`;;
 
@@ -213,7 +214,8 @@ let MONOTONE_LIST_EL = prove
 
 (* (a) composites of monotone lists are monotone *)
 let MONOTONE_LIST_COMPOSE = prove
- (`!n mu nu. monotone_list n mu /\ monotone_list (list_length mu - &1) nu
+ (`!n mu nu. monotone_list n mu /\
+             monotone_list (list_length mu - &1) nu
              ==> monotone_list n (compose_monotone mu nu)`,
   REPEAT GEN_TAC THEN
   REWRITE_TAC[MONOTONE_LIST_EL; COMPOSE_MONOTONE_EL; list_length;
@@ -265,7 +267,8 @@ let COMPOSE_MONOTONE_ASSOC = prove
 (* (a) the identities *)
 let COMPOSE_MONOTONE_IDENTITY = prove
  (`!n mu. monotone_list n mu
-          ==> compose_monotone mu (identity_monotone (list_length mu - &1)) =
+          ==> compose_monotone mu
+                (identity_monotone (list_length mu - &1)) =
               mu /\
               compose_monotone (identity_monotone n) mu = mu`,
   REPEAT GEN_TAC THEN REWRITE_TAC[monotone_list] THEN STRIP_TAC THEN
@@ -468,7 +471,8 @@ let MONOTONE_LIST_INT = prove
 
 (* (e) repeats survive composition *)
 let REPEATS_AT_COMPOSE = prove
- (`(!mu nu t. repeats_at nu t ==> repeats_at (compose_monotone mu nu) t) /\
+ (`(!mu nu t. repeats_at nu t
+              ==> repeats_at (compose_monotone mu nu) t) /\
    (!mu nu t. SUC t < LENGTH nu /\ &0 <= EL t nu /\
               EL (SUC t) nu = EL t nu + &1 /\
               repeats_at mu (num_of_int (EL t nu))
@@ -573,7 +577,8 @@ let LARGEST_MISSED = prove
 (* (f) a list that misses v is a list after delta_v *)
 let LOWER_MONOTONE = prove
  (`!n mu v. monotone_list n mu /\ &0 <= v /\ v <= n /\ ~MEM v mu
-            ==> &1 <= n /\ monotone_list (n - &1) (lower_monotone v mu) /\
+            ==> &1 <= n /\
+                monotone_list (n - &1) (lower_monotone v mu) /\
                 LENGTH (lower_monotone v mu) = LENGTH mu /\
                 mu = compose_monotone (face_monotone n v)
                        (lower_monotone v mu)`,
@@ -954,7 +959,8 @@ let DEGENERACY_SURJECTION = prove
              list_length (degeneracy_surjection n (Dgop k)) = n + &1 /\
              (!t. repeats_at (degeneracy_surjection n (Dgop k)) t <=>
                   MEM (&t) k) /\
-             monotone_repeats (&0) (degeneracy_surjection n (Dgop k)) = k`,
+             monotone_repeats (&0)
+               (degeneracy_surjection n (Dgop k)) = k`,
   REPEAT GEN_TAC THEN REWRITE_TAC[IMP_CONJ; GSYM INT_OF_NUM_EXISTS;
     LEFT_IMP_EXISTS_THM] THEN
   X_GEN_TAC `N:num` THEN DISCH_THEN SUBST1_TAC THEN
@@ -2539,7 +2545,8 @@ let abstract_action = new_definition
   `abstract_action X n a mu =
      simplex_action X (n - degeneracy_length (absm_degeneracy a))
        (absm_simplex a)
-       (compose_monotone (degeneracy_surjection n (absm_degeneracy a)) mu)`;;
+       (compose_monotone
+          (degeneracy_surjection n (absm_degeneracy a)) mu)`;;
 
 (* ------------------------------------------------------------------------- *)
 (* Lemma "The action".                                                       *)
