@@ -141,7 +141,9 @@ composites need.
   So \oc{compose_degeneracies} is associative: \oc{compose_degeneracies J
   (compose_degeneracies C R)} is \oc{compose_degeneracies
   (compose_degeneracies J C) R} for \(J\), \(C\), \(R\) valid in the
-  dimensions \(m\), \(m-\abs J\), \(m-\abs J-\abs C\).
+  dimensions \(m\), \(m-\abs J\), \(m-\abs J-\abs C\), and
+  \oc{compose_degeneracies C (Dgop [])} is \(C\) for \(C\) valid in
+  dimension~\(m\).
 \item Let \(K\) be valid in dimension \(n\ge1\) and \(0\le i\le n\). If
   \(\text{\oc{face_of_degeneracy i K}}=(K',\text{\oc{NONE}})\), then
   \(\pi_K\circ\delta^i=\pi_{K'}\); if it is \((K',\text{\oc{SOME i'}})\),
@@ -167,7 +169,8 @@ general by induction on \(J\), since \oc{compose_degeneracies} is an
 \hol{ITLIST} of \oc{insert_degeneracy}, with (a); the validity and the
 number of indices along the way. Associativity: both sides are valid in
 dimension~\(m\) with the \(\pi\) \(\pi_R\circ\pi_C\circ\pi_J\), and a
-valid degeneracy is the list of the repeats of its \(\pi\) by~(g).
+valid degeneracy is the list of the repeats of its \(\pi\) by~(g); the
+right identity in the same way, with \(\pi_{[]}=1\).
 (i) If \(i\in K\) or \(i-1\in K\), the value \(\pi_K(i)\) is also taken
 at \(i+1\) or \(i-1\),
 so \(\pi_K\circ\delta^i\) is a surjection, whose repeats are the indices
@@ -283,7 +286,8 @@ then \(a\cdot\delta^i=y\cdot(\delta^{i'}\circ\pi_{L'}) =
 z}}\) by (d) and Lemma~\ref{lem:monotone}(h), which is \oc{abstract_face}
 again.
 
-The rest of (c): \(1_n\) is a surjection with no repeats. For \(a =
+The rest of (c): \(1_n=\pi_{[]}\), the case \(J=[]\) of the last
+statement, and \oc{degenerate (Dgop []) a} is~\(a\). For \(a =
 \text{\oc{Absm L y}}\), \(a\cdot\pi_J = y\cdot(\pi_L\circ\pi_J)\), which
 is \oc{Absm (compose_degeneracies J L) y} = \oc{degenerate J a} by (d) and
 Lemma~\ref{lem:monotone}(h), (g); \(\sigma^j=\pi_{[j]}\) and
@@ -333,13 +337,15 @@ product_simplex (abstract_face X i n u) (abstract_face Y i n v)
 \end{enumerate}
 \end{lemma}
 \begin{pf}{\ref{lem:dgop}, \ref{lem:monotone}, \ref{lem:action}}
-(a) and (b) are Lemma~\ref{lem:monotone}(j) (with \(C=[]\) for (a)), the
+(a) by the definition of \oc{extract_common_degeneracy}: with no index
+in common it returns \(([],K,L)\) (this needs no validity). (b) is
+Lemma~\ref{lem:monotone}(j), the
 membership of \(u'\) because \(\pi_K=\pi_{R_1}\circ\pi_C\) has the
 surjection \(\pi_{R_1}\) on the members' side. (c) By (b), \oc{degenerate J
 u} = \oc{degenerate (compose_degeneracies J C) u'}, and likewise for \(v\),
-with \(u'\), \(v'\) without common degeneracies (by
-Lemma~\ref{lem:action}(c), (b) and the associativity in
-Lemma~\ref{lem:monotone}(h)); the uniqueness in
+with \(u'\), \(v'\) without common degeneracies (by the definition of
+\oc{degenerate} and the associativity in Lemma~\ref{lem:monotone}(h)); the
+uniqueness in
 Lemma~\ref{lem:monotone}(j). (d) is (c) with \(J=[t]\). (e) The membership
 by (b). For the face, write the left side with (b) as \oc{abstract_face}
 of \oc{Absm C (Crpr u' v')}. If \oc{face_of_degeneracy i C} is
@@ -347,7 +353,8 @@ of \oc{Absm C (Crpr u' v')}. If \oc{face_of_degeneracy i C} is
 u'\cdot(\pi_C\circ\delta^i) = u'\cdot\pi_{C'} = \text{\oc{degenerate C'
 u'}}\) by Lemma~\ref{lem:action}(b), (c) and
 Lemma~\ref{lem:monotone}(i), likewise for \(v\), so the right side is the
-same by (c) and~(a). If it is \((C',\text{\oc{SOME i'}})\), the left side
+same by (c), (a) and the right identity of Lemma~\ref{lem:monotone}(h).
+If it is \((C',\text{\oc{SOME i'}})\), the left side
 is \oc{degenerate C'} of the face \(i'\) of \oc{Crpr u' v'} in the
 product, which is \oc{product_simplex} \((d_{i'}u')\,(d_{i'}v')\) by the
 definition of \oc{product_set}; and \(d_iu = u'\cdot(\delta^{i'}\circ
