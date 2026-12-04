@@ -28,3 +28,11 @@ The four were done together, from 2026-12-03 17:50 to 22:35, by Claude
   `port/tensor_products.ml` (370 lines, with evaluation tests),
   `proof/reductions.ml` to `proof/tensor_products.ml`, 6,880 lines;
   `ml/terzo.ml` (everything) loads in 92 s.
+- **M5** (2026-12-04 12:05, from 2026-12-04 00:30):
+  `VALID_PRODUCT_SET`, `VALID_EILENBERG_ZILBER` and
+  `IS_SPACE_PRODUCT_SPACE`, by monotone maps acting on simplices and
+  bivariate operators (`doc/bp-m5.tex`; Terzo changed by rule 8, timings
+  unchanged); `port/cartesian_products.ml` (280 lines, with evaluation
+  tests; `tests/run.ml`, 43 tests, all pass, 4 minutes),
+  `proof/monotone.ml` to `proof/cartesian_products.ml`, 12,370 lines;
+  `ml/terzo.ml` (everything) loads in 134 s.

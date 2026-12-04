@@ -725,7 +725,7 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
 - **Finite simplicial complexes** are added to Terzo for the second
   goal: `complex_set facets`, a subcomplex of `Delta` with `Vertices`
   simplices, and `complex_space facets`, its space.
-- **The blueprint** for milestones M0 to M4 is `doc/blueprint.pdf`
+- **The blueprint** for milestones M0 to M5 is `doc/blueprint.pdf`
   (from `doc/blueprint.tex` and `doc/bp-*.tex`): the definitions,
   statements and proofs that the port formalizes.  It found that
   `standard_simplex_set` accepts `Vertices []` in dimension -1 (a bug
@@ -811,6 +811,33 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   The operator identity behind the homotopy is exact:
   `h_n d + d h_(n-1) = 1 - (EML AW)_n - (s_(n-1) d_n, s_(n-1) d_n)` for
   `n >= 1`, whose last term is degenerate (checked for `n <= 7`).
+
+- **M5 is done** (2026-12-04): `VALID_PRODUCT_SET`,
+  `VALID_EILENBERG_ZILBER` and `IS_SPACE_PRODUCT_SPACE`, by monotone
+  maps (as lists) acting on simplices and bivariate operators, in 12,400
+  lines of proof; `ml/terzo.ml` now loads in 134 s.  What was learned:
+  - Refereeing the blueprint before the formalization paid: the referee
+    found a definition that was too weak (the Shih terms had no end
+    point) and the hypotheses that HOL needs where `EL` is taken beyond
+    the end of a list, which the formal statements then had from the
+    start.
+  - With three agents on the three files (two on halves of one file),
+    the proofs took one to one and a half hours each.
+  - `hol-land` stops on the `needs` lines of a copy (`-f` lands the
+    rest) and puts helpers before the section headers; when a copy
+    differs from the original only in the agent's part, take the copy.
+  - Merging duplicate helpers: check that the statements agree with
+    `aconv`, and load from scratch afterwards, since a proof may use the
+    name of a bound variable that `REPEAT STRIP_TAC` takes from the
+    lemma (`LIST_INIT_EQ` binds `k` where the replaced helper bound
+    `i`).
+  - `hol-lib` builds a library session with a fixed silence limit of
+    60 s, and two `hol-check` runs that need different libraries kill
+    each other's library sessions: run them one at a time, and run
+    `tests/run.ml` in a clone of the kept `grouptheory` session.
+  - Terms in `SUBGOAL_THEN` and `UNDISCH_TAC` are parsed with the
+    integer priority without types from the goal: `num` variables need
+    annotations there.
 
 ## Reference material
 

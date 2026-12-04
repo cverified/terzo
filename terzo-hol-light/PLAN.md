@@ -6,7 +6,7 @@ work shows a better one, and then change this file in the same commit, so
 that it always says what is being done.  `CLAUDE.md` in this directory
 says how to work, and `../CLAUDE.md` has the design of Terzo.
 
-For M0 to M4 there is a blueprint, `../doc/blueprint.pdf` (built from
+For M0 to M5 there is a blueprint, `../doc/blueprint.pdf` (built from
 `../doc/blueprint.tex` and `../doc/bp-*.tex` with `pdflatex`): every
 definition and statement, with proofs detailed enough to formalize
 from, and the HOL Light names.  Follow it, and correct it in the same
