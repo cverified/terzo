@@ -36,7 +36,8 @@ let product_eval = new_definition
 let tensor_eval = new_definition
   `tensor_eval X Y p q (theta:(int list#int list)frag) u v =
      frag_extend (\(alpha,beta).
-         tensor_pair_frag (list_length alpha - &1) (list_length beta - &1)
+         tensor_pair_frag (list_length alpha - &1)
+           (list_length beta - &1)
            (abstract_action X p u alpha) (abstract_action Y q v beta))
        theta`;;
 
@@ -110,42 +111,29 @@ let EVAL_OPERATOR_THEN = prove
            theta`,
   HOLE_TAC);;
 
-(* (b) a linear map that evaluates Phi on pairs, applied to the
-   evaluation of theta, evaluates theta . Phi; for the four kinds of
-   input and output *)
+(* (b) a linear map (a frag_extend, such as map_frag or a differential)
+   that evaluates Phi on pairs, applied to the evaluation of theta,
+   evaluates theta . Phi; for the four kinds of input and output *)
 let EVAL_MAP_THEN = prove
- (`(!X Y F phi m p theta u v.
+ (`(!X Y f phi m p q theta u v.
       valid_simplicial_set X /\ valid_simplicial_set Y /\
-      abstract_member X p u /\ abstract_member Y p v /\
-      operator_type m m p p theta /\ operator_fits theta phi /\
+      abstract_member X p u /\ abstract_member Y q v /\
+      operator_type m m p q theta /\ operator_fits theta phi /\
       (!u' v'. abstract_member X m u' /\ abstract_member Y m v'
-               ==> map_frag F m (pair_frag u' v') =
+               ==> frag_extend f (pair_frag u' v') =
                    product_eval X Y m m (phi m m) u' v')
-      ==> map_frag F m (product_eval X Y p p theta u v) =
-          product_eval X Y p p (operator_then theta phi) u v) /\
-   (!X Y F phi m p theta u v.
-      valid_simplicial_set X /\ valid_simplicial_set Y /\
-      abstract_member X p u /\ abstract_member Y p v /\
-      operator_type m m p p theta /\ operator_fits theta phi /\
-      (!u' v'. abstract_member X m u' /\ abstract_member Y m v'
-               ==> map_frag F m (pair_frag u' v') =
-                   tensor_eval X Y m m (phi m m) u' v')
-      ==> map_frag F m (product_eval X Y p p theta u v) =
-          tensor_eval X Y p p (operator_then theta phi) u v) /\
-   (!X Y F phi n p q theta u v.
-      valid_simplicial_set X /\ valid_simplicial_set Y /\
-      abstract_member X p u /\ abstract_member Y q v /\
-      operator_into p q theta /\ operator_fits theta phi /\
-      (!alpha beta. (alpha,beta) IN frag_support theta
-                    ==> (list_length alpha - &1) +
-                        (list_length beta - &1) = n) /\
-      (!p' q' u' v'. &0 <= p' /\ &0 <= q' /\ p' + q' = n /\
-                     abstract_member X p' u' /\ abstract_member Y q' v'
-                     ==> map_frag F n (tensor_pair_frag p' q' u' v') =
-                         product_eval X Y p' q' (phi p' q') u' v')
-      ==> map_frag F n (tensor_eval X Y p q theta u v) =
+      ==> frag_extend f (product_eval X Y p q theta u v) =
           product_eval X Y p q (operator_then theta phi) u v) /\
-   (!X Y F phi n p q theta u v.
+   (!X Y f phi m p q theta u v.
+      valid_simplicial_set X /\ valid_simplicial_set Y /\
+      abstract_member X p u /\ abstract_member Y q v /\
+      operator_type m m p q theta /\ operator_fits theta phi /\
+      (!u' v'. abstract_member X m u' /\ abstract_member Y m v'
+               ==> frag_extend f (pair_frag u' v') =
+                   tensor_eval X Y m m (phi m m) u' v')
+      ==> frag_extend f (product_eval X Y p q theta u v) =
+          tensor_eval X Y p q (operator_then theta phi) u v) /\
+   (!X Y f phi n p q theta u v.
       valid_simplicial_set X /\ valid_simplicial_set Y /\
       abstract_member X p u /\ abstract_member Y q v /\
       operator_into p q theta /\ operator_fits theta phi /\
@@ -154,9 +142,22 @@ let EVAL_MAP_THEN = prove
                         (list_length beta - &1) = n) /\
       (!p' q' u' v'. &0 <= p' /\ &0 <= q' /\ p' + q' = n /\
                      abstract_member X p' u' /\ abstract_member Y q' v'
-                     ==> map_frag F n (tensor_pair_frag p' q' u' v') =
+                     ==> frag_extend f (tensor_pair_frag p' q' u' v') =
+                         product_eval X Y p' q' (phi p' q') u' v')
+      ==> frag_extend f (tensor_eval X Y p q theta u v) =
+          product_eval X Y p q (operator_then theta phi) u v) /\
+   (!X Y f phi n p q theta u v.
+      valid_simplicial_set X /\ valid_simplicial_set Y /\
+      abstract_member X p u /\ abstract_member Y q v /\
+      operator_into p q theta /\ operator_fits theta phi /\
+      (!alpha beta. (alpha,beta) IN frag_support theta
+                    ==> (list_length alpha - &1) +
+                        (list_length beta - &1) = n) /\
+      (!p' q' u' v'. &0 <= p' /\ &0 <= q' /\ p' + q' = n /\
+                     abstract_member X p' u' /\ abstract_member Y q' v'
+                     ==> frag_extend f (tensor_pair_frag p' q' u' v') =
                          tensor_eval X Y p' q' (phi p' q') u' v')
-      ==> map_frag F n (tensor_eval X Y p q theta u v) =
+      ==> frag_extend f (tensor_eval X Y p q theta u v) =
           tensor_eval X Y p q (operator_then theta phi) u v)`,
   HOLE_TAC);;
 
@@ -199,7 +200,8 @@ let EILENBERG_MACLANE_EVAL = prove
  (`!X Y p q u v.
      valid_simplicial_set X /\ valid_simplicial_set Y /\
      abstract_member X p u /\ abstract_member Y q v
-     ==> map_frag (eilenberg_maclane (tensor_product (chains X) (chains Y))
+     ==> map_frag (eilenberg_maclane (tensor_product (chains X)
+       (chains Y))
                      (chains (product_set X Y))) (p + q)
            (tensor_pair_frag p q u v) =
          product_eval X Y p q (shuffle_family p q) u v`,
@@ -251,5 +253,6 @@ let VALID_EILENBERG_ZILBER = prove
 (* ------------------------------------------------------------------------- *)
 
 let IS_SPACE_PRODUCT_SPACE = prove
- (`!sx sy. is_space sx /\ is_space sy ==> is_space (product_space sx sy)`,
+ (`!sx sy. is_space sx /\ is_space sy
+   ==> is_space (product_space sx sy)`,
   HOLE_TAC);;

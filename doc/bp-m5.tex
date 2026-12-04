@@ -828,20 +828,25 @@ Lemma~\ref{lem:prodsimplex}(d)), and a \(\otimes\)-degenerate one 0 to
 \begin{lemma}[Evaluating composites]\label{lem:evalcomp}
 Let \(u\), \(v\) be abstract members of \(X\) and \(Y\) of dimensions
 \(p\) and~\(q\), \(\theta\) an operator whose terms are pairs of monotone
-lists into \([p]\) and \([q]\), and \(\Phi\) a family that fits~\(\theta\).
+lists into \([p]\) and \([q]\) (\hol{operator_into p q theta}), and
+\(\Phi\) a family that fits~\(\theta\).
 \begin{enumerate}[label=(\alph*)]
 \item The evaluation (\hol{product_eval} or \hol{tensor_eval}) of
   \(\theta\cdot\Phi\) on \((u,v)\) is the sum of the \(c\) times the
   evaluation of \(\Phi\,(\abs\alpha-1)\,(\abs\beta-1)\) on
   \((u\cdot\alpha,v\cdot\beta)\), over the terms \(c(\alpha,\beta)\) of
   \(\theta\).
-\item Let \(F\) be a linear map such that for all abstract members \(u'\),
+\item Let \(F\) be a \hol{frag_extend} (such as \hol{map_frag}, or the
+  differential of a complex) such that for all abstract members \(u'\),
   \(v'\) of dimensions \(p'\), \(q'\), \(F\) applied to \hol{pair_frag u'
   v'} (for \(p'=q'\)) or to \hol{tensor_pair_frag p' q' u' v'} is the
   evaluation of \(\Phi\,p'\,q'\) on \((u',v')\). Then \(F\) applied to the
   evaluation of \(\theta\) on \((u,v)\) is the evaluation of
-  \(\theta\cdot\Phi\) on \((u,v)\); for \hol{pair_frag} the terms of
-  \(\theta\) must have \(\abs\alpha=\abs\beta\).
+  \(\theta\cdot\Phi\) on \((u,v)\). For \hol{pair_frag}, \(\theta\) must
+  have a type \((m,m)\to(p,q)\) and \(F\) the property in dimension~\(m\);
+  for \hol{tensor_pair_frag}, the terms of \(\theta\) must have
+  \((\abs\alpha-1)+(\abs\beta-1)=n\) and \(F\) the property for
+  \(p'+q'=n\).
 \end{enumerate}
 \end{lemma}
 \begin{pf}{\ref{lem:action}, \ref{lem:calculus}}
