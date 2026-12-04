@@ -815,7 +815,7 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
 - **M5 is done** (2026-12-04): `VALID_PRODUCT_SET`,
   `VALID_EILENBERG_ZILBER` and `IS_SPACE_PRODUCT_SPACE`, by monotone
   maps (as lists) acting on simplices and bivariate operators, in 12,400
-  lines of proof; `ml/terzo.ml` now loads in 134 s.  What was learned:
+  lines of proof; `ml/terzo.ml` now loads in 130 s.  What was learned:
   - Refereeing the blueprint before the formalization paid: the referee
     found a definition that was too weak (the Shih terms had no end
     point) and the hypotheses that HOL needs where `EL` is taken beyond

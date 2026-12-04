@@ -35,4 +35,4 @@ The four were done together, from 2026-12-03 17:50 to 22:35, by Claude
   unchanged); `port/cartesian_products.ml` (280 lines, with evaluation
   tests; `tests/run.ml`, 43 tests, all pass, 4 minutes),
   `proof/monotone.ml` to `proof/cartesian_products.ml`, 12,370 lines;
-  `ml/terzo.ml` (everything) loads in 134 s.
+  `ml/terzo.ml` (everything) loads in 130 s.
