@@ -71,4 +71,20 @@ let terzo_expected = [
   (`efhm_homology (tensor_efhm (tensor_product (space_chains (sphere (&2))) (space_chains (sphere (&2)))) (space_efhm (sphere (&2))) (space_efhm (sphere (&2)))) (&3)`,
    `Ab (&0) []`);
   (`efhm_homology (tensor_efhm (tensor_product (space_chains (sphere (&2))) (space_chains (sphere (&2)))) (space_efhm (sphere (&2))) (space_efhm (sphere (&2)))) (&4)`,
+   `Ab (&1) []`);
+  (`shuffle_operator (&1) (&2)`,
+   `[(&1,([&0; &1; &1; &1],[&0; &0; &1; &2])); (-- &1,([&0; &0; &1; &1],[&0; &1; &1; &2])); (&1,([&0; &0; &0; &1],[&0; &1; &2; &2]))]`);
+  (`face (product_set (delta_set (&1)) (delta_set (&1))) (&1) (&2) (Crpr (Absm (Dgop [&0]) (Vertices [&0; &1])) (Absm (Dgop [&1]) (Vertices [&0; &1])))`,
+   `Absm (Dgop []) (Crpr (Absm (Dgop []) (Vertices [&0; &1])) (Absm (Dgop []) (Vertices [&0; &1])))`);
+  (`apply_map_generator (alexander_whitney (delta_set (&1)) (delta_set (&1)) (chains (product_set (delta_set (&1)) (delta_set (&1)))) (tensor_product (chains (delta_set (&1))) (chains (delta_set (&1))))) (&2) (Gmsm (Crpr (Absm (Dgop [&0]) (Vertices [&0; &1])) (Absm (Dgop [&1]) (Vertices [&0; &1]))))`,
+   `Cmbn (&2) []`);
+  (`apply_map_generator (alexander_whitney (delta_set (&1)) (delta_set (&1)) (chains (product_set (delta_set (&1)) (delta_set (&1)))) (tensor_product (chains (delta_set (&1))) (chains (delta_set (&1))))) (&1) (Gmsm (Crpr (Absm (Dgop []) (Vertices [&0; &1])) (Absm (Dgop []) (Vertices [&0; &1]))))`,
+   `Cmbn (&1) [(&1,Tnpr (Deg (&0) (Gmsm (Vertices [&0]))) (Deg (&1) (Gmsm (Vertices [&0; &1])))); (&1,Tnpr (Deg (&1) (Gmsm (Vertices [&0; &1]))) (Deg (&0) (Gmsm (Vertices [&1]))))]`);
+  (`apply_map_generator (eilenberg_maclane (tensor_product (chains (delta_set (&1))) (chains (delta_set (&1)))) (chains (product_set (delta_set (&1)) (delta_set (&1))))) (&2) (Tnpr (Deg (&1) (Gmsm (Vertices [&0; &1]))) (Deg (&1) (Gmsm (Vertices [&0; &1]))))`,
+   `Cmbn (&2) [(-- &1,Gmsm (Crpr (Absm (Dgop [&0]) (Vertices [&0; &1])) (Absm (Dgop [&1]) (Vertices [&0; &1])))); (&1,Gmsm (Crpr (Absm (Dgop [&1]) (Vertices [&0; &1])) (Absm (Dgop [&0]) (Vertices [&0; &1]))))]`);
+  (`apply_map_generator (shih_homotopy (delta_set (&1)) (delta_set (&1)) (chains (product_set (delta_set (&1)) (delta_set (&1))))) (&1) (Gmsm (Crpr (Absm (Dgop []) (Vertices [&0; &1])) (Absm (Dgop []) (Vertices [&0; &1]))))`,
+   `Cmbn (&2) [(-- &1,Gmsm (Crpr (Absm (Dgop [&0]) (Vertices [&0; &1])) (Absm (Dgop [&1]) (Vertices [&0; &1]))))]`);
+  (`space_homology (product_space (sphere (&1)) (sphere (&1))) (&1)`,
+   `Ab (&2) []`);
+  (`space_homology (product_space (sphere (&1)) (sphere (&1))) (&2)`,
    `Ab (&1) []`)];;

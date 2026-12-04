@@ -9,6 +9,7 @@ needs "port/simplicial_complexes.ml";;
 needs "port/cones.ml";;
 needs "port/bicones.ml";;
 needs "port/tensor_products.ml";;
+needs "port/cartesian_products.ml";;
 needs "tests/definitions.ml";;
 
 (* arithmetic on integer and natural number literals *)

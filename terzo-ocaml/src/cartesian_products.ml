@@ -50,20 +50,23 @@ let product_set (x : simplicial_set) (y : simplicial_set)
     face
 
 (* the front faces of an abstract n-simplex: the list of
-   d_(k+1) ... d_n a for k = n, n - 1, ..., 0; by recursion on k *)
-let front_faces (x : simplicial_set) (n : int) (a : abstract_simplex)
+   d_(k+1) ... d_n a for k = n, n - 1, ..., 0; by recursion on n *)
+let rec front_faces (x : simplicial_set) (n : int) (a : abstract_simplex)
   : abstract_simplex list =
-  let rec go k a =
-    if k = 0 then [a] else a :: go (k - 1) (abstract_face x k k a) in
-  go n a
+  if n <= 0 then [a] else a :: front_faces x (n - 1) (abstract_face x n n a)
 
 (* the back faces of an abstract n-simplex: the list of d_0^(n-k) b for
-   k = n, n - 1, ..., 0 *)
-let back_faces (y : simplicial_set) (n : int) (b : abstract_simplex)
+   k = n, n - 1, ..., 0; by recursion on n *)
+let rec back_faces (y : simplicial_set) (n : int) (b : abstract_simplex)
   : abstract_simplex list =
-  let rec go k b =
-    if k = 0 then [b] else b :: go (k - 1) (abstract_face y 0 k b) in
-  go n b
+  if n <= 0 then [b] else b :: back_faces y (n - 1) (abstract_face y 0 n b)
+
+(* the faces b, d_i b, d_i d_i b, ..., d_i^m b of an abstract n-simplex
+   b; by recursion on m *)
+let rec iterated_faces (y : simplicial_set) (i : int) (n : int) (m : int)
+    (b : abstract_simplex) : abstract_simplex list =
+  if m <= 0 then [b]
+  else b :: iterated_faces y i (n - 1) (m - 1) (abstract_face y i n b)
 
 (* the Alexander-Whitney map C(X x Y) -> C(X) (x) C(Y):
    (a, b) -> sum_p (front p-face of a) (x) (back (n-p)-face of b), the
@@ -73,18 +76,16 @@ let alexander_whitney (x : simplicial_set) (y : simplicial_set)
   map_on_generators cxy t 0 (fun n g ->
       match g with
       | Gmsm (Crpr (a, b)) ->
-        let fronts = front_faces x n a in
-        let backs = List.rev (back_faces y n b) in
-        (* fronts: dimensions n, ..., 0; backs: dimensions 0, ..., n *)
+        let fronts = front_faces x n a and backs = back_faces y n b in
+        (* the elements number n - p of fronts and p of backs have the
+           dimensions p and n - p *)
         combination_of_terms n
-          (List.concat
-             (List.mapi (fun k front ->
-                  let p = n - k in
-                  match front, List.nth backs (n - p) with
-                  | Absm (Dgop [], u), Absm (Dgop [], v) ->
-                    [(1, Tnpr (Deg (p, Gmsm u), Deg (n - p, Gmsm v)))]
-                  | _ -> [])
-                 fronts))
+          (List.concat_map (fun p ->
+               match List.nth fronts (n - p), List.nth backs p with
+               | Absm (Dgop [], u), Absm (Dgop [], v) ->
+                 [(1, Tnpr (Deg (p, Gmsm u), Deg (n - p, Gmsm v)))]
+               | _ -> [])
+              (List.init (n + 1) (fun p -> p)))
       | _ -> invalid_arg "alexander_whitney: not a product simplex")
 
 (* Bivariate operators (the bivariate simplicial polynomials of Lamban,
@@ -131,22 +132,19 @@ let rec iterated_derivative (k : int)
    q-simplex, by recursion on p + q: the shuffles that start with a step
    of the first factor are ((id, s_0) then EML_(p-1,q)'), those that
    start with a step of the second are (-1)^p ((s_0, id) then
-   EML_(p,q-1)'), and EML_(0,0) = (id, id).  The maps of each term are
-   surjections, whose repeats are complementary.  Kenzo: intr-eml *)
+   EML_(p,q-1)'), EML_(0,0) = (id, id), and EML_(p,q) = 0 when p or q is
+   negative.  The maps of each term are surjections, whose repeats are
+   complementary.  Kenzo: intr-eml *)
 let rec shuffle_operator (p : int) (q : int)
   : (int * (int list * int list)) list =
-  if p <= 0 && q <= 0 then [(1, ([0], [0]))]
+  if p < 0 || q < 0 then []
+  else if p = 0 && q = 0 then [(1, ([0], [0]))]
   else
-    (if p > 0 then
-       compose_operators
-         [(1, (identity_monotone p, degeneracy_monotone q 0))]
-         (derivative_operator (shuffle_operator (p - 1) q))
-     else [])
-    @ (if q > 0 then
-         compose_operators
-           [(sign_power p, (degeneracy_monotone p 0, identity_monotone q))]
-           (derivative_operator (shuffle_operator p (q - 1)))
-       else [])
+    compose_operators [(1, (identity_monotone p, degeneracy_monotone q 0))]
+      (derivative_operator (shuffle_operator (p - 1) q))
+    @ compose_operators
+      [(sign_power p, (degeneracy_monotone p 0, identity_monotone q))]
+      (derivative_operator (shuffle_operator p (q - 1)))
 
 (* the Eilenberg-MacLane (shuffle) map C(X) (x) C(Y) -> C(X x Y):
    u (x) v -> sum over the terms (c, (mu, nu)) of the shuffle operator
@@ -194,24 +192,9 @@ let shih_block_terms (k : int) (left : abstract_simplex)
                      degenerate (Dgop (monotone_repeats 0 nu)) right))))
       shuffles
 
-(* the blocks (k, p), (k, p + 1), ..., (k, n + 1 - k) of the Shih
-   homotopy on (a, b), where right = d_k^(p-1) b and fronts are the front
-   faces of a; by recursion on n + 1 - k - p *)
-let rec shih_blocks (y : simplicial_set) (n : int) (k : int)
-    (fronts : abstract_simplex list)
-    (shuffles : int -> int -> int -> (int * (int list * int list)) list)
-    (p : int) (right : abstract_simplex) : (int * generator) list =
-  if p > n + 1 - k then []
-  else
-    shih_block_terms k
-      (degenerate_once (k - 1) (List.nth fronts (n - (k + p - 1))))
-      right (shuffles k p (n + 1 - k - p))
-    @ (if p < n + 1 - k then
-         shih_blocks y n k fronts shuffles (p + 1)
-           (abstract_face y k (n + 1 - p) right)
-       else [])
-
-(* the Shih homotopy C(X x Y) -> C(X x Y) of degree 1.  Kenzo: phi *)
+(* the Shih homotopy C(X x Y) -> C(X x Y) of degree 1: the blocks (k, p)
+   for 1 <= k <= n and 1 <= p <= n + 1 - k, with the front faces of a
+   and the faces d_k^(p-1) b.  Kenzo: phi *)
 let shih_homotopy (x : simplicial_set) (y : simplicial_set)
     (cxy : chain_complex) : linear_map =
   let shuffles = memo_int (fun k ->
@@ -222,8 +205,16 @@ let shih_homotopy (x : simplicial_set) (y : simplicial_set)
       | Gmsm (Crpr (a, b)) ->
         let fronts = front_faces x n a in
         combination_of_terms (n + 1)
-          (List.concat_map (fun k -> shih_blocks y n k fronts shuffles 1 b)
-             (List.init n (fun i -> i + 1)))
+          (List.concat_map (fun k ->
+               let rights = iterated_faces y k n (n - k) b in
+               List.concat_map (fun p ->
+                   shih_block_terms k
+                     (degenerate_once (k - 1)
+                        (List.nth fronts (n - (k + p - 1))))
+                     (List.nth rights (p - 1))
+                     (shuffles k p (n + 1 - k - p)))
+                 (List.init (n + 1 - k) (fun i -> i + 1)))
+              (List.init n (fun i -> i + 1)))
       | _ -> invalid_arg "shih_homotopy: not a product simplex")
 
 (* the Eilenberg-Zilber reduction C(X x Y) => C(X) (x) C(Y), with the

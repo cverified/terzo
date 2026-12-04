@@ -160,6 +160,40 @@ let abstract_member = new_definition
          degeneracy_valid n d /\
          simplicial_member s (n - degeneracy_length d) x`;;
 
+(* Monotone maps.  A monotone map mu : [m] -> [n] is the list
+   [mu 0; ...; mu m] of its values.  It acts on the abstract simplices
+   of a simplicial set: an abstract n-simplex a gives the abstract
+   m-simplex a . mu, with a . delta_i = d_i a, a . sigma_j = s_j a and
+   (a . mu) . nu = a . (mu o nu), where delta_i : [n - 1] -> [n] is the
+   face map, which misses i, and sigma_j : [n + 1] -> [n] the degeneracy
+   map, which hits j twice.  For a surjection mu, a . mu is the
+   degeneracy of the repeats of mu applied to a. *)
+
+(* the composite mu o nu of monotone maps nu : [k] -> [m] and
+   mu : [m] -> [n] *)
+let compose_monotone = new_definition
+  `compose_monotone (mu:int list) (nu:int list) =
+     MAP (\i. list_nth mu i) nu`;;
+
+(* the identity of [n] *)
+let identity_monotone = new_definition
+  `identity_monotone n = list_init (n + &1) (\k:int. k)`;;
+
+(* the degeneracy map sigma_j : [n + 1] -> [n] *)
+let degeneracy_monotone = new_definition
+  `degeneracy_monotone n j =
+     list_init (n + &2) (\k. if k <= j then k else k - &1)`;;
+
+(* the positions k with mu k = mu (k + 1), as a decreasing list, for a
+   list mu that starts at position j: the degeneracy operator of the
+   surjective part of mu; by recursion on the list *)
+let monotone_repeats = define
+  `(monotone_repeats j (CONS (a:int) (CONS b rest)) =
+      APPEND (monotone_repeats (j + &1) (CONS b rest))
+        (if a = b then [j] else [])) /\
+   (monotone_repeats j [a] = []) /\
+   (monotone_repeats j [] = [])`;;
+
 (* the abstract n-simplex s_(n-1) ... s_0 of the base point *)
 let degenerate_base_point = new_definition
   `degenerate_base_point s n =

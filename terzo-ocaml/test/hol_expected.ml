@@ -16,6 +16,7 @@ open Reductions
 open Cones
 open Bicones
 open Tensor_products
+open Cartesian_products
 
 (* printing values as HOL Light terms *)
 let hol_int (n : int) : string =
@@ -159,6 +160,46 @@ let tests : (string * string) list =
                   (space_chains (sphere 2)))
                (space_efhm (sphere 2)) (space_efhm (sphere 2))) n)))
     [2; 3; 4]
+  @ (let d1 = delta_set 1 in
+     let p = product_set d1 d1 in
+     let cp = chains p in
+     let t = tensor_product "t" (chains d1) (chains d1) in
+     let s01 = Vertices [0; 1] in
+     let hp = "product_set (delta_set (&1)) (delta_set (&1))" in
+     let hcp = "chains (" ^ hp ^ ")" in
+     let ht = "tensor_product (chains (delta_set (&1))) \
+               (chains (delta_set (&1)))" in
+     let g2 = Gmsm (Crpr (Absm (Dgop [0], s01), Absm (Dgop [1], s01))) in
+     let g1 = Gmsm (Crpr (Absm (Dgop [], s01), Absm (Dgop [], s01))) in
+     let tt = Tnpr (Deg (1, Gmsm s01), Deg (1, Gmsm s01)) in
+     [("shuffle_operator (&1) (&2)",
+       hol_list (fun (c, (a, b)) ->
+           "(" ^ hol_int c ^ ",(" ^ hol_list hol_int a ^ ","
+           ^ hol_list hol_int b ^ "))") (shuffle_operator 1 2));
+      ("face (" ^ hp ^ ") (&1) (&2) (" ^ hol_simplex
+         (match g2 with Gmsm x -> x | _ -> assert false) ^ ")",
+       hol_abstract_simplex
+         (face p 1 2 (match g2 with Gmsm x -> x | _ -> assert false)));
+      ("apply_map_generator (alexander_whitney (delta_set (&1)) \
+        (delta_set (&1)) (" ^ hcp ^ ") (" ^ ht ^ ")) (&2) ("
+       ^ hol_generator g2 ^ ")",
+       hol_combination
+         (apply_map_generator (alexander_whitney d1 d1 cp t) 2 g2));
+      ("apply_map_generator (alexander_whitney (delta_set (&1)) \
+        (delta_set (&1)) (" ^ hcp ^ ") (" ^ ht ^ ")) (&1) ("
+       ^ hol_generator g1 ^ ")",
+       hol_combination
+         (apply_map_generator (alexander_whitney d1 d1 cp t) 1 g1));
+      ("apply_map_generator (eilenberg_maclane (" ^ ht ^ ") (" ^ hcp
+       ^ ")) (&2) (" ^ hol_generator tt ^ ")",
+       hol_combination
+         (apply_map_generator (eilenberg_maclane t cp) 2 tt));
+      ("apply_map_generator (shih_homotopy (delta_set (&1)) \
+        (delta_set (&1)) (" ^ hcp ^ ")) (&1) (" ^ hol_generator g1 ^ ")",
+       hol_combination
+         (apply_map_generator (shih_homotopy d1 d1 cp) 1 g1))])
+  @ homology_tests "product_space (sphere (&1)) (sphere (&1))"
+      (product_space (sphere 1) (sphere 1)) [1; 2]
 
 let () =
   print_string
