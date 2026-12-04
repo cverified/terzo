@@ -734,8 +734,11 @@ The repeats of composites come from Lemma~\ref{lem:monotone}(e). Below,
 an \(\alpha\)-step of a staircase is a position where \(\alpha\) goes up
 and \(\beta\) stays.
 
-(a) By induction on \(p+q\); for \(p+q=0\), \(E_{0,0}\cdot\mathrm{AW}_0 =
-1_{0,0}\). For \(\theta\) of source dimension \(n-1\),
+(a) By induction on \(p\), for all~\(q\). For \(p=0\),
+\(E_{0,q}=(0_q,1_q)\) (Lemma~\ref{lem:shuffles}), so
+\(E_{0,q}\cdot\mathrm{AW}\) is the sum of the \((0_q\circ\varphi_r,
+\psi_r)\): \(r=0\) gives \(([0],1_q)=1_{0,q}\), and for \(r\ge1\) the first
+list repeats. Let \(p\ge1\). For \(\theta\) of source dimension \(n-1\),
 \(\theta'\cdot\mathrm{AW}_n\) is the sum of the \(([0],\beta')\) and the
 pairs \(((\alpha\circ\varphi_{r-1})',\delta^0\circ\beta\circ\psi_{r-1})\),
 \(r\ge1\), since \(\varphi_{n,r}=\varphi_{n-1,r-1}'\) and
@@ -744,16 +747,16 @@ and the \(r\ge1\) pairs. After \(A\), the \(r=0\) pairs become
 \(([0],\sigma^0\circ\beta')=([0],0::\beta)\) (as \(\beta(0)=0\)), which are
 \(\otimes\)-degenerate, and the \(r\ge1\) pairs become
 \(((\alpha\circ\varphi_{r-1})',\beta\circ\psi_{r-1})\), which are
-\(\otimes\)-degenerate exactly when the pairs of
-\(E_{p-1,q}\cdot\mathrm{AW}\) are; by induction this part is
-\(1_{p,q}\) plus \(\otimes\)-degenerate pairs. After \(B\), the \(r\ge1\)
-pairs become \((\sigma^0\circ(\alpha\circ\varphi_{r-1})',\dots) =
+the pairs of \(E_{p-1,q}\cdot\mathrm{AW}\) with the first list derived; by
+induction, and since \(1_{p-1}'=1_p\) and the derivative of a list that
+repeats also repeats, this part is \(1_{p,q}\) plus \(\otimes\)-degenerate
+pairs. After \(B\) (for \(q\ge1\)), the \(r\ge1\) pairs become
+\((\sigma^0\circ(\alpha\circ\varphi_{r-1})',\dots) =
 (0::(\alpha\circ\varphi_{r-1}),\dots)\) (as \(\alpha(0)=0\)), with a repeat
 at~0, and the \(r=0\) pairs stay \(([0],\nu')\) for the shuffle pairs
 \((\mu,\nu)\) of \(E_{p,q-1}\); \(\nu\) is a surjection
-\([p+q-1]\to[q-1]\), injective only if \(p=0\). For \(p=0\),
-\(E_{0,q-1}=(0_{q-1},1_{q-1})\) gives \(([0],1_q)=1_{0,q}\), and the
-\(A\)-part of the recursion is absent.
+\([p+q-1]\to[q-1]\), not injective since \(p\ge1\). So the \(B\)-part is
+\(\otimes\)-degenerate.
 
 (b) Let \((\alpha,\beta)\) be a Shih term with parameters \(k\), \(p\);
 a pair of \(h_n\cdot\mathrm{AW}\) is \((\alpha\circ\varphi_r,\beta\circ
@@ -799,10 +802,11 @@ W\); as \(\alpha_1\) stays at \(k_1-1\), either \(W\subseteq[k_1,n]\) or
 
 (e) A pair is \((\sigma^j\circ\alpha,\sigma^j\circ\beta)\) for a Shih term
 with parameters \(k\), \(p\). If \(j\le k-2\), both repeat at~\(j\) (a
-diagonal step from \(j\) to \(j+1\)). If \(j=k-1\) and \(p=0\), at
-\(k-1\). If \(k-1\le j\le k+p-2\), at the \(\alpha\)-step at the value
+diagonal step from \(j\) to \(j+1\)). If \(k-1\le j\le k+p-2\), at the
+\(\alpha\)-step at the value
 \(j\), where \(\beta\) stays. If \(j\ge k-1+p\), at the \(\beta\)-step at
-the value \(j\), which exists because \(j\le n-1\). For
+the value \(j\), which exists because \(j\le n-1\) and \(\beta\) goes from
+\(k-1+p\) at \(k\) to \(n\) (this includes \(j=k-1\) when \(p=0\)). For
 \(\mathrm{AW}_n\): \((\sigma^j\circ\varphi_r,\sigma^j\circ\psi_r)\); if
 \(r>j\), \(\varphi_r\) contains \(j\) and \(j+1\); if \(r\le j\),
 \(\psi_r\) does.
@@ -999,11 +1003,14 @@ and~\ref{lem:evalcomp}, each side is the evaluation of an operator:
 \begin{itemize}
 \item \(df=fd\) and \(dg=gd\): Theorem~\ref{thm:chainops}(a), (b).
 \item \(fg=1\): the evaluation of \(E_{p,q}\cdot\mathrm{AW}\), which is
-  \hol{tensor_pair_frag p q x y} by Lemma~\ref{lem:vanish}(a).
+  \hol{tensor_pair_frag p q x y} by Lemma~\ref{lem:vanish}(a); the rest
+  \(R\) evaluates to 0, as its support lies in that of
+  \(E_{p,q}\cdot\mathrm{AW}\) and \(1_{p,q}\), so its pairs are monotone
+  lists into \([p]\) and~\([q]\).
 \item \(dh+hd=1-gf\): the evaluation of \(h_n\cdot P+P_n\cdot h = 1_{n,n}
   - G_n - e_n\) (Theorem~\ref{thm:homotopyop}); \(1_{n,n}\) gives the
-  generator, \(G_n=\mathrm{AW}_n\cdot E\) gives \(gf\), and \(e_n\) gives 0
-  (Lemma~\ref{lem:vanish}(g)).
+  generator, \(G_n=\mathrm{AW}_n\cdot E\) gives \(gf\), and \(e_n\), of type
+  \((n,n)\to(n,n)\), gives 0 (Lemma~\ref{lem:vanish}(g)).
 \item \(fh=0\), \(hg=0\), \(hh=0\): Lemma~\ref{lem:vanish}(b), (c), (d).
 \end{itemize}
 \end{pf}
