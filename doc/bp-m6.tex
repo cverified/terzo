@@ -2,7 +2,10 @@
 
 Port: \oc{simplicial_groups.ml} and \oc{twisted_products.ml}. The goals,
 with \hol{cbf} for the complex \oc{tensor_product (chains B) (chains F)}
-of the base \(B\) and the simplicial set \(F\) of the group of~\(t\):
+of the base \(B\) and the simplicial set \(F\) of the group of~\(t\)
+(abbreviations: the formal statements write out \(B=\)
+\hol{twisting_base t} and \(F=\) \hol{group_simplicial_set
+(twisting_group t)}):
 \begin{holtext}
 VALID_TWISTED_PRODUCT
   !t. valid_twisting_operator t
@@ -21,10 +24,13 @@ IS_SPACE_FIBRATION_TOTAL_SPACE
      space_simplicial_set sg = group_simplicial_set (twisting_group t) /\
      (!a. abstract_member (twisting_base t) (&1) a
           ==> twist t (&1) a = simplicial_unit (twisting_group t) (&0))
-     ==> is_space (fibration_total_space t sb sg)
+     ==> is_space (fibration_total_space t sb sg) /\
+         space_simplicial_set (fibration_total_space t sb sg) =
+         twisted_product t
 \end{holtext}
 (Theorems \ref{thm:twistedset}, \ref{thm:brown} and~\ref{thm:fibration};
-the second is stated there in full.)
+the formal theorem \hol{VALID_TWISTED_EILENBERG_ZILBER} is the full
+statement of Theorem~\ref{thm:brown}, with the clauses on \(dl\).)
 
 \paragraph{The approach.} A fibration is given by a twisting operator
 \(\tau\) from a simplicial set \(B\) to a simplicial group~\(G\). Its
@@ -37,7 +43,7 @@ reduction from \(C(B\times_\tau G)\) to a twisted tensor product. This is
 the theorem of Brown, in the form of Shih and of Rubio and Sergeraert
 (``Constructive algebraic topology'', 2002); the perturbation lemmas
 then perturb the tensor product of the effective homologies of \(B\)
-and~\(G\) (Theorem~\ref{thm:otherpl}(d)). The
+and~\(G\) (Theorem~\ref{thm:otherpl}(d), in its general form). The
 algebra is that of Section~\ref{sec:m4}. What is new is that the two
 series end within the bounds that Terzo gives them, and for both the
 reason is a filtration: the dimension of the non-degenerate part of the
@@ -58,7 +64,9 @@ degree by exactly one multiplies by the last vertex of \(\tau(b)\), and
 it is only known to vanish when that vertex is the unit. So
 Theorem~\ref{thm:fibration} asks that \(\tau\) is \emph{trivial on
 1-simplices}; without this the argument for \oc{left_degree_bound}
-fails. The hypothesis holds when \(G\) has one vertex (the ``reduced fibre'' of
+fails (and the bottom perturbation does lower the left degree by only one
+in examples), though we know of no example where the bound itself fails.
+The hypothesis holds when \(G\) has one vertex (the ``reduced fibre'' of
 the comment of \oc{left_degree_bound}), and when \(B\) has no
 non-degenerate 1-simplices; \oc{whitehead_twisting} satisfies it by its
 definition. Terzo has no other use of \oc{fibration_total_space}.
@@ -148,8 +156,10 @@ Let \(G\) be a valid simplicial group with simplicial set \(F\), and
 \begin{pf}{\ref{def:validgroup}, \ref{lem:degvertex}, \ref{lem:monotone},
 \ref{lem:action}}
 (a) The membership is Lemma~\ref{lem:degvertex} (\(n\ge0\), since \(a\) is
-a member). The rest is the usual argument: with \(b=a^{-1}\) and
-\(c=b^{-1}\), \(a\ast b = (c\ast b)\ast(a\ast b) = c\ast((b\ast a)\ast b) =
+a member; for \(n=0\), \(e_0\) is \oc{Absm (Dgop []) base}, a member by
+the clause of Definition~\ref{def:validss} for the base point). The
+rest is the usual argument: with \(b=a^{-1}\) and \(c=b^{-1}\),
+\(a\ast b = (c\ast b)\ast(a\ast b) = c\ast((b\ast a)\ast b) =
 c\ast b = e_n\), and then \(a\ast e_n = a\ast(b\ast a) = (a\ast b)\ast a =
 a\). If \(b\ast a=e_n\) then \(b = b\ast(a\ast a^{-1}) = a^{-1}\), and if
 \(a\ast a=a\) then \(a = a^{-1}\ast(a\ast a) = a^{-1}\ast a=e_n\).
@@ -209,7 +219,10 @@ These are the identities that the tests of Terzo check
 (\oc{twisting_identities}). A twisting operator is \emph{trivial on
 1-simplices} if \(\tau_1(a)=e_0\) for every abstract member \(a\) of \(B\)
 of dimension~1; for a degenerate \(a\) this holds by the definition of
-\oc{twist}.
+\oc{twist}. The comment of \oc{twisting_operator} also says that \(\tau\)
+of the degenerate base points is the unit; that needs no clause, since
+\oc{degenerate_base_point B n} has \(n-1\) in its degeneracy for
+\(n\ge1\), so that \oc{twist} gives \(e_{n-1}\).
 \end{definition}
 
 \begin{definition}[Lists that end with a step]\label{def:step}
@@ -313,9 +326,10 @@ the head of the degeneracy of \(a\cdot\rho\), and \(\tau_n\) of it is
 
 (c) First for a non-degenerate member \(x\) of dimension \(k\ge1\), as an
 abstract simplex, and \(\nu:[n]\to[k]\) that ends with a step:
-\(\tau_n(x\cdot\nu)=\tau(x)\cdot\nu^-\). This is proved by induction
-on~\(k\), together with (c) for the abstract members of dimension
-below~\(k\).
+\(\tau_n(x\cdot\nu)=\tau(x)\cdot\nu^-\). This is proved by strong
+induction on~\(k\): the claim for all dimensions below \(k\) gives (c) for
+the abstract members whose non-degenerate part has dimension below~\(k\),
+by the last paragraph of this proof, and that is all that is used.
 
 If \(\nu\) is surjective, \(x\cdot\nu=\text{\oc{Absm R x}}\) with \(R\)
 the repeats of \(\nu\), which is valid in dimension~\(n\) with
@@ -331,8 +345,11 @@ Lemma~\ref{lem:step}(e), \(v\le k-2\), so \(k\ge2\), and with
 \(\nu_1=\text{\hol{lower_monotone}}\,v\,\nu\), which ends with a step,
 \(x\cdot\nu=(d_vx)\cdot\nu_1\) (Lemma~\ref{lem:monotone}(f),
 Lemma~\ref{lem:action}(b), (c)). So by (c) for the abstract member
-\(d_vx\) of dimension \(k-1\ge1\), the identity of
-Definition~\ref{def:validtwist} for the face \(v\le k-2\), and
+\(d_vx\) of dimension \(k-1\ge1\) (whose non-degenerate part has
+dimension at most \(k-1\)), the identity of
+Definition~\ref{def:validtwist} for the face \(v\le k-2\) (with \(d_vx\),
+the abstract simplex \oc{face B v k x}, as \oc{abstract_face} of \(x\) as
+an abstract simplex, Lemma~\ref{lem:dgop}(b)), and
 Lemma~\ref{lem:step}(e),
 \[
 \tau_n(x\cdot\nu)=\tau_{k-1}(d_vx)\cdot\nu_1^- = (d_v\tau(x))\cdot\nu_1^-
@@ -537,15 +554,20 @@ So if \(a\cdot\mu\) is non-degenerate, \(m\) is at most the essential
 dimension of~\(a\).
 \end{lemma}
 \begin{pf}{\ref{def:action}, \ref{lem:action}, \ref{lem:monotone}}
-For a non-degenerate member \(x\) of dimension~\(k\) and \(\nu\) into
-\([k]\), the non-degenerate part of \hol{simplex_action X k x nu} has
-dimension at most~\(k\): by induction on~\(k\), along the recursion of
-Definition~\ref{def:action}. In its first clause the non-degenerate part
-is \(x\); in the second the result is \hol{simplex_action} of the
-non-degenerate part \(y\) of a face of~\(x\), of dimension
-\(k-1-\abs L<k\). In general \(a=\text{\oc{Absm K x}}\) and \(a\cdot\mu\)
-is \hol{simplex_action} of \(x\), whose dimension is the essential
-dimension of~\(a\).
+For a non-degenerate member \(x\) of dimension~\(k\) and a monotone
+\(\nu:[m]\to[k]\),
+\(\text{\hol{essential_dimension m}}\,(\text{\hol{simplex_action X k x
+nu}})\le k\): by induction on~\(k\), along the recursion of
+Definition~\ref{def:action}. In its first clause (\(\nu\) surjective) the
+result is \oc{Absm R x} with \(R\) the repeats of~\(\nu\), and \(\abs
+R=m-k\) (Lemma~\ref{lem:monotone}(g)), so the essential dimension is~\(k\).
+In the second the result is \hol{simplex_action} of the non-degenerate
+part \(y\) of a face of~\(x\), with \(y\) of dimension \(k-1-\abs L<k\) and
+the list \(\pi_L\circ\text{\hol{lower_monotone}}\,v\,\nu\) monotone into
+\([k-1-\abs L]\), because \(L\) is valid in dimension \(k-1\) (\(x\) is a
+member); the induction hypothesis applies. In general
+\(a=\text{\oc{Absm K x}}\) and \(a\cdot\mu\) is \hol{simplex_action} of
+\(x\), of dimension \(n-\abs K\), the essential dimension of~\(a\).
 \end{pf}
 
 \begin{lemma}[The filtrations]\label{lem:filtration}
@@ -563,8 +585,9 @@ Let \(X\), \(Y\) be valid.
   \hol{left_filtration p}, and it is 0 when \(u\) is degenerate.
 \item A chain of \(C_n(X\times Y)\) (an element of the carrier) that lies
   in \hol{base_filtration k n} with \(k<0\) is~0, and a chain of
-  \((C(X)\otimes C(Y))_n\) that lies in \hol{left_filtration k} with
-  \(k<0\) is~0.
+  \((c\otimes d)_n\), for complexes \(c\), \(d\) where \(c\) has no
+  generators in negative degrees (such as \(C(X)\otimes C(Y)\)), that lies
+  in \hol{left_filtration k} with \(k<0\) is~0.
 \end{enumerate}
 \end{lemma}
 \begin{pf}{\ref{def:filtration}, \ref{lem:prodsimplex}, \ref{def:tensor}}
@@ -576,14 +599,16 @@ and then \(u'=u\) (Lemma~\ref{lem:prodsimplex}(b)). The support of
 \hol{tensor_frag p q c d} consists of tensors with the degrees \(p\)
 and~\(q\). (c) The generators in the support are members: the essential
 dimension of the abstract member \(u\) is at least~0, and the left degree
-of a tensor of the tensor product is the degree of a simplex of~\(X\). So
+of a tensor of \(c\otimes d\) is the degree of a generator of~\(c\). So
 the support is empty.
 \end{pf}
 
 \begin{lemma}[The Eilenberg-Zilber maps and the filtrations]
 \label{lem:ezfilt}
 Let \(X\), \(Y\) be valid, with the reduction of Theorem~\ref{thm:ez}
-from \(c\) to~\(t\). For every \(k\) and~\(n\):
+from \(c\) to~\(t\). For every \(k\) and~\(n\) (here and below, the
+chains of a complex of degree \(n\) are the elements of the carrier of
+its \(C_n\), \hol{group_carrier (FST (complex_of c) n)}):
 \begin{enumerate}[label=(\alph*)]
 \item \oc{shih_homotopy X Y c} maps the chains of \(c\) of degree \(n\)
   in \hol{base_filtration k n} into \hol{base_filtration k (n + &1)};
@@ -597,14 +622,17 @@ from \(c\) to~\(t\). For every \(k\) and~\(n\):
 \ref{lem:filtration}}
 By Lemma~\ref{lem:filtration}(a) on a generator: \hol{pair_frag u v} with
 \(u\) of essential dimension at most~\(k\), or \hol{tensor_pair_frag p q
-x y} for non-degenerate \(x\), \(y\) with \(p\le k\). By
+x y} for non-degenerate \(x\), \(y\) with \(p\le k\) (the generators as
+chains, as before Lemma~\ref{lem:evalcomp}). By
 Lemma~\ref{lem:terzoops} the image is the evaluation of \(h_n\),
 \(\mathrm{AW}_n\) or \(E_{p,q}\), a sum of multiples of
 \hol{pair_frag}\,\((u\cdot\alpha)\,(v\cdot\beta)\), of
 \hol{tensor_pair_frag r (n-r)}\,\((u\cdot\varphi_{n,r})\,
 (v\cdot\psi_{n,r})\), or of
 \hol{pair_frag}\,\((x\cdot\mu)\,(y\cdot\nu)\), over pairs of monotone
-lists. The essential dimension of \(u\cdot\alpha\) is at most that of
+lists, which are monotone with the targets that make the actions abstract
+members (the types of the operators, Definition~\ref{def:ezops}). The
+essential dimension of \(u\cdot\alpha\) is at most that of
 \(u\), and that of \(x\cdot\mu\) at most~\(p\) (Lemma~\ref{lem:essdim});
 then Lemma~\ref{lem:filtration}(b). For~(b): a term with a degenerate
 \(u\cdot\varphi_{n,r}\) is~0, and otherwise \(r\) is at most the essential
@@ -655,7 +683,8 @@ and the difference of the terms \(i=n\) is (b), as \oc{face P n n (Crpr u
 v)} is \oc{product_simplex} \((d_nu)\,(d_nv)\). (d) On a generator
 (Lemma~\ref{lem:filtration}(a)) with \(u=\text{\oc{Absm K x}}\) and \(x\)
 of dimension \(m\le k\): if \(n-1\in K\) or \(n=0\) the image is~0. If
-not, \(\pi_K\) ends with a step, and \(d_nu=x\cdot(\pi_K\circ\delta^n) =
+not, \(K\) is valid in dimension \(n-1\), so \(m\ge1\), \(\pi_K\) ends
+with a step, and \(d_nu=x\cdot(\pi_K\circ\delta^n) =
 (d_mx)\cdot\pi_K^-\) (Lemma~\ref{lem:step}(c), (f)), whose essential
 dimension is at most that of \(d_mx\), so at most \(m-1\)
 (Lemma~\ref{lem:essdim}). Then (b) and Lemma~\ref{lem:filtration}(b).
@@ -671,14 +700,18 @@ dimension is at most that of \(d_mx\), so at most \(m-1\)
 \end{holtext}
 \end{theorem}
 \begin{pf}{\ref{def:validpert}, \ref{thm:twistedset}, \ref{thm:chains},
-\ref{lem:extensional}, \ref{lem:twistpert}, \ref{lem:ezfilt},
+\ref{lem:twistpert}, \ref{lem:ezfilt},
 \ref{lem:filtration}}
 By Lemma~\ref{lem:twistpert}(a) the map is valid, of degree \(-1\),
-on~\(c\). The perturbed complex has the members of \oc{chains T} and, on
-them, the chains of its differential (Lemma~\ref{lem:twistpert}(c),
-Lemma~\ref{lem:twistedface}(a)); \oc{chains T} is valid
-(Theorems~\ref{thm:twistedset} and~\ref{thm:chains}), and validity of a
-complex depends on nothing else (as in Lemma~\ref{lem:extensional}). The
+on~\(c\). The perturbed complex has the members of \(c\), which are those
+of \oc{chains T} (Lemma~\ref{lem:twistedface}(a)), valid combinations as
+the values of its differential, and the chain \(d+\delta_\tau\) of them
+(\hol{PERTURBED_COMPLEX_PARTS}); by Lemma~\ref{lem:twistpert}(c) that is
+the chain of the differential of \oc{chains T}, and so the differentials
+of the two agree on the carriers (\hol{PERTURBED_DIFFERENTIAL}).
+\oc{chains T} is valid (Theorems~\ref{thm:twistedset}
+and~\ref{thm:chains}), so its differential squares to 0 there, and the
+perturbed complex is valid (\hol{VALID_PERTURBED_COMPLEX}). The
 bound: a generator \(g=\text{\oc{Gmsm (Crpr u v)}}\) of degree~\(n\), with
 \(u\) of essential dimension \(m\), has the bound \(m+1\ge0\), and
 \hol{frag_of g} lies in \hol{base_filtration m n}. The map
@@ -726,13 +759,15 @@ d_nw\) and \(w_2=d_nw\), is the sum over \(r\) of
 ((d_px)\cdot(\mu^-\circ\varphi_{n-1,r}))\;(w'\cdot\psi_{n-1,r}).
 \]
 The terms with \(r\le p-2\) lie in \hol{left_filtration (p - &2)}, and
-those with \(r\ge p\) are~0, because their first simplex is degenerate
+those with \(r\ge p\) are~0, because their first simplex, an action on
+\(d_px\) of essential dimension at most \(p-1<r\), is degenerate
 (Lemma~\ref{lem:essdim}, Lemma~\ref{lem:filtration}(b)). For \(r=p-1\),
 write \(\varphi\) and \(\psi\) for \(\varphi_{n-1,p-1}\) and
 \(\psi_{n-1,p-1}=[p-1,\dots,n-1]\). If the list \(\mu^-\circ\varphi\),
 from \([p-1]\) to \([p-1]\), repeats somewhere, the first simplex is
 degenerate again (Lemma~\ref{lem:action}(e)), for \(w_1\) and
-for~\(w_2\). If not, it is the identity, so \(\mu(i)=i\) for \(i\le
+for~\(w_2\). If not, \(\mu\) does not repeat before \(p-1\) (the two
+lists have the same first \(p\) values), so \(\mu(i)=i\) for \(i\le
 p-1\); and as \(\mu(n-1)=p-1\), \(\mu^-\) is constant on \([p-1,n-1]\).
 Then \(\mu^-\circ\psi\) is the list of \(q+1\) times \(p-1\), which is
 \([p-1]\circ0_q\) with \(0_q\) the list of \(q+1\) zeros, and by
@@ -833,9 +868,11 @@ in \hol{left_filtration (&0)}, and \(U^{j+1}g=0\); and \(j+1\ge0\) is its
 \oc{left_degree_bound}.
 \end{pf}
 
-The top of \(e\) can have generators of negative left degree (the
-generators \oc{Bcnc} of a bicone start in degree \(-1\)), which is why the
-bound is \(\max(0,p)+1\) and not \(p+1\).
+The top of \(e\) can have generators of negative left degree (for
+instance \oc{Bcnc} generators of a bicone in degree \(-1\), and, for a
+composite of composites, \oc{Bcnd} generators of degree \(-2\) or lower),
+which is why the bound is \(\max(0,p)+1\) and not \(p+1\); the proof
+handles every \(p<0\).
 
 \begin{theorem}[\hol{IS_SPACE_FIBRATION_TOTAL_SPACE}]\label{thm:fibration}
 Let \(t\) be a valid twisting operator that is trivial on 1-simplices,
@@ -859,16 +896,24 @@ generators in negative degrees.
   lowering the left filtration by two.
 \item \oc{ebeg} is a valid effective complex, whose complex is the tensor
   product of those of \(b_1\) and~\(b_2\), and \oc{tensor} is a valid
-  equivalence from \hol{cbf} to it (Theorem~\ref{thm:tensor}(e)).
-\item \oc{perturbed} is a valid equivalence, by
-  \hol{VALID_PERTURB_EQUIVALENCE_WITH_LEFT}
-  (Theorem~\ref{thm:otherpl}(d)): the new left complex is the bottom of
-  \(brown\), which is valid and is \hol{perturbed_complex cbf dl}; the
-  bound is Lemma~\ref{lem:leftbound}, as \oc{chains B} has no generators
-  in negative degrees. Its left complex is the bottom of \(brown\), and
-  its right complex \(right\) is the complex of \oc{ebeg} perturbed by a
-  valid map, so it is a valid complex with the members of the complex of
-  \oc{ebeg}.
+  equivalence from \hol{cbf} to it (Theorem~\ref{thm:tensor}(e):
+  \hol{VALID_EFFECTIVE_TENSOR_PRODUCT} and
+  \hol{VALID_TENSOR_EQUIVALENCES}).
+\item \oc{perturbed} is a valid equivalence, by the general form of
+  Theorem~\ref{thm:otherpl}(d) (\hol{VALID_PERTURB_EQUIVALENCE_WITH_LEFT}):
+  \(dl\) is a valid map of degree \(-1\) on \hol{cbf}
+  (Theorem~\ref{thm:brown}); the new left complex is the bottom of
+  \(brown\), which is valid and is \hol{perturbed_complex cbf dl}, so it
+  has the members of \hol{cbf} and the chain \(d+dl\) of its differential
+  (\hol{PERTURBED_COMPLEX_PARTS}); the bound is
+  Lemma~\ref{lem:leftbound}, as \oc{chains B} has no generators in
+  negative degrees (\(B\) is valid: \hol{CHAINS_MEMBER_NONNEG}). Its left
+  complex is the bottom of \(brown\), and its right complex \(right\) is
+  the complex of \oc{ebeg} perturbed by a valid map, so it has the
+  members of the complex of \oc{ebeg}; it is a valid complex because it
+  is the bottom of the right reduction of the valid equivalence
+  \oc{perturbed} (a perturbation by a valid map alone would not make it
+  one).
 \item So \oc{effective_chain_complex right (basis ebeg)} is a valid
   effective complex with the complex \(right\)
   (Lemma~\ref{lem:complexof}), and with \oc{perturbed} it is a valid
