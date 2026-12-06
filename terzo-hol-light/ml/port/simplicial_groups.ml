@@ -47,7 +47,8 @@ let simplicial_inverse = new_recursive_definition
   `simplicial_inverse (Smgr x p i) n a = i n a`;;
 
 (* the unit of the group of n-simplices: the degenerate base point *)
-let simplicial_unit = new_recursive_definition simplicial_group_RECURSION
+let simplicial_unit = new_recursive_definition
+  simplicial_group_RECURSION
   `simplicial_unit (Smgr x p i) n = degenerate_base_point x n`;;
 
 (* the simplicial group of an abelian simplicial group *)
@@ -76,7 +77,8 @@ let twisting_base = new_recursive_definition twisting_operator_RECURSION
   `twisting_base (Twist b g tau) = b`;;
 
 (* the group of a twisting operator *)
-let twisting_group = new_recursive_definition twisting_operator_RECURSION
+let twisting_group = new_recursive_definition
+  twisting_operator_RECURSION
   `twisting_group (Twist b g tau) = g`;;
 
 (* the twisting operator on an abstract n-simplex (n >= 1).  Kenzo:
