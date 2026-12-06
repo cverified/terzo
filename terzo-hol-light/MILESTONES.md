@@ -36,3 +36,12 @@ The four were done together, from 2026-12-03 17:50 to 22:35, by Claude
   tests; `tests/run.ml`, 43 tests, all pass, 4 minutes),
   `proof/monotone.ml` to `proof/cartesian_products.ml`, 12,370 lines;
   `ml/terzo.ml` (everything) loads in 130 s.
+- **M6** (2026-12-07 00:10, from 2026-12-06 23:05):
+  `VALID_TWISTED_PRODUCT`, `VALID_TWISTING_PERTURBATION`,
+  `VALID_TWISTED_EILENBERG_ZILBER` and `IS_SPACE_FIBRATION_TOTAL_SPACE`
+  (for a twisting that is trivial on 1-simplices), by the lists that end
+  with a step and two filtrations (`doc/bp-m6.tex`, refereed);
+  `port/simplicial_groups.ml` and `port/twisted_products.ml` (230 lines,
+  with evaluation tests; `tests/run.ml`, 49 tests, all pass, 5 minutes),
+  `proof/simplicial_groups.ml` to `proof/twisted_products.ml`, 5,440
+  lines; `ml/terzo.ml` (everything) loads in 153 s.

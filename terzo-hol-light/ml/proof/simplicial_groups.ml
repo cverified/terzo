@@ -3,7 +3,7 @@
 (* subsections "Simplicial groups" and "Twisting operators").                *)
 (* ========================================================================= *)
 
-needs "proof/monotone.ml";;
+needs "proof/cartesian_products.ml";;
 needs "port/simplicial_groups.ml";;
 
 (* ------------------------------------------------------------------------- *)
@@ -62,19 +62,6 @@ let VALID_SIMPLICIAL_SET_BASE_POINT = prove
   MATCH_MP_TAC simplicial_set_INDUCT THEN
   REWRITE_TAC[valid_simplicial_set; simplicial_member; base_point] THEN
   MESON_TAC[]);;
-
-(* abstract members of a valid simplicial set have nonnegative
-   dimension *)
-let ABSTRACT_MEMBER_NONNEG = prove
- (`!X n a. valid_simplicial_set X /\ abstract_member X n a ==> &0 <= n`,
-  MATCH_MP_TAC simplicial_set_INDUCT THEN
-  REWRITE_TAC[valid_simplicial_set] THEN REPEAT GEN_TAC THEN
-  MP_TAC(SPEC `a:abstract_simplex` ABSM_CASES) THEN STRIP_TAC THEN
-  ASM_REWRITE_TAC[ABSTRACT_MEMBER_ABSM; simplicial_member] THEN
-  REPEAT STRIP_TAC THEN
-  MP_TAC(SPEC `d:degeneracy` DEGENERACY_LENGTH_NONNEG) THEN
-  FIRST_X_ASSUM(MP_TAC o check (is_forall o concl)) THEN
-  ASM_MESON_TAC[INT_ARITH `&0 <= n - l /\ &0 <= l ==> &0 <= n`]);;
 
 (* the laws of a valid simplicial group, in terms of simplicial_product,
    simplicial_inverse and simplicial_unit *)
@@ -207,7 +194,7 @@ let SIMPLICIAL_GROUP_UNIT_INVERSE = prove
   SUBGOAL_THEN
    `abstract_member (group_simplicial_set G) n (simplicial_unit G n)`
   ASSUME_TAC THENL
-   [ASM_MESON_TAC[SIMPLICIAL_UNIT_MEMBER; ABSTRACT_MEMBER_NONNEG];
+   [ASM_MESON_TAC[SIMPLICIAL_UNIT_MEMBER; ABSTRACT_MEMBER_DIMENSION];
     ALL_TAC] THEN
   MP_TAC(ISPECL [`abstract_member (group_simplicial_set G) n`;
                  `simplicial_product G n`; `simplicial_inverse G n`;
@@ -532,7 +519,7 @@ let SIMPLICIAL_GROUP_FACES_DEGENERACIES = prove
     SUBGOAL_THEN `&0 <= m` ASSUME_TAC THENL
      [MP_TAC(SPEC `j:degeneracy` DEGENERACY_LENGTH_NONNEG) THEN
       MP_TAC(ISPECL [`group_simplicial_set G`; `n:int`;
-        `a:abstract_simplex`] ABSTRACT_MEMBER_NONNEG) THEN
+        `a:abstract_simplex`] ABSTRACT_MEMBER_DIMENSION) THEN
       ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
       ALL_TAC] THEN
     MP_TAC(SPECL [`m:int`; `j:degeneracy`]
@@ -1128,7 +1115,7 @@ let DEGENERATE_ACTION_MEMBER = prove
   SUBGOAL_THEN `&0 <= m` ASSUME_TAC THENL
    [MP_TAC(SPEC `l:degeneracy` DEGENERACY_LENGTH_NONNEG) THEN
     MP_TAC(ISPECL [`X:simplicial_set`; `m - degeneracy_length l`;
-      `w:abstract_simplex`] ABSTRACT_MEMBER_NONNEG) THEN
+      `w:abstract_simplex`] ABSTRACT_MEMBER_DIMENSION) THEN
     ASM_REWRITE_TAC[] THEN INT_ARITH_TAC;
     ALL_TAC] THEN
   MP_TAC(SPECL [`m:int`; `l:degeneracy`]
@@ -1784,6 +1771,7 @@ let TWIST_LAST_FACES = prove
     MP_TAC(SPECL [`G:simplicial_group`; `n - &1`;
       `simplicial_unit G (n - &1)`; `simplicial_unit G (n - &1)`]
       SIMPLICIAL_GROUP_FACES_DEGENERACIES) THEN
+    (* about 3 s: the simplifier rewrites the whole instance *)
     SIMP_TAC[SIMPLICIAL_UNIT_MEMBER; ASSUME `valid_simplicial_group G`;
       ASSUME `&0 <= n - &1`] THEN
     DISCH_THEN(MP_TAC o SPEC `n - &1` o CONJUNCT1) THEN

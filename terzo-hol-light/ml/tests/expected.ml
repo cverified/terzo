@@ -99,6 +99,4 @@ let terzo_expected = [
   (`base_dimension_bound (&3) (Gmsm (Crpr (Absm (Dgop [&2]) (Cell "s2")) (Absm (Dgop [&2; &1; &0]) (Vertices [&0]))))`,
    `&3`);
   (`left_degree_bound (&2) (Tnpr (Deg (-- &1) (Symbol "a")) (Deg (&3) (Symbol "b")))`,
-   `&1`);
-  (`space_homology (fibration_total_space (Twist (space_simplicial_set (sphere (&2))) (Smgr (delta_set (&0)) (\n a b. b) (\n a. a)) (\n x. simplicial_unit (Smgr (delta_set (&0)) (\n a b. b) (\n a. a)) (n - &1))) (sphere (&2)) (delta (&0))) (&2)`,
-   `Ab (&1) []`)];;
+   `&1`)];;

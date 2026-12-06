@@ -290,34 +290,21 @@ valid simplicial set as actions (the coalgebra of M8 uses them).
 
 ### M6. Fibrations
 
-Port: `simplicial_groups`, `twisted_products`.  A valid simplicial
-group; a valid twisting operator (the identities of `tau`);
-`twisted_product` is a valid simplicial set; `twisting_perturbation`
-with `base_dimension_bound` is a valid perturbation of the
-Eilenberg-Zilber reduction, and the perturbation it induces on the
-tensor product one of the tensor product of the equivalences (the
-filtration by the degree of the base); `IS_SPACE_FIBRATION_TOTAL_SPACE`.
-The mathematics: Brown, Shih, and Rubio and Sergeraert, "Constructive
-algebraic topology" (2002).
-
-The blueprint is `doc/bp-m6.tex` (2026-12-06; not refereed and not
-formalized yet).  What it settles:
-
-- `valid_simplicial_group` and `valid_twisting_operator` (the twisting
-  identities on the non-degenerate simplices, as the tests check them).
-- The twisting commutes with the action of the monotone lists that end
-  with a step (`ends_with_step`), which gives the identities on all
-  abstract simplices.
-- The two bounds, by two filtrations (`base_filtration`,
-  `left_filtration`); the lemma that the review of M5 asked for is
-  there: the dimension of the non-degenerate part of `a . mu` does not
-  grow.
-- `IS_SPACE_FIBRATION_TOTAL_SPACE` has a hypothesis that the OCaml text
-  only hints at: the twisting is trivial on 1-simplices (`twist t 1 a`
-  is the unit).  Without it `left_degree_bound` is not a bound.  Put it
-  in the comment of `fibration_total_space` when porting.
-- The files: `proof/simplicial_groups.ml`, `proof/filtrations.ml`,
-  `proof/twisted_products.ml`.
+Done: see `MILESTONES.md`.  The blueprint is `doc/bp-m6.tex`.  The
+theorems are in `ml/proof/`: `simplicial_groups.ml`
+(`valid_simplicial_group`, `VALID_SIMPLICIAL_GROUP_LAWS`, the action on
+a group `SIMPLICIAL_GROUP_ACTION`; `valid_twisting_operator`; the lists
+that end with a step, `ends_with_step`; the twisting of abstract
+simplices `TWIST_*`), `filtrations.ml` (`essential_dimension`,
+`base_filtration`, `left_filtration`, `ESSENTIAL_DIMENSION_ACTION`,
+`EILENBERG_ZILBER_FILTRATIONS`) and `twisted_products.ml`
+(`VALID_TWISTED_PRODUCT`, `VALID_TWISTING_PERTURBATION`,
+`VALID_TWISTED_EILENBERG_ZILBER`, `TENSOR_LEFT_DEGREE_BOUND`,
+`IS_SPACE_FIBRATION_TOTAL_SPACE`).  For M7 and later: a series is
+bounded by a filtration that its map lowers (`LEFT_FILTRATION_ITER`,
+and the induction in `VALID_TWISTING_PERTURBATION`);
+`fibration_total_space` needs a twisting that is trivial on
+1-simplices, which `whitehead_twisting` (M9) is.
 
 ### M7. Classifying spaces and Eilenberg-MacLane spaces
 

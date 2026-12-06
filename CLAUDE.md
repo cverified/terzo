@@ -729,13 +729,14 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   (from `doc/blueprint.tex` and `doc/bp-*.tex`): the definitions,
   statements and proofs that the port formalizes.  It found that
   `standard_simplex_set` accepts `Vertices []` in dimension -1 (a bug
-  of Terzo, fixed in M0).  The chapter for M6 (2026-12-06, not yet
-  refereed or formalized) found that `fibration_total_space` needs the
-  twisting to be trivial on 1-simplices: otherwise the perturbation of
-  the tensor product lowers the left degree by one only, and
-  `left_degree_bound` is not a bound.  This holds for a group with one
-  vertex, for a base without non-degenerate 1-simplices, and for
-  `whitehead_twisting`.
+  of Terzo, fixed in M0).  The chapter for M6 (2026-12-06) found that
+  `fibration_total_space` needs the twisting to be trivial on
+  1-simplices: otherwise the perturbation of the tensor product lowers
+  the left degree by one only (the referee saw this in examples), and
+  the proof that `left_degree_bound` is a bound fails, although no
+  example is known where the bound itself fails.  The hypothesis holds
+  for a group with one vertex, for a base without non-degenerate
+  1-simplices, and for `whitehead_twisting`.
 - **The setup** is the kit in `~/claude/hol-light/kit` (the `hol`
   commands; `kit/LAYER.md` is the text for the agent), with the sessions
   running in `terzo-hol-light/ml`.
@@ -844,6 +845,36 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   - Terms in `SUBGOAL_THEN` and `UNDISCH_TAC` are parsed with the
     integer priority without types from the goal: `num` variables need
     annotations there.
+- **M6 is done** (2026-12-07): `VALID_TWISTED_PRODUCT`,
+  `VALID_TWISTING_PERTURBATION`, `VALID_TWISTED_EILENBERG_ZILBER` and
+  `IS_SPACE_FIBRATION_TOTAL_SPACE` (with the hypothesis that the
+  twisting is trivial on 1-simplices), in 5,440 lines of proof;
+  `ml/terzo.ml` now loads in 153 s.  What was learned:
+  - The referee of the blueprint found no false statement, but a
+    citation of the special form of a theorem where the general form
+    was used (Theorem otherpl(d) is now stated for
+    `perturb_equivalence_with_left`), and an agent found an inference
+    that does not hold (a complex perturbed by a valid map need not be
+    valid; in Theorem fibration the validity comes from the
+    equivalence).  Both are repaired in the blueprint.
+  - Six agents (three at a time) took 6 to 30 minutes for each group
+    of lemmas once the statements and the skeleton were fixed; the whole
+    milestone took about an hour after the statements.
+  - `fibration_total_space` cannot be evaluated in the logic: its
+    homology took more than 5 minutes even in degree 0, and the basis
+    of its effective complex more than 2 (evaluation builds the whole
+    construction, without memoization).  `tests/run.ml` stops at the
+    twisted product, the twisting perturbation and the bounds.
+  - Duplicate helpers are found by comparing the conclusions of all
+    theorems with `aconv` in a session with `terzo.ml` loaded (a short
+    script); a helper that an earlier file has is taken from there,
+    even if that means a further `needs` (`simplicial_groups.ml` needs
+    `cartesian_products.ml` for `ABSTRACT_MEMBER_DIMENSION`).
+  - With the group laws among the assumptions, `ASM_SIMP_TAC` loops
+    (the uniqueness of inverses rewrites everything); use the instances
+    that are needed.  `MATCH_CONV` leaves a `match` on a pair with a
+    constructor partly unreduced; `UNWIND_CONV`, `EXISTS_UNIQUE_REFL`
+    and `SELECT_REFL` finish it.
 
 ## Reference material
 
