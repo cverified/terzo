@@ -17,6 +17,8 @@ open Cones
 open Bicones
 open Tensor_products
 open Cartesian_products
+open Simplicial_groups
+open Twisted_products
 
 (* printing values as HOL Light terms *)
 let hol_int (n : int) : string =
@@ -200,6 +202,42 @@ let tests : (string * string) list =
          (apply_map_generator (shih_homotopy d1 d1 cp) 1 g1))])
   @ homology_tests "product_space (sphere (&1)) (sphere (&1))"
       (product_space (sphere 1) (sphere 1)) [1; 2]
+  @ (let pt = delta_set 0 in
+     let g = Smgr (pt, (fun _ _ b -> b), (fun _ a -> a)) in
+     let s2 = space_simplicial_set (sphere 2) in
+     let tw = Twist (s2, g, fun n _ -> simplicial_unit g (n - 1)) in
+     let hg = "Smgr (delta_set (&0)) (\\n a b. b) (\\n a. a)" in
+     let htw =
+       "Twist (space_simplicial_set (sphere (&2))) (" ^ hg
+       ^ ") (\\n x. simplicial_unit (" ^ hg ^ ") (n - &1))" in
+     let c = chains (product_set s2 pt) in
+     let hc = "chains (product_set (space_simplicial_set (sphere (&2))) \
+               (delta_set (&0)))" in
+     let a2 = Absm (Dgop [], Cell "s2") in
+     let x2 = Crpr (a2, Absm (Dgop [1; 0], Vertices [0])) in
+     let a3 = Absm (Dgop [1], Cell "s2") in
+     let x3 =
+       Crpr (Absm (Dgop [2], Cell "s2"), Absm (Dgop [2; 1; 0], Vertices [0]))
+     in
+     let tn = Tnpr (Deg (-1, Symbol "a"), Deg (3, Symbol "b")) in
+     [("twist (" ^ htw ^ ") (&2) (" ^ hol_abstract_simplex a2 ^ ")",
+       hol_abstract_simplex (twist tw 2 a2));
+      ("twist (" ^ htw ^ ") (&3) (" ^ hol_abstract_simplex a3 ^ ")",
+       hol_abstract_simplex (twist tw 3 a3));
+      ("face (twisted_product (" ^ htw ^ ")) (&2) (&2) (" ^ hol_simplex x2
+       ^ ")",
+       hol_abstract_simplex (face (twisted_product tw) 2 2 x2));
+      ("apply_map_generator (twisting_perturbation (" ^ htw ^ ") (" ^ hc
+       ^ ")) (&2) (Gmsm (" ^ hol_simplex x2 ^ "))",
+       hol_combination
+         (apply_map_generator (twisting_perturbation tw c) 2 (Gmsm x2)));
+      ("base_dimension_bound (&3) (Gmsm (" ^ hol_simplex x3 ^ "))",
+       hol_int (base_dimension_bound 3 (Gmsm x3)));
+      ("left_degree_bound (&2) (" ^ hol_generator tn ^ ")",
+       hol_int (left_degree_bound 2 tn))]
+     @ homology_tests
+         ("fibration_total_space (" ^ htw ^ ") (sphere (&2)) (delta (&0))")
+         (fibration_total_space tw (sphere 2) (delta 0)) [2])
 
 let () =
   print_string

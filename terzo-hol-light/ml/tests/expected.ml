@@ -87,4 +87,18 @@ let terzo_expected = [
   (`space_homology (product_space (sphere (&1)) (sphere (&1))) (&1)`,
    `Ab (&2) []`);
   (`space_homology (product_space (sphere (&1)) (sphere (&1))) (&2)`,
+   `Ab (&1) []`);
+  (`twist (Twist (space_simplicial_set (sphere (&2))) (Smgr (delta_set (&0)) (\n a b. b) (\n a. a)) (\n x. simplicial_unit (Smgr (delta_set (&0)) (\n a b. b) (\n a. a)) (n - &1))) (&2) (Absm (Dgop []) (Cell "s2"))`,
+   `Absm (Dgop [&0]) (Vertices [&0])`);
+  (`twist (Twist (space_simplicial_set (sphere (&2))) (Smgr (delta_set (&0)) (\n a b. b) (\n a. a)) (\n x. simplicial_unit (Smgr (delta_set (&0)) (\n a b. b) (\n a. a)) (n - &1))) (&3) (Absm (Dgop [&1]) (Cell "s2"))`,
+   `Absm (Dgop [&1; &0]) (Vertices [&0])`);
+  (`face (twisted_product (Twist (space_simplicial_set (sphere (&2))) (Smgr (delta_set (&0)) (\n a b. b) (\n a. a)) (\n x. simplicial_unit (Smgr (delta_set (&0)) (\n a b. b) (\n a. a)) (n - &1)))) (&2) (&2) (Crpr (Absm (Dgop []) (Cell "s2")) (Absm (Dgop [&1; &0]) (Vertices [&0])))`,
+   `Absm (Dgop [&0]) (Crpr (Absm (Dgop []) (Cell "*")) (Absm (Dgop []) (Vertices [&0])))`);
+  (`apply_map_generator (twisting_perturbation (Twist (space_simplicial_set (sphere (&2))) (Smgr (delta_set (&0)) (\n a b. b) (\n a. a)) (\n x. simplicial_unit (Smgr (delta_set (&0)) (\n a b. b) (\n a. a)) (n - &1))) (chains (product_set (space_simplicial_set (sphere (&2))) (delta_set (&0))))) (&2) (Gmsm (Crpr (Absm (Dgop []) (Cell "s2")) (Absm (Dgop [&1; &0]) (Vertices [&0]))))`,
+   `Cmbn (&1) []`);
+  (`base_dimension_bound (&3) (Gmsm (Crpr (Absm (Dgop [&2]) (Cell "s2")) (Absm (Dgop [&2; &1; &0]) (Vertices [&0]))))`,
+   `&3`);
+  (`left_degree_bound (&2) (Tnpr (Deg (-- &1) (Symbol "a")) (Deg (&3) (Symbol "b")))`,
+   `&1`);
+  (`space_homology (fibration_total_space (Twist (space_simplicial_set (sphere (&2))) (Smgr (delta_set (&0)) (\n a b. b) (\n a. a)) (\n x. simplicial_unit (Smgr (delta_set (&0)) (\n a b. b) (\n a. a)) (n - &1))) (sphere (&2)) (delta (&0))) (&2)`,
    `Ab (&1) []`)];;

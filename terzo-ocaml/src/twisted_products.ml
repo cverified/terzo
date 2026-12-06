@@ -100,8 +100,11 @@ let twisted_eilenberg_zilber (t : twisting_operator) (cbf : chain_complex)
 (* the total space of the fibration of a twisting operator tau : B -> G,
    with the spaces of B and G: the effective homology is the twisted
    Eilenberg-Zilber reduction followed by the tensor product of the
-   effective homologies, perturbed by the twisting.  Kenzo:
-   fibration-total-efhm (left-serre-efhm, right-serre-efhm) *)
+   effective homologies, perturbed by the twisting.  Precondition: tau
+   is trivial on 1-simplices (tau of an edge is the unit, as when G has
+   one vertex); otherwise the perturbation of the tensor product lowers
+   the left degree by one only, and left_degree_bound is not a bound.
+   Kenzo: fibration-total-efhm (left-serre-efhm, right-serre-efhm) *)
 let fibration_total_space (t : twisting_operator) (sb : space) (sg : space)
   : space =
   let (Space (_, eb)) = sb and (Space (_, eg)) = sg in

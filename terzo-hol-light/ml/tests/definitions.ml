@@ -68,4 +68,8 @@ let terzo_definitions = [
   iterated_faces; alexander_whitney; compose_operators;
   derivative_monotone; derivative_operator; iterated_derivative;
   shuffle_operator; eilenberg_maclane; degeneracy_top; shih_block_terms;
-  shih_homotopy; eilenberg_zilber; product_space];;
+  shih_homotopy; eilenberg_zilber; product_space; simplicial_group;
+  group_simplicial_set; simplicial_product; simplicial_inverse;
+  simplicial_unit; abelian_group_of; twisting_base; twisting_group;
+  twist; twisted_product; twisting_perturbation; base_dimension_bound;
+  left_degree_bound; twisted_eilenberg_zilber; fibration_total_space];;

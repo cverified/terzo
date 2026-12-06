@@ -12,7 +12,7 @@ ORDER = ["prelude", "integers", "datatypes", "order", "combinations",
          "chain_complexes", "matrices", "homology", "elementary_complexes",
          "reductions", "simplicial_sets", "spaces", "finite_simplicial_sets",
          "simplicial_complexes", "cones", "bicones", "tensor_products",
-         "cartesian_products"]
+         "cartesian_products", "simplicial_groups", "twisted_products"]
 DEFINERS = ("new_definition", "new_recursive_definition", "define",
             "new_specification", "tail_recursive_definition",
             "measured_definition")
