@@ -34,7 +34,11 @@
 \newcommand{\holm}[1]{\texttt{#1}}
 \renewcommand{\UrlBreaks}{\do\_\do\.\do\,\do\(\do\)\do\/}
 \Urlmuskip=0mu plus 1mu
-\renewcommand{\UrlSpecials}{\do\ {\hskip 0.5em plus 0.25em minus 0.1em\relax}}
+% A space or a line end in a name is a stretchable space (without the
+% second entry a line end is printed as the character 13 of the font).
+\renewcommand{\UrlSpecials}{%
+  \do\ {\hskip 0.5em plus 0.25em minus 0.1em\relax}%
+  \do\^^M{\hskip 0.5em plus 0.25em minus 0.1em\relax}}
 
 % HOL Light text in a box of its own.
 \DefineVerbatimEnvironment{holtext}{Verbatim}%
@@ -55,10 +59,10 @@
    \else\begin{proof}[Proof {\normalfont\small(uses #1)}]\fi}%
   {\end{proof}}
 
-\title{Terzo in HOL Light, milestones M0 to M5\\[4pt]
+\title{Terzo in HOL Light, milestones M0 to M6\\[4pt]
   \large a blueprint for the formalization}
 \author{}
-\date{4 December 2026}
+\date{6 December 2026}
 
 \begin{document}
 \maketitle
@@ -72,6 +76,7 @@
 \input{bp-m3}
 \input{bp-m4}
 \input{bp-m5}
+\input{bp-m6}
 \input{bp-library}
 
 \end{document}

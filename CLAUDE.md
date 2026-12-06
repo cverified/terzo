@@ -725,11 +725,17 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
 - **Finite simplicial complexes** are added to Terzo for the second
   goal: `complex_set facets`, a subcomplex of `Delta` with `Vertices`
   simplices, and `complex_space facets`, its space.
-- **The blueprint** for milestones M0 to M5 is `doc/blueprint.pdf`
+- **The blueprint** for milestones M0 to M6 is `doc/blueprint.pdf`
   (from `doc/blueprint.tex` and `doc/bp-*.tex`): the definitions,
   statements and proofs that the port formalizes.  It found that
   `standard_simplex_set` accepts `Vertices []` in dimension -1 (a bug
-  of Terzo, fixed in M0).
+  of Terzo, fixed in M0).  The chapter for M6 (2026-12-06, not yet
+  refereed or formalized) found that `fibration_total_space` needs the
+  twisting to be trivial on 1-simplices: otherwise the perturbation of
+  the tensor product lowers the left degree by one only, and
+  `left_degree_bound` is not a bound.  This holds for a group with one
+  vertex, for a base without non-degenerate 1-simplices, and for
+  `whitehead_twisting`.
 - **The setup** is the kit in `~/claude/hol-light/kit` (the `hol`
   commands; `kit/LAYER.md` is the text for the agent), with the sessions
   running in `terzo-hol-light/ml`.

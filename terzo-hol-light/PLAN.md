@@ -6,7 +6,7 @@ work shows a better one, and then change this file in the same commit, so
 that it always says what is being done.  `CLAUDE.md` in this directory
 says how to work, and `../CLAUDE.md` has the design of Terzo.
 
-For M0 to M5 there is a blueprint, `../doc/blueprint.pdf` (built from
+For M0 to M6 there is a blueprint, `../doc/blueprint.pdf` (built from
 `../doc/blueprint.tex` and `../doc/bp-*.tex` with `pdflatex`): every
 definition and statement, with proofs detailed enough to formalize
 from, and the HOL Light names.  Follow it, and correct it in the same
@@ -298,11 +298,26 @@ Eilenberg-Zilber reduction, and the perturbation it induces on the
 tensor product one of the tensor product of the equivalences (the
 filtration by the degree of the base); `IS_SPACE_FIBRATION_TOTAL_SPACE`.
 The mathematics: Brown, Shih, and Rubio and Sergeraert, "Constructive
-algebraic topology" (2002).  The bound of the twisting perturbation
-needs a lemma that M5 does not have (found by the review of M5): the
-non-degenerate part of `a . mu` is that of an iterated face of the
-non-degenerate part of `a`, so its dimension does not grow; state it in
-the M6 blueprint and prove it by the recursion of `simplex_action`.
+algebraic topology" (2002).
+
+The blueprint is `doc/bp-m6.tex` (2026-12-06; not refereed and not
+formalized yet).  What it settles:
+
+- `valid_simplicial_group` and `valid_twisting_operator` (the twisting
+  identities on the non-degenerate simplices, as the tests check them).
+- The twisting commutes with the action of the monotone lists that end
+  with a step (`ends_with_step`), which gives the identities on all
+  abstract simplices.
+- The two bounds, by two filtrations (`base_filtration`,
+  `left_filtration`); the lemma that the review of M5 asked for is
+  there: the dimension of the non-degenerate part of `a . mu` does not
+  grow.
+- `IS_SPACE_FIBRATION_TOTAL_SPACE` has a hypothesis that the OCaml text
+  only hints at: the twisting is trivial on 1-simplices (`twist t 1 a`
+  is the unit).  Without it `left_degree_bound` is not a bound.  Put it
+  in the comment of `fibration_total_space` when porting.
+- The files: `proof/simplicial_groups.ml`, `proof/filtrations.ml`,
+  `proof/twisted_products.ml`.
 
 ### M7. Classifying spaces and Eilenberg-MacLane spaces
 

@@ -6,7 +6,7 @@ groups by the method of effective homology (the design is
 \texttt{doc/design.tex}). The HOL Light port defines the functions of Terzo
 in the logic and proves that they compute what they claim to compute. Its
 outline is \texttt{terzo-hol-light/PLAN.md}; this document is the
-mathematical part of the first five milestones of that outline:
+mathematical part of the first seven milestones of that outline:
 \begin{description}[font=\normalfont\bfseries,leftmargin=2.6em,
   style=nextline]
 \item[M0] the preparation: changes to the OCaml text, the datatypes and a
@@ -18,22 +18,27 @@ mathematical part of the first five milestones of that outline:
 \item[M3] simplicial homology is singular homology, for finite simplicial
   complexes (Section~\ref{sec:m3});
 \item[M4] reductions, equivalences, the perturbation lemmas, cones,
-  bicones and tensor products (Section~\ref{sec:m4}).
+  bicones and tensor products (Section~\ref{sec:m4});
+\item[M5] Cartesian products and the Eilenberg-Zilber reduction
+  (Section~\ref{sec:m5});
+\item[M6] simplicial groups, twisting operators, twisted products and
+  the total spaces of fibrations (Section~\ref{sec:m6}).
 \end{description}
 Section~\ref{sec:data} fixes the representation that all of them use, and
 Section~\ref{sec:library} lists what is taken from the libraries, with the
-dependencies between the items. The milestones are done in the order M0,
-M1, M2, M3, M4; M3 and M4 do not depend on each other.
+dependencies between the items. The milestones are done in the order M0
+to M6; M3 and M4 do not depend on each other. M0 to M5 have been
+formalized, and their sections follow the formal proofs; M6 has not.
 
 Like the blueprint of the horned sphere (\texttt{\~{}/claude/hol-light/%
 horned}), this document lists every definition and every statement that
 the formalization will contain, with proofs that are detailed enough to
-formalize from. Nothing in it has been checked by a prover. Where the
+formalize from. Where the
 OCaml text is quoted, the quotation is the definition: the HOL Light text
 has the same names and the same equations, with the differences of
 Section~\ref{sec:data} and nothing else.
 
-\paragraph{The theorems.} The results that the five milestones are for:
+\paragraph{The theorems.} The results that the milestones are for:
 \begin{itemize}
 \item \hol{TERZO_COMPLEX_HOMOLOGY} (Theorem~\ref{thm:complex}): for a valid
   effective chain complex \(e\), the abelian group that
@@ -49,14 +54,17 @@ Section~\ref{sec:data} and nothing else.
   complex, the simplicial homology, and so the group that Terzo computes,
   is isomorphic to the singular homology of the polyhedron
   (\hol{homology_group} of \texttt{Multivariate/homology.ml}).
-\item The constructions of Terzo up to M4 return valid structures
-  (\hol{valid_...} and \hol{is_space} theorems, Sections \ref{sec:m2}
-  and~\ref{sec:m4}).
+\item The constructions of Terzo up to M6 return valid structures
+  (\hol{valid_...} and \hol{is_space} theorems, Sections \ref{sec:m2},
+  \ref{sec:m4}, \ref{sec:m5} and~\ref{sec:m6}): products with the
+  Eilenberg-Zilber reduction (\hol{IS_SPACE_PRODUCT_SPACE},
+  Theorem~\ref{thm:prodspace}), and the total spaces of fibrations
+  (\hol{IS_SPACE_FIBRATION_TOTAL_SPACE}, Theorem~\ref{thm:fibration}).
 \end{itemize}
 
 \paragraph{The proofs.} Most of the mathematics is standard: the Smith
 normal form, the normalized chain complex, the basic perturbation lemma.
-Three arrangements were made for this document and are given in full:
+Five arrangements were made for this document and are given in full:
 \begin{itemize}
 \item The proof for the Smith normal form (Section~\ref{sec:smith}) follows
   the recursion of Terzo's \oc{diagonal_entries}: two facts about row and
@@ -74,6 +82,14 @@ Three arrangements were made for this document and are given in full:
   single identity, \(dA + Ad + A\,gf\,A = 0\) for \(A = \delta(1 +
   h\delta)^{-1}\), in the form of Crainic, adapted to the signs and the
   locally nilpotent series of Terzo.
+\item The Eilenberg-Zilber theorem (Section~\ref{sec:m5}) follows the
+  ACL2 proof of Lamb\'an, Mart\'{\i}n-Mateos, Rubio and Ruiz-Reina, with
+  the operators as monotone maps, written as the lists of their values.
+\item The fibrations (Section~\ref{sec:m6}) use the same lists: a
+  twisting operator commutes with the action of the lists that end with
+  a step, and the two series of the perturbation lemma end because of
+  two filtrations. The second needs a hypothesis that the comments of
+  Terzo only hint at: the twisting is trivial on 1-simplices.
 \end{itemize}
 
 \paragraph{How the items are written.} Every item has a number, which is
@@ -93,5 +109,7 @@ representation by sorted lists meets the free abelian groups of the
 library, and everything later depends on them. The real work is
 Section~\ref{sec:smith} (the algorithm and the cancellation),
 Section~\ref{sec:m3} (the exact sequences, and the continuity of the
-radial projection in the product topology), and the bookkeeping of the
-validity predicates in Section~\ref{sec:m4}.
+radial projection in the product topology), the bookkeeping of the
+validity predicates in Section~\ref{sec:m4}, the identities between
+operators in Section~\ref{sec:m5}, and the two filtrations of
+Section~\ref{sec:m6}.

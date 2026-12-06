@@ -1,0 +1,883 @@
+\section{M6: fibrations}\label{sec:m6}
+
+Port: \oc{simplicial_groups.ml} and \oc{twisted_products.ml}. The goals,
+with \hol{cbf} for the complex \oc{tensor_product (chains B) (chains F)}
+of the base \(B\) and the simplicial set \(F\) of the group of~\(t\):
+\begin{holtext}
+VALID_TWISTED_PRODUCT
+  !t. valid_twisting_operator t
+      ==> valid_simplicial_set (twisted_product t)
+VALID_TWISTED_EILENBERG_ZILBER
+  !t. valid_twisting_operator t
+      ==> ?r dl. twisted_eilenberg_zilber t cbf =
+                 (r, Pert dl left_degree_bound) /\
+                 valid_reduction r /\
+                 reduction_top r = chains (twisted_product t) /\
+                 reduction_bottom r = perturbed_complex cbf dl
+IS_SPACE_FIBRATION_TOTAL_SPACE
+  !t sb sg.
+     valid_twisting_operator t /\ is_space sb /\ is_space sg /\
+     space_simplicial_set sb = twisting_base t /\
+     space_simplicial_set sg = group_simplicial_set (twisting_group t) /\
+     (!a. abstract_member (twisting_base t) (&1) a
+          ==> twist t (&1) a = simplicial_unit (twisting_group t) (&0))
+     ==> is_space (fibration_total_space t sb sg)
+\end{holtext}
+(Theorems \ref{thm:twistedset}, \ref{thm:brown} and~\ref{thm:fibration};
+the second is stated there in full.)
+
+\paragraph{The approach.} A fibration is given by a twisting operator
+\(\tau\) from a simplicial set \(B\) to a simplicial group~\(G\). Its
+total space \(B\times_\tau G\) has the simplices of the product, and only
+the last face is twisted: \(d_n(b,g)=(d_nb,\tau(b)\ast d_ng)\). So the
+chain complex of the total space is that of the product with another
+differential, and the basic perturbation lemma (Theorem~\ref{thm:bpl})
+turns the Eilenberg-Zilber reduction (Theorem~\ref{thm:ez}) into a
+reduction from \(C(B\times_\tau G)\) to a twisted tensor product. This is
+the theorem of Brown, in the form of Shih and of Rubio and Sergeraert
+(``Constructive algebraic topology'', 2002); the perturbation lemmas
+then perturb the tensor product of the effective homologies of \(B\)
+and~\(G\) (Theorem~\ref{thm:otherpl}(d)). The
+algebra is that of Section~\ref{sec:m4}. What is new is that the two
+series end within the bounds that Terzo gives them, and for both the
+reason is a filtration: the dimension of the non-degenerate part of the
+base component of a simplex of the product, which the perturbation lowers
+and the Shih homotopy does not raise, and the left degree of a tensor,
+which the perturbation of the tensor product lowers by two, while the
+homotopy of a tensor product of reductions raises it by at most one.
+
+The published proofs of these facts are sketches. Here they are done with
+the monotone lists of Section~\ref{sec:m5}: a twisting operator commutes
+with the action of the lists that \emph{end with a step}
+(Lemma~\ref{lem:twist}), and everything that is needed about the faces and
+degeneracies of \(\tau\) is a case of that.
+
+\paragraph{A hypothesis.} ``Lowers by two'' is false in general: the
+part of the perturbation of the tensor product that lowers the left
+degree by exactly one multiplies by the last vertex of \(\tau(b)\), and
+it is only known to vanish when that vertex is the unit. So
+Theorem~\ref{thm:fibration} asks that \(\tau\) is \emph{trivial on
+1-simplices}; without this the argument for \oc{left_degree_bound}
+fails. The hypothesis holds when \(G\) has one vertex (the ``reduced fibre'' of
+the comment of \oc{left_degree_bound}), and when \(B\) has no
+non-degenerate 1-simplices; \oc{whitehead_twisting} satisfies it by its
+definition. Terzo has no other use of \oc{fibration_total_space}.
+
+Lemma~\ref{lem:twist}, Lemma~\ref{lem:essdim} and the last clause of
+Theorem~\ref{thm:brown} were checked by computer before they were proved,
+on the canonical twisting of the Moore space \oc{moore 2 2} into its loop
+group: all abstract simplices of dimension at most 4 (5 for
+Lemma~\ref{lem:twist}(e)) and all monotone lists from dimension at
+most~5, and for the theorem 21 generators of the tensor product.
+
+\paragraph{Notation.} That of Section~\ref{sec:m5}. Further, \(G\) is a
+simplicial group \oc{Smgr F pr iv}, with \(a\ast b\) for \oc{pr n a b}
+(\oc{simplicial_product}), \(a^{-1}\) for \oc{iv n a}
+(\oc{simplicial_inverse}) and \(e_n\) for \oc{simplicial_unit G n}, which
+is \oc{degenerate_base_point F n}. A twisting operator is \(t =
+\text{\oc{Twist B G tau}}\); \(\tau(x)\) is \oc{tau n x} for a
+non-degenerate \(n\)-simplex \(x\) of~\(B\), and \(\tau_n(a)\) is
+\oc{twist t n a} for an abstract \(n\)-simplex~\(a\). For an abstract
+simplex, \(d_ia\) is \oc{abstract_face}, in the simplicial set that \(a\)
+belongs to. \(P\) is \oc{product_set B F} and \(T\) is \oc{twisted_product
+t}.
+
+The theory is in three files: \hol{proof/simplicial_groups.ml}
+(Sections~\ref{sec:m6group} and~\ref{sec:m6twist}),
+\hol{proof/filtrations.ml} (Section~\ref{sec:m6filt}) and
+\hol{proof/twisted_products.ml} (Sections~\ref{sec:m6set},
+\ref{sec:m6brown} and~\ref{sec:m6total}).
+
+\subsection{Simplicial groups}\label{sec:m6group}
+
+\begin{definition}[Valid simplicial groups]\label{def:validgroup}
+The comment of \oc{simplicial_group}, made precise:
+\begin{holtext}
+valid_simplicial_group (Smgr X pr iv) <=>
+  valid_simplicial_set X /\
+  (!n a b. abstract_member X n a /\ abstract_member X n b
+           ==> abstract_member X n (pr n a b)) /\
+  (!n a. abstract_member X n a ==> abstract_member X n (iv n a)) /\
+  (!n a b c. abstract_member X n a /\ abstract_member X n b /\
+             abstract_member X n c
+             ==> pr n (pr n a b) c = pr n a (pr n b c)) /\
+  (!n a. abstract_member X n a
+         ==> pr n (degenerate_base_point X n) a = a /\
+             pr n (iv n a) a = degenerate_base_point X n) /\
+  (!n a b i. abstract_member X n a /\ abstract_member X n b /\
+             &1 <= n /\ &0 <= i /\ i <= n
+             ==> abstract_face X i n (pr n a b) =
+                 pr (n - &1) (abstract_face X i n a)
+                   (abstract_face X i n b)) /\
+  (!n a b j. abstract_member X n a /\ abstract_member X n b /\
+             &0 <= j /\ j <= n
+             ==> degenerate_once j (pr n a b) =
+                 pr (n + &1) (degenerate_once j a)
+                   (degenerate_once j b))
+\end{holtext}
+The abstract simplices of each dimension are closed under the product
+and the inverse; the product is associative, with the degenerate base
+point as a left unit and \oc{iv} as a left inverse; and the faces and the
+degeneracies are homomorphisms. And
+\begin{holtext}
+valid_abelian_simplicial_group (Sab G) <=>
+  valid_simplicial_group G /\
+  (!n a b. abstract_member (group_simplicial_set G) n a /\
+           abstract_member (group_simplicial_set G) n b
+           ==> simplicial_product G n a b = simplicial_product G n b a)
+\end{holtext}
+\end{definition}
+
+\begin{lemma}[The action on a simplicial group]\label{lem:groupaction}
+Let \(G\) be a valid simplicial group with simplicial set \(F\), and
+\(a\), \(b\) abstract members of \(F\) of dimension~\(n\).
+\begin{enumerate}[label=(\alph*)]
+\item \(e_n\) is an abstract member of dimension~\(n\); \(a\ast e_n=a\)
+  and \(a\ast a^{-1}=e_n\); if \(b\ast a=e_n\) then \(b=a^{-1}\); and if
+  \(a\ast a=a\) then \(a=e_n\).
+\item For a monotone \(\mu:[m]\to[n]\),
+  \[
+  (a\ast b)\cdot\mu=(a\cdot\mu)\ast(b\cdot\mu),\qquad
+  e_n\cdot\mu=e_m,\qquad a^{-1}\cdot\mu=(a\cdot\mu)^{-1}.
+  \]
+\item In particular the faces \(d_i\) (\(n\ge1\), \(0\le i\le n\)) and
+  \oc{degenerate J}, for \(J\) valid in a dimension \(m\) with \(m-\abs
+  J=n\), preserve products, units and inverses.
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{def:validgroup}, \ref{lem:degvertex}, \ref{lem:monotone},
+\ref{lem:action}}
+(a) The membership is Lemma~\ref{lem:degvertex} (\(n\ge0\), since \(a\) is
+a member). The rest is the usual argument: with \(b=a^{-1}\) and
+\(c=b^{-1}\), \(a\ast b = (c\ast b)\ast(a\ast b) = c\ast((b\ast a)\ast b) =
+c\ast b = e_n\), and then \(a\ast e_n = a\ast(b\ast a) = (a\ast b)\ast a =
+a\). If \(b\ast a=e_n\) then \(b = b\ast(a\ast a^{-1}) = a^{-1}\), and if
+\(a\ast a=a\) then \(a = a^{-1}\ast(a\ast a) = a^{-1}\ast a=e_n\).
+
+(b) The first equation by induction on \(\abs\mu+n\). If \(\mu\) repeats
+at some~\(t\), then \(\mu=\mu_0\circ\sigma^t\) with \(\mu_0\) one element
+shorter (Lemma~\ref{lem:monotone}(e)), and \(c\cdot\mu =
+\text{\oc{degenerate_once t}}\,(c\cdot\mu_0)\) for every abstract member
+\(c\) of dimension~\(n\) (Lemma~\ref{lem:action}(b), (c)); the claim for
+\(\mu_0\) and the last clause of Definition~\ref{def:validgroup}, in
+dimension \(m-1\) with \(0\le t\le m-1\). If \(\mu\) repeats nowhere but
+misses a value \(v\) of \([n]\), then \(n\ge1\) (a list into \([0]\)
+misses nothing), \(\mu=\delta^v\circ\mu_1\) with \(\mu_1\) into \([n-1]\)
+(Lemma~\ref{lem:monotone}(f)), and \(c\cdot\mu=(d_vc)\cdot\mu_1\); the
+clause for the faces, and the claim for~\(\mu_1\). Otherwise \(\mu\) is a
+monotone surjection onto \([n]\) without repeats, like \(1_m\), so it is
+\(1_n\) (the principle of Section~\ref{sec:m5mono}), and \(c\cdot1_n=c\).
+The products are abstract members by the closure. Then \(e_n\cdot\mu\) is
+an abstract member of dimension~\(m\) (Lemma~\ref{lem:action}(a)) with
+\((e_n\cdot\mu)\ast(e_n\cdot\mu) = (e_n\ast e_n)\cdot\mu = e_n\cdot\mu\),
+so it is \(e_m\) by~(a); and \((a^{-1}\cdot\mu)\ast(a\cdot\mu) =
+(a^{-1}\ast a)\cdot\mu = e_m\), so \(a^{-1}\cdot\mu=(a\cdot\mu)^{-1}\)
+by~(a). (c) Lemma~\ref{lem:action}(c).
+\end{pf}
+
+\subsection{Twisting operators}\label{sec:m6twist}
+
+\begin{definition}[Valid twisting operators]\label{def:validtwist}
+The function \oc{twist} extends \(\tau\) to the abstract simplices:
+\(\tau_n(\text{\oc{Absm K x}})\) is \(e_{n-1}\) when \(n-1\in K\), and
+\oc{degenerate K} of \(\tau(x)\) otherwise. The comment of
+\oc{twisting_operator}, made precise, with \hol{F} for
+\hol{group_simplicial_set G} and \hol{t} for \hol{Twist B G tau}:
+\begin{holtext}
+valid_twisting_operator (Twist B G tau) <=>
+  valid_simplicial_set B /\ valid_simplicial_group G /\
+  (!n x. simplicial_member B n x /\ &1 <= n
+         ==> abstract_member F (n - &1) (tau n x)) /\
+  (!n x i. simplicial_member B n x /\ &2 <= n /\
+           &0 <= i /\ i <= n - &2
+           ==> abstract_face F i (n - &1) (tau n x) =
+               twist t (n - &1) (face B i n x)) /\
+  (!n x. simplicial_member B n x /\ &2 <= n
+         ==> abstract_face F (n - &1) (n - &1) (tau n x) =
+             simplicial_product G (n - &2)
+               (simplicial_inverse G (n - &2)
+                  (twist t (n - &1) (face B n n x)))
+               (twist t (n - &1) (face B (n - &1) n x)))
+\end{holtext}
+For a non-degenerate \(n\)-simplex \(x\) of~\(B\), \(\tau(x)\) is an
+abstract \((n-1)\)-simplex of the group, and
+\[
+d_i\tau(x)=\tau_{n-1}(d_ix)\quad(i\le n-2),\qquad
+d_{n-1}\tau(x)=\tau_{n-1}(d_nx)^{-1}\ast\tau_{n-1}(d_{n-1}x).
+\]
+These are the identities that the tests of Terzo check
+(\oc{twisting_identities}). A twisting operator is \emph{trivial on
+1-simplices} if \(\tau_1(a)=e_0\) for every abstract member \(a\) of \(B\)
+of dimension~1; for a degenerate \(a\) this holds by the definition of
+\oc{twist}.
+\end{definition}
+
+\begin{definition}[Lists that end with a step]\label{def:step}
+A monotone list \(\rho:[n]\to[m]\) with \(n\ge1\) \emph{ends with a step}
+(\hol{ends_with_step m rho}) if \(\rho(n)=m\) and \(\rho(n-1)=m-1\); then
+\(m\ge1\). Its \emph{front} \(\rho^-\) is \(\rho\) without its last
+element (\hol{BUTLAST rho}).
+\end{definition}
+
+\begin{lemma}[Lists that end with a step]\label{lem:step}
+Let \(\rho:[n]\to[m]\) be monotone, \(n\ge1\).
+\begin{enumerate}[label=(\alph*)]
+\item If \(\rho\) ends with a step, \(\rho^-\) is a monotone list
+  \([n-1]\to[m-1]\) with \(\rho^-(n-1)=m-1\).
+\item If \(\rho\) and \(\mu:[m]\to[k]\) end with a step, so does
+  \(\mu\circ\rho\), and \((\mu\circ\rho)^-=\mu^-\circ\rho^-\). If \(\rho\)
+  ends with a step and \(\mu\) repeats at \(m-1\), then \(\mu\circ\rho\)
+  repeats at \(n-1\).
+\item Let \(K\) be valid in dimension~\(n\). If \(n-1\in K\), then
+  \(\pi_K\) repeats at \(n-1\). If not, then \(K\) is valid in dimension
+  \(n-1\), \(\pi_K\) (in dimension~\(n\)) ends with a step, and
+  \(\pi_K^-\) is \(\pi_K\) in dimension \(n-1\).
+\item For \(n\ge2\) and \(0\le i\le n-2\), \(\delta^i_n\) ends with a
+  step, and \((\delta^i_n)^-=\delta^i_{n-1}\). For \(m\ge1\) the list
+  \([m-1,m]\), from \([1]\) to \([m]\), ends with a step, and its front
+  is~\([m-1]\).
+\item If \(\rho\) ends with a step and misses \(v\), then \(0\le v\le
+  m-2\), \(\text{\hol{lower_monotone}}\,v\,\rho\) ends with a step (into
+  \([m-1]\)), and \(\rho^- = \delta^v_{m-1}\circ
+  (\text{\hol{lower_monotone}}\,v\,\rho)^-\).
+\item If \(\rho\) ends with a step, \(\rho\circ\delta^n_n =
+  \delta^m_m\circ\rho^-\). If moreover \(n\ge2\) and \(\rho^-\) ends with
+  a step, \(\rho\circ\delta^{n-1}_n=\delta^{m-1}_m\circ\rho^-\). If
+  instead \(n\ge2\) and \(\rho^-\) repeats at \(n-2\), then
+  \(\rho\circ\delta^n_n\) repeats at \(n-2\),
+  \(\rho\circ\delta^{n-1}_n\) ends with a step, and
+  \((\rho\circ\delta^{n-1}_n)^-=\rho^-\circ\delta^{n-1}_{n-1}\).
+\item If \(\rho\) repeats at \(n-1\), then
+  \(\rho\circ\delta^n_n=\rho\circ\delta^{n-1}_n\).
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{lem:monotone}}
+Element by element, as in Lemma~\ref{lem:monotone}. (b) \((\mu\circ\rho)
+(n)=\mu(m)\) and \((\mu\circ\rho)(n-1)=\mu(m-1)\); for \(t\le n-1\),
+\(\rho(t)\le m-1\), where \(\mu\) and \(\mu^-\) agree. (c)
+\(\pi_K(t)=t-\#\{j\in K:j<t\}\), so \(\pi_K(n)=n-\abs K\) and
+\(\pi_K(n-1)=n-1-\abs K\) when \(n-1\notin K\); the repeat by
+Lemma~\ref{lem:monotone}(g). (e) The values \(m-1\) and \(m\) are taken,
+so \(v\le m-2\); lowering sends them to \(m-2\) and \(m-1\); \(\rho^-\)
+misses \(v\) too, lowering is a \hol{MAP}, and
+Lemma~\ref{lem:monotone}(f). (f) \(\rho\circ\delta^n_n\) is \(\rho^-\) as
+a list into \([m]\), and \(\delta^m_m\) is the inclusion of \([m-1]\).
+\(\rho\circ\delta^{n-1}_n\) is \(\rho\) without its element number
+\(n-1\): when \(\rho(n-2)=m-2\) it is \(\rho^-\) with the last value
+\(m-1\) replaced by~\(m\), which is what \(\delta^{m-1}_m\) does; when
+\(\rho(n-2)=m-1\) it ends with \(m-1\), \(m\), and its front is \(\rho^-\)
+without its last element. (g) The two lists differ only at position
+\(n-1\), where they are \(\rho(n-1)\) and~\(\rho(n)\).
+\end{pf}
+
+\begin{lemma}[The twisting of abstract simplices]\label{lem:twist}
+Let \(t=\text{\oc{Twist B G tau}}\) be a valid twisting operator, and
+\(F\) the simplicial set of~\(G\).
+\begin{enumerate}[label=(\alph*)]
+\item For an abstract member \(a\) of \(B\) of dimension \(n\ge1\),
+  \(\tau_n(a)\) is an abstract member of \(F\) of dimension \(n-1\).
+\item Let \(a\) be an abstract member of \(B\) of dimension~\(m\), and
+  \(\rho:[n]\to[m]\) monotone with \(n\ge1\). If \(\rho\) repeats at
+  \(n-1\), then \(\tau_n(a\cdot\rho)=e_{n-1}\).
+\item Let \(a\) be an abstract member of \(B\) of dimension \(m\ge1\). If
+  \(\rho:[n]\to[m]\) ends with a step, then
+  \[
+  \tau_n(a\cdot\rho)=\tau_m(a)\cdot\rho^-.
+  \]
+\item For an abstract member \(a\) of \(B\) of dimension \(n\ge1\):
+  \(d_i\tau_n(a)=\tau_{n-1}(d_ia)\) for \(n\ge2\) and \(0\le i\le n-2\);
+  \(\tau_{m}(\text{\oc{degenerate J a}}) = \text{\oc{degenerate
+  J}}\,(\tau_n(a))\) for \(J\) valid in dimension \(m-1\) with \(m-\abs
+  J=n\); and \(\tau_n(a)\cdot[n-1]=\tau_1(a\cdot[n-1,n])\) (the last
+  vertex of \(\tau_n(a)\) is \(\tau\) of the last edge of~\(a\)).
+\item For an abstract member \(a\) of \(B\) of dimension \(n\ge2\),
+  \[
+  \tau_{n-1}(d_na)\ast d_{n-1}\tau_n(a)=\tau_{n-1}(d_{n-1}a).
+  \]
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{def:validtwist}, \ref{lem:step}, \ref{lem:groupaction},
+\ref{lem:monotone}, \ref{lem:action}}
+(a) Let \(a=\text{\oc{Absm K x}}\). If \(n-1\in K\),
+Lemma~\ref{lem:groupaction}(a). If not, \(K\) is valid in dimension
+\(n-1\), so \(\abs K\le n-1\) and \(x\) has dimension \(n-\abs K\ge1\);
+\(\tau(x)\) is an abstract member of dimension \(n-\abs K-1\), and
+\oc{degenerate K} of it one of dimension \(n-1\)
+(Lemma~\ref{lem:action}(a), (c)).
+
+(b) By Lemma~\ref{lem:action}(e), \(a\cdot\rho=\text{\oc{degenerate_once
+(n-1) b}}\) for an abstract member \(b\) of dimension \(n-1\). The
+indices of the degeneracy of \(b\) are below \(n-1\), so \(n-1\) becomes
+the head of the degeneracy of \(a\cdot\rho\), and \(\tau_n\) of it is
+\(e_{n-1}\) by the definition of \oc{twist}.
+
+(c) First for a non-degenerate member \(x\) of dimension \(k\ge1\), as an
+abstract simplex, and \(\nu:[n]\to[k]\) that ends with a step:
+\(\tau_n(x\cdot\nu)=\tau(x)\cdot\nu^-\). This is proved by induction
+on~\(k\), together with (c) for the abstract members of dimension
+below~\(k\).
+
+If \(\nu\) is surjective, \(x\cdot\nu=\text{\oc{Absm R x}}\) with \(R\)
+the repeats of \(\nu\), which is valid in dimension~\(n\) with
+\(\pi_R=\nu\) (Lemma~\ref{lem:action}(d), Lemma~\ref{lem:monotone}(g)).
+As \(\nu\) does not repeat at \(n-1\), \(n-1\notin R\), and
+\(\tau_n(x\cdot\nu)\) is \oc{degenerate R} of \(\tau(x)\), which is
+\(\tau(x)\cdot\pi_R\) with \(\pi_R\) in dimension \(n-1\)
+(Lemma~\ref{lem:action}(c)), and that list is \(\nu^-\)
+(Lemma~\ref{lem:step}(c)).
+
+If \(\nu\) is not surjective, let \(v\) be a value that it misses. By
+Lemma~\ref{lem:step}(e), \(v\le k-2\), so \(k\ge2\), and with
+\(\nu_1=\text{\hol{lower_monotone}}\,v\,\nu\), which ends with a step,
+\(x\cdot\nu=(d_vx)\cdot\nu_1\) (Lemma~\ref{lem:monotone}(f),
+Lemma~\ref{lem:action}(b), (c)). So by (c) for the abstract member
+\(d_vx\) of dimension \(k-1\ge1\), the identity of
+Definition~\ref{def:validtwist} for the face \(v\le k-2\), and
+Lemma~\ref{lem:step}(e),
+\[
+\tau_n(x\cdot\nu)=\tau_{k-1}(d_vx)\cdot\nu_1^- = (d_v\tau(x))\cdot\nu_1^-
+=\tau(x)\cdot(\delta^v_{k-1}\circ\nu_1^-)=\tau(x)\cdot\nu^-.
+\]
+
+Now let \(a=\text{\oc{Absm K x}}\) be an abstract member of
+dimension~\(m\), with \(x\) of dimension \(k=m-\abs K\) for which the
+claim holds, and let \(\rho:[n]\to[m]\) end with a step. Then
+\(a\cdot\rho=x\cdot(\pi_K\circ\rho)\), with \(\pi_K\) in dimension~\(m\).
+If \(m-1\in K\), then \(\pi_K\circ\rho\) repeats at \(n-1\)
+(Lemma~\ref{lem:step}(c), (b)), so \(\tau_n(a\cdot\rho)=e_{n-1}\) by~(b);
+and \(\tau_m(a)\cdot\rho^-=e_{m-1}\cdot\rho^-=e_{n-1}\)
+(Lemma~\ref{lem:groupaction}(b)). If \(m-1\notin K\), then \(k\ge1\),
+\(\pi_K\) ends with a step, and so does \(\pi_K\circ\rho\), with the front
+\(\pi_K^-\circ\rho^-\) (Lemma~\ref{lem:step}(c), (b)); by the claim
+for~\(x\),
+\[
+\tau_n(a\cdot\rho)=\tau(x)\cdot(\pi_K^-\circ\rho^-) =
+(\tau(x)\cdot\pi_K^-)\cdot\rho^- = \tau_m(a)\cdot\rho^-,
+\]
+since \(\tau(x)\cdot\pi_K^-\) is \oc{degenerate K} of \(\tau(x)\), with
+\(\pi_K^-\) the \(\pi_K\) of dimension \(m-1\).
+
+(d) These are (c) for \(\rho=\delta^i_n\) (Lemma~\ref{lem:step}(d)), for
+\(\rho=\pi_J\) in dimension~\(m\), where \(m-1\notin J\)
+(Lemma~\ref{lem:step}(c)), and for \(\rho=[n-1,n]\)
+(Lemma~\ref{lem:step}(d)), with Lemma~\ref{lem:action}(c).
+
+(e) Let \(a=\text{\oc{Absm K x}}\) with \(x\) of dimension~\(m\), so
+\(a=x\cdot\rho\) for \(\rho=\pi_K\) in dimension~\(n\), and
+\(d_ia=x\cdot(\rho\circ\delta^i_n)\).
+\begin{itemize}
+\item If \(n-1\in K\): \(\rho\) repeats at \(n-1\), so
+  \(\tau_n(a)=e_{n-1}\), and \(d_{n-1}e_{n-1}=e_{n-2}\)
+  (Lemma~\ref{lem:groupaction}(c)); and \(d_na=d_{n-1}a\) by
+  Lemma~\ref{lem:step}(g). Both sides are \(\tau_{n-1}(d_na)\).
+\item If \(n-1\notin K\) and \(n-2\in K\): \(\rho\) ends with a step and
+  \(\rho^-\) repeats at \(n-2\) (Lemma~\ref{lem:step}(c)). By
+  Lemma~\ref{lem:step}(f), \(\rho\circ\delta^n_n\) repeats at \(n-2\), so
+  \(\tau_{n-1}(d_na)=e_{n-2}\) by~(b); and \(\rho\circ\delta^{n-1}_n\)
+  ends with a step, so by (c) twice
+  \[
+  \tau_{n-1}(d_{n-1}a)=\tau_m(x)\cdot(\rho^-\circ\delta^{n-1}_{n-1})
+  =(\tau_m(x)\cdot\rho^-)\cdot\delta^{n-1}_{n-1}=d_{n-1}\tau_n(a).
+  \]
+  Both sides are \(d_{n-1}\tau_n(a)\).
+\item If \(n-1,n-2\notin K\): \(\rho\) and \(\rho^-\) end with a step, so
+  \(m\ge2\), and with \(\rho^{--}\) for the front of~\(\rho^-\), by
+  Lemma~\ref{lem:step}(f), Lemma~\ref{lem:action}(b), (c) and~(c),
+  \begin{align*}
+  \tau_{n-1}(d_na) &= \tau_{n-1}((d_mx)\cdot\rho^-) =
+    \tau_{m-1}(d_mx)\cdot\rho^{--},\\
+  \tau_{n-1}(d_{n-1}a) &= \tau_{n-1}((d_{m-1}x)\cdot\rho^-) =
+    \tau_{m-1}(d_{m-1}x)\cdot\rho^{--},\\
+  d_{n-1}\tau_n(a) &= \tau(x)\cdot(\rho^-\circ\delta^{n-1}_{n-1}) =
+    \tau(x)\cdot(\delta^{m-1}_{m-1}\circ\rho^{--}) =
+    (d_{m-1}\tau(x))\cdot\rho^{--}.
+  \end{align*}
+  So the claim is the last identity of Definition~\ref{def:validtwist}
+  for~\(x\), in the form \(\tau_{m-1}(d_mx)\ast d_{m-1}\tau(x) =
+  \tau_{m-1}(d_{m-1}x)\), acted on by \(\rho^{--}\)
+  (Lemma~\ref{lem:groupaction}(b)).
+\end{itemize}
+\end{pf}
+
+\subsection{The twisted product}\label{sec:m6set}
+
+\begin{lemma}[Faces in the twisted product]\label{lem:twistedface}
+Let \(t\) be a valid twisting operator, and \(u\), \(v\) abstract members
+of \(B\) and \(F\) of dimension \(n\ge1\).
+\begin{enumerate}[label=(\alph*)]
+\item \(T\) has the members and the base point of~\(P\), so the abstract
+  members of \(T\) are those of~\(P\). For a member \oc{Crpr u v} of
+  dimension~\(n\), \oc{face T i n (Crpr u v)} is \oc{face P i n (Crpr u
+  v)} for \(i<n\), and \oc{face T n n (Crpr u v)} is
+  \oc{product_simplex} \((d_nu)\,(\tau_n(u)\ast d_nv)\).
+\item For \(0\le i<n\),
+\begin{holtext}
+abstract_face T i n (product_simplex u v) =
+product_simplex (abstract_face B i n u) (abstract_face F i n v)
+\end{holtext}
+\item \oc{abstract_face T n n (product_simplex u v)} is
+  \oc{product_simplex} \((d_nu)\,(\tau_n(u)\ast d_nv)\).
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{lem:twist}, \ref{lem:step}, \ref{lem:groupaction},
+\ref{lem:monotone}, \ref{lem:action}, \ref{lem:prodsimplex}}
+(a) is the definition of \oc{twisted_product}. For (b) and (c) write
+\(\text{\oc{product_simplex u v}}=\text{\oc{Absm C (Crpr u' v')}}\) as in
+Lemma~\ref{lem:prodsimplex}(b), with \(u=u'\cdot\pi_C\),
+\(v=v'\cdot\pi_C\) and \(n'=n-\abs C\) the dimension of \(u'\)
+and~\(v'\). \oc{abstract_face} uses the face of the simplicial set only
+when \oc{face_of_degeneracy i C} is \((C',\text{\oc{SOME i'}})\), and then
+at the index \(i'\) in dimension~\(n'\). There
+\(\pi_C\circ\delta^i=\delta^{i'}\circ\pi_{C'}\) with \(i'\le n'\) and
+\(n'\ge1\) (Lemma~\ref{lem:monotone}(i)), and this list misses \(i'\) and
+nothing else.
+
+(b) For \(i<n\), \(\delta^i_n\) takes the value~\(n\), so
+\(\pi_C\circ\delta^i\) takes the value \(\pi_C(n)=n'\); hence \(i'<n'\),
+where the faces of \(T\) and \(P\) agree by~(a). So the left side is
+\oc{abstract_face P i n (product_simplex u v)}, and this is
+Lemma~\ref{lem:prodsimplex}(e).
+
+(c) If \oc{face_of_degeneracy n C} is \((C',\text{\oc{NONE}})\), the left
+side is \oc{Absm C' (Crpr u' v')}, as in~\(P\), which is
+\oc{product_simplex} \((d_nu)\,(d_nv)\) by Lemma~\ref{lem:prodsimplex}(e).
+In this case \(\pi_C\circ\delta^n\) is surjective, so \(\pi_C\) takes its
+last value twice: it repeats at \(n-1\). Then \(\tau_n(u)=e_{n-1}\)
+(Lemma~\ref{lem:twist}(b)) and \(e_{n-1}\ast d_nv=d_nv\), which is the
+claim. If it is \((C',\text{\oc{SOME i'}})\), then
+\(\pi_C\circ\delta^n\), which is \(\pi_C\) without its last element,
+misses a value; that can only be the last value \(n'\) of \(\pi_C\), so
+\(i'=n'\) and \(\pi_C\) does not repeat at \(n-1\): it ends with a step,
+and
+\(\pi_C\circ\delta^n=\delta^{n'}\circ\pi_C^-\)
+(Lemma~\ref{lem:step}(f)), so \(\pi_{C'}=\pi_C^-\)
+(Lemma~\ref{lem:monotone}(f)). The left side is \oc{degenerate C'} of
+\oc{face T n' n' (Crpr u' v')}, that is, by (a) and
+Lemma~\ref{lem:prodsimplex}(c), \oc{product_simplex} of
+\[
+(d_{n'}u')\cdot\pi_{C'}=u'\cdot(\pi_C\circ\delta^n)=d_nu
+\]
+and of
+\[
+(\tau_{n'}(u')\ast d_{n'}v')\cdot\pi_{C'} =
+(\tau_{n'}(u')\cdot\pi_C^-)\ast(d_nv) = \tau_n(u)\ast d_nv,
+\]
+by Lemma~\ref{lem:groupaction}(b) and Lemma~\ref{lem:twist}(c).
+\end{pf}
+
+\begin{theorem}[\hol{VALID_TWISTED_PRODUCT}]\label{thm:twistedset}
+If \(t\) is a valid twisting operator, \oc{twisted_product t} is a valid
+simplicial set.
+\end{theorem}
+\begin{pf}{\ref{def:validss}, \ref{thm:prodset}, \ref{cor:simpid},
+\ref{lem:prodsimplex}, \ref{lem:groupaction}, \ref{lem:twist},
+\ref{lem:twistedface}}
+The members and the base point are those of the product, which is valid
+(Theorem~\ref{thm:prodset}). Let \oc{Crpr u v} be a member of dimension
+\(n\ge1\). Its faces \(i<n\) are those in the product,
+\oc{product_simplex} \((d_iu)\,(d_iv)\). Its face \(n\) is
+\oc{product_simplex} \((d_nu)\,(\tau_n(u)\ast d_nv)\), of abstract
+members of dimension \(n-1\) (Lemma~\ref{lem:twist}(a), the closure of
+Definition~\ref{def:validgroup}), so it is an abstract member
+(Lemma~\ref{lem:prodsimplex}(e)).
+
+The simplicial identity for \(n\ge2\) and \(i<j\le n\), by
+Lemma~\ref{lem:twistedface}, with \(d\) for the faces in \(B\) and~\(F\):
+\begin{itemize}
+\item \(j<n\): both sides are \oc{product_simplex} of faces of faces
+  \(d_id_j=d_{j-1}d_i\) of \(u\) and of~\(v\)
+  (Corollary~\ref{cor:simpid}), since \(i<n-1\) and \(j-1<n-1\).
+\item \(j=n\), \(i<n-1\): the left side is \oc{product_simplex}
+  \((d_id_nu)\,(d_i\tau_n(u)\ast d_id_nv)\), by
+  Lemma~\ref{lem:groupaction}(c); the right side, the face \(n-1\) in
+  dimension \(n-1\) of \oc{product_simplex} \((d_iu)\,(d_iv)\), is
+  \oc{product_simplex} \((d_{n-1}d_iu)\,(\tau_{n-1}(d_iu)\ast
+  d_{n-1}d_iv)\). They agree by Corollary~\ref{cor:simpid} and
+  Lemma~\ref{lem:twist}(d).
+\item \(j=n\), \(i=n-1\): the left side is \oc{product_simplex} of
+  \(d_{n-1}d_nu\) and \(\tau_{n-1}(d_nu)\ast(d_{n-1}\tau_n(u)\ast
+  d_{n-1}d_nv)\), the right side of \(d_{n-1}d_{n-1}u\) and
+  \(\tau_{n-1}(d_{n-1}u)\ast d_{n-1}d_{n-1}v\). They agree by
+  Corollary~\ref{cor:simpid}, associativity and
+  Lemma~\ref{lem:twist}(e).
+\end{itemize}
+\end{pf}
+
+\subsection{Two filtrations}\label{sec:m6filt}
+
+\begin{definition}[The essential dimension and the filtrations]
+\label{def:filtration}
+The \emph{essential dimension} of an abstract \(n\)-simplex is the
+dimension of its non-degenerate part,
+\[
+\text{\hol{essential_dimension n (Absm K x)}} = n-\abs K .
+\]
+For an abstract member it lies in \([0,n]\), and it is \(n\) exactly
+when the simplex is non-degenerate. For integers \(k\), \(n\):
+\begin{itemize}
+\item \hol{base_filtration k n} is the set of the chains whose support
+  consists of generators \oc{Gmsm (Crpr u v)} with
+  \(\text{\hol{essential_dimension n u}}\le k\);
+\item \hol{left_filtration k} is the set of the chains whose support
+  consists of generators \oc{Tnpr (Deg p a) (Deg q b)} with \(p\le k\).
+\end{itemize}
+\oc{base_dimension_bound n g} is the essential dimension of the base
+component of \(g\) plus one, and \oc{left_degree_bound n g} is
+\(\max(0,p)+1\) for the left degree \(p\) of~\(g\).
+\end{definition}
+
+\begin{lemma}[The essential dimension does not grow]\label{lem:essdim}
+Let \(X\) be valid, \(a\) an abstract member of dimension~\(n\), and
+\(\mu:[m]\to[n]\) monotone. Then
+\[
+\text{\hol{essential_dimension m}}\,(a\cdot\mu)\le
+\text{\hol{essential_dimension n a}}.
+\]
+So if \(a\cdot\mu\) is non-degenerate, \(m\) is at most the essential
+dimension of~\(a\).
+\end{lemma}
+\begin{pf}{\ref{def:action}, \ref{lem:action}, \ref{lem:monotone}}
+For a non-degenerate member \(x\) of dimension~\(k\) and \(\nu\) into
+\([k]\), the non-degenerate part of \hol{simplex_action X k x nu} has
+dimension at most~\(k\): by induction on~\(k\), along the recursion of
+Definition~\ref{def:action}. In its first clause the non-degenerate part
+is \(x\); in the second the result is \hol{simplex_action} of the
+non-degenerate part \(y\) of a face of~\(x\), of dimension
+\(k-1-\abs L<k\). In general \(a=\text{\oc{Absm K x}}\) and \(a\cdot\mu\)
+is \hol{simplex_action} of \(x\), whose dimension is the essential
+dimension of~\(a\).
+\end{pf}
+
+\begin{lemma}[The filtrations]\label{lem:filtration}
+Let \(X\), \(Y\) be valid.
+\begin{enumerate}[label=(\alph*)]
+\item \hol{base_filtration k n} and \hol{left_filtration k} contain 0,
+  are closed under sums, differences and integer multiples, and grow
+  with~\(k\). If an additive map of chains sends \hol{frag_of g} into one
+  of them for every generator \(g\) in the support of~\(c\), it sends
+  \(c\) into it.
+\item For abstract members \(u\), \(v\) of \(X\), \(Y\) of dimension~\(n\),
+  \hol{pair_frag u v} lies in \hol{base_filtration k n} for every
+  \(k\ge\text{\hol{essential_dimension n u}}\). For abstract members of
+  dimensions \(p\) and~\(q\), \hol{tensor_pair_frag p q u v} lies in
+  \hol{left_filtration p}, and it is 0 when \(u\) is degenerate.
+\item A chain of \(C_n(X\times Y)\) (an element of the carrier) that lies
+  in \hol{base_filtration k n} with \(k<0\) is~0, and a chain of
+  \((C(X)\otimes C(Y))_n\) that lies in \hol{left_filtration k} with
+  \(k<0\) is~0.
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{def:filtration}, \ref{lem:prodsimplex}, \ref{def:tensor}}
+(a) The support of a sum lies in the union of the supports, and that of
+a multiple in the support; the last claim by induction on the chain. (b)
+\hol{pair_frag u v} is 0 or, when \oc{product_simplex u v} is
+\oc{Absm (Dgop []) (Crpr u' v')}, the generator \oc{Gmsm (Crpr u' v')},
+and then \(u'=u\) (Lemma~\ref{lem:prodsimplex}(b)). The support of
+\hol{tensor_frag p q c d} consists of tensors with the degrees \(p\)
+and~\(q\). (c) The generators in the support are members: the essential
+dimension of the abstract member \(u\) is at least~0, and the left degree
+of a tensor of the tensor product is the degree of a simplex of~\(X\). So
+the support is empty.
+\end{pf}
+
+\begin{lemma}[The Eilenberg-Zilber maps and the filtrations]
+\label{lem:ezfilt}
+Let \(X\), \(Y\) be valid, with the reduction of Theorem~\ref{thm:ez}
+from \(c\) to~\(t\). For every \(k\) and~\(n\):
+\begin{enumerate}[label=(\alph*)]
+\item \oc{shih_homotopy X Y c} maps the chains of \(c\) of degree \(n\)
+  in \hol{base_filtration k n} into \hol{base_filtration k (n + &1)};
+\item \oc{alexander_whitney X Y c t} maps them into
+  \hol{left_filtration k};
+\item \oc{eilenberg_maclane t c} maps the chains of \(t\) of degree \(n\)
+  in \hol{left_filtration k} into \hol{base_filtration k n}.
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{lem:terzoops}, \ref{def:ezops}, \ref{lem:essdim},
+\ref{lem:filtration}}
+By Lemma~\ref{lem:filtration}(a) on a generator: \hol{pair_frag u v} with
+\(u\) of essential dimension at most~\(k\), or \hol{tensor_pair_frag p q
+x y} for non-degenerate \(x\), \(y\) with \(p\le k\). By
+Lemma~\ref{lem:terzoops} the image is the evaluation of \(h_n\),
+\(\mathrm{AW}_n\) or \(E_{p,q}\), a sum of multiples of
+\hol{pair_frag}\,\((u\cdot\alpha)\,(v\cdot\beta)\), of
+\hol{tensor_pair_frag r (n-r)}\,\((u\cdot\varphi_{n,r})\,
+(v\cdot\psi_{n,r})\), or of
+\hol{pair_frag}\,\((x\cdot\mu)\,(y\cdot\nu)\), over pairs of monotone
+lists. The essential dimension of \(u\cdot\alpha\) is at most that of
+\(u\), and that of \(x\cdot\mu\) at most~\(p\) (Lemma~\ref{lem:essdim});
+then Lemma~\ref{lem:filtration}(b). For~(b): a term with a degenerate
+\(u\cdot\varphi_{n,r}\) is~0, and otherwise \(r\) is at most the essential
+dimension of~\(u\).
+\end{pf}
+
+\subsection{The twisted Eilenberg-Zilber reduction}\label{sec:m6brown}
+
+In this section \(t\) is a valid twisting operator, \(c\) is
+\oc{chains P}, \hol{cbf} is \oc{tensor_product (chains B) (chains F)},
+and \((f,g,h)\) are the maps of \oc{eilenberg_zilber B F c cbf}:
+Alexander-Whitney, Eilenberg-MacLane and Shih.
+
+\begin{lemma}[The twisting perturbation]\label{lem:twistpert}
+Let \(\delta_\tau\) be \oc{twisting_perturbation t c}.
+\begin{enumerate}[label=(\alph*)]
+\item \(\delta_\tau\) is a valid map of degree \(-1\) with source and
+  target~\(c\).
+\item For a member \oc{Crpr u v} of \(P\) of dimension \(n\ge1\), the
+  image of the generator \oc{Gmsm (Crpr u v)} (which is \hol{pair_frag u
+  v}) is
+  \[
+  (-1)^n\bigl(\text{\hol{pair_frag}}\,(d_nu)\,(\tau_n(u)\ast d_nv) -
+  \text{\hol{pair_frag}}\,(d_nu)\,(d_nv)\bigr),
+  \]
+  and in dimension 0 it is~0.
+\item For a member \(s\) of \(P\) of dimension~\(n\), the chain of the
+  differential of \oc{chains T} on \oc{Gmsm s} is the sum of the chain of
+  the differential of \(c\) and the chain of \(\delta_\tau\) on it.
+\item \(\delta_\tau\) maps the chains of \(c\) of degree \(n\) in
+  \hol{base_filtration k n} into \hol{base_filtration (k - &1) (n - &1)}.
+\end{enumerate}
+\end{lemma}
+\begin{pf}{\ref{thm:chains}, \ref{lem:twistedface}, \ref{lem:twist},
+\ref{lem:step}, \ref{lem:essdim}, \ref{lem:filtration},
+\ref{lem:prodsimplex}}
+(b) Let \(u=\text{\oc{Absm K x}}\). By the definition, the image is 0
+when \(n-1\in K\); then \(\tau_n(u)=e_{n-1}\), and the two chains of the
+formula are equal. Otherwise it is the formula, since \oc{face T n n
+(Crpr u v)} is \oc{product_simplex} \((d_nu)\,(\tau_n(u)\ast d_nv)\)
+(Lemma~\ref{lem:twistedface}(a)) and \oc{abstract_chain} has the chain
+\hol{abstract_frag}. (a) The values are combinations of generators of
+abstract members of dimension \(n-1\) (Lemma~\ref{lem:prodsimplex}(e)).
+(c) With \(D_n\) of Theorem~\ref{thm:chains}, the two differentials are
+the sums \(\sum_{i=0}^n(-1)^i\) of \hol{abstract_frag} of the faces of
+\(s\) in \(T\) and in~\(P\) (0 for \(n\le0\)). The faces \(i<n\) agree,
+and the difference of the terms \(i=n\) is (b), as \oc{face P n n (Crpr u
+v)} is \oc{product_simplex} \((d_nu)\,(d_nv)\). (d) On a generator
+(Lemma~\ref{lem:filtration}(a)) with \(u=\text{\oc{Absm K x}}\) and \(x\)
+of dimension \(m\le k\): if \(n-1\in K\) or \(n=0\) the image is~0. If
+not, \(\pi_K\) ends with a step, and \(d_nu=x\cdot(\pi_K\circ\delta^n) =
+(d_mx)\cdot\pi_K^-\) (Lemma~\ref{lem:step}(c), (f)), whose essential
+dimension is at most that of \(d_mx\), so at most \(m-1\)
+(Lemma~\ref{lem:essdim}). Then (b) and Lemma~\ref{lem:filtration}(b).
+\end{pf}
+
+\begin{theorem}[\hol{VALID_TWISTING_PERTURBATION}]\label{thm:twistpert}
+\leavevmode
+\begin{holtext}
+!t. valid_twisting_operator t
+    ==> valid_perturbation (eilenberg_zilber B F (chains P) cbf)
+          (Pert (twisting_perturbation t (chains P))
+             base_dimension_bound)
+\end{holtext}
+\end{theorem}
+\begin{pf}{\ref{def:validpert}, \ref{thm:twistedset}, \ref{thm:chains},
+\ref{lem:extensional}, \ref{lem:twistpert}, \ref{lem:ezfilt},
+\ref{lem:filtration}}
+By Lemma~\ref{lem:twistpert}(a) the map is valid, of degree \(-1\),
+on~\(c\). The perturbed complex has the members of \oc{chains T} and, on
+them, the chains of its differential (Lemma~\ref{lem:twistpert}(c),
+Lemma~\ref{lem:twistedface}(a)); \oc{chains T} is valid
+(Theorems~\ref{thm:twistedset} and~\ref{thm:chains}), and validity of a
+complex depends on nothing else (as in Lemma~\ref{lem:extensional}). The
+bound: a generator \(g=\text{\oc{Gmsm (Crpr u v)}}\) of degree~\(n\), with
+\(u\) of essential dimension \(m\), has the bound \(m+1\ge0\), and
+\hol{frag_of g} lies in \hol{base_filtration m n}. The map
+\(U=h\delta_\tau\) sends the chains of degree \(n\) in
+\hol{base_filtration j n} into \hol{base_filtration (j - &1) n}
+(Lemma~\ref{lem:twistpert}(d), Lemma~\ref{lem:ezfilt}(a)). So
+\(U^{m+1}g\) is a chain of \(c\) in \hol{base_filtration (-- &1) n}, which
+is~0 (Lemma~\ref{lem:filtration}(c)).
+\end{pf}
+
+\begin{lemma}[The first term]\label{lem:firstorder}
+Let \(t\) be trivial on 1-simplices, let \(x\), \(y\) be non-degenerate
+members of \(B\) and \(F\) of dimensions \(p\) and~\(q\), and let \(z\) be
+the generator
+\[
+\text{\oc{Tnpr (Deg p (Gmsm x)) (Deg q (Gmsm y))}}
+\]
+of \hol{cbf}. Then \(f\,\delta_\tau\,g\) maps \(z\) into
+\hol{left_filtration (p - &2)}.
+\end{lemma}
+\begin{pf}{\ref{lem:terzoops}, \ref{lem:shuffles}, \ref{lem:twistpert},
+\ref{lem:twist}, \ref{lem:step}, \ref{lem:groupaction},
+\ref{lem:essdim}, \ref{lem:filtration}, \ref{lem:action}}
+Let \(n=p+q\). For \(n=0\) the map \(\delta_\tau\) is~0; let \(n\ge1\).
+By Lemma~\ref{lem:terzoops}(d), \(g\) of \(z\) is the sum of the
+\(\pm\,\text{\hol{pair_frag}}\,(x\cdot\mu)\,(y\cdot\nu)\) over the shuffle
+pairs \((\mu,\nu)\) of \(E_{p,q}\) (Lemma~\ref{lem:shuffles}); these are
+generators, since the repeats of \(\mu\) and \(\nu\) are disjoint. Fix
+one, and let \(u=x\cdot\mu\) and \(w=y\cdot\nu\). By
+Lemma~\ref{lem:twistpert}(b),
+\[
+\delta_\tau(\text{\hol{pair_frag u w}}) =
+(-1)^n\bigl(\text{\hol{pair_frag}}\,(d_nu)\,(\tau_n(u)\ast d_nw) -
+\text{\hol{pair_frag}}\,(d_nu)\,(d_nw)\bigr).
+\]
+If \(\mu\) repeats at \(n-1\), then \(\tau_n(u)=e_{n-1}\)
+(Lemma~\ref{lem:twist}(b)) and this is~0. Otherwise the surjection
+\(\mu\) ends with a step, so \(p\ge1\), and \(d_nu=(d_px)\cdot\mu^-\)
+(Lemma~\ref{lem:step}(f)), of essential dimension at most \(p-1\)
+(Lemma~\ref{lem:essdim}). By Lemma~\ref{lem:terzoops}(c), \(f\) of
+\hol{pair_frag}\,\((d_nu)\,w'\), for \(w'\) one of \(w_1=\tau_n(u)\ast
+d_nw\) and \(w_2=d_nw\), is the sum over \(r\) of
+\[
+\text{\hol{tensor_pair_frag r (n-1-r)}}\;
+((d_px)\cdot(\mu^-\circ\varphi_{n-1,r}))\;(w'\cdot\psi_{n-1,r}).
+\]
+The terms with \(r\le p-2\) lie in \hol{left_filtration (p - &2)}, and
+those with \(r\ge p\) are~0, because their first simplex is degenerate
+(Lemma~\ref{lem:essdim}, Lemma~\ref{lem:filtration}(b)). For \(r=p-1\),
+write \(\varphi\) and \(\psi\) for \(\varphi_{n-1,p-1}\) and
+\(\psi_{n-1,p-1}=[p-1,\dots,n-1]\). If the list \(\mu^-\circ\varphi\),
+from \([p-1]\) to \([p-1]\), repeats somewhere, the first simplex is
+degenerate again (Lemma~\ref{lem:action}(e)), for \(w_1\) and
+for~\(w_2\). If not, it is the identity, so \(\mu(i)=i\) for \(i\le
+p-1\); and as \(\mu(n-1)=p-1\), \(\mu^-\) is constant on \([p-1,n-1]\).
+Then \(\mu^-\circ\psi\) is the list of \(q+1\) times \(p-1\), which is
+\([p-1]\circ0_q\) with \(0_q\) the list of \(q+1\) zeros, and by
+Lemma~\ref{lem:twist}(c), (d) and the hypothesis,
+\[
+\tau_n(u)\cdot\psi = \tau_p(x)\cdot(\mu^-\circ\psi) =
+(\tau_p(x)\cdot[p-1])\cdot0_q = \tau_1(x\cdot[p-1,p])\cdot0_q =
+e_0\cdot0_q = e_q .
+\]
+So \(w_1\cdot\psi = (\tau_n(u)\cdot\psi)\ast(w_2\cdot\psi) = w_2\cdot\psi\)
+(Lemma~\ref{lem:groupaction}(b)), and the terms \(r=p-1\) for \(w_1\) and
+\(w_2\) cancel.
+\end{pf}
+
+\begin{theorem}[\hol{VALID_TWISTED_EILENBERG_ZILBER}]\label{thm:brown}
+Let \(t\) be a valid twisting operator. Then there are \(r\) and \(dl\)
+with
+\begin{holtext}
+twisted_eilenberg_zilber t cbf = (r, Pert dl left_degree_bound) /\
+valid_reduction r /\ reduction_top r = chains (twisted_product t) /\
+reduction_bottom r = perturbed_complex cbf dl /\
+valid_map dl /\ map_degree dl = -- &1 /\
+complex_member (map_source dl) = complex_member cbf /\
+complex_member (map_target dl) = complex_member cbf /\
+(!n k x. x IN group_carrier (FST (complex_of cbf) n) /\
+         x IN left_filtration k
+         ==> map_frag dl n x IN left_filtration (k - &1))
+\end{holtext}
+and, if \(t\) is trivial on 1-simplices, with \hol{k - &2} in the place
+of \hol{k - &1} in the last clause.
+\end{theorem}
+\begin{pf}{\ref{thm:bpl}, \ref{lem:series}, \ref{thm:ez},
+\ref{thm:twistpert}, \ref{thm:twistedset}, \ref{thm:chains},
+\ref{lem:twistpert}, \ref{lem:ezfilt}, \ref{lem:firstorder},
+\ref{lem:filtration}}
+\oc{twisted_eilenberg_zilber} applies
+\oc{basic_perturbation_lemma_with_top} to the Eilenberg-Zilber reduction
+(valid, Theorem~\ref{thm:ez}), the twisting perturbation (valid,
+Theorem~\ref{thm:twistpert}) and the top \oc{chains T}, which is valid,
+with the members of \(c\) and the differential \(d+\delta_\tau\)
+(Theorems~\ref{thm:twistedset} and~\ref{thm:chains},
+Lemma~\ref{lem:twistpert}(c)). So Theorem~\ref{thm:bpl} gives everything
+but the last clause, with \(dl=f\,\delta_\tau\,\Phi\,g\) on the chains
+of \hol{cbf}, where \(\Phi=\sum_i(-U)^i\) and \(U=h\delta_\tau\).
+
+The filtration. \(U\) maps \hol{base_filtration j n} into
+\hol{base_filtration (j - &1) n} (as in Theorem~\ref{thm:twistpert}), so
+\(\Phi\), a finite sum of powers of \(U\) on every chain, maps it into
+itself (Lemma~\ref{lem:filtration}(a)). Let \(x\) be a chain of degree
+\(n\) in \hol{left_filtration k}. Then \(gx\) and \(\Phi gx\) lie in
+\hol{base_filtration k n}, \(\delta_\tau\Phi gx\) in \hol{base_filtration
+(k - &1) (n - &1)}, and \(dl\,x\) in \hol{left_filtration (k - &1)}
+(Lemma~\ref{lem:ezfilt}(c), (b), Lemma~\ref{lem:twistpert}(d)). For the
+last claim use \(\Phi=1-U\Phi\) (Lemma~\ref{lem:series}):
+\[
+dl = f\,\delta_\tau\,g - f\,\delta_\tau\,h\,\delta_\tau\,\Phi\,g .
+\]
+The second term contains \(\delta_\tau\) twice, so it maps \(x\) into
+\hol{left_filtration (k - &2)}. The first does so on the generators with
+\(p\le k\) by Lemma~\ref{lem:firstorder}, and so on~\(x\)
+(Lemma~\ref{lem:filtration}(a)).
+\end{pf}
+
+\subsection{The total space of a fibration}\label{sec:m6total}
+
+\begin{lemma}[The bound of a perturbed tensor product]
+\label{lem:leftbound}
+Let \(e_1\), \(e_2\) be valid equivalences with left complexes \(c_1\),
+\(c_2\), where \(c_1\) has no generators in negative degrees; let \(e\) be
+\oc{tensor_equivalences left right e1 e2}, for the tensor products
+\(left\) and \(right\) of their left and of their right complexes; and
+let \(dl\) be a valid map of degree \(-1\) on \(left\) that maps the
+chains of \(left\) in \hol{left_filtration k} into \hol{left_filtration
+(k - &2)}, for every~\(k\). Then \oc{left_degree_bound} is a bound for
+\(dl\) on the top of~\(e\): the last hypothesis of
+\hol{VALID_PERTURB_EQUIVALENCE_WITH_LEFT} holds with \hol{tb} \(=\)
+\oc{left_degree_bound}.
+\end{lemma}
+\begin{pf}{\ref{thm:tensor}, \ref{def:tensor}, \ref{lem:filtration}}
+The top of \(e\) is the tensor product of the tops of \(e_1\)
+and~\(e_2\), its left reduction has \(F=f_1\otimes f_2\) and
+\(G=g_1\otimes g_2\) for the left reductions of \(e_1\), \(e_2\), and its
+right reduction has \(H=h_1\otimes g_2f_2+1\otimes h_2\) for their right
+reductions (\oc{tensor_reductions}, Theorem~\ref{thm:tensor}(d)). On a
+tensor of chains of degrees \(p\) and \(q\), \(F\) and \(G\) give a
+tensor of chains of the same degrees, and \(H\) a sum of tensors with
+the left degrees \(p+1\) and~\(p\) (Theorem~\ref{thm:tensor}(c)). So, by
+Lemma~\ref{lem:filtration}(a) on the generators, \(F\) and \(G\) map
+\hol{left_filtration k} into itself, and \(H\) maps it into
+\hol{left_filtration (k + &1)}. Hence \(U=H\,G\,dl\,F\) maps the chains
+of the top in \hol{left_filtration k} into \hol{left_filtration (k -
+&1)}; and it is 0 on those in \hol{left_filtration (&0)}, because
+\(dl\,F\) maps them to chains of \(left\) in \hol{left_filtration (--
+&2)}, which are~0: a generator of \(left\) has a left degree that is the
+degree of a generator of~\(c_1\). Now a generator \(g\) of the top with
+left degree \(p\) lies in the filtration \(j=\max(0,p)\), so \(U^jg\) lies
+in \hol{left_filtration (&0)}, and \(U^{j+1}g=0\); and \(j+1\ge0\) is its
+\oc{left_degree_bound}.
+\end{pf}
+
+The top of \(e\) can have generators of negative left degree (the
+generators \oc{Bcnc} of a bicone start in degree \(-1\)), which is why the
+bound is \(\max(0,p)+1\) and not \(p+1\).
+
+\begin{theorem}[\hol{IS_SPACE_FIBRATION_TOTAL_SPACE}]\label{thm:fibration}
+Let \(t\) be a valid twisting operator that is trivial on 1-simplices,
+and \oc{sb}, \oc{sg} spaces whose simplicial sets are the base \(B\)
+of~\(t\) and the simplicial set \(F\) of its group. Then
+\oc{fibration_total_space t sb sg} is a space, and its simplicial set is
+\oc{twisted_product t}.
+\end{theorem}
+\begin{pf}{\ref{def:validred}, \ref{thm:twistedset}, \ref{thm:brown},
+\ref{thm:tensor}, \ref{lem:leftbound}, \ref{thm:otherpl},
+\ref{thm:bicones}, \ref{lem:complexof}}
+Let \(\text{\oc{sb}}=\text{\oc{Space B (Efhm e1 b1)}}\) and
+\(\text{\oc{sg}}=\text{\oc{Space F (Efhm e2 b2)}}\). By \hol{is_space}
+the left complexes of \(e_1\) and \(e_2\) are \oc{chains B} and
+\oc{chains F}, so the complex \oc{cbcg} of the definition is \hol{cbf};
+the right complexes are those of \(b_1\) and~\(b_2\), which have no
+generators in negative degrees.
+\begin{itemize}
+\item \oc{twisted_eilenberg_zilber t cbcg} is \((brown,\text{\oc{Pert dl
+  left_degree_bound}})\) as in Theorem~\ref{thm:brown}, with \(dl\)
+  lowering the left filtration by two.
+\item \oc{ebeg} is a valid effective complex, whose complex is the tensor
+  product of those of \(b_1\) and~\(b_2\), and \oc{tensor} is a valid
+  equivalence from \hol{cbf} to it (Theorem~\ref{thm:tensor}(e)).
+\item \oc{perturbed} is a valid equivalence, by
+  \hol{VALID_PERTURB_EQUIVALENCE_WITH_LEFT}
+  (Theorem~\ref{thm:otherpl}(d)): the new left complex is the bottom of
+  \(brown\), which is valid and is \hol{perturbed_complex cbf dl}; the
+  bound is Lemma~\ref{lem:leftbound}, as \oc{chains B} has no generators
+  in negative degrees. Its left complex is the bottom of \(brown\), and
+  its right complex \(right\) is the complex of \oc{ebeg} perturbed by a
+  valid map, so it is a valid complex with the members of the complex of
+  \oc{ebeg}.
+\item So \oc{effective_chain_complex right (basis ebeg)} is a valid
+  effective complex with the complex \(right\)
+  (Lemma~\ref{lem:complexof}), and with \oc{perturbed} it is a valid
+  effective homology of the bottom of~\(brown\).
+\item \oc{reduction_then_efhm} then gives a valid effective homology of
+  the top of \(brown\), which is \oc{chains (twisted_product t)}
+  (Theorem~\ref{thm:bicones}).
+\end{itemize}
+The twisted product is valid (Theorem~\ref{thm:twistedset}), and the
+generators of the effective complex are those of \oc{ebeg}: tensors of
+generators of degrees \(p,q\ge0\), so of degree \(p+q\ge0\).
+\end{pf}
