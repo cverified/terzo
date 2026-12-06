@@ -1547,6 +1547,83 @@ let VALID_TWISTED_EILENBERG_ZILBER = prove
                     ==> map_frag dl n x IN left_filtration (k - &2))`,
   HOLE_TAC);;
 
+(* a tensor of two chains of degrees p and q lies in left_filtration p *)
+let TENSOR_FRAG_LEFT_FILTRATION = prove
+ (`!p q u v. tensor_frag p q u v IN left_filtration p`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[tensor_frag] THEN
+  REPEAT(MATCH_MP_TAC(el 4 (CONJUNCTS LEFT_FILTRATION_CLOSED)) THEN
+    GEN_TAC THEN DISCH_TAC THEN BETA_TAC) THEN
+  REWRITE_TAC[left_filtration; IN_ELIM_THM; FRAG_SUPPORT_OF;
+    IN_SING] THEN
+  MESON_TAC[INT_LE_REFL]);;
+
+(* a map that sends the tensor of two generators of degrees p and q into
+   left_filtration (p + j) maps the chains of the tensor product in
+   left_filtration k into left_filtration (k + j) (Lemma "The
+   filtrations"(a) on the generators) *)
+let TENSOR_MAP_LEFT_FILTRATION = prove
+ (`!c d m n j.
+     (!p q a b. p + q = n /\ complex_member c p a /\
+                complex_member d q b
+                ==> map_frag m n (tensor_frag p q (frag_of a)
+                  (frag_of b))
+                      IN left_filtration (p + j))
+     ==> !k x. x IN group_carrier (FST (complex_of
+       (tensor_product c d)) n)
+               /\ x IN left_filtration k
+               ==> map_frag m n x IN left_filtration (k + j)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN REPEAT GEN_TAC THEN
+  REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM; SUBSET] THEN
+    STRIP_TAC THEN
+  ONCE_REWRITE_TAC[MAP_FRAG_ON_GENERATORS] THEN
+  MATCH_MP_TAC(el 4 (CONJUNCTS LEFT_FILTRATION_CLOSED)) THEN
+  X_GEN_TAC `g:generator` THEN DISCH_TAC THEN BETA_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `g:generator` o
+    REWRITE_RULE[left_filtration; IN_ELIM_THM]) THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `g:generator`) THEN ASM_REWRITE_TAC[] THEN
+  DISCH_TAC THEN
+  DISCH_THEN(X_CHOOSE_THEN `p:int` (X_CHOOSE_THEN `a:generator`
+    (X_CHOOSE_THEN `q:int` (X_CHOOSE_THEN `b:generator`
+      (CONJUNCTS_THEN2 SUBST_ALL_TAC ASSUME_TAC))))) THEN
+  UNDISCH_TAC `complex_member (tensor_product c d) n
+    (Tnpr (Deg p a) (Deg q b))` THEN
+  REWRITE_TAC[TENSOR_PRODUCT_CLAUSES] THEN STRIP_TAC THEN
+  REWRITE_TAC[GSYM(CONJUNCT1 TENSOR_FRAG_CLAUSES)] THEN
+  MATCH_MP_TAC(el 3 (CONJUNCTS LEFT_FILTRATION_CLOSED)) THEN
+  EXISTS_TAC `p + j:int` THEN CONJ_TAC THENL
+   [ASM_ARITH_TAC; FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]]);;
+
+(* a map that lowers the left filtration by one on the chains of degree
+   n of a complex, and is 0 on those in left_filtration (&0), is
+   nilpotent on left_filtration (&m): its m + 1-st power is 0 there *)
+let LEFT_FILTRATION_ITER = prove
+ (`!U c n.
+     (!k y. y IN group_carrier (FST (complex_of c) n) /\
+            y IN left_filtration k
+            ==> U y IN group_carrier (FST (complex_of c) n) /\
+                U y IN left_filtration (k - &1)) /\
+     (!y. y IN group_carrier (FST (complex_of c) n) /\
+          y IN left_filtration (&0)
+          ==> U y = frag_0)
+     ==> !m y. y IN group_carrier (FST (complex_of c) n) /\
+               y IN left_filtration (&m)
+               ==> ITER (SUC m) U y = frag_0`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN INDUCT_TAC THENL
+   [REWRITE_TAC[ITER_ALT] THEN ASM_MESON_TAC[]; ALL_TAC] THEN
+  REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC[CONJUNCT2 ITER_ALT] THEN
+  FIRST_X_ASSUM MATCH_MP_TAC THEN
+  SUBGOAL_THEN `&m:int = &(SUC m) - &1` SUBST1_TAC THENL
+   [REWRITE_TAC[GSYM INT_OF_NUM_SUC] THEN INT_ARITH_TAC;
+    ASM_MESON_TAC[]]);;
+
+(* the chain of a generator lies in C_n exactly when the generator does *)
+let FRAG_OF_CARRIER = prove
+ (`!c n g. frag_of g IN group_carrier (FST (complex_of c) n) <=>
+           complex_member c n g`,
+  REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM; SUBSET; FRAG_SUPPORT_OF;
+    IN_SING] THEN
+  MESON_TAC[]);;
+
 (* ------------------------------------------------------------------------- *)
 (* Lemma "The bound of a perturbed tensor product".                          *)
 (* ------------------------------------------------------------------------- *)
@@ -1559,8 +1636,10 @@ let TENSOR_LEFT_DEGREE_BOUND = prove
  (`!e1 e2 left right dl.
      valid_equivalence e1 /\ valid_equivalence e2 /\
      (!n g. complex_member (equivalence_left e1) n g ==> &0 <= n) /\
-     left = tensor_product (equivalence_left e1) (equivalence_left e2) /\
-     right = tensor_product (equivalence_right e1) (equivalence_right e2) /\
+     left = tensor_product (equivalence_left e1) (equivalence_left e2)
+       /\
+     right = tensor_product (equivalence_right e1)
+       (equivalence_right e2) /\
      valid_map dl /\ map_degree dl = -- &1 /\
      complex_member (map_source dl) = complex_member left /\
      complex_member (map_target dl) = complex_member left /\
@@ -1569,7 +1648,8 @@ let TENSOR_LEFT_DEGREE_BOUND = prove
               ==> map_frag dl n x IN left_filtration (k - &2))
      ==> !n x.
            complex_member
-             (equivalence_top (tensor_equivalences left right e1 e2)) n x
+             (equivalence_top (tensor_equivalences left right
+               e1 e2)) n x
            ==> &0 <= left_degree_bound n x /\
                ITER (num_of_int (left_degree_bound n x))
                  (\y. map_frag (reduction_h (right_reduction
@@ -1580,10 +1660,227 @@ let TENSOR_LEFT_DEGREE_BOUND = prove
                            (n - &1)
                            (map_frag dl n
                               (map_frag (reduction_f (left_reduction
-                                 (tensor_equivalences left right e1 e2)))
+                                 (tensor_equivalences left
+                                   right e1 e2)))
                                  n y))))
                  (frag_of x) = frag_0`,
-  HOLE_TAC);;
+  MATCH_MP_TAC equivalence_INDUCT THEN
+  MAP_EVERY X_GEN_TAC [`l1:reduction`; `r1:reduction`] THEN
+  MATCH_MP_TAC equivalence_INDUCT THEN
+  MAP_EVERY X_GEN_TAC [`l2:reduction`; `r2:reduction`] THEN
+  MAP_EVERY (fun (r,ns) -> SPEC_TAC(r,r) THEN
+                MATCH_MP_TAC reduction_INDUCT THEN
+                  MAP_EVERY X_GEN_TAC ns)
+   [`r2:reduction`, [`c4:chain_complex`; `d4:chain_complex`;
+      `f4:linear_map`; `g4:linear_map`; `h4:linear_map`];
+    `l2:reduction`, [`c2:chain_complex`; `d2:chain_complex`;
+      `f2:linear_map`; `g2:linear_map`; `h2:linear_map`];
+    `r1:reduction`, [`c3:chain_complex`; `d3:chain_complex`;
+      `f3:linear_map`; `g3:linear_map`; `h3:linear_map`];
+    `l1:reduction`, [`c1:chain_complex`; `d1:chain_complex`;
+      `f1:linear_map`; `g1:linear_map`; `h1:linear_map`]] THEN
+  MAP_EVERY X_GEN_TAC [`left:chain_complex`; `right:chain_complex`;
+    `dl:linear_map`] THEN
+  REWRITE_TAC[valid_equivalence; equivalence_left; equivalence_right;
+    reduction_top; reduction_bottom] THEN
+  STRIP_TAC THEN
+  REPEAT(FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o check (fun th ->
+    let l,r = dest_eq(concl th) in is_var l && is_var r))) THEN
+  REPEAT(FIRST_X_ASSUM(ASSUME_TAC o SYM o check (fun th ->
+    let l,r = dest_eq(concl th) in
+    is_var l && can (term_match [] `tensor_product c d`) r))) THEN
+  REWRITE_TAC[tensor_equivalences; tensor_reductions; LET_DEF;
+    LET_END_DEF] THEN
+  CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+  REWRITE_TAC[equivalence_top; left_reduction; right_reduction;
+    reduction_top; reduction_f; reduction_g; reduction_h] THEN
+  ABBREV_TAC `tp = tensor_product c1 c2` THEN
+  ABBREV_TAC `ff = tensor_maps tp left f1 f2` THEN
+  ABBREV_TAC `gg = tensor_maps left tp g1 g2` THEN
+  ABBREV_TAC `hh = memoize_map (add_maps
+    (tensor_maps tp tp h3 (compose_maps g4 f4))
+    (tensor_maps tp tp (identity_map c1) h4))` THEN
+  MP_TAC(SPECL [`c1:chain_complex`; `d1:chain_complex`; `f1:linear_map`;
+    `g1:linear_map`; `h1:linear_map`; `c2:chain_complex`;
+    `d2:chain_complex`; `f2:linear_map`; `g2:linear_map`;
+    `h2:linear_map`; `tp:chain_complex`; `left:chain_complex`]
+    TENSOR_REDUCTION_MAPS) THEN
+  ASM_REWRITE_TAC[valid_chain_map] THEN STRIP_TAC THEN
+  MP_TAC(SPECL [`c1:chain_complex`; `d3:chain_complex`; `f3:linear_map`;
+    `g3:linear_map`; `h3:linear_map`; `c2:chain_complex`;
+    `d4:chain_complex`; `f4:linear_map`; `g4:linear_map`;
+    `h4:linear_map`; `tp:chain_complex`; `right:chain_complex`]
+    TENSOR_REDUCTION_MAPS) THEN
+  ASM_REWRITE_TAC[valid_chain_map] THEN STRIP_TAC THEN
+  (* ff and gg keep the left filtration, hh raises it by one *)
+  SUBGOAL_THEN
+   `!n k y. y IN group_carrier (FST (complex_of tp) n) /\
+            y IN left_filtration k
+            ==> map_frag ff n y IN left_filtration k`
+    ASSUME_TAC THENL
+   [REPEAT GEN_TAC THEN
+    MP_TAC(SPECL [`c1:chain_complex`; `c2:chain_complex`;
+      `ff:linear_map`; `n:int`; `&0`] TENSOR_MAP_LEFT_FILTRATION) THEN
+    ASM_REWRITE_TAC[INT_ADD_RID] THEN
+    ANTS_TAC THENL [ALL_TAC; MESON_TAC[]] THEN
+    REPEAT STRIP_TAC THEN
+    ASM_SIMP_TAC[FRAG_OF_CARRIER; TENSOR_FRAG_LEFT_FILTRATION];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!n k y. y IN group_carrier (FST (complex_of left) n) /\
+            y IN left_filtration k
+            ==> map_frag gg n y IN left_filtration k`
+    ASSUME_TAC THENL
+   [REPEAT GEN_TAC THEN
+    MP_TAC(SPECL [`d1:chain_complex`; `d2:chain_complex`;
+      `gg:linear_map`; `n:int`; `&0`] TENSOR_MAP_LEFT_FILTRATION) THEN
+    ASM_REWRITE_TAC[INT_ADD_RID] THEN
+    ANTS_TAC THENL [ALL_TAC; MESON_TAC[]] THEN
+    REPEAT STRIP_TAC THEN
+    ASM_SIMP_TAC[FRAG_OF_CARRIER; TENSOR_FRAG_LEFT_FILTRATION];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!n k y. y IN group_carrier (FST (complex_of tp) n) /\
+            y IN left_filtration k
+            ==> map_frag hh n y IN left_filtration (k + &1)`
+    ASSUME_TAC THENL
+   [REPEAT GEN_TAC THEN
+    MP_TAC(SPECL [`c1:chain_complex`; `c2:chain_complex`;
+      `hh:linear_map`; `n:int`; `&1`] TENSOR_MAP_LEFT_FILTRATION) THEN
+    ASM_REWRITE_TAC[] THEN
+    ANTS_TAC THENL [ALL_TAC; MESON_TAC[]] THEN
+    REPEAT STRIP_TAC THEN
+    ASM_SIMP_TAC[FRAG_OF_CARRIER] THEN
+    MATCH_MP_TAC(MESON[LEFT_FILTRATION_CLOSED]
+     `x IN left_filtration k /\ y IN left_filtration k
+      ==> frag_add x y:generator frag IN left_filtration k`) THEN
+    REWRITE_TAC[TENSOR_FRAG_LEFT_FILTRATION] THEN
+    MATCH_MP_TAC(MESON[LEFT_FILTRATION_CLOSED]
+     `x IN left_filtration k
+      ==> frag_cmul c x:generator frag IN left_filtration k`) THEN
+    MATCH_MP_TAC(el 3 (CONJUNCTS LEFT_FILTRATION_CLOSED)) THEN
+    EXISTS_TAC `p:int` THEN
+    REWRITE_TAC[TENSOR_FRAG_LEFT_FILTRATION] THEN INT_ARITH_TAC;
+    ALL_TAC] THEN
+  (* dl F lowers the left filtration by two *)
+  X_GEN_TAC `n:int` THEN
+  SUBGOAL_THEN
+   `!k y. y IN group_carrier (FST (complex_of tp) n) /\
+          y IN left_filtration k
+          ==> map_frag dl n (map_frag ff n y) IN
+                group_carrier (FST (complex_of left) (n - &1)) /\
+              map_frag dl n (map_frag ff n
+                y) IN left_filtration (k - &2)`
+    ASSUME_TAC THENL
+   [REPEAT GEN_TAC THEN STRIP_TAC THEN
+    SUBGOAL_THEN `map_frag ff n y IN group_carrier
+                    (FST (complex_of left) n)` ASSUME_TAC THENL
+     [MP_TAC(ISPECL [`ff:linear_map`; `n:int`; `y:generator frag`]
+        MAP_FRAG_CARRIER) THEN
+      ASM_REWRITE_TAC[INT_ADD_RID];
+      ALL_TAC] THEN
+    CONJ_TAC THENL
+     [MP_TAC(ISPECL [`dl:linear_map`; `left:chain_complex`;
+        `left:chain_complex`; `n:int`; `map_frag ff n y`]
+        MAP_FRAG_CARRIER_ENDS) THEN
+      ASM_REWRITE_TAC[INT_ARITH `n + -- &1 = n - &1`];
+      FIRST_X_ASSUM(fun th -> MATCH_MP_TAC th THEN
+        CHANGED_TAC(ASM_REWRITE_TAC[]) THEN NO_TAC) ORELSE
+      ASM_MESON_TAC[]];
+    ALL_TAC] THEN
+  (* the generator, its bound and its filtration *)
+  X_GEN_TAC `x:generator` THEN DISCH_TAC THEN
+  SUBGOAL_THEN `?p q a b. x = Tnpr (Deg p a) (Deg q b)` MP_TAC THENL
+   [MATCH_MP_TAC(CONJUNCT1(CONJUNCT2 TENSOR_PRODUCT_CLAUSES)) THEN
+    MAP_EVERY EXISTS_TAC [`c1:chain_complex`; `c2:chain_complex`;
+      `n:int`] THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  DISCH_THEN(X_CHOOSE_THEN `p:int` (X_CHOOSE_THEN `q:int`
+    (X_CHOOSE_THEN `a:generator` (X_CHOOSE_THEN `b:generator`
+      SUBST_ALL_TAC)))) THEN
+  REWRITE_TAC[CONJUNCT2 BOUNDS_AS_FILTRATIONS] THEN
+  MP_TAC(SPEC `max (&0) p` INT_OF_NUM_EXISTS) THEN
+  REWRITE_TAC[INT_ARITH `&0 <= max (&0) p`] THEN
+  DISCH_THEN(X_CHOOSE_TAC `m:num`) THEN
+  FIRST_ASSUM SUBST1_TAC THEN
+  REWRITE_TAC[INT_OF_NUM_ADD; NUM_OF_INT_OF_NUM; INT_POS;
+    GSYM ADD1] THEN
+  (* U = H G dl F is nilpotent on the filtration *)
+  MATCH_MP_TAC(REWRITE_RULE[RIGHT_IMP_FORALL_THM; IMP_IMP]
+    LEFT_FILTRATION_ITER) THEN
+  MAP_EVERY EXISTS_TAC [`tp:chain_complex`; `n:int`] THEN
+  REPEAT CONJ_TAC THENL
+   [REPEAT GEN_TAC THEN STRIP_TAC THEN BETA_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPECL [`k:int`; `y:generator frag`] o
+      check (fun th -> can (find_term ((=) `dl:linear_map`)) (concl th)
+                       && is_forall (concl th) &&
+                       length (fst(strip_forall(concl th))) = 2)) THEN
+    ASM_REWRITE_TAC[] THEN
+    ABBREV_TAC `z = map_frag dl n (map_frag ff n y)` THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     `map_frag gg (n - &1) z IN group_carrier (FST (complex_of tp)
+        (n - &1)) /\
+      map_frag gg (n - &1) z IN left_filtration (k - &2)`
+      STRIP_ASSUME_TAC THENL
+     [CONJ_TAC THENL
+       [MP_TAC(ISPECL [`gg:linear_map`; `n - &1`; `z:generator frag`]
+          MAP_FRAG_CARRIER) THEN
+        ASM_REWRITE_TAC[INT_ADD_RID];
+        ASM_MESON_TAC[]];
+      ALL_TAC] THEN
+    CONJ_TAC THENL
+     [MP_TAC(ISPECL [`hh:linear_map`; `n - &1`;
+        `map_frag gg (n - &1) z`] MAP_FRAG_CARRIER) THEN
+      EXPAND_TAC "hh" THEN ASM_REWRITE_TAC[INT_ARITH `n - &1 + &1 = n`];
+      SUBGOAL_THEN `k - &1 = (k - &2) + &1` SUBST1_TAC THENL
+       [INT_ARITH_TAC; ASM_MESON_TAC[]]];
+    REPEAT STRIP_TAC THEN BETA_TAC THEN
+    SUBGOAL_THEN `map_frag dl n (map_frag ff n y) = frag_0`
+      (fun th -> REWRITE_TAC[th; MAP_FRAG_LINEAR]) THEN
+    MATCH_MP_TAC(CONJUNCT2 FILTRATION_NEGATIVE) THEN
+    MAP_EVERY EXISTS_TAC [`d1:chain_complex`; `d2:chain_complex`;
+      `n - &1`; `-- &2`] THEN
+    ASM_REWRITE_TAC[] THEN
+    CONV_TAC INT_REDUCE_CONV THEN
+    ONCE_REWRITE_TAC[INT_ARITH `-- &2 = &0 - &2`] THEN
+    ASM_MESON_TAC[];
+    ASM_REWRITE_TAC[FRAG_OF_CARRIER];
+    REWRITE_TAC[left_filtration; IN_ELIM_THM; FRAG_SUPPORT_OF;
+      IN_SING] THEN
+    GEN_TAC THEN DISCH_THEN SUBST1_TAC THEN
+    MAP_EVERY EXISTS_TAC [`p:int`; `a:generator`; `q:int`;
+      `b:generator`] THEN
+    REWRITE_TAC[] THEN ASM_ARITH_TAC]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Helpers for Theorem "IS_SPACE_FIBRATION_TOTAL_SPACE".                     *)
+(* ------------------------------------------------------------------------- *)
+
+(* the chains of a valid simplicial set have no generators in negative
+   degrees *)
+let CHAINS_MEMBER_NONNEG = prove
+ (`!X n g. valid_simplicial_set X /\ complex_member (chains X) n g
+           ==> &0 <= n`,
+  REWRITE_TAC[CHAINS_MEMBER; VALID_SIMPLICIAL_SET_ALT] THEN
+  MESON_TAC[]);;
+
+(* the top and the bottom of a valid reduction are valid complexes *)
+let VALID_REDUCTION_COMPLEXES = prove
+ (`!r. valid_reduction r
+       ==> valid_complex (reduction_top r) /\
+           valid_complex (reduction_bottom r)`,
+  MATCH_MP_TAC reduction_INDUCT THEN
+  SIMP_TAC[valid_reduction; reduction_top; reduction_bottom]);;
+
+(* the left and the right complexes of a valid equivalence are valid *)
+let VALID_EQUIVALENCE_COMPLEXES = prove
+ (`!e. valid_equivalence e
+       ==> valid_complex (equivalence_left e) /\
+           valid_complex (equivalence_right e)`,
+  MATCH_MP_TAC equivalence_INDUCT THEN
+  SIMP_TAC[valid_equivalence; equivalence_left; equivalence_right;
+    VALID_REDUCTION_COMPLEXES]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Theorem "IS_SPACE_FIBRATION_TOTAL_SPACE".                                 *)
@@ -1596,10 +1893,117 @@ let IS_SPACE_FIBRATION_TOTAL_SPACE = prove
  (`!t sb sg.
      valid_twisting_operator t /\ is_space sb /\ is_space sg /\
      space_simplicial_set sb = twisting_base t /\
-     space_simplicial_set sg = group_simplicial_set (twisting_group t) /\
+     space_simplicial_set sg = group_simplicial_set (twisting_group t)
+       /\
      (!a. abstract_member (twisting_base t) (&1) a
           ==> twist t (&1) a = simplicial_unit (twisting_group t) (&0))
      ==> is_space (fibration_total_space t sb sg) /\
          space_simplicial_set (fibration_total_space t sb sg) =
          twisted_product t`,
-  HOLE_TAC);;
+  GEN_TAC THEN
+  MATCH_MP_TAC space_INDUCT THEN X_GEN_TAC `X:simplicial_set` THEN
+  MATCH_MP_TAC effective_homology_INDUCT THEN
+  MAP_EVERY X_GEN_TAC [`e1:equivalence`;
+    `b1:effective_chain_complex`] THEN
+  MATCH_MP_TAC space_INDUCT THEN X_GEN_TAC `Y:simplicial_set` THEN
+  MATCH_MP_TAC effective_homology_INDUCT THEN
+  MAP_EVERY X_GEN_TAC [`e2:equivalence`;
+    `b2:effective_chain_complex`] THEN
+  REWRITE_TAC[is_space; space_simplicial_set; efhm_complex;
+    efhm_effective; valid_efhm] THEN
+  STRIP_TAC THEN
+  REPEAT(FIRST_X_ASSUM(SUBST_ALL_TAC o check (is_var o lhs o concl)))
+  THEN
+  (* the complex cbcg of the definition is cbf *)
+  REWRITE_TAC[fibration_total_space; LET_DEF; LET_END_DEF] THEN
+  CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+  ASM_REWRITE_TAC[efhm_complex] THEN
+  (* Theorem "VALID_TWISTED_EILENBERG_ZILBER" *)
+  MP_TAC(SPEC `t:twisting_operator` VALID_TWISTED_EILENBERG_ZILBER) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `brown:reduction` (X_CHOOSE_THEN
+    `dl:linear_map` STRIP_ASSUME_TAC)) THEN
+  ASM_REWRITE_TAC[] THEN
+  CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+  REWRITE_TAC[PAIR_EQ; injectivity "perturbation"] THEN
+  CONV_TAC(TOP_DEPTH_CONV UNWIND_CONV) THEN
+  REWRITE_TAC[EXISTS_UNIQUE_REFL; SELECT_REFL] THEN
+  REWRITE_TAC[space_simplicial_set; is_space] THEN
+  (* Theorem "Product simplices are a twisted simplicial set" *)
+  ASM_SIMP_TAC[VALID_TWISTED_PRODUCT] THEN
+  ABBREV_TAC `cbf = tensor_product (chains (twisting_base t))
+    (chains (group_simplicial_set (twisting_group t)))` THEN
+  ABBREV_TAC `ebeg = effective_tensor_product b1 b2` THEN
+  SUBGOAL_THEN `valid_complex cbf` ASSUME_TAC THENL
+   [EXPAND_TAC "cbf" THEN MATCH_MP_TAC VALID_TENSOR_PRODUCT THEN
+    ASM_SIMP_TAC[VALID_CHAINS];
+    ALL_TAC] THEN
+  (* Theorem "Tensor products" (e): ebeg and tensor *)
+  MP_TAC(SPECL [`b1:effective_chain_complex`;
+    `b2:effective_chain_complex`] VALID_EFFECTIVE_TENSOR_PRODUCT) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (ASSUME_TAC o SYM)) THEN
+  MP_TAC(SPECL [`cbf:chain_complex`; `effective_complex ebeg`;
+    `e1:equivalence`; `e2:equivalence`] VALID_TENSOR_EQUIVALENCES) THEN
+  ASM_REWRITE_TAC[] THEN
+  ABBREV_TAC `tensor = tensor_equivalences cbf (effective_complex ebeg)
+    e1 e2` THEN
+  STRIP_TAC THEN
+  (* Lemma "The bound of a perturbed tensor product" *)
+  MP_TAC(SPECL [`e1:equivalence`; `e2:equivalence`; `cbf:chain_complex`;
+    `effective_complex ebeg`; `dl:linear_map`]
+    TENSOR_LEFT_DEGREE_BOUND) THEN
+  ASM_REWRITE_TAC[] THEN
+  ANTS_TAC THENL
+   [ASM_MESON_TAC[CHAINS_MEMBER_NONNEG]; DISCH_TAC] THEN
+  (* the new left complex, the bottom of brown *)
+  MP_TAC(SPECL [`cbf:chain_complex`; `dl:linear_map`]
+    PERTURBED_COMPLEX_PARTS) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  SUBGOAL_THEN `valid_complex (perturbed_complex cbf dl)` ASSUME_TAC
+  THENL [ASM_MESON_TAC[VALID_REDUCTION_COMPLEXES]; ALL_TAC] THEN
+  (* Theorem "Other perturbation lemmas" (d) *)
+  MP_TAC(SPECL [`tensor:equivalence`; `dl:linear_map`;
+    `left_degree_bound`; `perturbed_complex cbf dl`;
+    `left_degree_bound`; `left_degree_bound`]
+    VALID_PERTURB_EQUIVALENCE_WITH_LEFT) THEN
+  ASM_SIMP_TAC[] THEN
+  ABBREV_TAC `perturbed = perturb_equivalence_with_left tensor
+    (Pert dl left_degree_bound) (perturbed_complex cbf dl)
+    left_degree_bound left_degree_bound` THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+    (X_CHOOSE_THEN `dl':linear_map` STRIP_ASSUME_TAC))) THEN
+  (* the right complex: valid, with the members of the complex of ebeg *)
+  SUBGOAL_THEN `valid_complex (equivalence_right perturbed) /\
+    complex_member (equivalence_right perturbed) =
+    complex_member (effective_complex ebeg)` STRIP_ASSUME_TAC THENL
+   [ASM_SIMP_TAC[VALID_EQUIVALENCE_COMPLEXES; PERTURBED_COMPLEX_PARTS];
+    ALL_TAC] THEN
+  (* Lemma "The group complex of a valid complex" *)
+  SUBGOAL_THEN `valid_effective (effective_chain_complex
+    (equivalence_right perturbed) (basis ebeg))` ASSUME_TAC THENL
+   [MATCH_MP_TAC VALID_EFFECTIVE_CHAIN_COMPLEX THEN
+    ASM_MESON_TAC[VALID_EFFECTIVE_ALT];
+    ALL_TAC] THEN
+  (* Theorem "Bicones": reduction_then_efhm *)
+  MP_TAC(SPECL [`brown:reduction`; `Efhm perturbed
+    (effective_chain_complex (equivalence_right perturbed)
+      (basis ebeg))`] VALID_REDUCTION_THEN_EFHM) THEN
+  ASM_REWRITE_TAC[valid_efhm; efhm_complex; effective_chain_complex;
+    effective_complex] THEN
+  REWRITE_TAC[GSYM effective_chain_complex] THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
+  (* the generators of the effective complex are those of ebeg *)
+  REWRITE_TAC[reduction_then_efhm] THEN
+  CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+  ASM_REWRITE_TAC[efhm_effective; effective_chain_complex;
+    effective_complex; PERTURBED_COMPLEX_PARTS] THEN
+  SUBST1_TAC(SYM(ASSUME `tensor_product (effective_complex b1)
+    (effective_complex b2) = effective_complex ebeg`)) THEN
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(fun th -> MP_TAC th THEN STRIP_ASSUME_TAC(MATCH_MP
+    (CONJUNCT1(CONJUNCT2 TENSOR_PRODUCT_CLAUSES)) th)) THEN
+  FIRST_X_ASSUM SUBST1_TAC THEN
+  REWRITE_TAC[TENSOR_PRODUCT_CLAUSES] THEN STRIP_TAC THEN
+  FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
+  MATCH_MP_TAC INT_LE_ADD THEN ASM_MESON_TAC[]);;
