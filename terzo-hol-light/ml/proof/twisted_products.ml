@@ -1469,6 +1469,548 @@ let VALID_TWISTING_PERTURBATION = prove
   ASM_REWRITE_TAC[] THEN INT_ARITH_TAC);;
 
 (* ------------------------------------------------------------------------- *)
+(* Helpers for Lemma "The first term".                                       *)
+(* ------------------------------------------------------------------------- *)
+
+(* map_frag of a linear extension and of a multiple *)
+let MAP_FRAG_FRAG_EXTEND = prove
+ (`(!m n (f:A->generator frag) c.
+      map_frag m n (frag_extend f c) =
+      frag_extend (\a. map_frag m n (f a)) c) /\
+   (!m n k x. map_frag m n (frag_cmul k x) =
+              frag_cmul k (map_frag m n x))`,
+  REWRITE_TAC[map_frag; FRAG_EXTEND_FRAG_EXTEND; FRAG_EXTEND_CMUL]);;
+
+(* a monotone surjection onto [p] that does not repeat at its last
+   position ends with a step *)
+let SURJECTION_ENDS_WITH_STEP = prove
+ (`!p mu.
+     monotone_list p mu /\ surjective_onto p mu /\ 2 <= LENGTH mu /\
+     ~repeats_at mu (LENGTH mu - 2)
+     ==> ends_with_step p mu`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[ends_with_step; repeats_at] THEN
+  ASM_CASES_TAC `2 <= LENGTH (mu:int list)` THEN ASM_REWRITE_TAC[] THEN
+  STRIP_TAC THEN
+  MP_TAC(SPECL [`p:int`; `mu:int list`] MONOTONE_SURJECTION_STEPS) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  SUBGOAL_THEN `SUC (LENGTH (mu:int list) - 2) = LENGTH mu - 1 /\
+                LENGTH mu - 1 < LENGTH mu`
+    STRIP_ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `LENGTH (mu:int list) - 2`) THEN
+  ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN `LAST (mu:int list) = EL (LENGTH mu - 1) mu`
+    SUBST1_TAC THENL
+   [MATCH_MP_TAC LAST_EL THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  UNDISCH_TAC `~(SUC (LENGTH mu - 2) < LENGTH mu /\
+    EL (LENGTH mu - 2) mu = EL (SUC (LENGTH (mu:int
+      list) - 2)) mu)` THEN
+  ASM_REWRITE_TAC[] THEN INT_ARITH_TAC);;
+
+(* a monotone surjection that repeats nowhere before the position k is
+   the identity up to k *)
+let SURJECTION_NO_REPEATS_IDENTITY = prove
+ (`!p mu k.
+     monotone_list p mu /\ surjective_onto p mu /\ k < LENGTH mu /\
+     (!t. t < k ==> ~repeats_at mu t)
+     ==> !t. t <= k ==> EL t mu = &t`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(SPECL [`p:int`; `mu:int list`] MONOTONE_SURJECTION_STEPS) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  INDUCT_TAC THEN ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  SUBGOAL_THEN `t < k /\ SUC t < LENGTH (mu:int list)` STRIP_ASSUME_TAC
+  THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `EL t (mu:int list) = &t` ASSUME_TAC THENL
+   [ASM_MESON_TAC[LT_IMP_LE]; ALL_TAC] THEN
+  SUBGOAL_THEN `~repeats_at mu t` MP_TAC THENL
+   [ASM_MESON_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN `EL (SUC t) mu = EL t mu \/
+                EL (SUC t) mu = EL t (mu:int list) + &1` MP_TAC THENL
+   [ASM_MESON_TAC[]; ALL_TAC] THEN
+  ASM_REWRITE_TAC[repeats_at; GSYM INT_OF_NUM_SUC] THEN INT_ARITH_TAC);;
+
+(* the last face of a . rho for a list rho that ends with a step:
+   d_n (a . rho) = (d_m a) . rho^- *)
+let ABSTRACT_FACE_ENDS_WITH_STEP = prove
+ (`!X m n a rho.
+     valid_simplicial_set X /\ abstract_member X m a /\
+     monotone_list m rho /\ ends_with_step m rho /\
+     list_length rho = n + &1 /\ &1 <= n
+     ==> abstract_face X n n (abstract_action X m a rho) =
+         abstract_action X (m - &1) (abstract_face X m m a)
+           (BUTLAST rho)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(SPECL [`m:int`; `rho:int list`] ENDS_WITH_STEP_FRONT) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `m:int`; `a:abstract_simplex`;
+    `rho:int list`] ACTION_MEMBER) THEN
+  ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`n:int`; `n:int`] FACE_MONOTONE_PROPERTIES) THEN
+  MP_TAC(SPECL [`m:int`; `m:int`] FACE_MONOTONE_PROPERTIES) THEN
+  ASM_REWRITE_TAC[INT_LE_REFL] THEN
+  SUBGOAL_THEN `&0 <= m /\ &0 <= n` STRIP_ASSUME_TAC THENL
+   [ASM_ARITH_TAC; ASM_REWRITE_TAC[]] THEN
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+    `abstract_action X m a rho`; `n:int`] ABSTRACT_FACE_AS_ACTION) THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `m:int`; `a:abstract_simplex`;
+    `m:int`] ABSTRACT_FACE_AS_ACTION) THEN
+  ASM_REWRITE_TAC[INT_LE_REFL] THEN
+  REPEAT(DISCH_THEN(SUBST1_TAC o CONJUNCT1)) THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `m:int`; `a:abstract_simplex`;
+    `rho:int list`; `face_monotone n n`] ACTION_COMPOSE) THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `m:int`; `a:abstract_simplex`;
+    `face_monotone m m`; `BUTLAST rho:int list`] ACTION_COMPOSE) THEN
+  ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN
+  REPEAT(DISCH_THEN SUBST1_TAC) THEN
+  MP_TAC(SPECL [`m:int`; `n:int`; `rho:int list`]
+    ENDS_WITH_STEP_FACES) THEN
+  ASM_SIMP_TAC[]);;
+
+(* for a twisting operator that is trivial on 1-simplices, a constant
+   list at the last vertex acts on tau(a) as the unit:
+   tau_m(a) . [m-1, ..., m-1] = tau_1(a . [m-1, m]) . 0 = e *)
+let TWIST_CONSTANT_LAST_VERTEX = prove
+ (`!B G tau m a nu.
+     valid_twisting_operator (Twist B G tau) /\
+     (!a. abstract_member B (&1) a
+          ==> twist (Twist B G tau) (&1) a = simplicial_unit G (&0)) /\
+     abstract_member B m a /\ &1 <= m /\
+     monotone_list (m - &1) nu /\ ALL (\v. v = m - &1) nu
+     ==> abstract_action (group_simplicial_set G) (m - &1)
+           (twist (Twist B G tau) m a) nu =
+         simplicial_unit G (list_length nu - &1)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VALID_TWISTING_PARTS) THEN
+  ABBREV_TAC `z = MAP (\v:int. &0) nu` THEN
+  SUBGOAL_THEN `nu = compose_monotone [m - &1] z /\
+                monotone_list (&0) z
+                  /\ list_length z = list_length nu /\
+                monotone_list (m - &1) [m - &1]`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "z" THEN
+    REWRITE_TAC[compose_monotone; GSYM MAP_o; o_DEF;
+      LIST_NTH_OF_NUM; EL; HD; list_length; LENGTH_MAP] THEN
+    REPEAT CONJ_TAC THENL
+     [GEN_REWRITE_TAC LAND_CONV [GSYM MAP_ID] THEN
+      CONV_TAC SYM_CONV THEN MATCH_MP_TAC MAP_EQ THEN
+      UNDISCH_TAC `ALL (\v. v = m - &1) nu` THEN
+      REWRITE_TAC[GSYM ALL_MEM; I_THM] THEN MESON_TAC[];
+      UNDISCH_TAC `monotone_list (m - &1) nu` THEN
+      SIMP_TAC[monotone_list; MAP_EQ_NIL; GSYM ALL_MEM; MEM_MAP;
+        LENGTH_MAP; EL_MAP; ARITH_RULE `SUC i < n ==> i < n`] THEN
+      MESON_TAC[INT_LE_REFL];
+      REWRITE_TAC[monotone_list; ALL; NOT_CONS_NIL; LENGTH] THEN
+      UNDISCH_TAC `&1 <= m` THEN ARITH_TAC];
+    ALL_TAC] THEN
+  FIRST_ASSUM(fun th -> GEN_REWRITE_TAC
+    (LAND_CONV o RAND_CONV) [th]) THEN
+  SUBGOAL_THEN `abstract_member (group_simplicial_set G) (m - &1)
+                  (twist (Twist B G tau) m a)` ASSUME_TAC THENL
+   [MATCH_MP_TAC TWIST_MEMBER THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`group_simplicial_set G`; `m - &1`;
+    `twist (Twist B G tau) m a`; `[m - &1]`; `z:int list`]
+    ACTION_COMPOSE) THEN
+  ASM_REWRITE_TAC[list_length; LENGTH; INT_SUB_REFL;
+    ARITH_RULE `SUC 0 = 1`] THEN
+  DISCH_THEN(SUBST1_TAC o SYM) THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `G:simplicial_group`;
+    `tau:int->simplex->abstract_simplex`; `m:int`; `a:abstract_simplex`]
+    TWIST_FACES_DEGENERACIES) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o last o CONJUNCTS) THEN
+  MP_TAC(CONJUNCT2 ELEMENTARY_STEPS) THEN
+  DISCH_THEN(MP_TAC o SPEC `m:int`) THEN ASM_REWRITE_TAC[] THEN
+  STRIP_TAC THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `m:int`; `a:abstract_simplex`;
+    `[m - &1; m]`] ACTION_MEMBER) THEN
+  ASM_REWRITE_TAC[list_length; LENGTH; ARITH_RULE `SUC(SUC 0) = 2`;
+    INT_ARITH `&2 - &1 = &1`] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `G:simplicial_group`;
+    `tau:int->simplex->abstract_simplex`; `&1`;
+    `abstract_action B m a [m - &1; m]`] TWIST_MEMBER) THEN
+  ASM_SIMP_TAC[INT_LE_REFL; INT_SUB_REFL] THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`G:simplicial_group`; `&0`; `simplicial_unit G (&0)`;
+    `simplicial_unit G (&0)`;
+      `z:int list`] SIMPLICIAL_GROUP_ACTION) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o CONJUNCT1 o CONJUNCT2)
+  THEN UNDISCH_TAC `list_length (z:int list) = list_length
+    (nu:int list)`
+  THEN SIMP_TAC[list_length]);;
+
+(* a term (alpha, beta) of AW_(n-1) applied to the two chains of the
+   twisting perturbation of the shuffle term (x . mu, w) with mu ending
+   with a step: the difference lies in left_filtration (p - 2) *)
+let AW_TERM_FIRST_TERM = prove
+ (`!B G tau p n x mu w2 alpha beta.
+     valid_twisting_operator (Twist B G tau) /\
+     (!a. abstract_member B (&1) a
+          ==> twist (Twist B G tau) (&1) a = simplicial_unit G (&0)) /\
+     simplicial_member B p x /\
+     monotone_list p mu /\ surjective_onto p mu
+       /\ ends_with_step p mu /\
+     list_length mu = n + &1 /\ &1 <= n /\
+     abstract_member (group_simplicial_set G) (n - &1) w2 /\
+     (alpha,beta) IN frag_support (aw_operator (n - &1))
+     ==> frag_sub
+           (tensor_pair_frag (list_length alpha - &1)
+              (list_length beta - &1)
+              (abstract_action B (n - &1)
+                 (abstract_face B n n
+                    (abstract_action B p (abstract_simplex x)
+                      mu)) alpha)
+              (abstract_action (group_simplicial_set G) (n - &1)
+                 (simplicial_product G (n - &1)
+                    (twist (Twist B G tau) n
+                       (abstract_action B p (abstract_simplex x) mu))
+                    w2) beta))
+           (tensor_pair_frag (list_length alpha - &1)
+              (list_length beta - &1)
+              (abstract_action B (n - &1)
+                 (abstract_face B n n
+                    (abstract_action B p (abstract_simplex x)
+                      mu)) alpha)
+              (abstract_action (group_simplicial_set G)
+                (n - &1) w2 beta))
+         IN left_filtration (p - &2)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VALID_TWISTING_PARTS) THEN
+  MP_TAC(SPECL [`p:int`; `mu:int list`] ENDS_WITH_STEP_FRONT) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  SUBGOAL_THEN `?N. n - &1 = &N` (X_CHOOSE_TAC `N:num`) THENL
+   [EXISTS_TAC `num_of_int (n - &1)` THEN CONV_TAC SYM_CONV THEN
+    MATCH_MP_TAC INT_OF_NUM_OF_INT THEN UNDISCH_TAC `&1 <= n` THEN
+    ARITH_TAC;
+    ALL_TAC] THEN
+  MP_TAC(SPEC `n - &1` AW_OPERATOR_INTO) THEN REWRITE_TAC[operator_into]
+  THEN DISCH_THEN(MP_TAC o SPECL [`alpha:int list`; `beta:int list`] o
+    CONJUNCT1) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  UNDISCH_TAC `(alpha,beta) IN frag_support (aw_operator (n - &1))` THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `R:num` STRIP_ASSUME_TAC o
+    MATCH_MP AW_SUPPORT_EL) THEN
+  SUBGOAL_THEN `LENGTH (mu:int list) = N + 2` ASSUME_TAC THENL
+   [REWRITE_TAC[GSYM INT_OF_NUM_EQ; GSYM INT_OF_NUM_ADD] THEN
+    MAP_EVERY UNDISCH_TAC [`list_length (mu:int list) = n + &1`;
+      `n - &1 = &N`] THEN
+    REWRITE_TAC[list_length] THEN INT_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `list_length (alpha:int list) - &1 = &R /\
+                list_length (beta:int list) - &1 = &(N - R) /\
+                list_length (BUTLAST mu:int list) - &1 = n - &1`
+  STRIP_ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[list_length; ARITH_RULE `(N + 2) - 1 = N + 1`;
+      GSYM INT_OF_NUM_ADD; INT_ARITH `(x + &1) - &1:int = x`];
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN `abstract_member B p (abstract_simplex x)` ASSUME_TAC
+  THENL [ASM_REWRITE_TAC[ABSTRACT_SIMPLEX_MEMBER]; ALL_TAC] THEN
+  SUBGOAL_THEN `&0 <= p /\ &0 <= n` STRIP_ASSUME_TAC THENL
+   [MAP_EVERY UNDISCH_TAC [`&1 <= p`; `&1 <= n`] THEN ARITH_TAC;
+    ALL_TAC] THEN
+  (* d_n u = (d_p x) . mu^- *)
+  MP_TAC(SPECL [`B:simplicial_set`; `p:int`; `n:int`;
+    `abstract_simplex x`; `mu:int list`] ABSTRACT_FACE_ENDS_WITH_STEP)
+  THEN ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `p:int`; `abstract_simplex x`;
+    `p:int`] ABSTRACT_FACE_AS_ACTION) THEN
+  ASM_REWRITE_TAC[INT_LE_REFL] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT2)
+  THEN ABBREV_TAC `D = abstract_face B p p (abstract_simplex x)` THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `p - &1`; `D:abstract_simplex`;
+    `BUTLAST mu:int list`; `alpha:int list`] ACTION_COMPOSE) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  ABBREV_TAC `rho = compose_monotone (BUTLAST mu) alpha` THEN
+  SUBGOAL_THEN `monotone_list (p - &1) rho /\
+                list_length (rho:int list) - &1 = &R /\
+                !t. t <= R ==> EL t rho = EL t (mu:int list)`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "rho" THEN REPEAT CONJ_TAC THENL
+     [MATCH_MP_TAC MONOTONE_LIST_COMPOSE THEN ASM_REWRITE_TAC[];
+      ASM_REWRITE_TAC[COMPOSE_MONOTONE_INT];
+      X_GEN_TAC `t:num` THEN DISCH_TAC THEN
+      SUBGOAL_THEN `t < LENGTH (alpha:int list) /\
+                    t < LENGTH (mu:int list) - 1 /\ ~(mu = [])`
+        STRIP_ASSUME_TAC THENL
+       [ASM_REWRITE_TAC[GSYM LENGTH_EQ_NIL] THEN ASM_ARITH_TAC;
+        ALL_TAC] THEN
+      ASM_SIMP_TAC[COMPOSE_MONOTONE_EL; LIST_NTH_OF_NUM; BUTLAST_EL]];
+    ALL_TAC] THEN
+  (* the terms with r <= p - 2 *)
+  ASM_CASES_TAC `&R <= p - &2` THENL
+   [MATCH_MP_TAC(MESON[LEFT_FILTRATION_CLOSED]
+     `!k x y. x IN left_filtration k /\ y IN left_filtration k
+              ==> frag_sub x y IN left_filtration k`) THEN
+    CONJ_TAC THEN MATCH_MP_TAC(el 3 (CONJUNCTS LEFT_FILTRATION_CLOSED))
+    THEN EXISTS_TAC `&R:int` THEN ASM_REWRITE_TAC[PAIR_FRAG_FILTRATION];
+    ALL_TAC] THEN
+  (* the terms with r >= p: the first simplex is degenerate *)
+  ASM_CASES_TAC `p <= &R` THENL
+   [SUBGOAL_THEN `abstract_is_degenerate (abstract_action B
+     (p - &1) D rho)`
+      ASSUME_TAC THENL
+     [MP_TAC(SPECL [`B:simplicial_set`; `p - &1`; `D:abstract_simplex`;
+        `rho:int list`] ESSENTIAL_DIMENSION_ACTION) THEN
+      MP_TAC(SPECL [`B:simplicial_set`; `p - &1`; `D:abstract_simplex`]
+        ESSENTIAL_DIMENSION_RANGE) THEN
+      ASM_REWRITE_TAC[] THEN UNDISCH_TAC `p <= &R` THEN
+      MESON_TAC[INT_ARITH `!e. p <= r /\ e <= p - &1
+        ==> ~(r <= e:int)`];
+      ASM_SIMP_TAC[PAIR_FRAG_FILTRATION; LEFT_FILTRATION_CLOSED;
+        FRAG_MODULE `frag_sub frag_0 frag_0 = frag_0:generator frag`]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `&R = p - &1` ASSUME_TAC THENL
+   [MAP_EVERY UNDISCH_TAC [`~(&R <= p - &2)`; `~(p <= &R)`] THEN
+    INT_ARITH_TAC;
+    ALL_TAC] THEN
+  (* r = p - 1: if mu^- phi repeats, the first simplex is degenerate *)
+  ASM_CASES_TAC `?t. t < R /\ repeats_at rho t` THENL
+   [FIRST_X_ASSUM(X_CHOOSE_THEN `t:num` STRIP_ASSUME_TAC) THEN
+    MP_TAC(SPECL [`B:simplicial_set`; `p - &1`; `D:abstract_simplex`;
+      `rho:int list`; `t:num`] ACTION_REPEATS) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+    ASM_REWRITE_TAC[tensor_pair_frag; ABSTRACT_FRAG_DEGENERATE_ONCE;
+      TENSOR_FRAG_CLAUSES; LEFT_FILTRATION_CLOSED;
+      FRAG_MODULE `frag_sub frag_0 frag_0 = frag_0:generator frag`];
+    ALL_TAC] THEN
+  (* otherwise mu is the identity up to p - 1 *)
+  SUBGOAL_THEN `!t. t <= R ==> EL t mu = &t` ASSUME_TAC THENL
+   [MATCH_MP_TAC SURJECTION_NO_REPEATS_IDENTITY THEN
+    EXISTS_TAC `p:int` THEN ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+     [ASM_ARITH_TAC; ALL_TAC] THEN
+    X_GEN_TAC `t:num` THEN DISCH_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPEC `t:num` o
+      REWRITE_RULE[NOT_EXISTS_THM]) THEN
+    ASM_REWRITE_TAC[repeats_at; CONTRAPOS_THM] THEN
+    SUBGOAL_THEN `t <= R /\ SUC t <= R` STRIP_ASSUME_TAC THENL
+     [ASM_ARITH_TAC; ALL_TAC] THEN
+    ASM_SIMP_TAC[] THEN
+    SUBGOAL_THEN `LENGTH (rho:int list) = R + 1` SUBST1_TAC THENL
+     [EXPAND_TAC "rho" THEN ASM_REWRITE_TAC[COMPOSE_MONOTONE_EL];
+      ASM_ARITH_TAC];
+    ALL_TAC] THEN
+  (* then tau_n(u) . psi is the unit, and the two terms cancel *)
+  SUBGOAL_THEN
+   `abstract_action (group_simplicial_set G) (&N)
+      (simplicial_product G (&N)
+         (twist (Twist B G tau) n
+            (abstract_action B p (abstract_simplex x) mu)) w2) beta =
+    abstract_action (group_simplicial_set G) (&N) w2 beta`
+    (fun th -> REWRITE_TAC[th; LEFT_FILTRATION_CLOSED;
+       FRAG_MODULE `frag_sub x x = frag_0:generator frag`]) THEN
+  UNDISCH_TAC `abstract_member (group_simplicial_set G)
+    (n - &1) w2` THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `p:int`; `abstract_simplex x`;
+    `mu:int list`] ACTION_MEMBER) THEN
+  ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `G:simplicial_group`;
+    `tau:int->simplex->abstract_simplex`; `n:int`;
+    `abstract_action B p (abstract_simplex x) mu`] TWIST_MEMBER) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`G:simplicial_group`; `&N`;
+    `twist (Twist B G tau) n (abstract_action B p (abstract_simplex x)
+       mu)`; `w2:abstract_simplex`; `beta:int list`]
+    SIMPLICIAL_GROUP_ACTION) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o CONJUNCT1) THEN
+  SUBGOAL_THEN
+   `abstract_action (group_simplicial_set G) (&N)
+      (twist (Twist B G tau) n
+         (abstract_action B p (abstract_simplex x) mu)) beta =
+    simplicial_unit G (&(N - R))`
+  SUBST1_TAC THENL
+   [MP_TAC(SPECL [`B:simplicial_set`; `G:simplicial_group`;
+      `tau:int->simplex->abstract_simplex`; `p:int`;
+      `abstract_simplex x`; `mu:int list`] TWIST_ACTION) THEN
+    ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN
+    DISCH_THEN SUBST1_TAC THEN
+    MP_TAC(SPECL [`B:simplicial_set`; `G:simplicial_group`;
+      `tau:int->simplex->abstract_simplex`; `p:int`;
+      `abstract_simplex x`] TWIST_MEMBER) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+    MP_TAC(ISPECL [`group_simplicial_set G`; `p - &1`;
+      `twist (Twist B G tau) p (abstract_simplex x)`;
+      `BUTLAST mu:int list`; `beta:int list`] ACTION_COMPOSE) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+    MP_TAC(SPECL [`B:simplicial_set`; `G:simplicial_group`;
+      `tau:int->simplex->abstract_simplex`; `p:int`;
+      `abstract_simplex x`; `compose_monotone (BUTLAST mu) beta`]
+      TWIST_CONSTANT_LAST_VERTEX) THEN
+    ASM_REWRITE_TAC[COMPOSE_MONOTONE_INT] THEN
+      DISCH_THEN MATCH_MP_TAC THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC MONOTONE_LIST_COMPOSE THEN ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    REWRITE_TAC[GSYM ALL_EL] THEN
+    REWRITE_TAC[COMPOSE_MONOTONE_EL] THEN X_GEN_TAC `i:num` THEN
+    DISCH_TAC THEN ASM_SIMP_TAC[COMPOSE_MONOTONE_EL] THEN
+    SUBGOAL_THEN `i <= N - R /\ R + i < LENGTH (mu:int list) - 1 /\
+                  ~(mu = []) /\ R <= R + i /\ R + i <= N /\
+                  N < LENGTH mu /\ R + i < LENGTH mu /\
+                  LENGTH mu - 2 = N`
+      STRIP_ASSUME_TAC THENL
+     [UNDISCH_TAC `i < LENGTH (beta:int list)` THEN
+      ASM_REWRITE_TAC[GSYM LENGTH_EQ_NIL] THEN
+        UNDISCH_TAC `R <= N:num` THEN
+      ARITH_TAC;
+      ALL_TAC] THEN
+    ASM_SIMP_TAC[LIST_NTH_OF_NUM; BUTLAST_EL] THEN
+    MP_TAC(SPECL [`p:int`; `mu:int list`; `R:num`; `R + i:num`]
+      MONOTONE_LIST_EL_LE) THEN
+    MP_TAC(SPECL [`p:int`; `mu:int list`; `R + i:num`; `N:num`]
+      MONOTONE_LIST_EL_LE) THEN
+    UNDISCH_TAC `ends_with_step p mu` THEN
+    ASM_SIMP_TAC[ends_with_step; LE_REFL] THEN
+    UNDISCH_TAC `&R = p - &1` THEN INT_ARITH_TAC;
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`group_simplicial_set G`; `&N`; `w2:abstract_simplex`;
+    `beta:int list`] ACTION_MEMBER) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`G:simplicial_group`; `&(N - R)`;
+    `abstract_action (group_simplicial_set G) (&N) w2 beta`]
+    SIMPLICIAL_GROUP_UNIT_INVERSE) THEN
+  ASM_SIMP_TAC[]);;
+
+(* Lemma "The first term" on one shuffle term pair_frag (x . mu)
+   (y . nu) of g z *)
+let SHUFFLE_PAIR_FIRST_TERM = prove
+ (`!B G tau p q x y mu nu.
+     valid_twisting_operator (Twist B G tau) /\
+     (!a. abstract_member B (&1) a
+          ==> twist (Twist B G tau) (&1) a = simplicial_unit G (&0)) /\
+     simplicial_member B p x /\
+     simplicial_member (group_simplicial_set G) q y /\
+     shuffle_pair p q mu nu
+     ==> map_frag (alexander_whitney B (group_simplicial_set G)
+                     (chains (product_set B (group_simplicial_set G)))
+                     (tensor_product (chains B)
+                        (chains (group_simplicial_set G))))
+           ((p + q) - &1)
+           (map_frag (twisting_perturbation (Twist B G tau)
+                        (chains (product_set B
+                          (group_simplicial_set G))))
+              (p + q)
+              (pair_frag (abstract_action B p (abstract_simplex x) mu)
+                 (abstract_action (group_simplicial_set G) q
+                    (abstract_simplex y) nu)))
+         IN left_filtration (p - &2)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VALID_TWISTING_PARTS) THEN
+  SUBGOAL_THEN `&0 <= p /\ &0 <= q` STRIP_ASSUME_TAC THENL
+   [ASM_MESON_TAC[ABSTRACT_MEMBER_DIMENSION; ABSTRACT_SIMPLEX_MEMBER];
+    ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SHUFFLE_PAIR_DISJOINT) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [shuffle_pair]) THEN
+  ABBREV_TAC `n = p + q` THEN
+  MAP_EVERY (fun (s,mm,v,l) ->
+    MP_TAC(ISPECL [s; mm; v; l] ACTION_MEMBER))
+   [`B:simplicial_set`,`p:int`,`abstract_simplex x`,`mu:int list`;
+    `group_simplicial_set G`,`q:int`,`abstract_simplex y`,
+      `nu:int list`] THEN
+  ASM_REWRITE_TAC[ABSTRACT_SIMPLEX_MEMBER;
+    INT_ARITH `(n + &1) - &1 = n`] THEN
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN
+   `pair_frag (abstract_action B p (abstract_simplex x) mu)
+      (abstract_action (group_simplicial_set G) q
+        (abstract_simplex y) nu) =
+    frag_of (Gmsm (Crpr (abstract_action B p (abstract_simplex x) mu)
+                         (abstract_action (group_simplicial_set G) q
+                           (abstract_simplex y) nu)))
+    /\ simplicial_member (product_set B (group_simplicial_set G)) n
+         (Crpr (abstract_action B p (abstract_simplex x) mu)
+               (abstract_action (group_simplicial_set G) q
+                 (abstract_simplex y) nu))`
+  STRIP_ASSUME_TAC THENL
+   [ASM_SIMP_TAC[ACTION_SURJECTION] THEN
+    ASM_SIMP_TAC[pair_frag; PRODUCT_SIMPLEX_DISJOINT; absm_degeneracy;
+      abstract_frag; degeneracy_is_identity; PRODUCT_SET_PARTS;
+      injectivity "simplex"] THEN
+    MAP_EVERY EXISTS_TAC [`Absm (Dgop (monotone_repeats (&0) mu)) x`;
+      `Absm (Dgop (monotone_repeats (&0) nu)) y`] THEN
+    ASM_REWRITE_TAC[absm_degeneracy] THEN
+    ASM_MESON_TAC[ACTION_SURJECTION];
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[] THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `G:simplicial_group`;
+    `tau:int->simplex->abstract_simplex`; `n:int`;
+    `abstract_action B p (abstract_simplex x) mu`;
+    `abstract_action (group_simplicial_set G) q
+      (abstract_simplex y) nu`]
+    TWISTING_PERTURBATION_GENERATOR) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  COND_CASES_TAC THENL
+   [ASM_REWRITE_TAC[MAP_FRAG_ADDITIVE; LEFT_FILTRATION_CLOSED];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `&1 <= n /\ 2 <= LENGTH (mu:int list) /\
+                &(LENGTH mu) = n + &1`
+  STRIP_ASSUME_TAC THENL
+   [MAP_EVERY UNDISCH_TAC [`~(n = &0)`; `p + q = n`; `&0 <= p`;
+      `&0 <= q`; `list_length (mu:int list) = n + &1`] THEN
+    REWRITE_TAC[list_length; GSYM INT_OF_NUM_LE] THEN ARITH_TAC;
+    ALL_TAC] THEN
+  REWRITE_TAC[MAP_FRAG_FRAG_EXTEND; MAP_FRAG_ADDITIVE] THEN
+  MATCH_MP_TAC(MESON[LEFT_FILTRATION_CLOSED]
+   `!k c x. x IN left_filtration k
+            ==> frag_cmul c x IN left_filtration k`) THEN
+  SUBGOAL_THEN `abstract_member (group_simplicial_set G) (n - &1)
+    (abstract_face (group_simplicial_set G) n n
+       (abstract_action (group_simplicial_set G) q (abstract_simplex y)
+          nu))` ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`group_simplicial_set G`; `n:int`;
+      `abstract_action (group_simplicial_set G) q
+        (abstract_simplex y) nu`;
+      `n:int`] ABSTRACT_FACE_AS_ACTION) THEN
+    ASM_REWRITE_TAC[INT_LE_REFL] THEN ANTS_TAC THENL
+     [UNDISCH_TAC `&1 <= n` THEN ARITH_TAC; SIMP_TAC[]];
+    ALL_TAC] THEN
+  ASM_CASES_TAC `repeats_at mu (LENGTH mu - 2)` THENL
+   [MP_TAC(SPECL [`B:simplicial_set`; `G:simplicial_group`;
+      `tau:int->simplex->abstract_simplex`; `p:int`;
+      `abstract_simplex x`; `mu:int list`] TWIST_REPEATS) THEN
+    ASM_REWRITE_TAC[ABSTRACT_SIMPLEX_MEMBER;
+      INT_ARITH `(n + &1) - &1 = n /\ (n + &1) - &2 = n - &1`] THEN
+    DISCH_THEN SUBST1_TAC THEN
+    MP_TAC(ISPECL [`G:simplicial_group`; `n - &1`;
+      `abstract_face (group_simplicial_set G) n n
+         (abstract_action (group_simplicial_set G) q
+           (abstract_simplex y)
+            nu)`] SIMPLICIAL_GROUP_UNIT_INVERSE) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+    ASM_REWRITE_TAC[FRAG_MODULE
+      `frag_sub x x = frag_0:generator frag`; LEFT_FILTRATION_CLOSED];
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`p:int`; `mu:int list`] SURJECTION_ENDS_WITH_STEP) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  SUBGOAL_THEN `abstract_member B (n - &1)
+    (abstract_face B n n (abstract_action B p (abstract_simplex x) mu))`
+    ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`B:simplicial_set`; `n:int`;
+      `abstract_action B p (abstract_simplex x) mu`;
+      `n:int`] ABSTRACT_FACE_AS_ACTION) THEN
+    ASM_REWRITE_TAC[INT_LE_REFL] THEN ANTS_TAC THENL
+     [UNDISCH_TAC `&1 <= n` THEN ARITH_TAC; SIMP_TAC[]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `abstract_member (group_simplicial_set G) (n - &1)
+    (simplicial_product G (n - &1)
+      (twist (Twist B G tau) n (abstract_action B p (abstract_simplex x)
+         mu))
+      (abstract_face (group_simplicial_set G) n n
+         (abstract_action (group_simplicial_set G) q
+           (abstract_simplex y)
+            nu)))` ASSUME_TAC THENL
+   [MATCH_MP_TAC SIMPLICIAL_PRODUCT_MEMBER THEN ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC TWIST_MEMBER THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[ALEXANDER_WHITNEY_EVAL] THEN
+  REWRITE_TAC[tensor_eval; GSYM(el 1 (CONJUNCTS FRAG_EXTEND_POINTWISE))]
+  THEN
+  MATCH_MP_TAC(el 4 (CONJUNCTS LEFT_FILTRATION_CLOSED)) THEN
+  REWRITE_TAC[FORALL_PAIR_THM] THEN
+  MAP_EVERY X_GEN_TAC [`alpha:int list`; `beta:int list`] THEN
+  DISCH_TAC THEN CONV_TAC(ONCE_DEPTH_CONV GEN_BETA_CONV) THEN
+  MATCH_MP_TAC AW_TERM_FIRST_TERM THEN ASM_REWRITE_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
 (* Lemma "The first term".                                                   *)
 (* ------------------------------------------------------------------------- *)
 
@@ -1479,14 +2021,16 @@ let TWISTED_FIRST_TERM = prove
      valid_twisting_operator (Twist B G tau) /\
      (!a. abstract_member B (&1) a
           ==> twist (Twist B G tau) (&1) a = simplicial_unit G (&0)) /\
-     simplicial_member B p x /\ simplicial_member (group_simplicial_set G) q y
+     simplicial_member B p x
+       /\ simplicial_member (group_simplicial_set G) q y
      ==> map_frag (alexander_whitney B (group_simplicial_set G)
                      (chains (product_set B (group_simplicial_set G)))
                      (tensor_product (chains B)
                         (chains (group_simplicial_set G))))
            ((p + q) - &1)
            (map_frag (twisting_perturbation (Twist B G tau)
-                        (chains (product_set B (group_simplicial_set G))))
+                        (chains (product_set B
+                          (group_simplicial_set G))))
               (p + q)
               (map_frag (eilenberg_maclane
                            (tensor_product (chains B)
@@ -1496,7 +2040,153 @@ let TWISTED_FIRST_TERM = prove
                  (p + q)
                  (frag_of (Tnpr (Deg p (Gmsm x)) (Deg q (Gmsm y))))))
          IN left_filtration (p - &2)`,
-  HOLE_TAC);;
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VALID_TWISTING_PARTS) THEN
+  REWRITE_TAC[GENERATORS_AS_PAIRS] THEN
+  MP_TAC(ISPECL [`B:simplicial_set`; `group_simplicial_set G`; `p:int`;
+    `q:int`; `abstract_simplex x`; `abstract_simplex y`]
+    EILENBERG_MACLANE_EVAL) THEN
+  ASM_REWRITE_TAC[ABSTRACT_SIMPLEX_MEMBER] THEN
+    DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[product_eval; shuffle_family; MAP_FRAG_FRAG_EXTEND] THEN
+  MATCH_MP_TAC(el 4 (CONJUNCTS LEFT_FILTRATION_CLOSED)) THEN
+  REWRITE_TAC[FORALL_PAIR_THM] THEN
+  MAP_EVERY X_GEN_TAC [`mu:int list`; `nu:int list`] THEN
+  DISCH_THEN(X_CHOOSE_TAC `c:int` o MATCH_MP
+    (last (CONJUNCTS OPERATOR_FRAG_LISTS))) THEN
+  CONV_TAC(ONCE_DEPTH_CONV GEN_BETA_CONV) THEN
+  MATCH_MP_TAC SHUFFLE_PAIR_FIRST_TERM THEN ASM_REWRITE_TAC[] THEN
+  MP_TAC(SPECL [`p:int`; `q:int`; `c:int`; `mu:int list`; `nu:int list`]
+    SHUFFLE_OPERATOR_TERMS) THEN
+  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
+   [ASM_MESON_TAC[ABSTRACT_MEMBER_DIMENSION; ABSTRACT_SIMPLEX_MEMBER];
+    SIMP_TAC[]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Helpers for Theorem "VALID_TWISTED_EILENBERG_ZILBER".                     *)
+(* ------------------------------------------------------------------------- *)
+
+(* U = h delta, the composite of the twisting perturbation and the Shih
+   homotopy, lowers the base filtration by one *)
+let TWISTED_U_FILTRATION = prove
+ (`!B G tau n j y.
+     valid_twisting_operator (Twist B G tau) /\
+     y IN group_carrier (FST (complex_of
+            (chains (product_set B (group_simplicial_set G)))) n) /\
+     y IN base_filtration j n
+     ==> map_frag (shih_homotopy B (group_simplicial_set G)
+                     (chains (product_set B (group_simplicial_set G))))
+           (n - &1)
+           (map_frag (twisting_perturbation (Twist B G tau)
+                        (chains (product_set B
+                          (group_simplicial_set G))))
+              n y)
+         IN base_filtration (j - &1) n /\
+         map_frag (shih_homotopy B (group_simplicial_set G)
+                     (chains (product_set B (group_simplicial_set G))))
+           (n - &1)
+           (map_frag (twisting_perturbation (Twist B G tau)
+                        (chains (product_set B
+                          (group_simplicial_set G))))
+              n y)
+         IN group_carrier (FST (complex_of
+              (chains (product_set B (group_simplicial_set G)))) n)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VALID_TWISTING_PARTS) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP
+    VALID_TWISTING_PERTURBATION_MAP)
+  THEN
+  MP_TAC(ISPECL [`twisting_perturbation (Twist B G tau)
+                   (chains (product_set B (group_simplicial_set G)))`;
+    `chains (product_set B (group_simplicial_set G))`;
+    `chains (product_set B (group_simplicial_set G))`; `n:int`;
+    `y:generator frag`] MAP_FRAG_CARRIER_ENDS) THEN
+  ASM_REWRITE_TAC[INT_ARITH `n + -- &1 = n - &1`] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `G:simplicial_group`;
+    `tau:int->simplex->abstract_simplex`; `n:int`; `j:int`;
+    `y:generator frag`] TWISTING_PERTURBATION_FILTRATION) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `group_simplicial_set G`;
+    `tensor_product (chains B) (chains (group_simplicial_set G))`;
+    `j - &1`; `n - &1`;
+    `map_frag (twisting_perturbation (Twist B G tau)
+       (chains (product_set B (group_simplicial_set G)))) n y`]
+    EILENBERG_ZILBER_FILTRATIONS) THEN
+  ASM_REWRITE_TAC[INT_SUB_ADD] THEN DISCH_THEN(fun th ->
+    REWRITE_TAC[CONJUNCT1(CONJUNCT1 th)]) THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `group_simplicial_set G`]
+    VALID_EILENBERG_ZILBER) THEN
+  ASM_REWRITE_TAC[eilenberg_zilber; reduction] THEN
+  DISCH_THEN(MP_TAC o el 2 o CONJUNCTS o MATCH_MP REDUCTION_CARRIERS)
+  THEN DISCH_THEN(MP_TAC o SPECL [`n - &1`;
+    `map_frag (twisting_perturbation (Twist B G tau)
+       (chains (product_set B (group_simplicial_set G)))) n y`]) THEN
+  ASM_REWRITE_TAC[INT_SUB_ADD]);;
+
+(* Phi = sum (-U)^i, the map sigma of the basic perturbation lemma for
+   the twisting perturbation, preserves the base filtration *)
+let TWISTED_SIGMA_FILTRATION = prove
+ (`!B G tau n j y.
+     valid_twisting_operator (Twist B G tau) /\
+     y IN group_carrier (FST (complex_of
+            (chains (product_set B (group_simplicial_set G)))) n) /\
+     y IN base_filtration j n
+     ==> map_frag (perturbation_sigma
+                     (chains (product_set B (group_simplicial_set G)))
+                     (shih_homotopy B (group_simplicial_set G)
+                        (chains (product_set B
+                          (group_simplicial_set G))))
+                     (twisting_perturbation (Twist B G tau)
+                        (chains (product_set B
+                          (group_simplicial_set G))))
+                     base_dimension_bound) n y
+         IN base_filtration j n`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VALID_TWISTING_PARTS) THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `group_simplicial_set G`]
+    VALID_EILENBERG_ZILBER) THEN
+  ASM_REWRITE_TAC[eilenberg_zilber; reduction] THEN DISCH_TAC THEN
+  MP_TAC(SPEC `Twist B G tau` VALID_TWISTING_PERTURBATION) THEN
+  ASM_REWRITE_TAC[twisting_base; twisting_group; eilenberg_zilber;
+    reduction] THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`chains (product_set B (group_simplicial_set G))`;
+    `tensor_product (chains B) (chains (group_simplicial_set G))`;
+    `alexander_whitney B (group_simplicial_set G)
+       (chains (product_set B (group_simplicial_set G)))
+       (tensor_product (chains B) (chains (group_simplicial_set G)))`;
+    `eilenberg_maclane
+       (tensor_product (chains B) (chains (group_simplicial_set G)))
+       (chains (product_set B (group_simplicial_set G)))`;
+    `shih_homotopy B (group_simplicial_set G)
+       (chains (product_set B (group_simplicial_set G)))`;
+    `twisting_perturbation (Twist B G tau)
+       (chains (product_set B (group_simplicial_set G)))`;
+    `base_dimension_bound`; `n:int`; `y:generator frag`]
+    PERTURBATION_SERIES_SUM) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `k0:num` (MP_TAC o SPEC `k0:num`)) THEN
+  REWRITE_TAC[LE_REFL] THEN DISCH_THEN(SUBST1_TAC o CONJUNCT2) THEN
+  MAP_EVERY UNDISCH_TAC [`y IN base_filtration j n`;
+    `y IN group_carrier (FST (complex_of
+       (chains (product_set B (group_simplicial_set G)))) n)`] THEN
+  SPEC_TAC(`y:generator frag`,`y:generator frag`) THEN
+  SPEC_TAC(`k0:num`,`k0:num`) THEN
+  INDUCT_TAC THEN
+    REWRITE_TAC[perturbation_series; BASE_FILTRATION_CLOSED]
+  THEN REPEAT STRIP_TAC THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `G:simplicial_group`;
+    `tau:int->simplex->abstract_simplex`; `n:int`; `j:int`;
+    `y:generator frag`] TWISTED_U_FILTRATION) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MATCH_MP_TAC(MESON[BASE_FILTRATION_CLOSED]
+   `!k n x y. x IN base_filtration k n /\ y IN base_filtration k n
+              ==> frag_sub x y IN base_filtration k n`) THEN
+  ASM_REWRITE_TAC[] THEN
+  FIRST_X_ASSUM(MATCH_MP_TAC o REWRITE_RULE[IMP_IMP] o
+    check (is_forall o concl)) THEN
+  ASM_REWRITE_TAC[] THEN
+  MATCH_MP_TAC(el 3 (CONJUNCTS BASE_FILTRATION_CLOSED)) THEN
+  EXISTS_TAC `j - &1` THEN ASM_REWRITE_TAC[] THEN INT_ARITH_TAC);;
 
 (* ------------------------------------------------------------------------- *)
 (* Theorem "VALID_TWISTED_EILENBERG_ZILBER".                                 *)
@@ -1518,7 +2208,8 @@ let VALID_TWISTED_EILENBERG_ZILBER = prove
              reduction_bottom r =
              perturbed_complex
                (tensor_product (chains (twisting_base t))
-                  (chains (group_simplicial_set (twisting_group t)))) dl /\
+                  (chains (group_simplicial_set (twisting_group
+                    t)))) dl /\
              valid_map dl /\ map_degree dl = -- &1 /\
              complex_member (map_source dl) =
              complex_member
@@ -1531,7 +2222,8 @@ let VALID_TWISTED_EILENBERG_ZILBER = prove
              (!n k x.
                 x IN group_carrier (FST (complex_of
                   (tensor_product (chains (twisting_base t))
-                     (chains (group_simplicial_set (twisting_group t)))))
+                     (chains (group_simplicial_set
+                       (twisting_group t)))))
                   n) /\
                 x IN left_filtration k
                 ==> map_frag dl n x IN left_filtration (k - &1)) /\
@@ -1545,7 +2237,192 @@ let VALID_TWISTED_EILENBERG_ZILBER = prove
                             (twisting_group t))))) n) /\
                     x IN left_filtration k
                     ==> map_frag dl n x IN left_filtration (k - &2))`,
-  HOLE_TAC);;
+  let cp = `chains (product_set B (group_simplicial_set G))`
+  and ct = `tensor_product (chains B) (chains (group_simplicial_set G))`
+  and aw = `alexander_whitney B (group_simplicial_set G)
+              (chains (product_set B (group_simplicial_set G)))
+              (tensor_product (chains B)
+                 (chains (group_simplicial_set G)))`
+  and em = `eilenberg_maclane
+              (tensor_product (chains B)
+                 (chains (group_simplicial_set G)))
+              (chains (product_set B (group_simplicial_set G)))`
+  and sh = `shih_homotopy B (group_simplicial_set G)
+              (chains (product_set B (group_simplicial_set G)))`
+  and tp = `twisting_perturbation (Twist B G tau)
+              (chains (product_set B (group_simplicial_set G)))` in
+  let ph = list_mk_comb(`perturbation_sigma`,
+             [cp; sh; tp; `base_dimension_bound`]) in
+  let carr c n y = vsubst [c,`c:chain_complex`; n,`n:int`;
+    y,`y:generator frag`]
+    `y IN group_carrier (FST (complex_of c) n)` in
+  let mf m n y = list_mk_comb(`map_frag`, [m; n; y]) in
+  let n = `n:int` and j = `j:int` and y = `y:generator frag`
+  and n1 = `n - &1` in
+  let bf j n y = vsubst [j,`j:int`; n,`n:int`; y,`y:generator frag`]
+    `y IN base_filtration j n` in
+  let lf j y = vsubst [j,`j:int`; y,`y:generator frag`]
+    `y IN left_filtration j` in
+  GEN_TAC THEN
+  MP_TAC(ISPEC `t:twisting_operator` (cases "twisting_operator")) THEN
+  DISCH_THEN(X_CHOOSE_THEN `B:simplicial_set` (X_CHOOSE_THEN
+    `G:simplicial_group` (X_CHOOSE_THEN
+      `tau:int->simplex->abstract_simplex` SUBST1_TAC))) THEN
+  REWRITE_TAC[twisting_base; twisting_group] THEN DISCH_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VALID_TWISTING_PARTS) THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `group_simplicial_set G`]
+    VALID_EILENBERG_ZILBER) THEN
+  ASM_REWRITE_TAC[eilenberg_zilber; reduction] THEN DISCH_TAC THEN
+  MP_TAC(SPEC `Twist B G tau` VALID_TWISTING_PERTURBATION) THEN
+  ASM_REWRITE_TAC[twisting_base; twisting_group; eilenberg_zilber;
+    reduction] THEN DISCH_TAC THEN
+  REWRITE_TAC[twisted_eilenberg_zilber; LET_DEF; LET_END_DEF;
+    twisting_base; twisting_group; eilenberg_zilber; reduction] THEN
+  MP_TAC(ISPECL [cp; ct; aw; em; sh; tp; `base_dimension_bound`;
+    `chains (twisted_product (Twist B G tau))`; `left_degree_bound`]
+    VALID_BASIC_PERTURBATION_LEMMA_WITH_TOP) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
+     [MATCH_MP_TAC VALID_CHAINS THEN
+       MATCH_MP_TAC VALID_TWISTED_PRODUCT THEN
+      ASM_REWRITE_TAC[];
+      REWRITE_TAC[FUN_EQ_THM; CHAINS_MEMBER; TWISTED_PRODUCT_PARTS];
+      REPEAT STRIP_TAC THEN
+        MATCH_MP_TAC TWISTING_PERTURBATION_DIFFERENTIAL
+      THEN ASM_REWRITE_TAC[]];
+    ALL_TAC] THEN
+  DISCH_THEN(X_CHOOSE_THEN `f':linear_map` (X_CHOOSE_THEN
+    `g':linear_map`
+    (X_CHOOSE_THEN `h':linear_map` (X_CHOOSE_THEN `dl':linear_map`
+      STRIP_ASSUME_TAC)))) THEN
+  EXISTS_TAC `Rdct (chains (twisted_product (Twist B G tau)))
+    (perturbed_complex
+       (tensor_product (chains B) (chains
+         (group_simplicial_set G))) dl')
+    f' g' h'` THEN
+  EXISTS_TAC `dl':linear_map` THEN
+  ASM_REWRITE_TAC[reduction_top; reduction_bottom] THEN
+  (* the carriers and the filtrations of g, Phi, delta, h and f *)
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP REDUCTION_CARRIERS o
+    check (fun th -> concl th = mk_comb(`valid_reduction`,
+      list_mk_comb(`Rdct`, [cp; ct; aw; em; sh])))) THEN
+  MP_TAC(ISPECL [cp; ct; aw; em; sh; tp; `base_dimension_bound`]
+    PERTURBATION_CARRIERS) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  SUBGOAL_THEN (list_mk_forall([n; `k:int`; y],
+    mk_imp(mk_conj(carr ct n y, lf `k:int` y),
+      mk_conj(carr cp n (mf em n y), bf `k:int` n (mf em n y)))))
+    (LABEL_TAC "FG") THENL
+   [REPEAT STRIP_TAC THEN ASM_SIMP_TAC[] THEN
+    MP_TAC(SPECL [`B:simplicial_set`; `group_simplicial_set G`; ct;
+      `k:int`; n; y] EILENBERG_ZILBER_FILTRATIONS) THEN
+    ASM_SIMP_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN (list_mk_forall([n; j; y],
+    mk_imp(mk_conj(carr cp n y, bf j n y),
+      mk_conj(carr cp n (mf ph n y), bf j n (mf ph n y)))))
+    (LABEL_TAC "FS") THENL
+   [REPEAT STRIP_TAC THEN ASM_SIMP_TAC[] THEN
+    MATCH_MP_TAC TWISTED_SIGMA_FILTRATION THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN (list_mk_forall([n; j; y],
+    mk_imp(mk_conj(carr cp n y, bf j n y),
+      mk_conj(carr cp n1 (mf tp n y), bf `j - &1` n1 (mf tp n y)))))
+    (LABEL_TAC "FD") THENL
+   [REPEAT STRIP_TAC THEN ASM_SIMP_TAC[] THEN
+    MATCH_MP_TAC TWISTING_PERTURBATION_FILTRATION THEN
+      ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN (list_mk_forall([n; j; y],
+    mk_imp(mk_conj(carr cp n1 y, bf j n1 y),
+      mk_conj(carr cp n (mf sh n1 y), bf j n (mf sh n1 y)))))
+    (LABEL_TAC "FH") THENL
+   [REPEAT GEN_TAC THEN STRIP_TAC THEN CONJ_TAC THENL
+     [MP_TAC(SPECL [n1; y] (el 2 (CONJUNCTS(MATCH_MP REDUCTION_CARRIERS
+        (ASSUME (mk_comb(`valid_reduction`,
+           list_mk_comb(`Rdct`, [cp; ct; aw; em; sh])))))))) THEN
+      REWRITE_TAC[INT_SUB_ADD] THEN ASM_REWRITE_TAC[];
+      MP_TAC(SPECL [`B:simplicial_set`; `group_simplicial_set G`; ct;
+        j; n1; y] EILENBERG_ZILBER_FILTRATIONS) THEN
+      ASM_SIMP_TAC[INT_SUB_ADD]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN (list_mk_forall([n; j; y],
+    mk_imp(mk_conj(carr cp n y, bf j n y), lf j (mf aw n y))))
+    (LABEL_TAC "FF") THENL
+   [REPEAT STRIP_TAC THEN
+    MP_TAC(SPECL [`B:simplicial_set`; `group_simplicial_set G`; ct;
+      j; n; y] EILENBERG_ZILBER_FILTRATIONS) THEN
+    ASM_SIMP_TAC[];
+    ALL_TAC] THEN
+  CONJ_TAC THENL
+   [(* dl = f delta Phi g lowers the left filtration by one *)
+    REPEAT STRIP_TAC THEN ASM_SIMP_TAC[] THEN
+    USE_THEN "FF" MATCH_MP_TAC THEN USE_THEN "FD" MATCH_MP_TAC THEN
+    USE_THEN "FS" MATCH_MP_TAC THEN USE_THEN "FG" MATCH_MP_TAC THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  (* with the hypothesis: Phi = 1 - U Phi, so
+     dl = f delta g - f delta h delta Phi g *)
+  DISCH_TAC THEN REPEAT STRIP_TAC THEN ASM_SIMP_TAC[] THEN
+  USE_THEN "FG" (MP_TAC o SPECL [n; `k:int`; `x:generator frag`]) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+  SUBGOAL_THEN (mk_eq(mf ph n (mf em n `x:generator frag`),
+    list_mk_comb(`frag_sub:generator frag->generator
+      frag->generator frag`,
+      [mf em n `x:generator frag`;
+       mf sh n1 (mf tp n (mf ph n (mf em n `x:generator frag`)))])))
+    SUBST1_TAC THENL
+   [MP_TAC(ISPECL [cp; ct; aw; em; sh; tp; `base_dimension_bound`; n;
+      mf em n `x:generator frag`] PERTURBATION_SIGMA_INVERSE) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    DISCH_THEN(fun th -> GEN_REWRITE_TAC (RAND_CONV o LAND_CONV)
+      [SYM(CONJUNCT2 th)]) THEN
+    CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  REWRITE_TAC[MAP_FRAG_ADDITIVE] THEN
+  MATCH_MP_TAC(MESON[LEFT_FILTRATION_CLOSED]
+   `!k x y. x IN left_filtration k /\ y IN left_filtration k
+            ==> frag_sub x y IN left_filtration k`) THEN
+  CONJ_TAC THENL
+   [(* f delta g: Lemma "The first term" on the generators *)
+    SUBGOAL_THEN (mk_eq(mf aw n1 (mf tp n (mf em n `x:generator frag`)),
+      list_mk_comb(`frag_extend:(generator->generator frag)->
+                     generator frag->generator frag`,
+        [mk_abs(`a:generator`,
+           mf aw n1 (mf tp n (mf em n `frag_of(a:generator)`)));
+         `x:generator frag`])))
+      SUBST1_TAC THENL
+     [REWRITE_TAC[map_frag; FRAG_EXTEND_FRAG_EXTEND; FRAG_EXTEND_OF];
+      ALL_TAC] THEN
+    MATCH_MP_TAC(el 4 (CONJUNCTS LEFT_FILTRATION_CLOSED)) THEN
+    X_GEN_TAC `a:generator` THEN DISCH_TAC THEN
+    SUBGOAL_THEN (list_mk_comb(`complex_member`,
+      [ct; n; `a:generator`]))
+      MP_TAC THENL
+     [UNDISCH_TAC (carr ct n `x:generator frag`) THEN
+      REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM; SUBSET] THEN
+      ASM_MESON_TAC[];
+      ALL_TAC] THEN
+    MP_TAC(SPEC `a:generator` (REWRITE_RULE[left_filtration;
+      IN_ELIM_THM]
+      (ASSUME `x IN left_filtration k`))) THEN ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(X_CHOOSE_THEN `p:int` (X_CHOOSE_THEN `a0:generator`
+      (X_CHOOSE_THEN `q:int` (X_CHOOSE_THEN `b0:generator`
+        STRIP_ASSUME_TAC)))) THEN
+    ASM_REWRITE_TAC[TENSOR_PRODUCT_CLAUSES; CHAINS_MEMBER] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 (SUBST_ALL_TAC o SYM) (CONJUNCTS_THEN2
+      (X_CHOOSE_THEN `x0:simplex` STRIP_ASSUME_TAC)
+      (X_CHOOSE_THEN `y0:simplex` STRIP_ASSUME_TAC))) THEN
+    ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC(el 3 (CONJUNCTS LEFT_FILTRATION_CLOSED)) THEN
+    EXISTS_TAC `p - &2` THEN CONJ_TAC THENL
+     [UNDISCH_TAC `p <= k` THEN INT_ARITH_TAC; ALL_TAC] THEN
+    MATCH_MP_TAC TWISTED_FIRST_TERM THEN ASM_REWRITE_TAC[];
+    (* f delta h delta Phi g: two twisting perturbations *)
+    REWRITE_TAC[INT_ARITH `k - &2 = (k - &1) - &1`] THEN
+    USE_THEN "FF" MATCH_MP_TAC THEN USE_THEN "FD" MATCH_MP_TAC THEN
+    USE_THEN "FH" MATCH_MP_TAC THEN USE_THEN "FD" MATCH_MP_TAC THEN
+    USE_THEN "FS" MATCH_MP_TAC THEN ASM_REWRITE_TAC[]]);;
 
 (* a tensor of two chains of degrees p and q lies in left_filtration p *)
 let TENSOR_FRAG_LEFT_FILTRATION = prove

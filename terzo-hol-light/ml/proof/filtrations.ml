@@ -20,7 +20,8 @@ let base_filtration = new_definition
   `base_filtration k n =
      {c:generator frag |
         !g. g IN frag_support c
-            ==> ?u v. g = Gmsm (Crpr u v) /\ essential_dimension n u <= k}`;;
+            ==> ?u v. g = Gmsm (Crpr u v)
+              /\ essential_dimension n u <= k}`;;
 
 (* the chains whose support consists of tensors of left degree at most
    k *)

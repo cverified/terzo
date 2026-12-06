@@ -593,7 +593,8 @@ let valid_twisting_operator = new_recursive_definition
    rho(n - 1) = m - 1; its front is BUTLAST rho *)
 let ends_with_step = new_definition
   `ends_with_step m (rho:int list) <=>
-     2 <= LENGTH rho /\ LAST rho = m /\ EL (LENGTH rho - 2) rho = m - &1`;;
+     2 <= LENGTH rho /\ LAST rho = m
+       /\ EL (LENGTH rho - 2) rho = m - &1`;;
 
 (* ------------------------------------------------------------------------- *)
 (* Helpers for Lemma "Lists that end with a step".                           *)

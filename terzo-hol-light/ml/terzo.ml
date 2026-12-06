@@ -1,6 +1,6 @@
 (* ========================================================================= *)
 (* Terzo in HOL Light: loads the definitions (port/) and the theorems       *)
-(* (proof/) of milestones M0 to M5, and prints the number of axioms (3:     *)
+(* (proof/) of milestones M0 to M6, and prints the number of axioms (3:     *)
 (* extensionality, choice and infinity).  The tests by evaluation are       *)
 (* tests/run.ml and the examples tests/examples.ml; they take minutes and   *)
 (* are not loaded here.                                                      *)
@@ -45,6 +45,13 @@ needs "proof/tensor_products.ml";;
 needs "proof/monotone.ml";;
 needs "proof/operators.ml";;
 needs "proof/cartesian_products.ml";;
+
+(* M6: simplicial groups, twisting operators, the twisted product, the
+   twisted Eilenberg-Zilber reduction and the total space of a
+   fibration; IS_SPACE_FIBRATION_TOTAL_SPACE *)
+needs "proof/simplicial_groups.ml";;
+needs "proof/filtrations.ml";;
+needs "proof/twisted_products.ml";;
 
 (* the number of axioms *)
 Format.print_string
