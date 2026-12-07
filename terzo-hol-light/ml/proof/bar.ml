@@ -30,7 +30,8 @@ let bar_multiply = new_definition
                                   Deg e y ->
                                     bar_prefix_frag (d + e)
                                       (map_frag mu (d + e)
-                                         (tensor_frag d e x (frag_of y)))
+                                         (tensor_frag d e x
+                                           (frag_of y)))
                                       (frag_of (Abar ws'))))
                       | _ -> frag_0) w`;;
 
@@ -1501,6 +1502,733 @@ let BAR_WORDS_LETTERS = prove
   REWRITE_TAC[ARITH_RULE `(n + 1) - 1 = n`] THEN
   MESON_TAC[BAR_LETTERS_CLOSED]);;
 
+(* the differential of a complex on a generator, and on a multiple *)
+let SND_COMPLEX_OF_GENERATOR = prove
+ (`(!c n g. SND (complex_of c) n (frag_of g) =
+            chain_of (differential c n g)) /\
+   (!c n k x. SND (complex_of c) n (frag_cmul k x) =
+              frag_cmul k (SND (complex_of c) n x))`,
+  REWRITE_TAC[SND_COMPLEX_OF; FRAG_EXTEND_OF; FRAG_EXTEND_CMUL]);;
+
+(* a valid combination gives a chain of the carrier *)
+let COMBINATION_IN_CARRIER = prove
+ (`!c n x. combination_in (complex_member c) n x
+           ==> chain_of x IN group_carrier (FST (complex_of c) n)`,
+  REPEAT STRIP_TAC THEN
+    REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM] THEN
+  MATCH_MP_TAC COMBINATION_SUPPORT_GSPEC THEN ASM_REWRITE_TAC[]);;
+
+(* the sign of a letter of degree d - 1 is minus that of degree d *)
+let SIGN_POWER_PREDECESSOR = prove
+ (`!d. sign_power d = --(sign_power (d + &1))`,
+  REWRITE_TAC[SIGN_POWER_ADD; SIGN_POWER_VALUES] THEN INT_ARITH_TAC);;
+
+(* the facts about a word [c | t] of the vertical bar complex that the
+   inductions on words use *)
+let VERTICAL_BAR_CONS = prove
+ (`!a n d c t.
+     complex_member (vertical_bar a) n (Abar (CONS (Deg d c) t))
+     ==> &1 <= d /\ complex_member a d c /\
+         complex_member (vertical_bar a) (bar_word_degree t) (Abar t) /\
+         n = d + &1 + bar_word_degree t /\
+         frag_of c IN group_carrier (FST (complex_of a) d) /\
+         frag_of (Abar t) IN
+         group_carrier (FST (complex_of (vertical_bar a))
+                          (bar_word_degree t))`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator"; UNWIND_THM1;
+    ALL_BAR_LETTERS; BAR_WORD_DEGREE_CLAUSES] THEN
+  STRIP_TAC THEN
+  ASM_REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM; FRAG_SUPPORT_OF;
+    SING_SUBSET; VERTICAL_BAR_MEMBER; injectivity "generator";
+    UNWIND_THM1] THEN
+  ASM_INT_ARITH_TAC);;
+
+(* d_v d_v = 0 on the words *)
+let VERTICAL_BAR_DIFFERENTIAL_SQUARE = prove
+ (`!a. valid_complex a /\ degree_one_cycles a
+       ==> !l n. complex_member (vertical_bar a) n (Abar l)
+                 ==> SND (complex_of (vertical_bar a)) (n - &1)
+                       (SND (complex_of (vertical_bar a)) n
+                          (frag_of (Abar l))) = frag_0`,
+  GEN_TAC THEN STRIP_TAC THEN LIST_INDUCT_TAC THENL
+   [REWRITE_TAC[SND_COMPLEX_OF_GENERATOR;
+      VERTICAL_BAR_DIFFERENTIAL_CLAUSES; COMBINATION_ZERO;
+      COMPLEX_DIFFERENTIAL_ADDITIVE];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `h:graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `d:int` (X_CHOOSE_THEN `c:generator`
+    SUBST_ALL_TAC)) THEN
+  X_GEN_TAC `n:int` THEN
+  DISCH_THEN(STRIP_ASSUME_TAC o MATCH_MP VERTICAL_BAR_CONS) THEN
+  FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+    is_eq(concl th) && is_var(lhs(concl th)))) THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `bar_word_degree t`) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  ABBREV_TAC `m = bar_word_degree t` THEN
+  MP_TAC(SPECL [`a:chain_complex`; `d:int`; `m:int`; `c:generator`;
+    `t:graded_generator list`] VERTICAL_BAR_DIFFERENTIAL_GENERATOR) THEN
+  ASM_REWRITE_TAC[] THEN
+  REWRITE_TAC[GSYM(CONJUNCT1 SND_COMPLEX_OF_GENERATOR)] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[COMPLEX_DIFFERENTIAL_ADDITIVE;
+    SND_COMPLEX_OF_GENERATOR] THEN
+  REWRITE_TAC[GSYM(CONJUNCT1 SND_COMPLEX_OF_GENERATOR)] THEN
+  ABBREV_TAC `x = SND (complex_of a) d (frag_of c)` THEN
+  ABBREV_TAC `w = SND (complex_of (vertical_bar a)) m
+    (frag_of (Abar t))`
+  THEN
+  SUBGOAL_THEN
+   `x IN group_carrier (FST (complex_of a) (d - &1)) /\
+    w IN group_carrier (FST (complex_of (vertical_bar a)) (m - &1)) /\
+    SND (complex_of a) (d - &1) x = frag_0 /\
+    (d = &1 ==> x = frag_0)`
+  STRIP_ASSUME_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["x"; "w"] THEN
+    REWRITE_TAC[SND_COMPLEX_OF_GENERATOR] THEN REPEAT CONJ_TAC THENL
+     [ASM_MESON_TAC[COMBINATION_IN_CARRIER; VALID_COMPLEX_DIFFERENTIAL];
+      MATCH_MP_TAC COMBINATION_IN_CARRIER THEN
+      MATCH_MP_TAC(MATCH_MP VERTICAL_BAR_DIFFERENTIAL_VALID
+        (ASSUME `valid_complex a /\ degree_one_cycles a`)) THEN
+      ASM_REWRITE_TAC[];
+      ASM_MESON_TAC[VALID_COMPLEX_DIFFERENTIAL];
+      ASM_MESON_TAC[degree_one_cycles]];
+    ALL_TAC] THEN
+  (* the first term: d_v [d c | t] = (-1)^d [d c | d_v t] *)
+  SUBGOAL_THEN
+   `SND (complex_of (vertical_bar a)) ((d + &1 + m) - &1)
+      (bar_prefix_frag (d - &1) x (frag_of (Abar t))) =
+    frag_cmul (sign_power d) (bar_prefix_frag (d - &1) x w)`
+  SUBST1_TAC THENL
+   [ASM_CASES_TAC `d = &1` THENL
+     [ASM_SIMP_TAC[BAR_PREFIX_FRAG_CLAUSES;
+        COMPLEX_DIFFERENTIAL_ADDITIVE] THEN
+      CONV_TAC FRAG_MODULE;
+      ALL_TAC] THEN
+    MP_TAC(SPECL [`a:chain_complex`; `d - &1`; `m:int`;
+      `x:generator frag`;
+      `frag_of (Abar t)`] VERTICAL_BAR_DIFFERENTIAL_FRAG) THEN
+    ASM_REWRITE_TAC[INT_ARITH `(d - &1) + &1 + m = (d + &1 + m) - &1`;
+      INT_ARITH `(d - &1) + &1 = d`] THEN
+    ANTS_TAC THENL [ASM_INT_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
+    ASM_REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES] THEN CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  (* the second term: d_v [c | d_v t] = - [d c | d_v t] *)
+  MP_TAC(SPECL [`a:chain_complex`; `d:int`; `m - &1`;
+    `frag_of (c:generator)`;
+    `w:generator frag`] VERTICAL_BAR_DIFFERENTIAL_FRAG) THEN
+  ASM_REWRITE_TAC[INT_ARITH `d + &1 + m - &1 = (d + &1 + m) - &1`] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  SUBGOAL_THEN `SND (complex_of (vertical_bar a)) (m - &1) w = frag_0`
+  SUBST1_TAC THENL [EXPAND_TAC "w" THEN ASM_MESON_TAC[]; ALL_TAC]
+  THEN REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES] THEN
+  SUBST1_TAC(SPEC `d:int` SIGN_POWER_PREDECESSOR) THEN
+  CONV_TAC FRAG_MODULE);;
+
+(* the vertical bar complex of a valid complex without differential in
+   degree 1 is valid *)
+let VERTICAL_BAR_VALID = prove
+ (`!a. valid_complex a /\ degree_one_cycles a
+       ==> valid_complex (vertical_bar a)`,
+  GEN_TAC THEN STRIP_TAC THEN
+    REWRITE_TAC[VALID_COMPLEX_DIFFERENTIAL] THEN
+  CONJ_TAC THEN MAP_EVERY X_GEN_TAC [`n:int`; `g:generator`] THEN
+  DISCH_TAC THEN
+  FIRST_ASSUM(X_CHOOSE_THEN `l:graded_generator list`
+    (SUBST_ALL_TAC o CONJUNCT1) o
+      REWRITE_RULE[VERTICAL_BAR_MEMBER]) THENL
+   [ASM_MESON_TAC[VERTICAL_BAR_DIFFERENTIAL_VALID];
+    REWRITE_TAC[GSYM(CONJUNCT1 SND_COMPLEX_OF_GENERATOR)] THEN
+    ASM_MESON_TAC[VERTICAL_BAR_DIFFERENTIAL_SQUARE]]);;
+
+(* a sign is 1 or -1 *)
+let SIGN_POWER_CASES = prove
+ (`!k. sign_power k = &1 \/ sign_power k = -- &1`,
+  REWRITE_TAC[sign_power] THEN MESON_TAC[]);;
+
+(* m(x, w) is linear in w *)
+let BAR_MULTIPLY_LINEAR = prove
+ (`!mu d x w1 w2 k.
+     bar_multiply mu d x (frag_add w1 w2) =
+     frag_add (bar_multiply mu d x w1) (bar_multiply mu d x w2) /\
+     bar_multiply mu d x (frag_neg w1) = frag_neg
+       (bar_multiply mu d x w1)
+     /\
+     bar_multiply mu d x (frag_cmul k w1) =
+     frag_cmul k (bar_multiply mu d x w1)`,
+  REWRITE_TAC[bar_multiply; FRAG_EXTEND_ADD; FRAG_EXTEND_NEG;
+    FRAG_EXTEND_CMUL]);;
+
+(* m(x, [y | v]) = [x . y | v] on chains *)
+let BAR_MULTIPLY_PREFIX = prove
+ (`!a mu d e x y v k.
+     v IN group_carrier (FST (complex_of (vertical_bar a)) k)
+     ==> bar_multiply mu d x (bar_prefix_frag e y v) =
+         bar_prefix_frag (d + e) (map_frag mu (d + e)
+           (tensor_frag d e x y))
+           v`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM] THEN
+  SPEC_TAC(`v:generator frag`,`v:generator frag`) THEN
+  MATCH_MP_TAC FRAG_INDUCTION THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES; BAR_MULTIPLY_CLAUSES] THEN
+  CONJ_TAC THENL
+   [ALL_TAC; REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[]] THEN
+  X_GEN_TAC `w:generator` THEN REWRITE_TAC[IN_ELIM_THM] THEN
+  DISCH_THEN(X_CHOOSE_THEN `ws:graded_generator list`
+    (SUBST1_TAC o CONJUNCT1) o REWRITE_RULE[VERTICAL_BAR_MEMBER]) THEN
+  MP_TAC(ISPECL [`\y:generator frag.
+      bar_multiply mu d x (bar_prefix_frag e y (frag_of (Abar ws))) =
+      bar_prefix_frag (d + e) (map_frag mu (d + e)
+        (tensor_frag d e x y))
+        (frag_of (Abar ws))`; `(:generator)`] FRAG_INDUCTION) THEN
+  REWRITE_TAC[SUBSET_UNIV; BAR_PREFIX_FRAG_CLAUSES;
+    BAR_MULTIPLY_CLAUSES;
+    TENSOR_FRAG_CLAUSES; MAP_FRAG_ADDITIVE] THEN
+  ANTS_TAC THENL
+   [SIMP_TAC[BAR_MULTIPLY_CLAUSES; TENSOR_FRAG_CLAUSES; map_frag;
+      FRAG_EXTEND_OF; BAR_PREFIX_FRAG_CLAUSES];
+    DISCH_THEN(MATCH_ACCEPT_TAC o SPEC `y:generator frag`)]);;
+
+(* the horizontal differential is a valid map of degree -1 on the
+   vertical bar complex *)
+let HORIZONTAL_BAR_MAP = prove
+ (`!alg. valid_algebra alg /\ degree_one_cycles (algebra_complex alg)
+         ==> valid_map (horizontal_bar_differential
+                          (vertical_bar (algebra_complex alg)) alg)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPEC `alg:algebra` HORIZONTAL_BAR_VALID) THEN
+  ASM_REWRITE_TAC[] THEN
+  REWRITE_TAC[horizontal_bar_differential; LET_DEF; LET_END_DEF] THEN
+  DISCH_TAC THEN MATCH_MP_TAC VALID_MAP_ON_GENERATORS THEN
+  MAP_EVERY X_GEN_TAC [`n:int`; `g:generator`] THEN DISCH_TAC THEN
+  FIRST_ASSUM(X_CHOOSE_THEN `l:graded_generator list`
+    (SUBST_ALL_TAC o CONJUNCT1) o
+      REWRITE_RULE[VERTICAL_BAR_MEMBER]) THEN
+  FIRST_X_ASSUM(MP_TAC o SPECL [`l:graded_generator list`;
+    `n:int`]) THEN
+  ASM_REWRITE_TAC[map_on_generators; APPLY_MAP_ACTION;
+    INT_ARITH `n + -- &1 = n - &1`] THEN
+  CONV_TAC(TOP_DEPTH_CONV(MATCH_ON_CONSTANTS_CONV ["Abar"])) THEN
+  REWRITE_TAC[]);;
+
+(* map_frag on multiples *)
+let MAP_FRAG_CMUL = prove
+ (`!f n k x. map_frag f n (frag_cmul k x) = frag_cmul k
+   (map_frag f n x)`,
+  REWRITE_TAC[map_frag; FRAG_EXTEND_CMUL]);;
+
+(* the sign of the product of letters of degrees d and e *)
+let SIGN_POWER_PRODUCT = prove
+ (`!d e. sign_power ((d + e) + &1) =
+         --(sign_power (d + &1) * sign_power (e + &1))`,
+  REWRITE_TAC[SIGN_POWER_ADD; SIGN_POWER_VALUES] THEN INT_ARITH_TAC);;
+
+(* the facts about a valid algebra that the bar construction uses: its
+   complex is valid, the product is valid on the carriers, and it is
+   associative *)
+let VALID_ALGEBRA_FACTS = prove
+ (`!alg. valid_algebra alg
+         ==> valid_complex (algebra_complex alg) /\
+             valid_chain_map (algebra_product alg) /\
+             map_source (algebra_product alg) =
+             tensor_product (algebra_complex alg) (algebra_complex alg)
+               /\
+             map_target (algebra_product alg) = algebra_complex alg /\
+             (!p q x y.
+                x IN group_carrier (FST (complex_of
+                  (algebra_complex alg)) p)
+                /\
+                y IN group_carrier (FST (complex_of
+                  (algebra_complex alg)) q)
+                ==> map_frag (algebra_product alg) (p + q)
+                      (tensor_frag p q x y) IN
+                    group_carrier
+                      (FST (complex_of (algebra_complex alg))
+                        (p + q))) /\
+             (!p q r x y z.
+                x IN group_carrier (FST (complex_of
+                  (algebra_complex alg)) p)
+                /\
+                y IN group_carrier (FST (complex_of
+                  (algebra_complex alg)) q)
+                /\
+                z IN group_carrier (FST (complex_of
+                  (algebra_complex alg)) r)
+                ==> map_frag (algebra_product alg) ((p + q) + r)
+                      (tensor_frag (p + q) r
+                         (map_frag (algebra_product alg) (p + q)
+                            (tensor_frag p q x y)) z) =
+                    map_frag (algebra_product alg) (p + (q + r))
+                      (tensor_frag p (q + r) x
+                         (map_frag (algebra_product alg) (q + r)
+                            (tensor_frag q r y z))))`,
+  GEN_TAC THEN MP_TAC(ISPEC `alg:algebra` (cases "algebra")) THEN
+  DISCH_THEN(X_CHOOSE_THEN `a:chain_complex` (X_CHOOSE_THEN
+    `mu:linear_map` SUBST1_TAC)) THEN
+  REWRITE_TAC[valid_algebra; algebra_complex; algebra_product] THEN
+  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
+  MP_TAC(ASSUME `valid_chain_map mu`) THEN
+  REWRITE_TAC[valid_chain_map] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`mu:linear_map`; `p + q:int`; `tensor_frag p q x y`]
+    MAP_FRAG_IN_CARRIER) THEN
+  ASM_SIMP_TAC[TENSOR_FRAG_CARRIER; INT_ADD_RID]);;
+
+(* m(x, m(y, w)) = m(x . y, w) on words, by the associativity *)
+let BAR_MULTIPLY_ASSOC = prove
+ (`!alg d e x y ws k.
+     valid_algebra alg /\
+     x IN group_carrier (FST (complex_of (algebra_complex alg)) d) /\
+     y IN group_carrier (FST (complex_of (algebra_complex alg)) e) /\
+     complex_member (vertical_bar (algebra_complex alg)) k (Abar ws)
+     ==> bar_multiply (algebra_product alg) d x
+           (bar_multiply (algebra_product alg) e y (frag_of
+             (Abar ws))) =
+         bar_multiply (algebra_product alg) (d + e)
+           (map_frag (algebra_product alg) (d + e)
+             (tensor_frag d e x y))
+           (frag_of (Abar ws))`,
+  REPEAT GEN_TAC THEN
+  MP_TAC(ISPEC `ws:graded_generator list`
+    (CONJUNCT2 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(DISJ_CASES_THEN2 SUBST1_TAC (X_CHOOSE_THEN
+    `h:graded_generator` (X_CHOOSE_THEN `t:graded_generator list`
+      SUBST1_TAC))) THEN
+  REWRITE_TAC[BAR_MULTIPLY_CLAUSES] THEN
+  MP_TAC(ISPEC `h:graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `f:int` (X_CHOOSE_THEN `z:generator`
+    SUBST1_TAC)) THEN
+  REWRITE_TAC[BAR_MULTIPLY_CLAUSES] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (STRIP_ASSUME_TAC o MATCH_MP
+    VALID_ALGEBRA_FACTS) (CONJUNCTS_THEN2 ASSUME_TAC
+      (CONJUNCTS_THEN2 ASSUME_TAC (STRIP_ASSUME_TAC o MATCH_MP
+        VERTICAL_BAR_CONS)))) THEN
+  MP_TAC(ISPECL [`algebra_complex alg`; `algebra_product alg`; `d:int`;
+    `e + f:int`; `x:generator frag`;
+    `map_frag (algebra_product alg) (e + f) (tensor_frag e f y
+      (frag_of z))`;
+    `frag_of (Abar t)`; `bar_word_degree t`] BAR_MULTIPLY_PREFIX) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPECL [`d:int`; `e:int`; `f:int`;
+    `x:generator frag`; `y:generator frag`;
+      `frag_of (z:generator)`]) THEN
+  ASM_REWRITE_TAC[GSYM INT_ADD_ASSOC] THEN SIMP_TAC[]);;
+
+(* d_h d_h = 0 on the words *)
+let HORIZONTAL_BAR_SQUARE = prove
+ (`!alg. valid_algebra alg /\ degree_one_cycles (algebra_complex alg)
+         ==> !l n. complex_member (vertical_bar (algebra_complex alg)) n
+                     (Abar l)
+                   ==> map_frag (horizontal_bar_differential
+                                   (vertical_bar
+                                     (algebra_complex alg)) alg)
+                         (n - &1)
+                         (map_frag (horizontal_bar_differential
+                                      (vertical_bar
+                                        (algebra_complex alg))
+                                      alg) n (frag_of (Abar l))) =
+                       frag_0`,
+  GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VALID_ALGEBRA_FACTS) THEN
+  MP_TAC(SPEC `alg:algebra` HORIZONTAL_BAR_MAP) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+   `!m w. w IN group_carrier
+             (FST (complex_of (vertical_bar (algebra_complex alg))) m)
+          ==> map_frag (horizontal_bar_differential
+                          (vertical_bar (algebra_complex alg))
+                            alg) m w IN
+              group_carrier
+                (FST (complex_of (vertical_bar (algebra_complex alg)))
+                   (m - &1))`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN
+    MP_TAC(ISPECL [`horizontal_bar_differential
+      (vertical_bar (algebra_complex alg)) alg`; `m:int`;
+      `w:generator frag`] MAP_FRAG_IN_CARRIER) THEN
+    ASM_REWRITE_TAC[HORIZONTAL_BAR_CLAUSES; INT_ARITH `m + --
+      &1 = m - &1`];
+    ALL_TAC] THEN
+  LIST_INDUCT_TAC THENL
+   [REWRITE_TAC[map_frag; FRAG_EXTEND_OF; HORIZONTAL_BAR_CLAUSES;
+      COMBINATION_ZERO; FRAG_EXTEND_0];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `h:graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `d:int` (X_CHOOSE_THEN `c:generator`
+    SUBST_ALL_TAC)) THEN
+  X_GEN_TAC `n:int` THEN
+  DISCH_THEN(STRIP_ASSUME_TAC o MATCH_MP VERTICAL_BAR_CONS) THEN
+  FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+    is_eq(concl th) && is_var(lhs(concl th)))) THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `bar_word_degree t`) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(ISPEC `t:graded_generator list`
+    (CONJUNCT2 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(DISJ_CASES_THEN2 SUBST_ALL_TAC (X_CHOOSE_THEN
+    `h':graded_generator` (X_CHOOSE_THEN `t':graded_generator list`
+      SUBST_ALL_TAC))) THENL
+   [REWRITE_TAC[map_frag; FRAG_EXTEND_OF; HORIZONTAL_BAR_CLAUSES;
+      COMBINATION_ZERO; FRAG_EXTEND_0];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `h':graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `e:int` (X_CHOOSE_THEN `y:generator`
+    SUBST_ALL_TAC)) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VERTICAL_BAR_CONS o check
+    (fun th -> can (term_match [] `complex_member v k (Abar
+      (CONS h l))`)
+                 (concl th))) THEN
+  FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+    try lhs(concl th) = `bar_word_degree (CONS (Deg e y) t')`
+    with Failure _ -> false)) THEN
+  (* d_h [c | w] = e_c (m(c, w) + [c | d_h w]), with m(c, w) =
+     [c . y | t'] *)
+  MP_TAC(SPECL [`alg:algebra`; `d:int`; `(e + &1 + bar_word_degree t')`;
+    `c:generator`;
+    `CONS (Deg e y) t'`] HORIZONTAL_BAR_GENERATOR) THEN
+  ASM_REWRITE_TAC[BAR_MULTIPLY_CLAUSES] THEN DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[MAP_FRAG_CMUL; MAP_FRAG_ADDITIVE] THEN
+  SUBGOAL_THEN
+   `map_frag (algebra_product alg) (d + e) (tensor_frag d e (frag_of c)
+     (frag_of y)) IN group_carrier (FST (complex_of (algebra_complex
+     alg)) (d + e))`
+  ASSUME_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
+  (* d_h [c . y | t'] *)
+  MP_TAC(SPECL [`alg:algebra`; `d + e:int`; `bar_word_degree t'`;
+    `map_frag (algebra_product alg) (d + e) (tensor_frag d e (frag_of c)
+      (frag_of y))`; `frag_of (Abar t')`] HORIZONTAL_BAR_FRAG) THEN
+  ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN `(d + e) + &1 + bar_word_degree t' =
+                (d + &1 + (e + &1 + bar_word_degree t')) - &1 /\
+                d + &1 + (e + &1 + bar_word_degree t') - &1 =
+                (d + &1 + (e + &1 + bar_word_degree t')) - &1`
+  (fun th -> REWRITE_TAC[th]) THENL [ASM_INT_ARITH_TAC; ALL_TAC] THEN
+  ANTS_TAC THENL [ASM_INT_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
+  (* d_h [c | d_h w] *)
+  MP_TAC(SPECL [`alg:algebra`; `d:int`; `(e + &1 + bar_word_degree
+    t') - &1`; `frag_of (c:generator)`;
+    `map_frag (horizontal_bar_differential (vertical_bar
+      (algebra_complex alg)) alg) ((e + &1 + bar_word_degree t'))
+      (frag_of (Abar (CONS (Deg e y) t')))`] HORIZONTAL_BAR_FRAG) THEN
+  ASM_SIMP_TAC[] THEN
+  REWRITE_TAC[INT_ARITH `d + &1 + m - &1 = (d + &1 + m) - &1`] THEN
+  DISCH_THEN SUBST1_TAC THEN
+    ASM_REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES] THEN
+  (* d_h w = e_y (m(y, t') + [y | d_h t']) *)
+  MP_TAC(SPECL [`alg:algebra`; `e:int`; `bar_word_degree t'`;
+    `y:generator`;
+    `t':graded_generator list`] HORIZONTAL_BAR_GENERATOR) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[BAR_MULTIPLY_LINEAR] THEN
+  MP_TAC(ISPECL [`algebra_complex alg`; `algebra_product alg`; `d:int`;
+    `e:int`; `frag_of (c:generator)`; `frag_of (y:generator)`;
+    `map_frag (horizontal_bar_differential (vertical_bar
+      (algebra_complex alg)) alg) (bar_word_degree t') (frag_of (Abar
+      t'))`; `bar_word_degree t' - &1`] BAR_MULTIPLY_PREFIX) THEN
+  ANTS_TAC THENL [ASM_SIMP_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+  MP_TAC(SPECL [`alg:algebra`; `d:int`; `e:int`;
+    `frag_of (c:generator)`;
+    `frag_of (y:generator)`; `t':graded_generator list`;
+    `bar_word_degree t'`] BAR_MULTIPLY_ASSOC) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[SIGN_POWER_PRODUCT] THEN
+  DISJ_CASES_THEN SUBST1_TAC (SPEC `d + &1` SIGN_POWER_CASES) THEN
+  CONV_TAC FRAG_MODULE);;
+
+(* the rule of Leibniz for the product of a valid algebra: d (x . y) =
+   d x . y + (-1)^p x . d y *)
+let ALGEBRA_LEIBNIZ = prove
+ (`!alg p q x y.
+     valid_algebra alg /\
+     x IN group_carrier (FST (complex_of (algebra_complex alg)) p) /\
+     y IN group_carrier (FST (complex_of (algebra_complex alg)) q)
+     ==> SND (complex_of (algebra_complex alg)) (p + q)
+           (map_frag (algebra_product alg) (p + q) (tensor_frag
+             p q x y)) =
+         frag_add
+           (map_frag (algebra_product alg) ((p + q) - &1)
+              (tensor_frag (p - &1) q
+                 (SND (complex_of (algebra_complex alg)) p x) y))
+           (frag_cmul (sign_power p)
+              (map_frag (algebra_product alg) ((p + q) - &1)
+                 (tensor_frag p (q - &1) x
+                    (SND (complex_of (algebra_complex alg)) q y))))`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VALID_ALGEBRA_FACTS) THEN
+  MP_TAC(ASSUME `valid_chain_map (algebra_product alg)`) THEN
+  REWRITE_TAC[VALID_CHAIN_MAP_ALT] THEN
+  DISCH_THEN(MP_TAC o SPECL [`p + q:int`; `tensor_frag p q x y`] o
+    CONJUNCT2 o CONJUNCT2) THEN
+  ASM_SIMP_TAC[TENSOR_FRAG_CARRIER; TENSOR_PRODUCT_DIFFERENTIAL] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[MAP_FRAG_ADDITIVE; MAP_FRAG_CMUL]);;
+
+(* d_v d_h + d_h d_v = 0 on the words *)
+let BAR_DIFFERENTIALS_ANTICOMMUTE = prove
+ (`!alg. valid_algebra alg /\ degree_one_cycles (algebra_complex alg)
+         ==> !l n. complex_member (vertical_bar (algebra_complex alg)) n
+                     (Abar l)
+                   ==> frag_add
+                         (SND (complex_of (vertical_bar
+                           (algebra_complex alg)))
+                            (n - &1)
+                            (map_frag (horizontal_bar_differential
+                                         (vertical_bar
+                                           (algebra_complex alg))
+                                         alg) n (frag_of (Abar l))))
+                         (map_frag (horizontal_bar_differential
+                                      (vertical_bar
+                                        (algebra_complex alg))
+                                      alg) (n - &1)
+                            (SND (complex_of
+                                    (vertical_bar
+                                      (algebra_complex alg))) n
+                               (frag_of (Abar l)))) =
+                       frag_0`,
+  GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VALID_ALGEBRA_FACTS) THEN
+  MP_TAC(SPEC `alg:algebra` HORIZONTAL_BAR_MAP) THEN
+  MP_TAC(SPEC `algebra_complex alg` VERTICAL_BAR_VALID) THEN
+  ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
+  SUBGOAL_THEN
+   `!m w. w IN group_carrier
+             (FST (complex_of (vertical_bar (algebra_complex alg))) m)
+          ==> map_frag (horizontal_bar_differential
+                          (vertical_bar (algebra_complex alg))
+                            alg) m w IN
+              group_carrier
+                (FST (complex_of (vertical_bar (algebra_complex alg)))
+                   (m - &1)) /\
+              SND (complex_of (vertical_bar (algebra_complex
+                alg))) m w IN
+              group_carrier
+                (FST (complex_of (vertical_bar (algebra_complex alg)))
+                   (m - &1))`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN ASM_SIMP_TAC[DIFFERENTIAL_IN_CARRIER] THEN
+    MP_TAC(ISPECL [`horizontal_bar_differential
+      (vertical_bar (algebra_complex alg)) alg`; `m:int`;
+      `w:generator frag`] MAP_FRAG_IN_CARRIER) THEN
+    ASM_REWRITE_TAC[HORIZONTAL_BAR_CLAUSES; INT_ARITH `m + --
+      &1 = m - &1`];
+    ALL_TAC] THEN
+  LIST_INDUCT_TAC THENL
+   [REWRITE_TAC[map_frag; FRAG_EXTEND_OF; HORIZONTAL_BAR_CLAUSES;
+      SND_COMPLEX_OF_GENERATOR; VERTICAL_BAR_DIFFERENTIAL_CLAUSES;
+      COMBINATION_ZERO; FRAG_EXTEND_0;
+        COMPLEX_DIFFERENTIAL_ADDITIVE] THEN
+    CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `h:graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `d:int` (X_CHOOSE_THEN `c:generator`
+    SUBST_ALL_TAC)) THEN
+  X_GEN_TAC `n:int` THEN
+  DISCH_THEN(STRIP_ASSUME_TAC o MATCH_MP VERTICAL_BAR_CONS) THEN
+  FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+    is_eq(concl th) && is_var(lhs(concl th)))) THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `bar_word_degree t`) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  (* the letter c, its differential, and the case d = 1 *)
+  SUBGOAL_THEN
+   `SND (complex_of (algebra_complex alg)) d (frag_of c) IN
+    group_carrier (FST (complex_of (algebra_complex alg)) (d - &1)) /\
+    (d = &1 ==> SND (complex_of (algebra_complex alg)) d (frag_of c) =
+                frag_0)`
+  STRIP_ASSUME_TAC THENL
+   [ASM_SIMP_TAC[DIFFERENTIAL_IN_CARRIER] THEN
+    REWRITE_TAC[SND_COMPLEX_OF_GENERATOR] THEN
+    ASM_MESON_TAC[degree_one_cycles];
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`algebra_complex alg`; `d:int`; `bar_word_degree t`;
+    `c:generator`; `t:graded_generator list`]
+    VERTICAL_BAR_DIFFERENTIAL_GENERATOR) THEN
+  ASM_REWRITE_TAC[GSYM(CONJUNCT1 SND_COMPLEX_OF_GENERATOR)] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[MAP_FRAG_CMUL; MAP_FRAG_ADDITIVE] THEN
+  (* d_h [d c | w] = (-1)^d (m(d c, w) + [d c | d_h w]) *)
+  SUBGOAL_THEN
+   `map_frag (horizontal_bar_differential
+                (vertical_bar (algebra_complex alg)) alg)
+      ((d + &1 + bar_word_degree t) - &1)
+      (bar_prefix_frag (d - &1)
+         (SND (complex_of (algebra_complex alg)) d (frag_of c))
+         (frag_of (Abar t))) =
+    frag_cmul (sign_power d)
+      (frag_add
+         (bar_multiply (algebra_product alg) (d - &1)
+            (SND (complex_of (algebra_complex alg)) d (frag_of c))
+            (frag_of (Abar t)))
+         (bar_prefix_frag (d - &1)
+            (SND (complex_of (algebra_complex alg)) d (frag_of c))
+            (map_frag (horizontal_bar_differential
+                         (vertical_bar (algebra_complex alg)) alg)
+               (bar_word_degree t) (frag_of (Abar t)))))`
+  SUBST1_TAC THENL
+   [ASM_CASES_TAC `d = &1` THENL
+     [ASM_SIMP_TAC[BAR_PREFIX_FRAG_CLAUSES; MAP_FRAG_ADDITIVE] THEN
+      REWRITE_TAC[bar_multiply; FRAG_EXTEND_OF] THEN
+      MP_TAC(ISPEC `t:graded_generator list`
+        (CONJUNCT2 (CONJUNCT2 (cases "generator")))) THEN
+      DISCH_THEN(DISJ_CASES_THEN2 SUBST1_TAC (X_CHOOSE_THEN
+        `h':graded_generator` (X_CHOOSE_THEN `t':graded_generator list`
+          SUBST1_TAC))) THEN
+      TRY(MP_TAC(ISPEC `h':graded_generator`
+        (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+      DISCH_THEN(X_CHOOSE_THEN `e:int` (X_CHOOSE_THEN `y:generator`
+        SUBST1_TAC))) THEN
+      REWRITE_TAC[GSYM bar_multiply; BAR_MULTIPLY_CLAUSES;
+        TENSOR_FRAG_CLAUSES; MAP_FRAG_ADDITIVE;
+          BAR_PREFIX_FRAG_CLAUSES] THEN
+      CONV_TAC FRAG_MODULE;
+      ALL_TAC] THEN
+    MP_TAC(SPECL [`alg:algebra`; `d - &1`; `bar_word_degree t`;
+      `SND (complex_of (algebra_complex alg)) d (frag_of c)`;
+      `frag_of (Abar t)`] HORIZONTAL_BAR_FRAG) THEN
+    ASM_REWRITE_TAC[INT_ARITH `(d - &1) + &1 + m = (d + &1 + m) - &1`;
+      INT_ARITH `(d - &1) + &1 = d`] THEN
+    ANTS_TAC THENL [ASM_INT_ARITH_TAC; SIMP_TAC[]];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `t:graded_generator list`
+    (CONJUNCT2 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(DISJ_CASES_THEN2 SUBST_ALL_TAC (X_CHOOSE_THEN
+    `h':graded_generator` (X_CHOOSE_THEN `t':graded_generator list`
+      SUBST_ALL_TAC))) THENL
+   [REWRITE_TAC[SND_COMPLEX_OF_GENERATOR;
+     VERTICAL_BAR_DIFFERENTIAL_CLAUSES;
+      COMBINATION_ZERO; BAR_PREFIX_FRAG_CLAUSES; BAR_MULTIPLY_CLAUSES;
+      MAP_FRAG_ADDITIVE] THEN
+    REWRITE_TAC[map_frag; FRAG_EXTEND_OF; HORIZONTAL_BAR_CLAUSES;
+      COMBINATION_ZERO; FRAG_EXTEND_0; BAR_PREFIX_FRAG_CLAUSES;
+      COMPLEX_DIFFERENTIAL_ADDITIVE] THEN
+    CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `h':graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `e:int` (X_CHOOSE_THEN `y:generator`
+    SUBST_ALL_TAC)) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VERTICAL_BAR_CONS o check
+    (fun th -> can (term_match [] `complex_member v k (Abar
+      (CONS h l))`)
+                 (concl th))) THEN
+  FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+    try lhs(concl th) = `bar_word_degree (CONS (Deg e y) t')`
+    with Failure _ -> false)) THEN
+  SUBGOAL_THEN
+   `SND (complex_of (algebra_complex alg)) e (frag_of
+     y) IN group_carrier (FST (complex_of (algebra_complex alg))
+     (e - &1)) /\
+    map_frag (algebra_product alg) (d + e) (tensor_frag d e (frag_of c)
+      (frag_of y)) IN group_carrier (FST (complex_of (algebra_complex
+      alg)) (d + e))`
+  STRIP_ASSUME_TAC THENL [ASM_SIMP_TAC[DIFFERENTIAL_IN_CARRIER];
+    ALL_TAC] THEN
+  (* d_h [c | w] = e_c ([c . y | t'] + [c | d_h w]) *)
+  MP_TAC(SPECL [`alg:algebra`; `d:int`; `(e + &1 + bar_word_degree t')`;
+    `c:generator`;
+    `CONS (Deg e y) t'`] HORIZONTAL_BAR_GENERATOR) THEN
+  ASM_REWRITE_TAC[BAR_MULTIPLY_CLAUSES] THEN DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[COMPLEX_DIFFERENTIAL_ADDITIVE;
+    SND_COMPLEX_OF_GENERATOR] THEN
+  REWRITE_TAC[GSYM(CONJUNCT1 SND_COMPLEX_OF_GENERATOR)] THEN
+  SUBGOAL_THEN `(d + e) + &1 + bar_word_degree
+    t' = (d + &1 + (e + &1 + bar_word_degree t')) - &1 /\
+                d + &1 + (e + &1 + bar_word_degree
+                  t') - &1 = (d + &1 + (e + &1 + bar_word_degree
+                  t')) - &1 /\
+                (d - &1) + e = (d + e) - &1 /\
+                d + (e - &1) = (d + e) - &1`
+  (fun th -> REWRITE_TAC[th] THEN ASSUME_TAC th) THENL
+   [INT_ARITH_TAC; ALL_TAC] THEN
+  (* d_v [c . y | t'] *)
+  MP_TAC(SPECL [`algebra_complex alg`; `d + e:int`; `bar_word_degree
+    t'`; `map_frag (algebra_product alg) (d + e) (tensor_frag d e
+    (frag_of c) (frag_of y))`; `frag_of (Abar t')`]
+    VERTICAL_BAR_DIFFERENTIAL_FRAG) THEN
+  ASM_REWRITE_TAC[] THEN
+  ANTS_TAC THENL [ASM_INT_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
+  (* d_v [c | d_h w] *)
+  MP_TAC(SPECL [`algebra_complex alg`; `d:int`;
+    `(e + &1 + bar_word_degree t') - &1`; `frag_of (c:generator)`;
+    `map_frag (horizontal_bar_differential (vertical_bar
+      (algebra_complex alg)) alg) (e + &1 + bar_word_degree t') (frag_of
+      (Abar (CONS (Deg e y) t')))`] VERTICAL_BAR_DIFFERENTIAL_FRAG) THEN
+  ASM_SIMP_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  (* d_h [c | d_v w] *)
+  MP_TAC(SPECL [`alg:algebra`; `d:int`; `(e + &1 + bar_word_degree
+    t') - &1`; `frag_of (c:generator)`;
+    `SND (complex_of (vertical_bar (algebra_complex alg)))
+      (e + &1 + bar_word_degree t') (frag_of (Abar (CONS (Deg e y)
+      t')))`] HORIZONTAL_BAR_FRAG) THEN
+  ASM_SIMP_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  (* m(c, d_v w) = - [c . d y | t'] + e_y [c . y | d_v t'] *)
+  SUBGOAL_THEN
+   `bar_multiply (algebra_product alg) d (frag_of c) (SND (complex_of
+     (vertical_bar (algebra_complex alg))) (e + &1 + bar_word_degree t')
+     (frag_of (Abar (CONS (Deg e y) t')))) =
+    frag_add
+      (frag_neg (bar_prefix_frag ((d + e) - &1)
+         (map_frag (algebra_product alg) ((d + e) - &1)
+            (tensor_frag d (e - &1) (frag_of c) (SND (complex_of
+              (algebra_complex alg)) e (frag_of y)))) (frag_of
+              (Abar t'))))
+      (frag_cmul (sign_power (e + &1))
+         (bar_prefix_frag (d + e) (map_frag (algebra_product alg)
+           (d + e) (tensor_frag d e (frag_of c) (frag_of y)))
+            (SND (complex_of (vertical_bar (algebra_complex alg)))
+              (bar_word_degree t') (frag_of (Abar t')))))`
+  SUBST1_TAC THENL
+   [MP_TAC(SPECL [`algebra_complex alg`; `e:int`; `bar_word_degree t'`;
+     `y:generator`;
+      `t':graded_generator list`]
+        VERTICAL_BAR_DIFFERENTIAL_GENERATOR) THEN
+    ASM_REWRITE_TAC[GSYM(CONJUNCT1 SND_COMPLEX_OF_GENERATOR)] THEN
+    DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[BAR_MULTIPLY_LINEAR] THEN
+    MP_TAC(ISPECL [`algebra_complex alg`; `algebra_product alg`;
+      `d:int`; `e - &1`; `frag_of (c:generator)`;
+      `SND (complex_of (algebra_complex alg)) e (frag_of y)`;
+        `frag_of (Abar t')`; `bar_word_degree t'`]
+        BAR_MULTIPLY_PREFIX) THEN
+    MP_TAC(ISPECL [`algebra_complex alg`; `algebra_product alg`;
+      `d:int`; `e:int`; `frag_of (c:generator)`;
+      `frag_of (y:generator)`;
+      `SND (complex_of (vertical_bar (algebra_complex alg)))
+        (bar_word_degree t') (frag_of (Abar t'))`;
+        `bar_word_degree t' - &1`]
+      BAR_MULTIPLY_PREFIX) THEN
+    ASM_SIMP_TAC[DIFFERENTIAL_IN_CARRIER];
+    ALL_TAC] THEN
+  (* the rule of Leibniz *)
+  MP_TAC(SPECL [`alg:algebra`; `d:int`; `e:int`;
+    `frag_of (c:generator)`;
+    `frag_of (y:generator)`] ALGEBRA_LEIBNIZ) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  (* the induction hypothesis *)
+  SUBGOAL_THEN
+   `map_frag (horizontal_bar_differential (vertical_bar (algebra_complex
+     alg)) alg) ((e + &1 + bar_word_degree t') - &1) (SND (complex_of
+     (vertical_bar (algebra_complex alg))) (e + &1 + bar_word_degree t')
+     (frag_of (Abar (CONS (Deg e y) t')))) =
+    frag_neg (SND (complex_of (vertical_bar (algebra_complex alg)))
+      ((e + &1 + bar_word_degree t') - &1) (map_frag
+      (horizontal_bar_differential (vertical_bar (algebra_complex alg))
+      alg) (e + &1 + bar_word_degree t') (frag_of (Abar (CONS (Deg e
+      y) t')))))`
+  SUBST1_TAC THENL
+   [FIRST_X_ASSUM(MP_TAC o check (fun th ->
+      can (term_match [] `frag_add a b = frag_0:generator frag`)
+        (concl th))) THEN
+    CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES; BAR_MULTIPLY_CLAUSES;
+    SIGN_POWER_PRODUCT] THEN
+  SUBST1_TAC(SPEC `d:int` SIGN_POWER_PREDECESSOR) THEN
+  DISJ_CASES_THEN SUBST1_TAC (SPEC `d + &1` SIGN_POWER_CASES) THEN
+  CONV_TAC FRAG_MODULE);;
+
 (* ------------------------------------------------------------------------- *)
 (* Theorem "VALID_BAR".                                                      *)
 (* ------------------------------------------------------------------------- *)
@@ -1513,7 +2241,86 @@ let VALID_BAR = prove
         ==> valid_complex (vertical_bar a)) /\
    (!alg. valid_algebra alg /\ degree_one_cycles (algebra_complex alg)
           ==> valid_complex (bar alg))`,
-  HOLE_TAC);;
+  CONJ_TAC THENL [ACCEPT_TAC VERTICAL_BAR_VALID; ALL_TAC] THEN
+  GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VALID_ALGEBRA_FACTS) THEN
+  MP_TAC(SPEC `alg:algebra` HORIZONTAL_BAR_MAP) THEN
+  MP_TAC(SPEC `algebra_complex alg` VERTICAL_BAR_VALID) THEN
+  ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
+  REWRITE_TAC[bar; bar_of_vertical] THEN
+  MATCH_MP_TAC VALID_PERTURBED_COMPLEX THEN
+  ASM_REWRITE_TAC[HORIZONTAL_BAR_CLAUSES] THEN
+  MP_TAC(ISPECL [`vertical_bar (algebra_complex alg)`;
+    `horizontal_bar_differential (vertical_bar (algebra_complex
+      alg)) alg`]
+    PERTURBED_COMPLEX_PARTS) THEN
+  ASM_REWRITE_TAC[HORIZONTAL_BAR_CLAUSES] THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `!n x. x IN group_carrier
+             (FST (complex_of (vertical_bar (algebra_complex alg))) n)
+          ==> SND (complex_of (perturbed_complex
+                 (vertical_bar (algebra_complex alg))
+                 (horizontal_bar_differential
+                    (vertical_bar (algebra_complex alg)) alg))) n x =
+              frag_add
+                (SND (complex_of (vertical_bar (algebra_complex
+                  alg))) n x)
+                (map_frag (horizontal_bar_differential
+                             (vertical_bar (algebra_complex
+                               alg)) alg) n x)`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN MATCH_MP_TAC PERTURBED_DIFFERENTIAL THEN
+    ASM_SIMP_TAC[];
+    ALL_TAC] THEN
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN
+   `SND (complex_of (vertical_bar (algebra_complex alg))) n x IN
+    group_carrier
+      (FST (complex_of (vertical_bar (algebra_complex alg)))
+        (n - &1)) /\
+    map_frag (horizontal_bar_differential
+                (vertical_bar (algebra_complex alg)) alg) n x IN
+    group_carrier
+      (FST (complex_of (vertical_bar (algebra_complex alg))) (n - &1))`
+  STRIP_ASSUME_TAC THENL
+   [ASM_SIMP_TAC[DIFFERENTIAL_IN_CARRIER] THEN
+    MP_TAC(ISPECL [`horizontal_bar_differential
+      (vertical_bar (algebra_complex alg)) alg`; `n:int`;
+      `x:generator frag`] MAP_FRAG_IN_CARRIER) THEN
+    ASM_REWRITE_TAC[HORIZONTAL_BAR_CLAUSES; INT_ARITH `m + --
+      &1 = m - &1`];
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[CARRIER_COMPLEX_OF_CLOSED] THEN
+  REWRITE_TAC[COMPLEX_DIFFERENTIAL_ADDITIVE; MAP_FRAG_ADDITIVE] THEN
+  UNDISCH_TAC
+   `x IN group_carrier
+      (FST (complex_of (vertical_bar (algebra_complex alg))) n)` THEN
+  REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM] THEN
+  SPEC_TAC(`x:generator frag`,`x:generator frag`) THEN
+  MATCH_MP_TAC FRAG_INDUCTION THEN
+  REWRITE_TAC[COMPLEX_DIFFERENTIAL_ADDITIVE; MAP_FRAG_ADDITIVE] THEN
+  REPEAT CONJ_TAC THENL
+   [CONV_TAC FRAG_MODULE;
+    ALL_TAC;
+    REPEAT GEN_TAC THEN DISCH_THEN MP_TAC THEN
+      CONV_TAC FRAG_MODULE] THEN
+  X_GEN_TAC `g:generator` THEN REWRITE_TAC[IN_ELIM_THM] THEN
+  DISCH_TAC THEN
+  FIRST_ASSUM(X_CHOOSE_THEN `l:graded_generator list`
+    (SUBST_ALL_TAC o CONJUNCT1) o
+      REWRITE_RULE[VERTICAL_BAR_MEMBER]) THEN
+  MP_TAC(SPEC `algebra_complex alg`
+    VERTICAL_BAR_DIFFERENTIAL_SQUARE) THEN
+  MP_TAC(SPEC `alg:algebra` HORIZONTAL_BAR_SQUARE) THEN
+  MP_TAC(SPEC `alg:algebra` BAR_DIFFERENTIALS_ANTICOMMUTE) THEN
+  ASM_REWRITE_TAC[] THEN
+  REPEAT(DISCH_THEN(MP_TAC o SPECL [`l:graded_generator list`; `n:int`])
+    THEN ASM_REWRITE_TAC[] THEN DISCH_TAC) THEN
+  ASM_REWRITE_TAC[] THEN
+  FIRST_X_ASSUM(MP_TAC o check (fun th ->
+    can (term_match [] `frag_add a b = frag_0:generator frag`)
+      (concl th))) THEN
+  CONV_TAC FRAG_MODULE);;
 
 (* ------------------------------------------------------------------------- *)
 (* Lemma "The bar of a reduction".                                           *)
@@ -1532,7 +2339,8 @@ let BAR_REDUCTION = prove
                (Rdct c d f g h)) /\
           reduction_top (bar_reduction (vertical_bar c) (vertical_bar d)
                            (Rdct c d f g h)) = vertical_bar c /\
-          reduction_bottom (bar_reduction (vertical_bar c) (vertical_bar d)
+          reduction_bottom (bar_reduction (vertical_bar c)
+            (vertical_bar d)
                               (Rdct c d f g h)) = vertical_bar d) /\
    (!e. valid_equivalence e /\ degree_one_cycles (equivalence_top e)
         ==> valid_equivalence
@@ -1569,11 +2377,13 @@ let VALID_BAR_EFHM = prove
      ==> valid_efhm (bar_efhm alg (bar alg) q) /\
          efhm_complex (bar_efhm alg (bar alg) q) = bar alg /\
          (!n x. complex_member
-                  (effective_complex (efhm_effective (bar_efhm alg (bar alg)
+                  (effective_complex (efhm_effective (bar_efhm
+                    alg (bar alg)
                      q))) n x
                 ==> &0 <= n) /\
          complex_member
-           (equivalence_top (efhm_equivalence (bar_efhm alg (bar alg) q))) =
+           (equivalence_top (efhm_equivalence (bar_efhm alg (bar
+             alg) q))) =
          complex_member
            (vertical_bar (equivalence_top (efhm_equivalence q)))`,
   HOLE_TAC);;
