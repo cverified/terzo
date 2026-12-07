@@ -45,3 +45,16 @@ The four were done together, from 2026-12-03 17:50 to 22:35, by Claude
   with evaluation tests; `tests/run.ml`, 49 tests, all pass, 5 minutes),
   `proof/simplicial_groups.ml` to `proof/twisted_products.ml`, 5,440
   lines; `ml/terzo.ml` (everything) loads in 153 s.
+- **M7** (2026-12-07 13:45, from 10:57): `VALID_NERVE_GROUP`,
+  `VALID_CLASSIFYING_SET`, `VALID_CLASSIFYING_GROUP`,
+  `IS_SPACE_CLASSIFYING_SPACE` and `IS_SPACE_EILENBERG_MACLANE_SPACE`
+  (for a reduced group whose space has `degree_one_cycles` on its top,
+  which the nerves have and the classifying space gives back), by
+  presentations with the classical faces and degeneracies, the
+  linearity of the Eilenberg-Zilber maps over `C(G)` and two special
+  perturbation lemmas (`doc/bp-m7.tex`, refereed);
+  `port/algebras.ml` to `port/eilenberg_maclane_spaces.ml` (880
+  lines, with evaluation tests; `tests/run.ml`, 69 tests, all pass, 5
+  minutes), `proof/presentations.ml` to
+  `proof/eilenberg_maclane_spaces.ml`, 21,900 lines; `ml/terzo.ml`
+  (everything) loads in 236 s.

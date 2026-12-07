@@ -311,44 +311,29 @@ and the induction in `VALID_TWISTING_PERTURBATION`);
 
 ### M7. Classifying spaces and Eilenberg-MacLane spaces
 
-Port: `algebras`, `bar`, `classifying_spaces`,
-`eilenberg_maclane_spaces`.  The nerve of `Z` and of `Z/m` is a valid
-abelian simplicial group, with `circle_reduction`; `W-bar G` is one
-when `G` is abelian; `universal_contraction` is a contraction of the
-total space; the bar construction with `bar_bound`;
-`IS_SPACE_CLASSIFYING_SPACE`, `IS_SPACE_EILENBERG_MACLANE_SPACE`.
-
-The blueprint is `doc/bp-m7.tex` (2026-12-07).  What it settles:
-
-- **Two hypotheses** of `IS_SPACE_CLASSIFYING_SPACE`, both also in
-  its conclusion, so that the tower goes up by induction: the group is
-  reduced (`reduced_simplicial_set`), and the differential of the top
-  complex of the equivalence of its space vanishes in degree 1
-  (`degree_one_cycles (space_top sg)`), without which the vertical bar
-  complex of that top is not a complex.
-- **The proof files**, in this order: `proof/presentations.ml` (the
-  simplicial identities with degeneracies; a simplicial set, or group,
-  that is presented by lists with classical faces and degeneracies is
-  valid), `proof/nerves.ml` (`VALID_NERVE_GROUP`, the circle
-  reduction, the space of the nerve), `proof/classifying_sets.ml`
-  (`gbar_lists`, `gbar_face`, `gbar_degeneracy`, `gbar_positions`, the
-  invariants of `normalize_gbar_loop` and `gbar_list_loop`,
-  `VALID_CLASSIFYING_SET`, `VALID_CLASSIFYING_GROUP`, the universal
-  twisting, the cone `gbar_cons`), `proof/algebras.ml`
-  (`valid_algebra`; the product and the actions as shuffle products;
-  the Eilenberg-Zilber maps, and so the maps of Brown, are linear over
-  the algebra, by the naturality of the perturbation lemma; the
-  associativity is a corollary), `proof/bar.ml` (`VALID_BAR`,
-  `VALID_BAR_EFHM`), `proof/classifying_spaces.ml` (the contraction,
-  the twisting by the bar construction, the two reductions,
-  `IS_SPACE_CLASSIFYING_SPACE`) and
-  `proof/eilenberg_maclane_spaces.ml`.  The first three are
-  independent of the next two, so they can be proved in parallel.
-- **No function of Terzo changes** for this milestone, beyond what
-  commit 8e5404c did with measurements (rule 8): `normalize_gbar` is
-  proved as the loop with three accumulators that it is.
-- `classifying_space` is not evaluated in the logic; the tests stop
-  at its parts (the list is at the end of the chapter).
+Done: see `MILESTONES.md`.  The blueprint is `doc/bp-m7.tex`.  The
+theorems are in `ml/proof/`: `presentations.ml` (a simplicial set or
+group presented by lists with the classical faces and degeneracies is
+valid: `PRESENTATION`, `PRESENTATION_GROUP`), `nerves.ml`
+(`VALID_NERVE_GROUP`, `degree_one_cycles`, `reduced_simplicial_set`,
+the circle reduction, `NERVE_SPACE`), `classifying_sets.ml`
+(`VALID_CLASSIFYING_SET`, `VALID_CLASSIFYING_GROUP`,
+`UNIVERSAL_TWISTING`, the cone `gbar_cone`), `algebras.ml`
+(`valid_algebra`, `VALID_SIMPLICIAL_GROUP_ALGEBRA`, the linearity of
+the Eilenberg-Zilber maps and of Brown's maps over `C(G)`), `bar.ml`
+(`VALID_BAR`, `BAR_REDUCTION`, `VALID_BAR_EFHM`),
+`classifying_spaces.ml` (`LOW_DEGREES`, the contraction, the twisting
+by the bar construction, `CLASSIFYING_LEFT_REDUCTION`,
+`CLASSIFYING_RIGHT_REDUCTION`, `IS_SPACE_CLASSIFYING_SPACE`) and
+`eilenberg_maclane_spaces.ml` (`VALID_EILENBERG_MACLANE_TOWER`,
+`IS_SPACE_EILENBERG_MACLANE_SPACE`).  For M8 and later: the
+hypotheses `reduced_simplicial_set` and `degree_one_cycles (space_top
+sg)` of `IS_SPACE_CLASSIFYING_SPACE` come back in its conclusion; a
+series is bounded by a filtration of the words
+(`BAR_LENGTH_FILTRATION_ITER`, `left_left_filtration`), and an
+identity on the carrier of a tensor product is proved on the tensors
+of two generators (`TENSOR_GENERATOR_INDUCT`); `classifying_space` is
+not evaluated in the logic, the tests stop at its parts.
 
 ### M8. Loop spaces
 

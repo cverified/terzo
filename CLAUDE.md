@@ -915,6 +915,40 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
     that are needed.  `MATCH_CONV` leaves a `match` on a pair with a
     constructor partly unreduced; `UNWIND_CONV`, `EXISTS_UNIQUE_REFL`
     and `SELECT_REFL` finish it.
+- **M7 is done** (2026-12-07): `VALID_NERVE_GROUP`,
+  `VALID_CLASSIFYING_SET`, `VALID_CLASSIFYING_GROUP`,
+  `IS_SPACE_CLASSIFYING_SPACE` and `IS_SPACE_EILENBERG_MACLANE_SPACE`,
+  in 21,900 lines of proof; `ml/terzo.ml` now loads in 236 s.  The
+  only change of the OCaml text was that `nerve_lists` ends for
+  `n <= 0` instead of only for `n = 0` (rule 8): `H_0..11(K(Z/2, 4))`
+  took 7.87, 7.68 and 7.68 s before and 7.81, 7.76 and 7.72 s after,
+  and `H_0..10(K(Z/2, 3))` 1.27, 1.08 and 1.07 s before and 1.11,
+  1.09 and 1.09 s after.  What was learned:
+  - A formal statement written for the skeleton can be weaker than
+    the blueprint: `BAR_TWISTED_COMPLEXES` lacked part (c) of Lemma
+    barpert, which the right reduction needs; found when that proof
+    was planned, and repaired to the blueprint before the agents used
+    it.
+  - Load each file in a fresh clone after `hol-land`: a helper that
+    an agent put after its first use (`MAP_FRAG_GENERATOR`) loaded in
+    the sessions that had it already, but not from scratch.
+  - An induction principle among the assumptions (conclusion `P x`
+    with `P` a variable) makes `ASM_SIMP_TAC` loop, because `P x`
+    matches every term: state it as a theorem
+    (`TENSOR_GENERATOR_INDUCT`) and use it with `MATCH_MP_TAC`.
+  - `ASM_REWRITE_TAC` after `MP_TAC` of an instance of an assumption
+    rewrites the instance to `T`: discharge its hypotheses with
+    `ANTS_TAC`.  The defining equations of abbreviations are best
+    turned around (`expression = v`), so that `ASM_REWRITE_TAC` does
+    not expand them; `EXPAND_TAC "v"` takes any assumption `t = v`
+    (also `map_target h = v`).
+  - In HOL Light `p + &1 - &1` is `p + (&1 - &1)` and `d + &1 + m` is
+    `d + (&1 + m)`; and `MATCH_CONV` under a lambda (`ALL` of a
+    `match`) mangles the term, so for words `VERTICAL_BAR_CONS` is
+    used instead.
+  - Agents (three at a time) proved groups of lemmas once the
+    statements and the skeleton were fixed, 20 to 60 minutes each;
+    the milestone took about three hours from the statements.
 
 ## Reference material
 
