@@ -949,6 +949,12 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   - Agents (three at a time) proved groups of lemmas once the
     statements and the skeleton were fixed, 20 to 60 minutes each;
     the milestone took about three hours from the statements.
+  - The review of the statements (section 6 of the plan) found that
+    `VALID_EILENBERG_MACLANE_TOWER` did not say which groups the tower
+    holds, which M9 needs for `whitehead_twisting` and the blueprint's
+    remark after the theorem claimed: it now says that the group of
+    element 0 is `nerve_group m` and that of element `i` the
+    `classifying_group` of element `i - 1`.
 
 ## Reference material
 

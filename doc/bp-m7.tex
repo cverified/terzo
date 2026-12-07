@@ -1837,8 +1837,10 @@ ag = Sab g /\ valid_abelian_simplicial_group ag /\ is_space s /\
 space_simplicial_set s = F /\
 reduced_simplicial_set F /\ degree_one_cycles (space_top s)
 \end{holtext}
-(\hol{F} for \hol{group_simplicial_set g};
-\hol{VALID_EILENBERG_MACLANE_TOWER}). Hence
+(\hol{F} for \hol{group_simplicial_set g}). The group of its element~0
+is \oc{nerve_group m}, and the group of its element~\(i\), for
+\(1\le i<n\), is \oc{classifying_group} of the group of the element
+\(i-1\) (\hol{VALID_EILENBERG_MACLANE_TOWER}). Hence
 \begin{holtext}
 !m n. &0 <= m /\ &1 <= n
       ==> is_space (eilenberg_maclane_space m n)
@@ -1846,7 +1848,8 @@ reduced_simplicial_set F /\ degree_one_cycles (space_top s)
 \end{theorem}
 \begin{pf}{\ref{thm:nervespace}, \ref{thm:nerve}, \ref{thm:wbargroup},
 \ref{thm:classifying}}
-By induction on~\(n\). For \(n=1\) the list is \oc{[nerve_space m]}:
+By induction on~\(n\). For \(n=1\) the list is \oc{[nerve_space m]},
+whose group is \oc{nerve_group m}:
 Theorems \ref{thm:nerve} and~\ref{thm:nervespace}. For \(n>1\) the
 tower for \(n-1\) has \(n-1\) pairs, and its last one, the element
 \(n-2\), is some \((\text{\oc{Sab g}},s)\) with the properties. The new
@@ -1854,7 +1857,10 @@ pair is \oc{classifying_group (Sab g)}, a valid abelian simplicial
 group with the simplicial set \oc{classifying_simplicial_set g}
 (Theorem~\ref{thm:wbargroup}), and \oc{classifying_space g s}, which by
 Theorem~\ref{thm:classifying} is a space with that simplicial set, is
-reduced, and has \hol{degree_one_cycles} of its top. The space
+reduced, and has \hol{degree_one_cycles} of its top. It is appended
+at the end, so the elements \(0\) to \(n-2\) are those of the tower
+for \(n-1\), and the group of the new element \(n-1\) is
+\oc{classifying_group} of the group of the element \(n-2\). The space
 \oc{eilenberg_maclane_space m n} is the second component of the element
 \(n-1\) of the tower.
 \end{pf}
