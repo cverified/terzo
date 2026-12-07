@@ -57,4 +57,4 @@ The four were done together, from 2026-12-03 17:50 to 22:35, by Claude
   lines, with evaluation tests; `tests/run.ml`, 69 tests, all pass, 5
   minutes), `proof/presentations.ml` to
   `proof/eilenberg_maclane_spaces.ml`, 21,900 lines; `ml/terzo.ml`
-  (everything) loads in 236 s.
+  (everything) loads in 240 s.

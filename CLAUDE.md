@@ -918,7 +918,7 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
 - **M7 is done** (2026-12-07): `VALID_NERVE_GROUP`,
   `VALID_CLASSIFYING_SET`, `VALID_CLASSIFYING_GROUP`,
   `IS_SPACE_CLASSIFYING_SPACE` and `IS_SPACE_EILENBERG_MACLANE_SPACE`,
-  in 21,900 lines of proof; `ml/terzo.ml` now loads in 236 s.  The
+  in 21,900 lines of proof; `ml/terzo.ml` now loads in 240 s.  The
   only change of the OCaml text was that `nerve_lists` ends for
   `n <= 0` instead of only for `n = 0` (rule 8): `H_0..11(K(Z/2, 4))`
   took 7.87, 7.68 and 7.68 s before and 7.81, 7.76 and 7.72 s after,
