@@ -3126,4 +3126,276 @@ let LOOP_TENSOR_CONTRACTION = prove
                      x) /\
                 (n = &0 ==> map_frag chi' n x = frag_0) /\
                 map_frag chi' (n + &1) (map_frag chi' n x) = frag_0)`,
-  HOLE_TAC);;
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  (* r is the twisted Eilenberg-Zilber reduction, from the chains of T *)
+  MP_TAC(SPEC `canonical_twisting X (loop_group X)`
+    VALID_TWISTED_EILENBERG_ZILBER) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `r':reduction` (X_CHOOSE_THEN
+    `dl':linear_map` (CONJUNCTS_THEN2 MP_TAC STRIP_ASSUME_TAC))) THEN
+  REWRITE_TAC[PAIR_EQ; injectivity "perturbation"] THEN
+  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN (SUBST_ALL_TAC o SYM)) THEN
+  MP_TAC(ISPEC `r:reduction` (cases "reduction")) THEN
+  DISCH_THEN(X_CHOOSE_THEN `c0:chain_complex` (X_CHOOSE_THEN
+    `d:chain_complex` (X_CHOOSE_THEN `f1:linear_map` (X_CHOOSE_THEN
+      `g1:linear_map` (X_CHOOSE_THEN `h1:linear_map`
+        SUBST_ALL_TAC))))) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[reduction_top; reduction_bottom;
+    reduction_f; reduction_g; reduction_h]) THEN
+  FIRST_X_ASSUM(ASSUME_TAC o SYM o check (fun th ->
+    lhs(concl th) = `d:chain_complex`)) THEN
+  REWRITE_TAC[reduction_top; reduction_bottom; reduction_f; reduction_g;
+    reduction_h] THEN
+  FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+    concl th = `c0 = chains (twisted_product
+      (canonical_twisting X (loop_group X)))`)) THEN
+  (* Theorem "The contraction" (a)-(c) *)
+  MP_TAC(ISPECL [`X:simplicial_set`;
+    `Rdct (chains (twisted_product (canonical_twisting X
+      (loop_group X))))
+       d f1 g1 h1`; `dl:linear_map`; `bb:int->generator->int`;
+    `chains (twisted_product (canonical_twisting X (loop_group X)))`;
+    `twisted_product_contraction X (chains (twisted_product
+       (canonical_twisting X (loop_group X))))`] LOOP_CONTRACTION) THEN
+  ASM_REWRITE_TAC[reduction_h] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 STRIP_ASSUME_TAC (CONJUNCTS_THEN2
+    (LABEL_TAC "uc") (LABEL_TAC "ch"))) THEN
+  ABBREV_TAC `chi = twisted_product_contraction X (chains
+    (twisted_product (canonical_twisting X (loop_group X))))` THEN
+  ABBREV_TAC `c = chains (twisted_product
+    (canonical_twisting X (loop_group X)))` THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[valid_reduction] o
+    check (fun th -> concl th = `valid_reduction (Rdct c d f1 g1 h1)`))
+  THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP REDUCTION_CARRIERS) THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "fc") (CONJUNCTS_THEN2
+    (LABEL_TAC "gc") (CONJUNCTS_THEN2 (LABEL_TAC "hc") (CONJUNCTS_THEN2
+      (LABEL_TAC "dc") (LABEL_TAC "dd" o CONJUNCT1))))) THEN
+  SUBGOAL_THEN
+   `(!n x. x IN group_carrier (FST (complex_of c) n)
+           ==> SND (complex_of d) n (map_frag f1 n x) =
+               map_frag f1 (n - &1) (SND (complex_of c) n x)) /\
+    (!n x. x IN group_carrier (FST (complex_of d) n)
+           ==> SND (complex_of c) n (map_frag g1 n x) =
+               map_frag g1 (n - &1) (SND (complex_of d) n x))`
+  (CONJUNCTS_THEN2 (LABEL_TAC "fd") (LABEL_TAC "gd")) THENL
+   [MP_TAC(SPEC `f1:linear_map` VALID_CHAIN_MAP_ALT) THEN
+    MP_TAC(SPEC `g1:linear_map` VALID_CHAIN_MAP_ALT) THEN
+    ASM_REWRITE_TAC[] THEN SIMP_TAC[];
+    ALL_TAC] THEN
+  (* epsilon, the projection of the chains of T on degree 0:
+     d chi + chi d = 1 - epsilon, by (b), and epsilon chi = 0 *)
+  SUBGOAL_THEN
+   `!n x. x IN group_carrier (FST (complex_of c) n)
+          ==> frag_add (SND (complex_of c) (n + &1) (map_frag chi n x))
+                (map_frag chi (n - &1) (SND (complex_of c) n x)) =
+              frag_sub x (degree_zero_projection n x) /\
+              degree_zero_projection (n + &1) (map_frag chi n x) =
+              frag_0`
+  (LABEL_TAC "eps") THENL
+   [SUBGOAL_THEN `!n t. complex_member c n t ==> &0 <= n` ASSUME_TAC
+    THENL
+     [REPEAT STRIP_TAC THEN
+      MATCH_MP_TAC CHAINS_MEMBER_NONNEG THEN
+      EXISTS_TAC `twisted_product (canonical_twisting X (loop_group X))`
+      THEN EXISTS_TAC `t:generator` THEN ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    REPEAT GEN_TAC THEN DISCH_TAC THEN
+    USE_THEN "uc" (MP_TAC o SPECL [`n:int`; `x:generator frag`]) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "xid") (CONJUNCTS_THEN2
+      (LABEL_TAC "x0") (K ALL_TAC))) THEN
+    REWRITE_TAC[degree_zero_projection] THEN
+    ASM_CASES_TAC `n < &0` THENL
+     [(* in negative degrees the chains of T are 0 *)
+      SUBGOAL_THEN `x:generator frag = frag_0` SUBST1_TAC THENL
+       [MATCH_MP_TAC CARRIER_NEGATIVE_DEGREE THEN
+        EXISTS_TAC `c:chain_complex` THEN EXISTS_TAC `n:int` THEN
+        ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[];
+        ALL_TAC] THEN
+      REWRITE_TAC[MAP_FRAG_ADDITIVE; COMPLEX_DIFFERENTIAL_ADDITIVE] THEN
+      REPEAT COND_CASES_TAC THEN CONV_TAC FRAG_MODULE;
+      ALL_TAC] THEN
+    SUBGOAL_THEN `~(n + &1 = &0)` (fun th -> REWRITE_TAC[th]) THENL
+     [ASM_ARITH_TAC; ALL_TAC] THEN
+    ASM_CASES_TAC `n = &0` THENL
+     [(* in degree 0, chi is 0 and the differential lands in degree
+         -1 *)
+      FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+        concl th = `n:int = &0`)) THEN
+      REWRITE_TAC[] THEN
+      USE_THEN "x0" (fun th -> REWRITE_TAC[MATCH_MP th
+        (REFL `&0`)]) THEN
+      SUBGOAL_THEN `SND (complex_of c) (&0) x = frag_0` SUBST1_TAC THENL
+       [MATCH_MP_TAC CARRIER_NEGATIVE_DEGREE THEN
+        EXISTS_TAC `c:chain_complex` THEN EXISTS_TAC `&0 - &1` THEN
+        ASM_SIMP_TAC[DIFFERENTIAL_IN_CARRIER] THEN
+        CONJ_TAC THENL [ASM_MESON_TAC[]; ASM_ARITH_TAC];
+        ALL_TAC] THEN
+      REWRITE_TAC[MAP_FRAG_ADDITIVE; COMPLEX_DIFFERENTIAL_ADDITIVE] THEN
+      CONV_TAC FRAG_MODULE;
+      (* in the degrees n >= 1, (b) *)
+      ASM_REWRITE_TAC[] THEN
+      SUBGOAL_THEN `&1 <= n` ASSUME_TAC THENL
+        [ASM_ARITH_TAC; ALL_TAC] THEN
+      USE_THEN "xid" (fun th -> REWRITE_TAC[MATCH_MP th
+        (ASSUME `&1 <= n`)]) THEN
+      CONV_TAC FRAG_MODULE];
+    ALL_TAC] THEN
+  (* (d): chi' is a valid map, as a composite (Lemma "Operations on
+     maps") *)
+  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[valid_chain_map] o
+    check (fun th -> concl th = `valid_chain_map f1`)) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[valid_chain_map] o
+    check (fun th -> concl th = `valid_chain_map g1`)) THEN
+  MP_TAC(ISPECL [`chi:linear_map`; `g1:linear_map`] VALID_COMPOSE_MAPS)
+  THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`f1:linear_map`; `compose_maps chi g1`]
+    VALID_COMPOSE_MAPS_MEMOIZED) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[INT_ADD_LID; INT_ADD_RID] THEN
+  SUBGOAL_THEN
+   `!n x. x IN group_carrier (FST (complex_of d) n)
+          ==> map_frag (compose_maps_memoized f1 (compose_maps
+            chi g1)) n x
+              = map_frag f1 (n + &1) (map_frag chi n (map_frag
+                g1 n x)) /\
+              map_frag g1 n x IN group_carrier (FST (complex_of c) n) /\
+              map_frag chi n (map_frag g1 n x) IN
+              group_carrier (FST (complex_of c) (n + &1))`
+  (LABEL_TAC "X") THENL
+   [REPEAT GEN_TAC THEN DISCH_TAC THEN
+    MP_TAC(ISPECL [`chi:linear_map`; `n:int`; `map_frag g1 n x`]
+      MAP_FRAG_IN_CARRIER) THEN
+    USE_THEN "gc" (MP_TAC o SPECL [`n:int`; `x:generator frag`]) THEN
+    ASM_SIMP_TAC[INT_ADD_LID; INT_ADD_RID];
+    ALL_TAC] THEN
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  USE_THEN "X" (MP_TAC o SPECL [`n:int`; `x:generator frag`]) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 SUBST1_TAC STRIP_ASSUME_TAC) THEN
+  ABBREV_TAC `z = map_frag g1 n x` THEN
+  USE_THEN "uc" (MP_TAC o SPECL [`n:int`; `z:generator frag`]) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "zid") (CONJUNCTS_THEN2
+    (LABEL_TAC "z0") STRIP_ASSUME_TAC)) THEN
+  REPEAT CONJ_TAC THENL
+   [(* D chi' + chi' D = f' (d chi + chi d) g' = 1 - f' epsilon g',
+       which is the identity in the degrees n >= 1 *)
+    DISCH_TAC THEN
+    USE_THEN "X" (MP_TAC o SPECL [`n - &1`; `SND (complex_of d)
+      n x`]) THEN
+    ANTS_TAC THENL
+     [USE_THEN "dd" MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    DISCH_THEN(SUBST1_TAC o CONJUNCT1) THEN
+      REWRITE_TAC[INT_SUB_ADD] THEN
+    USE_THEN "gd" (MP_TAC o SPECL [`n:int`; `x:generator frag`]) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+    USE_THEN "fd" (MP_TAC o SPECL [`n + &1`; `map_frag chi n z`]) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    DISCH_THEN SUBST1_TAC THEN
+    REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`;
+      GSYM(CONJUNCT1(CONJUNCT2(SPEC_ALL MAP_FRAG_ADDITIVE)))] THEN
+    USE_THEN "eps" (fun th -> REWRITE_TAC[CONJUNCT1(MATCH_MP th
+      (ASSUME `z IN group_carrier (FST (complex_of c) n)`))]) THEN
+    ASM_SIMP_TAC[degree_zero_projection; MAP_FRAG_ADDITIVE;
+      INT_ARITH `&1 <= n ==> ~(n = &0)`;
+      FRAG_MODULE `frag_sub (x:generator frag) frag_0 = x`] THEN
+    EXPAND_TAC "z" THEN
+    FIRST_X_ASSUM(MATCH_MP_TAC o check (fun th ->
+      can (term_match [] `map_frag f1 n (map_frag g1 n x) = x`)
+        (snd(dest_imp(snd(strip_forall(concl th))))))) THEN
+    ASM_REWRITE_TAC[];
+    (* chi' is 0 in degree 0, where chi is 0 *)
+    DISCH_TAC THEN
+    USE_THEN "z0" (fun th -> REWRITE_TAC[MATCH_MP th
+      (ASSUME `n = &0`)]) THEN
+    REWRITE_TAC[MAP_FRAG_ADDITIVE];
+    ALL_TAC] THEN
+  (* chi' chi' = f' chi (1 - d h' - h' d) chi g' = - f' chi d h' chi g'
+     = - f' (1 - epsilon - d chi) h' chi g', which is 0 by f' h' = 0,
+     epsilon = 0 in the degrees >= 2 and chi h' = 0 *)
+  USE_THEN "X" (MP_TAC o SPECL [`n + &1`;
+    `map_frag f1 (n + &1) (map_frag chi n z)`]) THEN
+  ANTS_TAC THENL
+   [USE_THEN "fc" MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  DISCH_THEN(SUBST1_TAC o CONJUNCT1) THEN
+  ASM_CASES_TAC `n < &0` THENL
+   [(* in negative degrees the chains of T are 0 *)
+    SUBGOAL_THEN `z:generator frag = frag_0` SUBST1_TAC THENL
+     [MATCH_MP_TAC CARRIER_NEGATIVE_DEGREE THEN
+      EXISTS_TAC `c:chain_complex` THEN EXISTS_TAC `n:int` THEN
+      ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
+      MATCH_MP_TAC CHAINS_MEMBER_NONNEG THEN
+      EXISTS_TAC `twisted_product (canonical_twisting X (loop_group X))`
+      THEN EXISTS_TAC `g:generator` THEN ASM_REWRITE_TAC[];
+      REWRITE_TAC[MAP_FRAG_ADDITIVE]];
+    ALL_TAC] THEN
+  ABBREV_TAC `w = map_frag chi n z` THEN
+  (* g' f' = 1 - d h' - h' d *)
+  SUBGOAL_THEN
+   `map_frag g1 (n + &1) (map_frag f1 (n + &1) w) =
+    frag_sub w
+      (frag_add (SND (complex_of c) ((n + &1) + &1)
+                   (map_frag h1 (n + &1) w))
+         (map_frag h1 ((n + &1) - &1) (SND (complex_of c) (n + &1) w)))`
+  SUBST1_TAC THENL
+   [FIRST_ASSUM(MP_TAC o SPECL [`n + &1`; `w:generator frag`] o
+      check (fun th -> can (find_term ((=) `frag_sub:generator frag->
+        generator frag->generator frag`)) (concl th) &&
+        can (find_term ((=) `h1:linear_map`)) (concl th) &&
+        is_forall (concl th))) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`; MAP_FRAG_ADDITIVE] THEN
+  (* chi chi = 0 *)
+  ASM_REWRITE_TAC[] THEN
+  (* chi h' d = 0 *)
+  SUBGOAL_THEN `SND (complex_of c) (n + &1) w IN
+                group_carrier (FST (complex_of c) n)` ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`c:chain_complex`; `n + &1`; `w:generator frag`]
+      DIFFERENTIAL_IN_CARRIER) THEN
+    ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`];
+    ALL_TAC] THEN
+  USE_THEN "ch" (MP_TAC o SPECL [`n:int`;
+    `SND (complex_of c) (n + &1) w`]) THEN
+  ANTS_TAC THENL
+   [FIRST_ASSUM ACCEPT_TAC; DISCH_THEN(SUBST1_TAC o CONJUNCT2)] THEN
+  (* chi d = 1 - epsilon - d chi on y = h' w, of degree n + 2 *)
+  SUBGOAL_THEN `map_frag h1 (n + &1) w IN
+                group_carrier (FST (complex_of c) ((n + &1) + &1))`
+  ASSUME_TAC THENL
+   [FIRST_X_ASSUM(MATCH_MP_TAC o check (fun th -> aconv (concl th)
+      `!n x. x IN group_carrier (FST (complex_of c) n)
+        ==> map_frag h1 n x IN group_carrier (FST (complex_of c)
+              (n + &1))`)) THEN
+    FIRST_ASSUM ACCEPT_TAC;
+    ALL_TAC] THEN
+  USE_THEN "eps" (MP_TAC o CONJUNCT1 o C MATCH_MP
+    (ASSUME `map_frag h1 (n + &1) w IN
+             group_carrier (FST (complex_of c) ((n + &1) + &1))`)) THEN
+  REWRITE_TAC[INT_ARITH `((n + &1) + &1) - &1 = n + &1`] THEN
+  (* chi h' = 0 *)
+  USE_THEN "ch" (MP_TAC o SPECL [`n + &1`; `w:generator frag`]) THEN
+  ANTS_TAC THENL
+   [FIRST_ASSUM ACCEPT_TAC; DISCH_THEN(SUBST1_TAC o CONJUNCT2)] THEN
+  REWRITE_TAC[COMPLEX_DIFFERENTIAL_ADDITIVE;
+    degree_zero_projection] THEN
+  ASM_SIMP_TAC[INT_ARITH `~(n < &0) ==> ~((n + &1) + &1 = &0)`] THEN
+  REWRITE_TAC[FRAG_MODULE `frag_add frag_0 a = b
+    <=> a = b:generator frag`] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[FRAG_MODULE `frag_sub y frag_0 = y:generator frag`;
+    MAP_FRAG_ADDITIVE] THEN
+  (* f' h' = 0 *)
+  FIRST_X_ASSUM(MP_TAC o SPECL [`n + &1`; `w:generator frag`] o
+    check (fun th -> aconv (concl th)
+      `!n x. x IN group_carrier (FST (complex_of c) n)
+             ==> map_frag f1 (n + &1) (map_frag h1 n x) = frag_0`))
+  THEN
+  ANTS_TAC THENL [FIRST_ASSUM ACCEPT_TAC; DISCH_THEN SUBST1_TAC] THEN
+  CONV_TAC FRAG_MODULE);;
