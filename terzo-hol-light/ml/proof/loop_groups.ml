@@ -1850,15 +1850,6 @@ let LOOP_WORD_ABSM = prove
   REWRITE_TAC[loop_word] THEN CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
   REWRITE_TAC[]);;
 
-(* s_(j :: J) = s_j s_J *)
-let DEGENERATE_DGOP_CONS_ONCE = prove
- (`!j J b. degenerate (Dgop (CONS j J)) b =
-           degenerate_once j (degenerate (Dgop J) b)`,
-  REPEAT GEN_TAC THEN
-  STRUCT_CASES_TAC(SPEC `b:abstract_simplex` ABSM_CASES) THEN
-  REWRITE_TAC[degenerate; degenerate_once;
-    compose_degeneracies; ITLIST]);;
-
 (* S_J maps L_m to L_(m + |J|), for J valid in dimension m + |J|: Lemma
    letters (b) applied index by index *)
 let LOOP_WORDS_DEGENERATE = prove
@@ -1899,7 +1890,7 @@ let LOOP_WORDS_DEGENERATE = prove
     e:int). (degenerate (Dgop t) b,e)) l`
     o el 2 o CONJUNCTS) THEN
   ASM_REWRITE_TAC[loop_degeneracy_word; MAP_LETTERS;
-    DEGENERATE_DGOP_CONS_ONCE; INT_ADD_ASSOC]);;
+    DEGENERATE_DGOP_CONS; INT_ADD_ASSOC]);;
 
 (* a degeneracy valid in dimension n with n indices is s_(n-1) ... s_0 *)
 let FULL_DEGENERACY_DOWN = prove

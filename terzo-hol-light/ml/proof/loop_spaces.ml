@@ -1657,21 +1657,6 @@ let FRAG_SUB_EQ_ZERO = prove
   REWRITE_TAC[FRAG_EQ; DEST_FRAG_SUB; DEST_FRAG_0; FUN_EQ_THM;
     INT_SUB_0]);;
 
-(* a valid map whose source and target have the members of c and d
-   maps the carriers of c to those of d, shifted by its degree *)
-let MAP_FRAG_CARRIER_MEMBERS = prove
- (`!m c d n x.
-     valid_map m /\ complex_member (map_source m) = complex_member c /\
-     complex_member (map_target m) = complex_member d /\
-     x IN group_carrier (FST (complex_of c) n)
-     ==> map_frag m n x IN
-         group_carrier (FST (complex_of d) (n + map_degree m))`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`m:linear_map`; `n:int`; `x:generator frag`]
-    MAP_FRAG_IN_CARRIER) THEN
-  ASM_REWRITE_TAC[CARRIER_COMPLEX_OF] THEN
-  ASM_MESON_TAC[CARRIER_COMPLEX_OF]);;
-
 (* ------------------------------------------------------------------------- *)
 (* Lemma "The slants commute with the Eilenberg-Zilber maps".                *)
 (* ------------------------------------------------------------------------- *)
@@ -1925,21 +1910,6 @@ let DEGENERACY_ZERO_DERIVATIVE_BOUNDED = prove
   ANTS_TAC THENL [ASM_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
   REWRITE_TAC[] THEN COND_CASES_TAC THEN ASM_ARITH_TAC);;
 
-(* a repeat of a list survives a derivative, one position later *)
-let REPEATS_DERIVATIVE = prove
- (`!l t. repeats_at l t ==> repeats_at (derivative_monotone l) (SUC t)`,
-  REWRITE_TAC[repeats_at; derivative_monotone; LENGTH; LENGTH_MAP;
-    LT_SUC] THEN
-  REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  REWRITE_TAC[prove(`!n (h:int) t. EL (SUC n) (CONS h t) = EL n t`,
-    REWRITE_TAC[EL; TL])] THEN
-  ASM_SIMP_TAC[EL_MAP; ARITH_RULE `SUC t < n ==> t < n`]);;
-
-(* the operator 0 has every type *)
-let OPERATOR_TYPE_ZERO = prove
- (`!k1 k2 m1 m2. operator_type k1 k2 m1 m2 frag_0`,
-  REWRITE_TAC[operator_type; FRAG_SUPPORT_0; NOT_IN_EMPTY]);;
-
 (* the step of equation shufflefront, bp-m8.tex: A . theta' replaces a
    pair (mu^(N), 0^N @ nu) by (mu^(N+1), 0^(N+1) @ nu); mu^(N) is the
    N-th derivative ITER N derivative_monotone mu *)
@@ -2009,7 +1979,7 @@ let SHUFFLE_FRONT = prove
   INDUCT_TAC THENL
    [REPEAT STRIP_TAC THEN
      EXISTS_TAC `frag_0:(int list#int list)frag` THEN
-    REWRITE_TAC[OPERATOR_TYPE_ZERO; FRAG_SUPPORT_0; NOT_IN_EMPTY;
+    REWRITE_TAC[OPERATOR_TYPE_0; FRAG_SUPPORT_0; NOT_IN_EMPTY;
       INT_SUB_RZERO;
       FRAG_MODULE `frag_add x frag_0 = x:(int list#int list)frag`] THEN
     REWRITE_TAC[list_init; INT_LT_REFL; NUM_OF_INT_OF_NUM;
@@ -2066,7 +2036,7 @@ let SHUFFLE_FRONT = prove
         ALL_TAC] THEN
       ASM_CASES_TAC `q = &0` THENL
        [ASM_SIMP_TAC[SHUFFLE_FAMILY_NEGATIVE; INT_ARITH `&0 - &1 < &0`;
-          OPERATOR_CALCULUS_LINEAR; OPERATOR_TYPE_ZERO];
+          OPERATOR_CALCULUS_LINEAR; OPERATOR_TYPE_0];
         ALL_TAC] THEN
       MP_TAC(SPECL [`r:int`; `q - &1`] SHUFFLE_FAMILY_TYPE) THEN
       ANTS_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
@@ -2099,7 +2069,7 @@ let SHUFFLE_FRONT = prove
       check (fun th -> is_forall (concl th))) THEN
     STRIP_TAC THEN EXISTS_TAC `SUC t` THEN ASM_REWRITE_TAC[LT_SUC] THEN
     MATCH_MP_TAC(CONJUNCT1 REPEATS_AT_COMPOSE) THEN
-      MATCH_MP_TAC REPEATS_DERIVATIVE THEN
+      MATCH_MP_TAC DERIVATIVE_REPEATS_AT THEN
     ASM_REWRITE_TAC[];
     ALL_TAC] THEN
   ASM_CASES_TAC `q = &0` THENL
@@ -2967,20 +2937,6 @@ let SLANT_SHIH = prove
   MP_TAC(SPEC `&N:int` (CONJUNCT1 SIGN_POWER_VALUES)) THEN
   CONV_TAC INT_RING);;
 
-(* the indices of the degeneracy of an abstract member of dimension n
-   are in [0, n - 1] *)
-let DEGENERACY_INDEX_RANGE = prove
- (`!X n a j.
-     abstract_member X n a /\
-     MEM j (degeneracy_indices (absm_degeneracy a))
-     ==> &0 <= j /\ j < n`,
-  REPEAT GEN_TAC THEN
-  STRUCT_CASES_TAC(SPEC `a:abstract_simplex` ABSM_CASES) THEN
-  STRUCT_CASES_TAC(SPEC `d:degeneracy` DGOP_CASES) THEN
-  REWRITE_TAC[ABSTRACT_MEMBER_ABSM; DEGENERACY_VALID_PAIRWISE;
-    absm_degeneracy; degeneracy_indices; GSYM ALL_MEM] THEN
-  MESON_TAC[]);;
-
 (* Definition step: psi_(n,N) = [N, ..., n] ends with a step, and its
    front is psi_(n-1,N) *)
 let BACK_FACE_STEP = prove
@@ -3225,7 +3181,7 @@ let TWISTING_PERTURBATION_PAIR = prove
   REWRITE_TAC[disjoint_degeneracies; GSYM EX_MEM] THEN
   DISCH_THEN(X_CHOOSE_THEN `j:int` STRIP_ASSUME_TAC) THEN
   MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `u:abstract_simplex`;
-    `j:int`] DEGENERACY_INDEX_RANGE) THEN
+    `j:int`] DEGENERACY_INDEX_BOUNDS) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
   MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `u:abstract_simplex`;
     `j:int`] FACE_OF_DEGENERACY_INDEX) THEN
@@ -3845,7 +3801,7 @@ let BROWN_COLINEAR = prove
                     (n - &1))` ASSUME_TAC THENL
      [MP_TAC(ISPECL [`dl0:linear_map`; `cm:chain_complex`;
         `cm:chain_complex`; `n:int`; `z:generator frag`]
-        MAP_FRAG_CARRIER_MEMBERS) THEN
+        MAP_FRAG_CARRIER_ENDS) THEN
       ASM_REWRITE_TAC[INT_ARITH `n + -- &1 = n - &1`];
       ALL_TAC] THEN
     USE_THEN "B2" (MATCH_MP_TAC o SPEC `n - &1`) THEN CONJ_TAC THENL
@@ -5059,7 +5015,7 @@ let COBAR_TWISTING_PERTURBATION = prove
       (chains X) (chains (group_simplicial_set (loop_group X))))`;
       TENSOR_PRODUCT_CLAUSES] THEN
     REWRITE_TAC[VERTICAL_COBAR_MEMBER; injectivity "generator";
-      UNWIND_THM1; ALL_APPEND; ALL_COBAR_LETTERS; ALL;
+      UNWIND_THM1; ALL_APPEND; ALL_BAR_LETTERS; ALL;
       COBAR_WORD_DEGREE_APPEND; COBAR_WORD_DEGREE_CLAUSES; INT_GE;
       INT_ADD_RID] THEN
     RULE_ASSUM_TAC(REWRITE_RULE[INT_GE]) THEN
@@ -5426,7 +5382,7 @@ let COBAR_TWISTING_PERTURBATION = prove
    [ASM_SIMP_TAC[COMPLEX_DIFFERENTIAL_CARRIER] THEN
     MP_TAC(ISPECL [`dt:linear_map`; `c:chain_complex`;
       `c:chain_complex`;
-      `n:int`; `x:generator frag`] MAP_FRAG_CARRIER_MEMBERS) THEN
+      `n:int`; `x:generator frag`] MAP_FRAG_CARRIER_ENDS) THEN
     ASM_REWRITE_TAC[INT_ARITH `n + -- &1 = n - &1`];
     ALL_TAC] THEN
   USE_THEN "DP" (fun th -> REWRITE_TAC[MATCH_MP th (ASSUME

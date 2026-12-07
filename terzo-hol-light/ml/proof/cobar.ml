@@ -135,19 +135,6 @@ let VERTICAL_COBAR_MEMBER = prove
   REWRITE_TAC[distinctness "generator"; injectivity "generator"] THEN
   MESON_TAC[]);;
 
-(* the condition on the letters of a cobar word, letter by letter *)
-let ALL_COBAR_LETTERS = prove
- (`(!c. ALL (\x. match x with Deg d y -> d >= &1
-   /\ complex_member c d y)
-          [] <=> T) /\
-   (!c d y t.
-      ALL (\x. match x with Deg d y -> d >= &1 /\ complex_member c d y)
-        (CONS (Deg d y) t) <=>
-      d >= &1 /\ complex_member c d y /\
-      ALL (\x. match x with Deg d y -> d >= &1
-        /\ complex_member c d y) t)`,
-  REWRITE_TAC[ALL; CONJ_ASSOC]);;
-
 (* a word whose letters have degrees at least 1 has a degree that is not
    negative, and at least its length if the degrees are at least 2 *)
 let COBAR_WORD_DEGREE_LOWER = prove
@@ -158,13 +145,13 @@ let COBAR_WORD_DEGREE_LOWER = prove
              (ALL (\y. match y with Deg d u -> &2 <= d) l
               ==> &(LENGTH l) <= cobar_word_degree l)`,
   GEN_TAC THEN LIST_INDUCT_TAC THEN
-  REWRITE_TAC[ALL_COBAR_LETTERS; LENGTH;
+  REWRITE_TAC[ALL_BAR_LETTERS; LENGTH;
     COBAR_WORD_DEGREE_CLAUSES] THENL
    [INT_ARITH_TAC; ALL_TAC] THEN
   MP_TAC(ISPEC `h:graded_generator` (CONJUNCT1 (CONJUNCT2 (cases
     "generator")))) THEN
   STRIP_TAC THEN ASM_REWRITE_TAC[COBAR_WORD_DEGREE_CLAUSES;
-    ALL_COBAR_LETTERS; ALL] THEN
+    ALL_BAR_LETTERS; ALL] THEN
   STRIP_TAC THEN
   FIRST_X_ASSUM(fun th -> FIRST_ASSUM(MP_TAC o MATCH_MP th)) THEN
   UNDISCH_TAC `a0 >= &1` THEN
@@ -296,7 +283,7 @@ let COBAR_PREFIX_COMBINATION = prove
     DISCH_THEN(fun th -> FIRST_X_ASSUM(MP_TAC o C MATCH_MP th)) THEN
     STRIP_TAC THEN ASM_REWRITE_TAC[VERTICAL_COBAR_MEMBER] THEN
     EXISTS_TAC `CONS (Deg d c) ws` THEN
-    REWRITE_TAC[ALL_COBAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
+    REWRITE_TAC[ALL_BAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
     SUBGOAL_THEN `complex_member a d c /\
                   complex_member (vertical_cobar a) m (Allp ws)`
     MP_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
@@ -540,7 +527,7 @@ let VERTICAL_COBAR_DIFFERENTIAL_VALID = prove
     STRIP_ASSUME_TAC) THEN
   FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o
     check (fun th -> rhs(concl th) = `l':graded_generator list`)) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[ALL_COBAR_LETTERS;
+  RULE_ASSUM_TAC(REWRITE_RULE[ALL_BAR_LETTERS;
     COBAR_WORD_DEGREE_CLAUSES]) THEN
   REPEAT(FIRST_X_ASSUM(CONJUNCTS_THEN ASSUME_TAC o
     check (is_conj o concl))) THEN
@@ -566,7 +553,7 @@ let VERTICAL_COBAR_DIFFERENTIAL_VALID = prove
   MP_TAC(SPECL [`c:chain_complex`; `[Deg d a]`; `n - (d - &1) - &1`;
     `differential (vertical_cobar c) (n - (d - &1)) (Allp t)`]
     PREFIX_LETTERS_VALID) THEN
-  ASM_REWRITE_TAC[ALL_COBAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
+  ASM_REWRITE_TAC[ALL_BAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
   REWRITE_TAC[INT_ARITH `((d - &1) + &0) + n - (d - &1) - &1 =
     n - &1`] THEN
   STRIP_TAC THEN
@@ -610,7 +597,7 @@ let VERTICAL_COBAR_DIFFERENTIAL_GENERATOR = prove
   MP_TAC(SPECL [`c:chain_complex`; `[Deg d a]`; `m - &1`;
     `differential (vertical_cobar c) m (Allp ws)`]
     PREFIX_LETTERS_VALID) THEN
-  ASM_REWRITE_TAC[ALL_COBAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES; INT_GE;
+  ASM_REWRITE_TAC[ALL_BAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES; INT_GE;
     INT_ARITH `((d - &1) + &0) + m - &1 = ((d - &1) + m) - &1`] THEN
   DISCH_TAC THEN
   REWRITE_TAC[list_length; SIGN_POWER_MINUS_PLUS] THEN
@@ -906,7 +893,7 @@ let HORIZONTAL_COBAR_VALID = prove
   X_GEN_TAC `n:int` THEN
   REWRITE_TAC[HORIZONTAL_COBAR_CLAUSES] THEN
   REWRITE_TAC[VERTICAL_COBAR_MEMBER; injectivity "generator";
-    UNWIND_THM1; ALL_COBAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
+    UNWIND_THM1; ALL_BAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
   STRIP_TAC THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `n - (d - &1)`) THEN
   REWRITE_TAC[VERTICAL_COBAR_MEMBER; injectivity "generator";
@@ -917,7 +904,7 @@ let HORIZONTAL_COBAR_VALID = prove
     `n - (d - &1) - &1`;
     `horizontal_cobar_word_differential (coproduct clgb) (n - (d - &1))
        t`] PREFIX_LETTERS_VALID) THEN
-  ASM_REWRITE_TAC[ALL_COBAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
+  ASM_REWRITE_TAC[ALL_BAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
   REWRITE_TAC[INT_ARITH `((d - &1) + &0) + n - (d - &1) - &1 =
     n - &1`] THEN
   DISCH_TAC THEN
@@ -957,7 +944,7 @@ let HORIZONTAL_COBAR_VALID = prove
     `Tnpr (Deg p x) (Deg q y)`] COMBINATION_IN_TERMS) THEN
   ASM_SIMP_TAC[TENSOR_PRODUCT_CLAUSES] THEN STRIP_TAC THEN
   ASM_REWRITE_TAC[VERTICAL_COBAR_MEMBER; injectivity "generator";
-    UNWIND_THM1; ALL_COBAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
+    UNWIND_THM1; ALL_BAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
   ASM_INT_ARITH_TAC);;
 
 (* the terms of the horizontal differential for the first letter a of
@@ -1025,7 +1012,7 @@ let HORIZONTAL_COBAR_FIRST_VALID = prove
     (coalgebra_complex clgb)) m
     (Allp t)` THEN
   ASM_REWRITE_TAC[VERTICAL_COBAR_MEMBER; injectivity "generator";
-    UNWIND_THM1; ALL_COBAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
+    UNWIND_THM1; ALL_BAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
   STRIP_TAC THEN ASM_REWRITE_TAC[INT_GE] THEN ASM_INT_ARITH_TAC);;
 
 (* rewrite the chain of the first add_combinations x y of the goal to
@@ -1073,7 +1060,7 @@ let HORIZONTAL_COBAR_GENERATOR = prove
     `apply_map_generator (horizontal_cobar_differential
        (vertical_cobar (coalgebra_complex clgb)) clgb) m (Allp ws)`]
     PREFIX_LETTERS_VALID) THEN
-  ASM_REWRITE_TAC[ALL_COBAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES; INT_GE;
+  ASM_REWRITE_TAC[ALL_BAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES; INT_GE;
     INT_ARITH `((d - &1) + &0) + m - &1 = ((d - &1) + m) - &1`] THEN
   DISCH_TAC THEN
   REWRITE_TAC[map_frag; FRAG_EXTEND_OF] THEN
@@ -1202,7 +1189,7 @@ let COBAR_MAP_VALID = prove
     MP_TAC(ISPECL [`complex_member (vertical_cobar b)`; `&0`; `Allp []`]
       COMBINATION_GENERATOR) THEN
     REWRITE_TAC[VERTICAL_COBAR_MEMBER; injectivity "generator";
-      UNWIND_THM1; ALL_COBAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
+      UNWIND_THM1; ALL_BAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
     SIMP_TAC[];
     ALL_TAC] THEN
   MP_TAC(ISPEC `h:graded_generator`
@@ -1211,7 +1198,7 @@ let COBAR_MAP_VALID = prove
     SUBST_ALL_TAC)) THEN
   X_GEN_TAC `n:int` THEN
   REWRITE_TAC[VERTICAL_COBAR_MEMBER; injectivity "generator";
-    UNWIND_THM1; ALL_COBAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
+    UNWIND_THM1; ALL_BAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
   STRIP_TAC THEN
   REWRITE_TAC[SPECL [`vertical_cobar a`; `vertical_cobar b`;
     `f:linear_map`; `n:int`; `n - (d - &1)`]
@@ -1582,12 +1569,12 @@ let COBAR_HOMOTOPY_TERMS_VALID = prove
   REWRITE_TAC[GSYM(SPECL [`vertical_cobar a`; `vertical_cobar a`;
     `gf:linear_map`; `cobar_word_degree t`]
     (CONJUNCT1(CONJUNCT2 COBAR_MAP_CLAUSES)))] THEN
-  REPEAT GEN_TAC THEN REWRITE_TAC[ALL_COBAR_LETTERS] THEN STRIP_TAC THEN
+  REPEAT GEN_TAC THEN REWRITE_TAC[ALL_BAR_LETTERS] THEN STRIP_TAC THEN
   CONJ_TAC THENL
    [ALL_TAC;
     FIRST_X_ASSUM(MP_TAC o SPECL [`CONS (Deg d c) before`;
       `e:int`]) THEN
-    ASM_REWRITE_TAC[ALL_COBAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
+    ASM_REWRITE_TAC[ALL_BAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
     MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
     AP_TERM_TAC THEN INT_ARITH_TAC] THEN
   MP_TAC(SPECL [`a:chain_complex`; `a:chain_complex`; `gf:linear_map`]
@@ -1850,7 +1837,7 @@ let VERTICAL_COBAR_CONS = prove
          frag_of c IN group_carrier (FST (complex_of a) d)`,
   REPEAT GEN_TAC THEN
   REWRITE_TAC[VERTICAL_COBAR_MEMBER; injectivity "generator";
-    UNWIND_THM1; ALL_COBAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
+    UNWIND_THM1; ALL_BAR_LETTERS; COBAR_WORD_DEGREE_CLAUSES] THEN
   STRIP_TAC THEN
   ASM_REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM; FRAG_SUPPORT_OF;
     SING_SUBSET] THEN
