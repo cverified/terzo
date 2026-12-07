@@ -152,10 +152,16 @@ let right_degree_bound (_ : int) (g : generator) : int =
   | Tnpr (_, Deg (q, _)) -> q + 1
   | _ -> invalid_arg "right_degree_bound: not a tensor"
 
-(* the loop space G X of a 1-reduced space X (one vertex and no
-   non-degenerate 1-simplex; precondition, of which E_1 = 0 for the
-   effective complex E of X is checked) with its effective homology.
-   Kenzo: loop-space, loop-space-efhm *)
+(* the loop space G X of a 1-reduced space X with its effective
+   homology.  Preconditions: X has one vertex and no non-degenerate
+   1-simplex; the effective complex E of X has E_1 = 0 (this one is
+   checked); and the differential of the top complex of the equivalence
+   of X vanishes in degree 1 (the vertical cobar complex of that top
+   needs it).  The result satisfies them again when X has no
+   non-degenerate 2-simplex either, E_2 = 0, and the differential of
+   that top complex vanishes in degree 2 too: so G can be applied m
+   times to a space that has all this in the degrees 1 to m, such as
+   the sphere S^(m+1).  Kenzo: loop-space, loop-space-efhm *)
 let loop_space (sx : space) : space =
   let (Space (x, ex)) = sx in
   let cx = efhm_complex ex in

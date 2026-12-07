@@ -286,6 +286,24 @@ let loop_space_tests =
        List.for_all (fun n ->
            equivalence_identities e n (top n) (gs n) (basis b n))
          [0; 1; 2; 3; 4]);
+    (* the top complex of the effective homology of G S3 has the
+       generator y1 of degree 1, the differential of y2: so the
+       vertical cobar complex of it, which the second loop space needs,
+       has letters of degree 1 *)
+    check "the vertical cobar of the top complex of a loop space"
+      (let (Efhm (e, _)) = space_efhm ls3 in
+       let v = vertical_cobar "v" (equivalence_top e) in
+       let s3 = Deg (3, Gmsm (Cell "s3")) in
+       let unit = Tnpr (Deg (0, Gmsm (Cell "*")), Deg (0, Gmsm (Loop []))) in
+       let y1 = Deg (1, Bcnc (Allp [s3])) in
+       let y2 = Deg (2, Bcnb (Tnpr (Deg (2, Allp [s3]), Deg (0, unit)))) in
+       List.for_all (fun (n, w) ->
+           complex_member v n (Allp w)
+           && differential_stays_in_complex v n [Allp w]
+           && differential_squares_to_zero v n [Allp w])
+         [(0, [y1]); (1, [y2]); (1, [y1; y2]); (1, [y2; y1]);
+          (2, [y2; y2])]
+       && not (combination_is_zero (differential v 1 (Allp [y2]))));
   ]
 
 (* the Serre effective homology of total spaces: S3 x_tau G S3 is

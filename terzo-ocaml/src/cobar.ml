@@ -3,8 +3,9 @@
    Kenzo: cobar.lisp.
 
    A generator of Cobar C in degree n is a cobar word
-   Allp [Deg (d1, c1); ...; Deg (dk, ck)] with ci in C_di, di >= 2 and
-   n = (d1 - 1) + ... + (dk - 1); Kenzo stores di - 1.  The signs follow
+   Allp [Deg (d1, c1); ...; Deg (dk, ck)] with ci in C_di, di >= 1 and
+   n = (d1 - 1) + ... + (dk - 1); Kenzo stores di - 1.  For the chains
+   of a 1-reduced simplicial set di >= 2, as C_1 = 0.  The signs follow
    Kenzo. *)
 
 open Integers
@@ -46,13 +47,18 @@ let prefix_letters (l : graded_generator list) (y : combination)
 (* the vertical cobar complex of C: the cobar words with the differential
    induced by the differential of C,
      d [c1 | w] = (-1)^(|w| - 1) [d c1 | w] + (-1)^(d1 - 1) [c1 | d w]
-   with |w| the number of letters of w; by recursion on the word.
-   Kenzo: vrtc-cobar of a chain complex, cobar-intr-vrtc-dffr *)
+   with |w| the number of letters of w; by recursion on the word.  The
+   letters have degree at least 1 in C, and the differential of C must
+   vanish in degree 1 (otherwise it would give letters of degree 0).
+   Letters of degree 1 do occur: the top complex of the effective
+   homology of a loop space has generators of degree 1, although the
+   chains of a 1-reduced simplicial set and its effective complex have
+   none.  Kenzo: vrtc-cobar of a chain complex, cobar-intr-vrtc-dffr *)
 let vertical_cobar (name : string) (c : chain_complex) : chain_complex =
   let member n g =
     match g with
     | Allp l ->
-      List.for_all (fun (Deg (d, x)) -> d >= 2 && complex_member c d x) l
+      List.for_all (fun (Deg (d, x)) -> d >= 1 && complex_member c d x) l
       && cobar_word_degree l = n
     | Symbol _ | Gmsm _ | Tnpr _ | Con0 _ | Con1 _ | Bcnb _ | Bcnc _ | Bcnd _
     | Abar _ -> false in
