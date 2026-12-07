@@ -11,8 +11,10 @@ open Cartesian_products
 
 (* Clgb (c, delta) is a coalgebra: a chain complex c with a coproduct
    delta : C -> C (x) C of degree 0.  Invariants (proof obligations):
-   delta is a chain map and coassociative, with the counit given by the
-   base point.  Kenzo: coalgebra, with its cprd slot *)
+   delta is a chain map and coassociative.  (The counit, given by the
+   base point for the chains of a reduced simplicial set, is not used:
+   the cobar construction needs only the coproduct.)  Kenzo: coalgebra,
+   with its cprd slot *)
 type coalgebra = Clgb of chain_complex * linear_map
 
 (* the chain complex of a coalgebra *)

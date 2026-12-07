@@ -5154,3 +5154,25 @@ let IS_SPACE_ITERATED_LOOP_SPACE = prove
  (`!n k. &1 <= n /\ &k < n
          ==> is_space (ITER k loop_space (sphere n))`,
   MESON_TAC[ITERATED_LOOP_SPACE_REDUCED; reduced_space]);;
+
+(* the remark after Corollary iterated, bp-m8.tex: loop_space applied k
+   times to an m-reduced space, with k <= m, gives an (m - k)-reduced
+   space, by Theorem loopspace and induction on k *)
+let REDUCED_SPACE_ITERATED_LOOP_SPACE = prove
+ (`!k m s. reduced_space m s /\ &k <= m
+           ==> reduced_space (m - &k) (ITER k loop_space s)`,
+  INDUCT_TAC THEN REWRITE_TAC[ITER; INT_SUB_RZERO] THEN
+  REPEAT STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPECL [`m:int`; `s:space`]) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN
+    UNDISCH_TAC `&(SUC k) <= m` THEN
+    REWRITE_TAC[GSYM INT_OF_NUM_SUC] THEN INT_ARITH_TAC;
+    DISCH_TAC] THEN
+  MP_TAC(SPECL [`m - &k`; `ITER k loop_space s`] IS_SPACE_LOOP_SPACE) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN
+    UNDISCH_TAC `&(SUC k) <= m` THEN
+    REWRITE_TAC[GSYM INT_OF_NUM_SUC] THEN INT_ARITH_TAC;
+    SIMP_TAC[GSYM INT_OF_NUM_SUC;
+      INT_ARITH `(m - &k) - &1 = m - (&k + &1)`]]);;

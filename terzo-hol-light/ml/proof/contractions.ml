@@ -2973,13 +2973,8 @@ let HAT_FRAG_RECURSION = prove
   HOLE_TAC);;
 
 (* Lemma hat (a), bp-m8.tex: contraction_pair, for abstract members x of
-   X and g of F of dimension n, has the chain h_hat (g) + h_tilde (s_n x,
-   g).  ISSUE: that contraction_pair is a valid combination of chains T
-   of degree n + 1 is not in the statement of Lemma hat (a), only in its
-   proof (its values are sums of values of contraction_tilde); the proof
-   of Theorem loopcontraction (a) uses it ("the value of
-   contraction_pair, a valid combination with the chain of Lemma
-   hat(a)"), so it is added here as a conjunct *)
+   X and g of F of dimension n, is a valid combination of chains T of
+   degree n + 1 with the chain h_hat (g) + h_tilde (s_n x, g) *)
 let CONTRACTION_PAIR_FRAG = prove
  (`!X n x g.
      valid_simplicial_set X /\ reduced_simplicial_set X /\

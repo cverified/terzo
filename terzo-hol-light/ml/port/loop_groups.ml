@@ -1,7 +1,8 @@
 (* ========================================================================= *)
-(* Kan's loop group G X of a reduced simplicial set X, and its canonical    *)
-(* twisting operator X -> G X (terzo-ocaml/src/loop_groups.ml).  Kenzo:      *)
-(* loop-spaces.lisp, ls-twisted-products.lisp.                               *)
+(* Kan's loop group G X of a simplicial set X (a model of the loop space     *)
+(* when X is reduced), and its canonical twisting operator X -> G X          *)
+(* (terzo-ocaml/src/loop_groups.ml).  Kenzo: loop-spaces.lisp,               *)
+(* ls-twisted-products.lisp.                                                 *)
 (*                                                                           *)
 (* An n-simplex of G X is a word x1^e1 ... xk^ek in the free group on the    *)
 (* (n+1)-simplices of X that are not in the image of s_n, with s_n of the    *)
@@ -111,7 +112,7 @@ let word_is_reduced = new_recursive_definition list_RECURSION
       | CONS bf l' ->
           ~equal_letter (FST ae) (FST bf) /\ word_is_reduced l)`;;
 
-(* the loop group G X of a reduced simplicial set X.  Membership:
+(* the loop group G X of a simplicial set X.  Membership:
    Loop l in dimension n, l a reduced word of abstract (n+1)-simplices
    of X not in the image of s_n, with nonzero exponents and no
    degeneracy index common to all letters.  Faces: d_i on each letter

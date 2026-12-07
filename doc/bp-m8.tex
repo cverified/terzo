@@ -18,6 +18,17 @@ VALID_COBAR
   !clgb. valid_coalgebra clgb /\
          degree_one_cycles (coalgebra_complex clgb)
          ==> valid_complex (cobar clgb)
+VALID_COBAR_EFHM
+  !clgb e b.
+     valid_coalgebra clgb /\
+     (!x. ~complex_member (coalgebra_complex clgb) (&1) x) /\
+     valid_efhm (Efhm e b) /\
+     efhm_complex (Efhm e b) = coalgebra_complex clgb /\
+     degree_one_cycles (equivalence_top e) /\
+     (!x. ~complex_member (effective_complex b) (&1) x)
+     ==> valid_efhm (cobar_efhm clgb (cobar clgb) (Efhm e b)) /\
+         efhm_complex (cobar_efhm clgb (cobar clgb) (Efhm e b)) =
+         cobar clgb /\ ...
 IS_SPACE_LOOP_SPACE
   !m s. &1 <= m /\ reduced_space m s
         ==> reduced_space (m - &1) (loop_space s) /\
@@ -28,8 +39,9 @@ IS_SPACE_ITERATED_LOOP_SPACE
         ==> is_space (ITER k loop_space (sphere n))
 \end{holtext}
 (Theorems \ref{thm:loopgroup}, \ref{thm:canonical},
-\ref{thm:simpcoalgebra}, \ref{thm:cobar}, \ref{thm:loopspace} and
-Corollary~\ref{cor:iterated}.) On the way: the free groups of reduced
+\ref{thm:simpcoalgebra}, \ref{thm:cobar}, \ref{thm:cobarefhm},
+\ref{thm:loopspace} and Corollary~\ref{cor:iterated}; the dots of
+\hol{VALID_COBAR_EFHM} are its parts (a) and (b).) On the way: the free groups of reduced
 words (Lemmas \ref{lem:freegroup} and~\ref{lem:wordhom}), the effective
 homology of the cobar construction (Theorem~\ref{thm:cobarefhm}), the
 contraction of the total space \(X\times_\tau GX\)
@@ -1663,9 +1675,10 @@ On the chains of \(\Omega\otimes N\), \hol{cobar_length_filtration k} is
 the set of the chains whose support consists of generators
 \([c_1|\dots|c_j]\otimes z\) with \(j\le k\), and
 \hol{right_degree_filtration k} the set of those whose support consists
-of generators \(w\otimes z\) with \(\abs z\le k\); they have the
-properties of Lemma~\ref{lem:filtration}(a), and a chain in one of them
-with \(k<0\) is~0.
+of generators \(w\otimes z\) with \(0\le\abs z\le k\) (the members of
+\(N\) have degrees of at least 0, so the first condition holds anyway);
+they have the properties of Lemma~\ref{lem:filtration}(a), and a chain
+in one of them with \(k<0\) is~0.
 
 \begin{lemma}[The twisting by the cobar construction]
 \label{lem:cobarpert}
@@ -1949,9 +1962,11 @@ the space for \(k\) is \(m\)-reduced with \(m=n-1-k\ge1\), and
 Theorem~\ref{thm:loopspace} gives the claim for \(k+1\).
 \end{pf}
 
-With Theorem~\ref{thm:space}, the groups that \oc{space_homology} returns
-for \oc{loop_space} applied \(k\) times to an \(m\)-reduced space, with
-\(k\le m\), are the homology groups of the normalized chain complex of
+By Theorem~\ref{thm:loopspace} and induction on \(k\), \oc{loop_space}
+applied \(k\) times to an \(m\)-reduced space, with \(k\le m\), gives an
+\((m-k)\)-reduced space (\hol{REDUCED_SPACE_ITERATED_LOOP_SPACE}). With
+Theorem~\ref{thm:space}, the groups that \oc{space_homology} returns
+for it are the homology groups of the normalized chain complex of
 the simplicial set \(G^kX\). That this simplicial set is the \(k\)-fold
 loop space of \(X\) (Kan) is not part of the port
 (\texttt{../CLAUDE.md}).
