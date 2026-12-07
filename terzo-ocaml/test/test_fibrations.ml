@@ -245,6 +245,42 @@ let contraction_tests =
              (gens n))
           [0; 1; 2; 3; 4]) ]
 
+(* the same contraction for the sphere S3' whose 3-simplex has the name
+   of its base point, Cell "*" (found by the HOL Light proofs of M8: the
+   contraction took every simplex with the name of the base point for a
+   degeneracy of the base point); the samples are those of S3 with the
+   3-simplex renamed *)
+let rec rename_s3_simplex (x : simplex) : simplex =
+  match x with
+  | Cell c -> if compare_string c "s3" = 0 then Cell "*" else x
+  | Crpr (a, b) -> Crpr (rename_s3_abstract a, rename_s3_abstract b)
+  | Loop l -> Loop (List.map (fun (a, e) -> (rename_s3_abstract a, e)) l)
+  | Vertices _ | Nerve _ | Gbar _ -> invalid_arg "rename_s3_simplex"
+
+and rename_s3_abstract (Absm (d, x)) : abstract_simplex =
+  Absm (d, rename_s3_simplex x)
+
+let base_named_contraction_tests =
+  let x = finite_simplicial_set "S3'"
+      [(0, "*", []);
+       (3, "*", List.init 4 (fun _ -> degenerate_vertex 2 "*"))] in
+  let total = twisted_product (canonical_twisting x (loop_group x)) in
+  let c = chains total in
+  let h = twisted_product_contraction x c in
+  let gens n =
+    List.map (fun y -> Gmsm (rename_s3_simplex y)) (total_samples n) in
+  [ check "contraction, base point name: dh + hd = id"
+      (List.for_all (fun n ->
+           List.for_all (fun y ->
+               let z = generator_combination n y in
+               equal_combination
+                 (add_combinations
+                    (differential_combination c (apply_map h z))
+                    (apply_map h (differential_combination c z)))
+                 z)
+             (gens n))
+          [1; 2; 3; 4]) ]
+
 let homology_is (s : space) (expected : (int * abelian_group) list) : bool =
   List.for_all (fun (n, a) -> equal_abelian_group (space_homology s n) a)
     expected
@@ -327,4 +363,5 @@ let serre_tests =
 let () =
   run_suite "fibrations"
     (loop_tests @ twisted_tests @ szczarba_tests @ cobar_tests
-     @ contraction_tests @ loop_space_tests @ serre_tests)
+     @ contraction_tests @ base_named_contraction_tests @ loop_space_tests
+     @ serre_tests)

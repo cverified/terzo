@@ -337,37 +337,25 @@ not evaluated in the logic, the tests stop at its parts.
 
 ### M8. Loop spaces
 
-Port: `loop_groups`, `coalgebras`, `cobar`, `loop_spaces`.  The
-blueprint is `doc/bp-m8.tex`.  The goals: `VALID_LOOP_GROUP` and
-`VALID_CANONICAL_TWISTING` (for every valid simplicial set, by the
-presentations of M7 and the group of the reduced words),
-`VALID_SIMPLICIAL_COALGEBRA`, `VALID_COBAR`, `VALID_COBAR_EFHM`,
-`IS_SPACE_LOOP_SPACE` and `IS_SPACE_ITERATED_LOOP_SPACE`.
-
-- The hypothesis of `IS_SPACE_LOOP_SPACE` is `reduced_space m s` with
-  `&1 <= m`: `is_space s`, the simplicial set is reduced and has no
-  members in the dimensions 1 to `m`, the differential of `space_top
-  s` vanishes in the degrees 1 to `m`, and the effective complex has
-  no generators in those degrees.  The conclusion is `reduced_space
-  (m - &1) (loop_space s)`, so the theorem can be iterated: `ITER k
-  loop_space (sphere n)` is a space for `k < n`.
-- The local recursive functions become top-level functions when the
-  files are ported (rule 7), with the same recursions:
-  `word_is_reduced` (`loop_groups.ml`);
-  `vertical_cobar_word_differential`,
-  `horizontal_cobar_word_differential` and `cobar_homotopy_terms`
-  (`cobar.ml`); `contraction_tilde_loop`, `contraction_tilde`,
-  `contraction_pair` and `contraction_hat` (`loop_spaces.ml`).  No
-  function is changed for the proofs.
-- The proof files: `proof/free_groups.ml` (the reduced words),
-  `proof/loop_groups.ml`, `proof/coalgebras.ml`, `proof/cobar.ml`,
-  `proof/contractions.ml` (the contraction of the twisted product and
-  the slants) and `proof/loop_spaces.ml`.
-- `PERTURBATION_NATURAL` (`proof/algebras.ml`) is used as it is, for
-  the components of the coaction (`pair_slant`, `tensor_slant`),
-  which lower the degree.
-- `loop_space` is not evaluated in the logic; the tests stop at its
-  parts.
+Done: see `MILESTONES.md`.  The blueprint is `doc/bp-m8.tex`.  The
+theorems are in `ml/proof/`: `free_groups.ml` (the reduced words form
+a group: `push_letter` is associative), `loop_groups.ml`
+(`VALID_LOOP_GROUP`, `VALID_CANONICAL_TWISTING`, by the presentations
+of M7), `coalgebras.ml` (`VALID_SIMPLICIAL_COALGEBRA`), `cobar.ml`
+(`VALID_COBAR`, `VALID_COBAR_EFHM`), `contractions.ml` (the
+contraction of `X x_tau G X`, `LOOP_CONTRACTION`, by the crossed
+homomorphism `h_hat` for `h_tilde`) and `loop_spaces.ml` (the slants,
+the twisted complexes, `IS_SPACE_LOOP_SPACE`,
+`REDUCED_SPACE_ITERATED_LOOP_SPACE` and
+`IS_SPACE_ITERATED_LOOP_SPACE`).  For M9 and later: the hypothesis of
+`IS_SPACE_LOOP_SPACE` is `reduced_space m s` with `&1 <= m`, and its
+conclusion `reduced_space (m - &1) (loop_space s)`, so `ITER k
+loop_space (sphere n)` is a space for `k < n`; the local recursive
+functions of the four files are top-level functions (rule 7); the
+contraction tests for the base point with the length of the
+degeneracy as well (a bug of Terzo, see `../CLAUDE.md`), and
+otherwise no function was changed for the proofs; `loop_space` is not
+evaluated in the logic, the tests stop at its parts.
 
 ### M9. The Whitehead tower
 

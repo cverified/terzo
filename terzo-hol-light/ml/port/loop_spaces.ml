@@ -87,7 +87,8 @@ let contraction_tilde = new_definition
   `contraction_tilde x n y gn =
      match y with
        Absm d s ->
-         if equal_simplex s (base_point x) then
+         if equal_simplex s (base_point x) /\
+            degeneracy_length d = n + &1 then
            zero_combination (n + &1)
          else
            contraction_tilde_loop x (n + &1) gn n y []
@@ -108,7 +109,8 @@ let CONTRACTION_PAIR_HAT_EXIST =
         contraction_pair x n xn gn =
           match xn with
             Absm d s ->
-              if equal_simplex s (base_point x) then
+              if equal_simplex s (base_point x) /\
+                 degeneracy_length d = n then
                 (if abstract_is_degenerate gn then
                   zero_combination (n + &1)
                  else contraction_hat x n (loop_letters gn))
@@ -242,29 +244,119 @@ let CONTRACTION_PAIR_HAT_EXIST =
       <=> a < b`;
                 ARITH_RULE `s < a + 1 + s`] THEN
     MATCH_MP_TAC NUM_OF_INT_LT THEN ASM_ARITH_TAC) in
-  (* proving the equations of f takes about 25 s *)
-  let th = prove_general_recursive_function_exists stm in
-  let TERMINATION = prove(hd(hyp th),
-    EXISTS_TAC
-     `MEASURE (\u. match u with
-                     INL (x:simplicial_set,n:int,
-                       xn:abstract_simplex,gn) ->
-                       2 * ITLIST (\(ae:abstract_simplex#int) s.
-                                     num_of_int (abs (SND ae)) + 1 + s)
-                             (loop_letters gn) 0 + 1
-                   | INR (x:simplicial_set,n:int,l) ->
-                       2 * ITLIST (\(ae:abstract_simplex#int) s.
-                                     num_of_int (abs (SND ae)) + 1 + s)
-                             l 0)` THEN
-    REWRITE_TAC[WF_MEASURE; MEASURE] THEN
+  (* the recursion by WF_REC on the measure of the termination: the
+     body hbody of f, by cases on the sum, agrees for f and g that
+     agree below the argument (prove_general_recursive_function_exists
+     took 25 s for this) *)
+  let w = `\l. ITLIST (\(ae:abstract_simplex#int) s.
+                         num_of_int (abs (SND ae)) + 1 + s) l 0` in
+  let ww l = rhs(concl(BETA_CONV(mk_comb(w,l)))) in
+  let lty = `:simplicial_set#int#abstract_simplex#abstract_simplex`
+  and rty = `:simplicial_set#int#(abstract_simplex#int)list` in
+  let a = mk_var("a",lty) and b = mk_var("b",rty) in
+  let r1,r2 = match conjuncts(snd(dest_exists stm)) with
+                [c1;c2] -> rhs(snd(strip_forall c1)),
+                           rhs(snd(strip_forall c2))
+              | _ -> failwith "CONTRACTION_PAIR_HAT_EXIST" in
+  let fa = mk_comb(`FST:simplicial_set#int#abstract_simplex#
+                     abstract_simplex->simplicial_set`,a) in
+  let r1' = vsubst [fa,`x:simplicial_set`;
+                    `FST(SND(a:simplicial_set#int#abstract_simplex#
+                       abstract_simplex))`,`n:int`;
+                    `FST(SND(SND(a:simplicial_set#int#abstract_simplex#
+                       abstract_simplex)))`,`xn:abstract_simplex`;
+                    `SND(SND(SND(a:simplicial_set#int#abstract_simplex#
+                       abstract_simplex)))`,`gn:abstract_simplex`] r1
+  and r2' = vsubst [`FST(b:simplicial_set#int#(abstract_simplex#int)
+                      list)`,`x:simplicial_set`;
+                    `FST(SND(b:simplicial_set#int#(abstract_simplex#int)
+                      list))`,`n:int`;
+                    `SND(SND(b:simplicial_set#int#(abstract_simplex#int)
+                      list))`,`l:(abstract_simplex#int)list`] r2 in
+  let u = mk_var("u",ty) in
+  let hbody = list_mk_abs([f;u],
+    mk_comb(mk_comb(mk_comb(`\(p:A->combination) (q:B->combination)
+               (z:A+B). match z with INL (a:A) -> p a | INR
+                 (b:B) -> q b`
+      |> inst [lty,`:A`; rty,`:B`], mk_abs(a,r1')), mk_abs(b,
+        r2')),u)) in
+  let meas = mk_abs(u, mk_comb(mk_comb(mk_comb(
+      inst [lty,`:A`; rty,`:B`]
+        `\(p:A->num) (q:B->num) (z:A+B).
+           match z with INL (a:A) -> p a | INR (b:B) -> q b`,
+      mk_abs(a, mk_binop `(+):num->num->num` (mk_binop
+        `( * ):num->num->num`
+        `2` (ww `loop_letters (SND(SND(SND(a:simplicial_set#int#
+                 abstract_simplex#abstract_simplex))))`)) `1`)),
+      mk_abs(b, mk_binop `( * ):num->num->num` `2`
+        (ww `SND(SND(b:simplicial_set#int#(abstract_simplex#int)
+               list))`))),u)) in
+  let SUM_MATCH = prove
+   (`(!p q (x:A). (match INL x with INL (a:A) -> p a | INR (b:B) -> q b)
+                  = (p x:C)) /\
+     (!p q (y:B). (match INR y with INL (a:A) -> p a | INR (b:B) -> q b)
+                  = (q y:C))`,
+    REPEAT CONJ_TAC THEN REPEAT GEN_TAC THEN
+    CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN REFL_TAC) in
+  let red = CONV_TAC(TOP_DEPTH_CONV BETA_CONV) THEN
+            REWRITE_TAC[SUM_MATCH; FST; SND] THEN
+            CONV_TAC(TOP_DEPTH_CONV BETA_CONV) in
+  let wfrec = MATCH_MP WF_REC (ISPEC meas WF_MEASURE) in
+  let CONG = prove(lhand(concl(ISPEC hbody wfrec)),
+    GEN_TAC THEN GEN_TAC THEN
+    REWRITE_TAC[FORALL_SUM_THM; FORALL_PAIR_THM; MEASURE] THEN
+    CONJ_TAC THENL
+     [MAP_EVERY X_GEN_TAC [`x:simplicial_set`; `n:int`;
+        `xn:abstract_simplex`; `gn:abstract_simplex`] THEN
+      red THEN DISCH_THEN(CONJUNCTS_THEN ASSUME_TAC) THEN
+      FIRST_X_ASSUM(MP_TAC o SPECL [`x:simplicial_set`; `n:int`;
+        `loop_letters gn`]) THEN
+      REWRITE_TAC[ARITH_RULE `2 * a < 2 * a + 1`] THEN
+      DISCH_THEN(fun th -> REWRITE_TAC[th]);
+      ALL_TAC] THEN
+    MAP_EVERY X_GEN_TAC [`x:simplicial_set`; `n:int`;
+      `l:(abstract_simplex#int)list`] THEN
+    red THEN DISCH_THEN(CONJUNCTS_THEN ASSUME_TAC) THEN
+    MP_TAC(ISPECL [`n:int`; `l:(abstract_simplex#int)list`]
+      WSZ_POP) THEN
+    SUBGOAL_THEN `(?s gp. pop_first_letter n l = (s,NONE,gp)) \/
+                  (?s y gp. pop_first_letter n l = (s,SOME y,gp))`
+      (REPEAT_TCL DISJ_CASES_THEN (REPEAT_TCL CHOOSE_THEN SUBST1_TAC))
+    THENL
+     [SPEC_TAC(`pop_first_letter n l`,
+        `t:int#(abstract_simplex)option#abstract_simplex`) THEN
+      REWRITE_TAC[FORALL_PAIR_THM; PAIR_EQ] THEN
+      MAP_EVERY X_GEN_TAC [`s:int`; `yo:(abstract_simplex)option`;
+        `gp:abstract_simplex`] THEN
+      STRUCT_CASES_TAC(ISPEC `yo:(abstract_simplex)option`
+        (cases "option")) THEN
+      MESON_TAC[option_DISTINCT];
+      CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
+      CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN REWRITE_TAC[];
+      ALL_TAC] THEN
+    DISCH_THEN(MP_TAC o SPECL [`s:int`; `y:abstract_simplex`;
+      `gp:abstract_simplex`]) THEN
+    REWRITE_TAC[] THEN DISCH_TAC THEN
+    SUBGOAL_THEN (subst [`f:(simplicial_set#int#abstract_simplex#
+        abstract_simplex)+(simplicial_set#int#(abstract_simplex#int)
+        list)->combination`,f] `(f:(simplicial_set#int#abstract_simplex#
+        abstract_simplex)+(simplicial_set#int#(abstract_simplex#int)
+        list)->combination) (INR (x,n,loop_letters gp)) =
+        g (INR (x,n,loop_letters gp)) /\
+        !w. f (INL (x,n,w,gp)) = g (INL (x,n,w,gp))`)
+      STRIP_ASSUME_TAC THENL
+     [REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+      POP_ASSUM MP_TAC THEN ARITH_TAC;
+      ALL_TAC] THEN
+    CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
     CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
-    REWRITE_TAC[IMP_CONJ; LEFT_IMP_EXISTS_THM] THEN
-      REPEAT STRIP_TAC THEN
-    REWRITE_TAC[ARITH_RULE `2 * a < 2 * a + 1`] THEN
-    FIRST_X_ASSUM(MP_TAC o MATCH_MP WSZ_POP o SYM) THEN
-    DISCH_THEN(fun th -> REWRITE_TAC[MATCH_MP (ARITH_RULE
-      `a < b ==> 2 * a < 2 * b /\ 2 * a + 1 < 2 * b`) th])) in
-  let th = PROVE_HYP TERMINATION th in
+    ASM_REWRITE_TAC[]) in
+  let th = MP (ISPEC hbody wfrec) CONG in
+  let th = prove(stm,
+    X_CHOOSE_TAC f th THEN EXISTS_TAC f THEN CONJ_TAC THEN
+    REPEAT GEN_TAC THEN
+      FIRST_ASSUM(fun th' -> GEN_REWRITE_TAC LAND_CONV [th']) THEN
+      red THEN REFL_TAC) in
   prove(tm,
     X_CHOOSE_TAC f th THEN MAP_EVERY EXISTS_TAC [lp; lh] THEN
     CONV_TAC(TOP_DEPTH_CONV BETA_CONV) THEN FIRST_ASSUM ACCEPT_TAC);;

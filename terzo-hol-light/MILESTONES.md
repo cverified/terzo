@@ -58,3 +58,17 @@ The four were done together, from 2026-12-03 17:50 to 22:35, by Claude
   minutes), `proof/presentations.ml` to
   `proof/eilenberg_maclane_spaces.ml`, 21,900 lines; `ml/terzo.ml`
   (everything) loads in 240 s.
+- **M8** (2026-12-08 00:06, from 2026-12-07 16:03): `VALID_LOOP_GROUP`,
+  `VALID_CANONICAL_TWISTING`, `VALID_SIMPLICIAL_COALGEBRA`,
+  `VALID_COBAR`, `VALID_COBAR_EFHM`, `IS_SPACE_LOOP_SPACE` and
+  `IS_SPACE_ITERATED_LOOP_SPACE` (for `m`-reduced spaces, which the
+  loop space takes to `(m - 1)`-reduced ones:
+  `REDUCED_SPACE_ITERATED_LOOP_SPACE`), by the group of reduced words,
+  the presentations of M7, the contraction of `X x_tau G X` by the
+  crossed homomorphism `h_hat` and the slants of the coaction
+  (`doc/bp-m8.tex`, refereed); a bug of Terzo repaired (the test of
+  the contraction for the base point); `port/loop_groups.ml` to
+  `port/loop_spaces.ml` (1,110 lines, with evaluation tests;
+  `tests/run.ml`, 99 tests, all pass), `proof/free_groups.ml` to
+  `proof/loop_spaces.ml`, 25,600 lines; `ml/terzo.ml` (everything)
+  loads in 316 s.

@@ -897,9 +897,12 @@ let ACTION_THROUGH_FACE = prove
    g) for j < i, (y . nu_(i-1), g) for j = i, (y . nu_i, g) for j = i +
    1 <= n, (d_(n+1) y, tau_(n+1) (y) * g) for j = n + 1 and i = n, and
    (d_(j-1) y . mu'_i, s_i d_(j-1) g) otherwise (proof of Lemma tilde
-   (b)).  The proof takes about 10 s: no step takes a second, but
-   there are about 110 calls of ASM_ARITH_TAC on the bounds of the
-   indices, on goals with some 30 assumptions *)
+   (b)).  The proof takes about 8 s: no step takes a second, but
+   there are about 110 calls of arithmetic on the bounds of the
+   indices, on goals with some 30 assumptions (INT_ASM_ARITH_TAC,
+   which takes only the arithmetic ones, and ASM_ARITH_TAC where that
+   is not enough; with ASM_ARITH_TAC alone 10 s, which is the silence
+   limit of hol-check) *)
 let TILDE_TERM_FACES = prove
  (`!X n y g i j.
      valid_simplicial_set X /\ reduced_simplicial_set X /\
@@ -959,11 +962,12 @@ let TILDE_TERM_FACES = prove
       MONOTONE_LIST_INIT_RANGE) THEN
   ANTS_TAC THENL
    [REPEAT CONJ_TAC THENL
-     [ASM_ARITH_TAC;
+     [(INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC);
       GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[] THEN
-      COND_CASES_TAC THEN ASM_ARITH_TAC;
+      COND_CASES_TAC THEN (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC);
       GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[] THEN
-      REPEAT COND_CASES_TAC THEN ASM_ARITH_TAC];
+      REPEAT COND_CASES_TAC THEN (INT_ASM_ARITH_TAC ORELSE
+        ASM_ARITH_TAC)];
     STRIP_TAC] THEN
   ABBREV_TAC `u = abstract_action X (n + &1) y
     (list_init (n + &2) (\k. if k <= i then k else n + &1))` THEN
@@ -977,7 +981,8 @@ let TILDE_TERM_FACES = prove
         ACTION_MEMBER) THEN
       ASM_REWRITE_TAC[INT_ARITH `(n + &2) - &1 = n + &1`];
       MATCH_MP_TAC DEGENERATE_ONCE_MEMBER THEN ASM_REWRITE_TAC[] THEN
-      EXPAND_TAC "GF" THEN ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC];
+      EXPAND_TAC "GF" THEN ASM_REWRITE_TAC[] THEN
+        (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC)];
     ALL_TAC] THEN
   (* the face j of u is y on the list mu_i o delta^j *)
   SUBGOAL_THEN
@@ -989,10 +994,12 @@ let TILDE_TERM_FACES = prove
   ASSUME_TAC THENL
    [MP_TAC(ISPECL [`X:simplicial_set`; `n + &1`; `u:abstract_simplex`;
       `j:int`] ABSTRACT_FACE_AS_ACTION) THEN
-    ANTS_TAC THENL [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; ALL_TAC] THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[] THEN (INT_ASM_ARITH_TAC ORELSE
+      ASM_ARITH_TAC); ALL_TAC] THEN
     DISCH_THEN(SUBST1_TAC o CONJUNCT1) THEN
     MP_TAC(SPECL [`n + &1`; `j:int`] FACE_MONOTONE_FACTS) THEN
-    ANTS_TAC THENL [ASM_ARITH_TAC; STRIP_TAC] THEN
+    ANTS_TAC THENL [(INT_ASM_ARITH_TAC ORELSE
+      ASM_ARITH_TAC); STRIP_TAC] THEN
     EXPAND_TAC "u" THEN
     MP_TAC(ISPECL [`X:simplicial_set`; `n + &1`; `y:abstract_simplex`;
       `list_init (n + &2) (\k:int. if k <= i then k else n + &1)`;
@@ -1003,9 +1010,10 @@ let TILDE_TERM_FACES = prove
     W(MP_TAC o PART_MATCH (lhand o rand)
       COMPOSE_LIST_INIT o lhand o snd)
     THEN ANTS_TAC THENL
-     [CONJ_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+     [CONJ_TAC THENL [(INT_ASM_ARITH_TAC ORELSE
+       ASM_ARITH_TAC); ALL_TAC] THEN
       GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[] THEN
-      COND_CASES_TAC THEN ASM_ARITH_TAC;
+      COND_CASES_TAC THEN (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC);
       DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[]];
     ALL_TAC] THEN
   (* the faces of s_i g *)
@@ -1037,10 +1045,12 @@ let TILDE_TERM_FACES = prove
    [REPEAT STRIP_TAC THEN
     MP_TAC(ISPECL [`n:int`; `n + &1`; `h:int->int`]
       MONOTONE_LIST_INIT_RANGE) THEN
-    ANTS_TAC THENL [ASM_SIMP_TAC[] THEN ASM_ARITH_TAC; STRIP_TAC] THEN
+    ANTS_TAC THENL [ASM_SIMP_TAC[] THEN (INT_ASM_ARITH_TAC ORELSE
+      ASM_ARITH_TAC); STRIP_TAC] THEN
     ASM_SIMP_TAC[ACTION_THROUGH_FACE] THEN AP_TERM_TAC THEN
     MP_TAC(SPECL [`n + &1`; `j':int`] FACE_MONOTONE_FACTS) THEN
-    ANTS_TAC THENL [ASM_ARITH_TAC; STRIP_TAC] THEN
+    ANTS_TAC THENL [(INT_ASM_ARITH_TAC ORELSE
+      ASM_ARITH_TAC); STRIP_TAC] THEN
     REWRITE_TAC[LIST_EQ_INT] THEN
     ASM_REWRITE_TAC[COMPOSE_MONOTONE_INT] THEN
     ASM_SIMP_TAC[LIST_LENGTH_LIST_INIT;
@@ -1055,7 +1065,8 @@ let TILDE_TERM_FACES = prove
       can (term_match [] `!k. &0 <= k /\ k < n + &1 ==>
         list_nth (face_monotone (n + &1) j') k =
         (if k < j' then k else k + &1)`) (concl th))) THEN
-    ANTS_TAC THENL [ASM_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
+    ANTS_TAC THENL [(INT_ASM_ARITH_TAC ORELSE
+      ASM_ARITH_TAC); DISCH_THEN SUBST1_TAC] THEN
     ASM_SIMP_TAC[];
     ALL_TAC] THEN
   (* the faces of the product *)
@@ -1070,37 +1081,44 @@ let TILDE_TERM_FACES = prove
   ASM_CASES_TAC `j <= n` THENL
    [FIRST_X_ASSUM(MP_TAC o SPEC `j:int` o check
      (is_forall o concl)) THEN
-    ANTS_TAC THENL [ASM_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
+    ANTS_TAC THENL [(INT_ASM_ARITH_TAC ORELSE
+      ASM_ARITH_TAC); DISCH_THEN SUBST1_TAC] THEN
     REWRITE_TAC[GSYM pair_frag] THEN ASM_REWRITE_TAC[] THEN
     ASM_CASES_TAC `j < i` THEN ASM_REWRITE_TAC[] THENL
      [AP_THM_TAC THEN AP_TERM_TAC THEN CONV_TAC SYM_CONV THEN
       FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
-      REPEAT STRIP_TAC THEN REPEAT COND_CASES_TAC THEN ASM_ARITH_TAC;
+      REPEAT STRIP_TAC THEN REPEAT COND_CASES_TAC THEN
+        (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC);
       ALL_TAC] THEN
     ASM_CASES_TAC `j:int = i` THEN ASM_REWRITE_TAC[] THENL
      [AP_THM_TAC THEN AP_TERM_TAC THEN AP_TERM_TAC THEN
       MATCH_MP_TAC LIST_INIT_EQ THEN REPEAT STRIP_TAC THEN
-      REWRITE_TAC[] THEN REPEAT COND_CASES_TAC THEN ASM_ARITH_TAC;
+      REWRITE_TAC[] THEN REPEAT COND_CASES_TAC THEN
+        (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC);
       ALL_TAC] THEN
     ASM_CASES_TAC `j:int = i + &1` THEN ASM_REWRITE_TAC[] THENL
      [AP_THM_TAC THEN AP_TERM_TAC THEN AP_TERM_TAC THEN
       MATCH_MP_TAC LIST_INIT_EQ THEN REPEAT STRIP_TAC THEN
-      REWRITE_TAC[] THEN REPEAT COND_CASES_TAC THEN ASM_ARITH_TAC;
+      REWRITE_TAC[] THEN REPEAT COND_CASES_TAC THEN
+        (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC);
       ALL_TAC] THEN
     ASM_SIMP_TAC[INT_ARITH `j <= n ==> ~(j = n + &1)`] THEN
     AP_THM_TAC THEN AP_TERM_TAC THEN CONV_TAC SYM_CONV THEN
     FIRST_X_ASSUM MATCH_MP_TAC THEN
     REPEAT CONJ_TAC THENL
      [REPEAT STRIP_TAC THEN REWRITE_TAC[] THEN
-      COND_CASES_TAC THEN ASM_ARITH_TAC;
+      COND_CASES_TAC THEN (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC);
       REPEAT STRIP_TAC THEN REWRITE_TAC[] THEN
-      REPEAT COND_CASES_TAC THEN ASM_ARITH_TAC;
+      REPEAT COND_CASES_TAC THEN (INT_ASM_ARITH_TAC ORELSE
+        ASM_ARITH_TAC);
       REPEAT STRIP_TAC THEN REWRITE_TAC[] THEN
-      REPEAT COND_CASES_TAC THEN ASM_ARITH_TAC;
-      ASM_ARITH_TAC; ASM_ARITH_TAC];
+      REPEAT COND_CASES_TAC THEN (INT_ASM_ARITH_TAC ORELSE
+        ASM_ARITH_TAC);
+      (INT_ASM_ARITH_TAC ORELSE
+        ASM_ARITH_TAC); (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC)];
     ALL_TAC] THEN
   SUBGOAL_THEN `j = n + &1` SUBST_ALL_TAC THENL
-   [ASM_ARITH_TAC; ALL_TAC] THEN
+   [(INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC); ALL_TAC] THEN
   ASM_REWRITE_TAC[INT_ARITH `~(n + &1 < i) <=> i <= n + &1`;
     INT_ARITH `n + &1 = i <=> i = n + &1`;
     INT_ARITH `n + &1 = i + &1 <=> i = n`;
@@ -1120,20 +1138,23 @@ let TILDE_TERM_FACES = prove
       THEN AP_TERM_TAC THEN
       REWRITE_TAC[INT_ARITH `(n + &1) + &1 = n + &2`] THEN
       MATCH_MP_TAC LIST_INIT_EQ THEN REPEAT STRIP_TAC THEN
-      REWRITE_TAC[] THEN COND_CASES_TAC THEN ASM_ARITH_TAC;
+      REWRITE_TAC[] THEN COND_CASES_TAC THEN (INT_ASM_ARITH_TAC ORELSE
+        ASM_ARITH_TAC);
       ALL_TAC] THEN
     REWRITE_TAC[INT_ARITH `~(n + &1 < n)`; pair_frag] THEN
     AP_TERM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
     MP_TAC(ISPECL [`X:simplicial_set`; `n + &1`; `y:abstract_simplex`;
       `n + &1`] ABSTRACT_FACE_AS_ACTION) THEN
-    ANTS_TAC THENL [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; ALL_TAC] THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[] THEN (INT_ASM_ARITH_TAC ORELSE
+      ASM_ARITH_TAC); ALL_TAC] THEN
     DISCH_THEN(SUBST1_TAC o CONJUNCT1) THEN AP_TERM_TAC THEN
     REWRITE_TAC[face_monotone] THEN MATCH_MP_TAC LIST_INIT_EQ THEN
     REPEAT STRIP_TAC THEN REWRITE_TAC[] THEN
-    REPEAT COND_CASES_TAC THEN ASM_ARITH_TAC;
+    REPEAT COND_CASES_TAC THEN (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC);
     ALL_TAC] THEN
   (* the last face for i < n: the twist of y . mu_i is e_n *)
-  SUBGOAL_THEN `i < n` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `i < n` ASSUME_TAC THENL [(INT_ASM_ARITH_TAC ORELSE
+    ASM_ARITH_TAC); ALL_TAC] THEN
   ASM_SIMP_TAC[INT_ARITH `i < n ==> ~(n + &1 < i) /\ ~(n + &1 = i) /\
     ~(n + &1 = i + &1) /\ ~(i = n)`] THEN
   SUBGOAL_THEN `twist (canonical_twisting X (loop_group X)) (n + &1) u =
@@ -1150,15 +1171,17 @@ let TILDE_TERM_FACES = prove
     ASM_REWRITE_TAC[GSYM canonical_twisting;
       INT_ARITH `(n + &1) - &1 = n`; INT_ARITH `(n + &1) + &1 = n + &2`]
     THEN DISCH_THEN MATCH_MP_TAC THEN
-    CONJ_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+    CONJ_TAC THENL [(INT_ASM_ARITH_TAC ORELSE
+      ASM_ARITH_TAC); ALL_TAC] THEN
     W(MP_TAC o PART_MATCH (lhand o rand)
       REPEATS_AT_LIST_INIT o snd) THEN
     ANTS_TAC THENL
      [REWRITE_TAC[GSYM INT_OF_NUM_SUC] THEN
-      ASM_SIMP_TAC[INT_OF_NUM_OF_INT] THEN ASM_ARITH_TAC;
+      ASM_SIMP_TAC[INT_OF_NUM_OF_INT] THEN (INT_ASM_ARITH_TAC ORELSE
+        ASM_ARITH_TAC);
       DISCH_THEN SUBST1_TAC] THEN
     ASM_SIMP_TAC[INT_OF_NUM_OF_INT] THEN
-    REPEAT COND_CASES_TAC THEN ASM_ARITH_TAC;
+    REPEAT COND_CASES_TAC THEN (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC);
     ALL_TAC] THEN
   MP_TAC(ISPECL [`loop_group X`; `n:int`;
     `degenerate_once i (abstract_face GF n n g)`]
@@ -1169,21 +1192,23 @@ let TILDE_TERM_FACES = prove
       `abstract_face GF n n g`; `i:int`] DEGENERATE_ONCE_MEMBER) THEN
     REWRITE_TAC[INT_ARITH `n - &1 + &1 = n`] THEN
     DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
-    CONJ_TAC THENL [ALL_TAC; ASM_ARITH_TAC] THEN
+    CONJ_TAC THENL [ALL_TAC; (INT_ASM_ARITH_TAC ORELSE
+      ASM_ARITH_TAC)] THEN
     MATCH_MP_TAC ABSTRACT_FACE_MEMBER THEN ASM_REWRITE_TAC[] THEN
-    ASM_ARITH_TAC;
+    (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC);
     DISCH_THEN(fun th -> REWRITE_TAC[CONJUNCT1(CONJUNCT2 th)])] THEN
   REWRITE_TAC[pair_frag] THEN AP_TERM_TAC THEN AP_THM_TAC THEN
   AP_TERM_TAC THEN CONV_TAC SYM_CONV THEN
   FIRST_X_ASSUM MATCH_MP_TAC THEN
   REPEAT CONJ_TAC THENL
    [REPEAT STRIP_TAC THEN REWRITE_TAC[] THEN
-    COND_CASES_TAC THEN ASM_ARITH_TAC;
+    COND_CASES_TAC THEN (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC);
     REPEAT STRIP_TAC THEN REWRITE_TAC[] THEN
-    REPEAT COND_CASES_TAC THEN ASM_ARITH_TAC;
+    REPEAT COND_CASES_TAC THEN (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC);
     REPEAT STRIP_TAC THEN REWRITE_TAC[] THEN
-    REPEAT COND_CASES_TAC THEN ASM_ARITH_TAC;
-    ASM_ARITH_TAC; ASM_ARITH_TAC]);;
+    REPEAT COND_CASES_TAC THEN (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC);
+    (INT_ASM_ARITH_TAC ORELSE ASM_ARITH_TAC); (INT_ASM_ARITH_TAC ORELSE
+      ASM_ARITH_TAC)]);;
 
 (* Lemma tilde (b), bp-m8.tex: d h_tilde (y, g) + sum_m (-1)^m h_tilde
    (d_m y, d_m g) = (d_(n+1) y, tau_(n+1) (y) * g) - (b_n, g), the sum
@@ -2376,14 +2401,37 @@ let CONTRACTION_TILDE_TERMS = prove
   STRIP_TAC THEN ASM_REWRITE_TAC[tilde_frag] THEN
   DISJ2_TAC THEN CONV_TAC FRAG_MODULE);;
 
+(* the test of contraction_tilde and contraction_pair for the base point
+   (Lemma tilde (a) and Lemma hat (a), bp-m8.tex: "y is a degeneracy of
+   the base point"): for an abstract member Absm d s of X of dimension
+   m, s is the base point and d has m indices exactly when Absm d s is
+   the degenerate base point b_m *)
+let DEGENERATE_BASE_POINT_TEST = prove
+ (`!X m d s.
+     valid_simplicial_set X /\ abstract_member X m (Absm d s)
+     ==> (equal_simplex s (base_point X) /\ degeneracy_length d = m <=>
+          Absm d s = degenerate_base_point X m)`,
+  REPEAT GEN_TAC THEN
+  STRUCT_CASES_TAC(SPEC `d:degeneracy` (cases "degeneracy")) THEN
+  STRIP_TAC THEN
+  MP_TAC(ISPECL [`X:simplicial_set`; `m:int`;
+    `Absm (Dgop a) s`] ABSTRACT_MEMBER_DIMENSION) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[ABSTRACT_MEMBER_ABSM]) THEN
+  REWRITE_TAC[EQUAL_DATA; degeneracy_length; degenerate_base_point;
+    injectivity "abstract_simplex"; injectivity "degeneracy"] THEN
+  EQ_TAC THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THENL
+   [MATCH_MP_TAC FULL_DEGENERACY_DOWN THEN ASM_REWRITE_TAC[];
+    ASM_SIMP_TAC[LIST_LENGTH_LIST_INIT]]);;
+
 (* The two places where the contraction tests for the base point,
    written with the test that the blueprint describes ("y is a
    degeneracy of the base point", Lemma tilde (a) and Lemma hat (a)).
-   PLACEHOLDERS: they are false for the present definitions when a
-   simplex of positive dimension has the name of the base point, and
-   are proved once the repair is chosen (a hypothesis on X, or the
-   test in contraction_tilde and contraction_pair of Terzo).  The
-   proofs of the contraction lemmas use only these two. *)
+   Terzo tested only the name of the simplex, which is wrong when a
+   simplex of positive dimension has the name of the base point; the
+   test now also asks for the length of the degeneracy (in OCaml and
+   in the port alike).  The proofs of the contraction lemmas use the
+   definitions only through these two. *)
 
 (* contraction_tilde for an abstract member y of X of dimension n + 1:
    0 when y is the degenerate base point b_(n+1), and otherwise the loop
@@ -2397,7 +2445,11 @@ let CONTRACTION_TILDE_BASE = prove
          then zero_combination (n + &1)
          else contraction_tilde_loop X (n + &1) g n y []
                 (zero_combination (n + &1))`,
-  HOLE_TAC);;
+  REPEAT GEN_TAC THEN
+  STRUCT_CASES_TAC(SPEC `y:abstract_simplex` ABSM_CASES) THEN
+  STRIP_TAC THEN REWRITE_TAC[contraction_tilde] THEN
+  CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+  ASM_SIMP_TAC[DEGENERATE_BASE_POINT_TEST]);;
 
 (* contraction_pair for an abstract member xn of X of dimension n: the
    case of the degenerate base point b_n and the other case *)
@@ -2414,7 +2466,12 @@ let CONTRACTION_PAIR_BASE = prove
          else
            add_combinations (contraction_hat X n (loop_letters gn))
              (contraction_tilde X n (degenerate_once n xn) gn)`,
-  HOLE_TAC);;
+  REPEAT GEN_TAC THEN
+  STRUCT_CASES_TAC(SPEC `xn:abstract_simplex` ABSM_CASES) THEN
+  STRIP_TAC THEN
+  GEN_REWRITE_TAC LAND_CONV [contraction_pair] THEN
+  CONV_TAC(LAND_CONV(TOP_DEPTH_CONV MATCH_CONV)) THEN
+  ASM_SIMP_TAC[DEGENERATE_BASE_POINT_TEST]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Helpers for Lemma "The homotopy h_tilde" (a).                             *)

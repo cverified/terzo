@@ -77,8 +77,9 @@ let rec contraction_tilde_loop (x : simplicial_set) (n1 : int)
    point *)
 let contraction_tilde (x : simplicial_set) (n : int) (y : abstract_simplex)
     (gn : abstract_simplex) : combination =
-  let (Absm (_, s)) = y in
-  if equal_simplex s (base_point x) then zero_combination (n + 1)
+  let (Absm (d, s)) = y in
+  if equal_simplex s (base_point x) && degeneracy_length d = n + 1 then
+    zero_combination (n + 1)
   else contraction_tilde_loop x (n + 1) gn n y [] (zero_combination (n + 1))
 
 (* the contraction on the generator (xn, gn) of dimension n (Kenzo's hh),
@@ -87,8 +88,8 @@ let contraction_tilde (x : simplicial_set) (n : int) (y : abstract_simplex)
    word, contraction_pair calling contraction_hat on the same word *)
 let rec contraction_pair (x : simplicial_set) (n : int)
     (xn : abstract_simplex) (gn : abstract_simplex) : combination =
-  let (Absm (_, s)) = xn in
-  if equal_simplex s (base_point x) then
+  let (Absm (d, s)) = xn in
+  if equal_simplex s (base_point x) && degeneracy_length d = n then
     (if abstract_is_degenerate gn then zero_combination (n + 1)
      else contraction_hat x n (loop_letters gn))
   else if abstract_is_degenerate gn then

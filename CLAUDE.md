@@ -1000,6 +1000,58 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
     remark after the theorem claimed: it now says that the group of
     element 0 is `nerve_group m` and that of element `i` the
     `classifying_group` of element `i - 1`.
+- **M8 is done** (2026-12-07): `VALID_LOOP_GROUP`,
+  `VALID_CANONICAL_TWISTING`, `VALID_SIMPLICIAL_COALGEBRA`,
+  `VALID_COBAR`, `VALID_COBAR_EFHM`, `IS_SPACE_LOOP_SPACE`,
+  `REDUCED_SPACE_ITERATED_LOOP_SPACE` and
+  `IS_SPACE_ITERATED_LOOP_SPACE`, in 25,600 lines of proof (the
+  contraction of `X x_tau G X` alone 6,300); `ml/terzo.ml` now loads
+  in 316 s.  The formalization found a bug of Terzo:
+  `contraction_tilde` and `contraction_pair` took every simplex with
+  the name of the base point for a degeneracy of the base point, so
+  the contraction was wrong for a simplicial set in which a simplex of
+  positive dimension has that name (`S^3` with its 3-simplex named
+  `"*"`: `dh + hd = id` fails, now a test).  The blueprint says "a
+  degeneracy of the base point", as the proofs need; the test now
+  also compares the length of the degeneracy, in OCaml and in the
+  port (`DEGENERATE_BASE_POINT_TEST`): `H_0..8(Omega^2 S^3)` 14.29,
+  13.97 and 13.91 s before and 14.01, 13.92 and 13.99 s after.  What
+  was learned:
+  - `hol-check` stops a load that prints nothing for 10 s, and a
+    `needs` prints only for phrases of 5 s or more, so one silent
+    phrase of more than 10 s fails the check.  It was
+    `prove_general_recursive_function_exists` on `contraction_pair`
+    with `contraction_hat` (one function on a sum type, 24 s); the
+    recursion by `WF_REC` on the measure of the termination, with the
+    congruence proved by cases on the sum and on the result of
+    `pop_first_letter`, takes 0.5 s.  A proof of `define` or of that
+    function that takes more than a few seconds is worth replacing.
+  - Among 30 to 50 assumptions, `INT_ASM_ARITH_TAC`
+    (`classifying_sets.ml`), which keeps only the arithmetic ones, is
+    much faster than `ASM_ARITH_TAC` (`IS_SPACE_LOOP_SPACE` was 6.1
+    s); where it is not enough, `INT_ASM_ARITH_TAC ORELSE
+    ASM_ARITH_TAC`.  A goal that is a tautology up to the symmetry of
+    an equation goes by `TAUT` after `MP_TAC` of the instance of
+    `EQ_SYM_EQ`, where `MESON` took 3.6 s.
+  - `I` and `o` are constants of HOL Light (`o` is the infix
+    composition), so they cannot be bound variables; and
+    `string_of_int` is a definition of the port, so the scripts use
+    `Stdlib.string_of_int`.
+  - `term_match` does not match a pattern `P t` with `P` a variable
+    and `t` not a bound variable: an assumption of that shape is
+    picked by its structure (`dest_forall`, the antecedent).
+  - The kit cuts its output after about 80 lines; a goal is seen whole
+    by a tactic that writes `string_of_term w` to a file, and
+    `probe_slow := 1.0;;` at the top of a file names every phrase of
+    a second or more.
+  - `hol-land` puts the helpers of a part before the first lemma of
+    the file that follows them in the part: a statement of the
+    skeleton that comes before the helpers its proof needs is moved
+    down first.
+  - The proofs of the contraction needed what the blueprint passes
+    over: the case `n - p = 0` of the Shih terms, a pigeonhole on
+    monotone lists (`MONOTONE_LONG_REPEATS`), and an induction on the
+    size of the word; the formal statements follow the blueprint.
 
 ## Reference material
 
