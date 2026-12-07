@@ -1448,7 +1448,8 @@ let MAP_OPERATOR_DEGENERACIES = prove
      MAP (\(c,(mu,nu)). f c (Dgop (monotone_repeats (&0) mu))
                             (Dgop (monotone_repeats (&0) nu)))
        theta`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[operator_degeneracies; GSYM MAP_o] THEN
+  REPEAT GEN_TAC THEN
+    REWRITE_TAC[operator_degeneracies; GSYM MAP_o] THEN
   AP_THM_TAC THEN AP_TERM_TAC THEN
   REWRITE_TAC[FUN_EQ_THM; FORALL_PAIR_THM; o_THM] THEN
   CONV_TAC(DEPTH_CONV GEN_BETA_CONV) THEN REWRITE_TAC[]);;
@@ -2646,7 +2647,8 @@ let SHIH_HOMOTOPY_EVAL = prove
                  (aw_operator ((n + &1) - &K))`;
     `iterated_family_derivative K shuffle_family`]
       OPERATOR_THEN_ASSOC) THEN
-  REWRITE_TAC[SHUFFLE_FAMILY_FITS] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+  REWRITE_TAC[SHUFFLE_FAMILY_FITS] THEN
+    DISCH_THEN(SUBST1_TAC o SYM) THEN
   MP_TAC(SPECL [`n:int`; `&K:int`] SHIH_BLOCKS_OPERATOR) THEN
   ASM_REWRITE_TAC[NUM_OF_INT_OF_NUM] THEN DISCH_THEN SUBST1_TAC THEN
   REWRITE_TAC[OPERATOR_THEN_ITLIST_SUM; PRODUCT_EVAL_ITLIST_SUM] THEN
