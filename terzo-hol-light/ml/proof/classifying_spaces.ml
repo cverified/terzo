@@ -343,23 +343,28 @@ let UNIVERSAL_CONTRACTION = prove
                              (reduction_top r)) n x))
                        (map_frag (universal_contraction g
                           (reduction_top r)) (n - &1)
-                          (SND (complex_of (reduction_top r)) n x)) = x) /\
+                          (SND (complex_of (reduction_top r)) n
+                            x)) = x) /\
                 (n = &0
-                 ==> map_frag (universal_contraction g (reduction_top r))
+                 ==> map_frag (universal_contraction g
+                   (reduction_top r))
                        n x = frag_0) /\
                 map_frag (universal_contraction g (reduction_top r))
                   (n + &1)
-                  (map_frag (universal_contraction g (reduction_top r)) n
+                  (map_frag (universal_contraction g
+                    (reduction_top r)) n
                      x) = frag_0 /\
                 map_frag (shih_homotopy (classifying_simplicial_set g)
                             (group_simplicial_set g)
                             (chains (product_set
                                (classifying_simplicial_set g)
                                (group_simplicial_set g)))) (n + &1)
-                  (map_frag (universal_contraction g (reduction_top r)) n
+                  (map_frag (universal_contraction g
+                    (reduction_top r)) n
                      x) = frag_0 /\
                 map_frag (reduction_h r) (n + &1)
-                  (map_frag (universal_contraction g (reduction_top r)) n
+                  (map_frag (universal_contraction g
+                    (reduction_top r)) n
                      x) = frag_0)`,
   HOLE_TAC);;
 
@@ -394,12 +399,15 @@ let TENSOR_CONTRACTION = prove
             ==> (&1 <= n
                  ==> frag_add
                        (SND (complex_of (reduction_bottom r)) (n + &1)
-                          (map_frag (compose_maps_memoized (reduction_f r)
+                          (map_frag (compose_maps_memoized
+                            (reduction_f r)
                              (compose_maps (universal_contraction g
-                                (reduction_top r)) (reduction_g r))) n x))
+                                (reduction_top r))
+                                  (reduction_g r))) n x))
                        (map_frag (compose_maps_memoized (reduction_f r)
                           (compose_maps (universal_contraction g
-                             (reduction_top r)) (reduction_g r))) (n - &1)
+                             (reduction_top r)) (reduction_g
+                               r))) (n - &1)
                           (SND (complex_of (reduction_bottom r)) n x)) =
                      x) /\
                 (n = &0
@@ -426,7 +434,8 @@ let left_left_filtration = new_definition
   `left_left_filtration k =
      {c:generator frag |
         !t. t IN frag_support c
-            ==> ?q p b y r v. t = Tnpr (Deg q (Tnpr (Deg p b) y)) (Deg r v)
+            ==> ?q p b y r v. t = Tnpr (Deg q (Tnpr (Deg p b)
+              y)) (Deg r v)
                               /\ p <= k}`;;
 
 (* the chains whose support consists of generators z (x) [a_1 | ... | a_j]
@@ -449,7 +458,8 @@ let BAR_TWISTING_PERTURBATION = prove
      reduced_simplicial_set (group_simplicial_set g) /\
      valid_complex N /\
      complex_member N =
-     complex_member (tensor_product (chains (classifying_simplicial_set g))
+     complex_member (tensor_product (chains
+       (classifying_simplicial_set g))
                        (chains (group_simplicial_set g))) /\
      (!k q z y.
         z IN group_carrier (FST (complex_of N) k) /\
@@ -463,7 +473,8 @@ let BAR_TWISTING_PERTURBATION = prove
               (frag_cmul (sign_power k)
                  (module_action g
                     (tensor_frag k (q - &1) z
-                       (SND (complex_of (chains (group_simplicial_set g)))
+                       (SND (complex_of (chains
+                         (group_simplicial_set g)))
                           q y)))))
      ==> valid_map (bar_twisting_perturbation
                       (simplicial_group_algebra g
@@ -473,19 +484,23 @@ let BAR_TWISTING_PERTURBATION = prove
          map_degree (bar_twisting_perturbation
                        (simplicial_group_algebra g
                           (chains (group_simplicial_set g)))
-                       (tensor_product N (bar (simplicial_group_algebra g
-                          (chains (group_simplicial_set g)))))) = -- &1 /\
+                       (tensor_product N (bar
+                         (simplicial_group_algebra g
+                          (chains (group_simplicial_set g)))))) = -- &1
+                            /\
          map_source (bar_twisting_perturbation
                        (simplicial_group_algebra g
                           (chains (group_simplicial_set g)))
-                       (tensor_product N (bar (simplicial_group_algebra g
+                       (tensor_product N (bar
+                         (simplicial_group_algebra g
                           (chains (group_simplicial_set g)))))) =
          tensor_product N (bar (simplicial_group_algebra g
                                   (chains (group_simplicial_set g)))) /\
          map_target (bar_twisting_perturbation
                        (simplicial_group_algebra g
                           (chains (group_simplicial_set g)))
-                       (tensor_product N (bar (simplicial_group_algebra g
+                       (tensor_product N (bar
+                         (simplicial_group_algebra g
                           (chains (group_simplicial_set g)))))) =
          tensor_product N (bar (simplicial_group_algebra g
                                   (chains (group_simplicial_set g)))) /\
@@ -503,7 +518,8 @@ let BAR_TWISTING_PERTURBATION = prove
             &1 <= d /\
             z IN group_carrier (FST (complex_of N) k) /\
             x IN group_carrier
-                   (FST (complex_of (chains (group_simplicial_set g))) d) /\
+                   (FST (complex_of (chains
+                     (group_simplicial_set g))) d) /\
             v IN group_carrier
                    (FST (complex_of (bar (simplicial_group_algebra g
                       (chains (group_simplicial_set g))))) m)
@@ -514,7 +530,8 @@ let BAR_TWISTING_PERTURBATION = prove
                                (bar (simplicial_group_algebra g
                                   (chains (group_simplicial_set g))))))
                   (k + (d + &1 + m))
-                  (tensor_frag k (d + &1 + m) z (bar_prefix_frag d x v)) =
+                  (tensor_frag k (d + &1 + m) z
+                    (bar_prefix_frag d x v)) =
                 frag_cmul (sign_power k)
                   (tensor_frag (k + d) m
                      (module_action g (tensor_frag k d z x)) v)) /\
@@ -542,8 +559,10 @@ let BAR_TWISTING_PERTURBATION = prove
                     (chains (group_simplicial_set g)))))))`,
   HOLE_TAC);;
 
-(* (c) M and M_t satisfy the hypotheses; so ut and hat of
-   classifying_space are valid complexes with the same members *)
+(* (c) M and M_t satisfy the hypotheses of (a): they are valid
+   complexes with the members of M whose differential is a derivation
+   for the action R; so ut and hat of classifying_space are valid
+   complexes with the same members *)
 let BAR_TWISTED_COMPLEXES = prove
  (`!g r dl bb.
      valid_simplicial_group g /\
@@ -553,7 +572,33 @@ let BAR_TWISTED_COMPLEXES = prove
        (tensor_product (chains (classifying_simplicial_set g))
           (chains (group_simplicial_set g))) =
      (r,Pert dl bb)
-     ==> valid_complex
+     ==> (!N. N = tensor_product (chains (classifying_simplicial_set g))
+                    (chains (group_simplicial_set g)) \/
+              N = reduction_bottom r
+              ==> valid_complex N /\
+                  complex_member N =
+                  complex_member
+                    (tensor_product (chains
+                      (classifying_simplicial_set g))
+                       (chains (group_simplicial_set g))) /\
+                  (!k q z y.
+                     z IN group_carrier (FST (complex_of N) k) /\
+                     y IN group_carrier
+                            (FST (complex_of
+                               (chains (group_simplicial_set g))) q)
+                     ==> SND (complex_of N) (k + q)
+                           (module_action g (tensor_frag k q z y)) =
+                         frag_add
+                           (module_action g
+                              (tensor_frag (k - &1) q
+                                 (SND (complex_of N) k z) y))
+                           (frag_cmul (sign_power k)
+                              (module_action g
+                                 (tensor_frag k (q - &1) z
+                                    (SND (complex_of (chains
+                                       (group_simplicial_set g))) q
+                                       y)))))) /\
+         valid_complex
            (perturbed_complex
               (tensor_product
                  (tensor_product (chains (classifying_simplicial_set g))
@@ -564,7 +609,8 @@ let BAR_TWISTED_COMPLEXES = prove
                  (simplicial_group_algebra g
                     (chains (group_simplicial_set g)))
                  (tensor_product
-                    (tensor_product (chains (classifying_simplicial_set g))
+                    (tensor_product (chains
+                      (classifying_simplicial_set g))
                        (chains (group_simplicial_set g)))
                     (bar (simplicial_group_algebra g
                        (chains (group_simplicial_set g))))))) /\
@@ -601,7 +647,8 @@ let BAR_TWISTED_COMPLEXES = prove
                  (simplicial_group_algebra g
                     (chains (group_simplicial_set g)))
                  (tensor_product
-                    (tensor_product (chains (classifying_simplicial_set g))
+                    (tensor_product (chains
+                      (classifying_simplicial_set g))
                        (chains (group_simplicial_set g)))
                     (bar (simplicial_group_algebra g
                        (chains (group_simplicial_set g)))))))`,
@@ -630,9 +677,11 @@ let CLASSIFYING_LEFT_REDUCTION = prove
                (bar (simplicial_group_algebra g
                   (chains (group_simplicial_set g)))))
             (bar_twisting_perturbation
-               (simplicial_group_algebra g (chains (group_simplicial_set g)))
+               (simplicial_group_algebra g (chains
+                 (group_simplicial_set g)))
                (tensor_product
-                  (tensor_product (chains (classifying_simplicial_set g))
+                  (tensor_product (chains
+                    (classifying_simplicial_set g))
                      (chains (group_simplicial_set g)))
                   (bar (simplicial_group_algebra g
                      (chains (group_simplicial_set g)))))) /\
@@ -646,14 +695,16 @@ let CLASSIFYING_LEFT_REDUCTION = prove
                 (tensor_product (reduction_bottom r)
                    (bar (simplicial_group_algebra g
                       (chains (group_simplicial_set g)))))) /\
-     fa = map_on_generators ut (chains (classifying_simplicial_set g)) (&0)
+     fa = map_on_generators ut (chains
+       (classifying_simplicial_set g)) (&0)
             (\n t.
                match t with
                  Tnpr (Deg q (Tnpr (Deg p b) (Deg s y))) (Deg rr v) ->
                    if s = &0 /\ rr = &0 then generator_combination n b
                    else zero_combination n
                | _ -> zero_combination n) /\
-     ga = map_on_generators (chains (classifying_simplicial_set g)) ut (&0)
+     ga = map_on_generators (chains (classifying_simplicial_set
+       g)) ut (&0)
             (\n b.
                generator_combination n
                  (Tnpr (Deg n (Tnpr (Deg n b)
@@ -775,7 +826,8 @@ let CLASSIFYING_RIGHT_REDUCTION = prove
                           (chains (group_simplicial_set g))) tu)
                  bar_length_bound)
               hat) =
-         bar (simplicial_group_algebra g (chains (group_simplicial_set g)))
+         bar (simplicial_group_algebra g (chains
+           (group_simplicial_set g)))
          /\
          (!n x. complex_member hat n x
                 ==> chain_of
