@@ -94,6 +94,14 @@ let letter_last_face (x : simplicial_set) (n : int)
     List.concat (List.init e (fun _ -> [(a2, -1); (a1, 1)]))
   else List.concat (List.init (- e) (fun _ -> [(a1, -1); (a2, 1)]))
 
+(* whether neighbouring letters of a word differ; by recursion on the
+   word *)
+let rec word_is_reduced (l : (abstract_simplex * int) list) : bool =
+  match l with
+  | (a, _) :: ((b, _) :: _ as l') ->
+    not (equal_letter a b) && word_is_reduced l'
+  | [_] | [] -> true
+
 (* the loop group G X of a reduced simplicial set X.  Membership:
    Loop l in dimension n, l a reduced word of abstract (n+1)-simplices
    of X not in the image of s_n, with nonzero exponents and no
@@ -104,16 +112,11 @@ let loop_group (x : simplicial_set) : simplicial_group =
   let member n s =
     match s with
     | Loop l ->
-      let rec reduced l =
-        match l with
-        | (a, _) :: ((b, _) :: _ as l') ->
-          not (equal_letter a b) && reduced l'
-        | [_] | [] -> true in
       n >= 0
       && List.for_all (fun ((Absm (d, _) as a), e) ->
           e <> 0 && abstract_member x (n + 1) a
           && not (List.mem n (degeneracy_indices d))) l
-      && reduced l
+      && word_is_reduced l
       && not (List.exists (fun i ->
           List.for_all (fun (Absm (d, _), _) ->
               List.mem i (degeneracy_indices d)) l)

@@ -49,66 +49,83 @@ let loop_letters (Absm (_, s)) : (abstract_simplex * int) list =
   | Cell _ | Vertices _ | Nerve _ | Crpr _ | Gbar _ ->
     invalid_arg "loop_letters: not a loop"
 
+(* the loop of contraction_tilde: for i = n, ..., 0, with del the face
+   d_(i+1) ... d_n y of the abstract (n+1)-simplex y of X and dgop the
+   list [n; ...; i+1], the term (-1)^(i+1) (s_n ... s_(i+1) del, s_i gn)
+   of degree n1 = n + 1 is added to acc when the pair has no common
+   degeneracy; by recursion on i *)
+let rec contraction_tilde_loop (x : simplicial_set) (n1 : int)
+    (gn : abstract_simplex) (i : int) (del : abstract_simplex)
+    (dgop : int list) (acc : combination) : combination =
+  if i < 0 then acc
+  else
+    let (Absm (d1, _) as a1) = degenerate (Dgop dgop) del in
+    let (Absm (d2, _) as a2) = degenerate_once i gn in
+    let acc' =
+      if disjoint_indices d1 d2 then
+        add_combinations acc
+          (combination_of_terms n1
+             [(sign_power (i + 1), Gmsm (Crpr (a1, a2)))])
+      else acc in
+    contraction_tilde_loop x n1 gn (i - 1) (abstract_face x i (i + 1) del)
+      (dgop @ [i]) acc'
+
+(* h_tilde y gn of the contraction, for an abstract (n+1)-simplex y of X
+   and an abstract n-simplex gn of G X: the sum over i = n, ..., 0 of
+   (-1)^(i+1) (s_n ... s_(i+1) d_(i+1) ... d_n y, s_i gn), the
+   degenerate pairs omitted, and 0 when y is a degeneracy of the base
+   point *)
+let contraction_tilde (x : simplicial_set) (n : int) (y : abstract_simplex)
+    (gn : abstract_simplex) : combination =
+  let (Absm (_, s)) = y in
+  if equal_simplex s (base_point x) then zero_combination (n + 1)
+  else contraction_tilde_loop x (n + 1) gn n y [] (zero_combination (n + 1))
+
+(* the contraction on the generator (xn, gn) of dimension n (Kenzo's hh),
+   and h_hat on the word l of a non-degenerate n-simplex of G X; by
+   recursion on the sum of the absolute values of the exponents of the
+   word, contraction_pair calling contraction_hat on the same word *)
+let rec contraction_pair (x : simplicial_set) (n : int)
+    (xn : abstract_simplex) (gn : abstract_simplex) : combination =
+  let (Absm (_, s)) = xn in
+  if equal_simplex s (base_point x) then
+    (if abstract_is_degenerate gn then zero_combination (n + 1)
+     else contraction_hat x n (loop_letters gn))
+  else if abstract_is_degenerate gn then
+    contraction_tilde x n (degenerate_once n xn) gn
+  else
+    add_combinations (contraction_hat x n (loop_letters gn))
+      (contraction_tilde x n (degenerate_once n xn) gn)
+
+and contraction_hat (x : simplicial_set) (n : int)
+    (l : (abstract_simplex * int) list) : combination =
+  let n1 = n + 1 in
+  match pop_first_letter n l with
+  | (1, Some y, gp) ->
+    let h_tildes =
+      subtract_combinations (contraction_tilde x n y gp)
+        (contraction_tilde x n
+           (degenerate_once n (abstract_face x n1 n1 y))
+           (Absm (Dgop [], Loop l))) in
+    if abstract_is_degenerate gp then h_tildes
+    else add_combinations (contraction_hat x n (loop_letters gp)) h_tildes
+  | (-1, Some y, (Absm (dp, _) as gp)) ->
+    let (Absm (dn, _) as next) = abstract_face x n1 n1 y in
+    let ht = contraction_tilde x n y (Absm (Dgop [], Loop l)) in
+    if disjoint_indices dn dp then
+      subtract_combinations (contraction_pair x n next gp) ht
+    else negate_combination ht
+  | _ -> zero_combination n1
+
 (* the contraction of the chains of the acyclic twisted product
    X x_tau G X (a homotopy of degree 1 between the identity and the
    projection on the base point in degree 0), on the given complex of
-   chains of the twisted product.  The auxiliary functions recurse on
-   the sum of the absolute values of the exponents of the word.  Kenzo:
-   crts-contraction *)
+   chains of the twisted product.  Kenzo: crts-contraction *)
 let twisted_product_contraction (x : simplicial_set)
     (ctotal : chain_complex) : linear_map =
-  let base = base_point x in
-  let is_base (Absm (_, s)) = equal_simplex s base in
-  let is_degenerate (Absm (d, _)) = not (degeneracy_is_identity d) in
   map_on_generators ctotal ctotal 1 (fun n g ->
-      let n1 = n + 1 in
-      (* h_tilde y gn for an abstract (n+1)-simplex y of X and an abstract
-         n-simplex gn of G X: the sum over i = n, ..., 0 of
-         (-1)^(i+1) (s_n ... s_(i+1) d_(i+1) ... d_n y, s_i gn), the
-         degenerate pairs omitted *)
-      let h_tilde y gn =
-        if is_base y then zero_combination n1
-        else
-          let rec go i del dgop acc =
-            if i < 0 then acc
-            else
-              let (Absm (d1, _) as a1) = degenerate (Dgop dgop) del in
-              let (Absm (d2, _) as a2) = degenerate_once i gn in
-              let acc' =
-                if disjoint_indices d1 d2 then
-                  add_combinations acc
-                    (combination_of_terms n1
-                       [(sign_power (i + 1), Gmsm (Crpr (a1, a2)))])
-                else acc in
-              go (i - 1) (abstract_face x i (i + 1) del)
-                (dgop @ [i]) acc' in
-          go n y [] (zero_combination n1) in
-      let rec hh xn gn =
-        if is_base xn then
-          (if is_degenerate gn then zero_combination n1
-           else h_hat (loop_letters gn))
-        else if is_degenerate gn then h_tilde (degenerate_once n xn) gn
-        else
-          add_combinations (h_hat (loop_letters gn))
-            (h_tilde (degenerate_once n xn) gn)
-      and h_hat l =
-        match pop_first_letter n l with
-        | (1, Some y, gp) ->
-          let h_tildes =
-            subtract_combinations (h_tilde y gp)
-              (h_tilde
-                 (degenerate_once n (abstract_face x n1 n1 y))
-                 (Absm (Dgop [], Loop l))) in
-          if is_degenerate gp then h_tildes
-          else add_combinations (h_hat (loop_letters gp)) h_tildes
-        | (-1, Some y, (Absm (dp, _) as gp)) ->
-          let (Absm (dn, _) as next) = abstract_face x n1 n1 y in
-          let ht = h_tilde y (Absm (Dgop [], Loop l)) in
-          if disjoint_indices dn dp then subtract_combinations (hh next gp) ht
-          else negate_combination ht
-        | _ -> zero_combination n1 in
       match g with
-      | Gmsm (Crpr (xn, gn)) -> hh xn gn
+      | Gmsm (Crpr (xn, gn)) -> contraction_pair x n xn gn
       | _ -> invalid_arg "twisted_product_contraction: not a product simplex")
 
 (* the twisting perturbation of Cobar (x) (C X (x) M), for any complex M

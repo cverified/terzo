@@ -44,16 +44,32 @@ let prefix_letters (l : graded_generator list) (y : combination)
          | Allp ws -> (b, Allp (l @ ws))
          | _ -> invalid_arg "prefix_letters: not a cobar word") k)
 
-(* the vertical cobar complex of C: the cobar words with the differential
-   induced by the differential of C,
+(* the differential of the vertical cobar complex of C on the word l of
+   degree n, induced by the differential of C:
      d [c1 | w] = (-1)^(|w| - 1) [d c1 | w] + (-1)^(d1 - 1) [c1 | d w]
-   with |w| the number of letters of w; by recursion on the word.  The
+   with |w| the number of letters of w; by recursion on the word.
+   Kenzo: cobar-intr-vrtc-dffr *)
+let rec vertical_cobar_word_differential (c : chain_complex) (n : int)
+    (l : graded_generator list) : combination =
+  match l with
+  | [] -> zero_combination (n - 1)
+  | (Deg (d1, c1) as first) :: rest ->
+    let m = n - (d1 - 1) in
+    add_combinations
+      (scale_combination (sign_power (List.length rest - 1))
+         (cobar_prefix (differential c d1 c1)
+            (generator_combination m (Allp rest))))
+      (scale_combination (sign_power (d1 - 1))
+         (prefix_letters [first] (vertical_cobar_word_differential c m rest)))
+
+(* the vertical cobar complex of C: the cobar words with the differential
+   induced by the differential of C.  The
    letters have degree at least 1 in C, and the differential of C must
    vanish in degree 1 (otherwise it would give letters of degree 0).
    Letters of degree 1 do occur: the top complex of the effective
    homology of a loop space has generators of degree 1, although the
    chains of a 1-reduced simplicial set and its effective complex have
-   none.  Kenzo: vrtc-cobar of a chain complex, cobar-intr-vrtc-dffr *)
+   none.  Kenzo: vrtc-cobar of a chain complex *)
 let vertical_cobar (name : string) (c : chain_complex) : chain_complex =
   let member n g =
     match g with
@@ -62,53 +78,47 @@ let vertical_cobar (name : string) (c : chain_complex) : chain_complex =
       && cobar_word_degree l = n
     | Symbol _ | Gmsm _ | Tnpr _ | Con0 _ | Con1 _ | Bcnb _ | Bcnc _ | Bcnd _
     | Abar _ -> false in
-  let rec dif n l =
-    match l with
-    | [] -> zero_combination (n - 1)
-    | (Deg (d1, c1) as first) :: rest ->
-      let m = n - (d1 - 1) in
-      add_combinations
-        (scale_combination (sign_power (List.length rest - 1))
-           (cobar_prefix (differential c d1 c1)
-              (generator_combination m (Allp rest))))
-        (scale_combination (sign_power (d1 - 1))
-           (prefix_letters [first] (dif m rest))) in
   chain_complex name member (fun n g ->
       match g with
-      | Allp l -> dif n l
+      | Allp l -> vertical_cobar_word_differential c n l
       | _ -> invalid_arg "vertical_cobar: not a cobar word")
 
-(* the horizontal differential of the cobar construction of a coalgebra,
-   on the given vertical cobar complex v:
+(* the horizontal differential of the cobar construction of a coalgebra
+   with the coproduct delta on the word l of degree n:
      d [c1 | w] = (-1)^(|w| - 1) sum [c' | c'' | w] + [c1 | d w]
    over the terms c' (x) c'' of the reduced coproduct of c1 (both
    degrees positive); by recursion on the word.  Kenzo:
    cobar-intr-hrzn-dffr *)
+let rec horizontal_cobar_word_differential (delta : linear_map) (n : int)
+    (l : graded_generator list) : combination =
+  match l with
+  | [] -> zero_combination (n - 1)
+  | (Deg (d1, c1) as first) :: rest ->
+    let m = n - (d1 - 1) in
+    let sign = sign_power (List.length rest - 1) in
+    let (Cmbn (_, terms)) = apply_map_generator delta d1 c1 in
+    add_combinations
+      (combination_of_terms (n - 1)
+         (List.filter_map (fun (a, t) ->
+              match t with
+              | Tnpr (Deg (p, x), Deg (q, y)) ->
+                if p >= 1 && q >= 1 then
+                  Some (multiply_int sign a,
+                        Allp (Deg (p, x) :: Deg (q, y) :: rest))
+                else None
+              | _ -> invalid_arg "horizontal_cobar_differential: tensor")
+             terms))
+      (prefix_letters [first]
+         (horizontal_cobar_word_differential delta m rest))
+
+(* the horizontal differential of the cobar construction of a coalgebra,
+   on the given vertical cobar complex v *)
 let horizontal_cobar_differential (v : chain_complex) (clgb : coalgebra)
   : linear_map =
   let delta = coproduct clgb in
-  let rec dif n l =
-    match l with
-    | [] -> zero_combination (n - 1)
-    | (Deg (d1, c1) as first) :: rest ->
-      let m = n - (d1 - 1) in
-      let sign = sign_power (List.length rest - 1) in
-      let (Cmbn (_, terms)) = apply_map_generator delta d1 c1 in
-      add_combinations
-        (combination_of_terms (n - 1)
-           (List.filter_map (fun (a, t) ->
-                match t with
-                | Tnpr (Deg (p, x), Deg (q, y)) ->
-                  if p >= 1 && q >= 1 then
-                    Some (multiply_int sign a,
-                          Allp (Deg (p, x) :: Deg (q, y) :: rest))
-                  else None
-                | _ -> invalid_arg "horizontal_cobar_differential: tensor")
-               terms))
-        (prefix_letters [first] (dif m rest)) in
   map_on_generators v v (-1) (fun n g ->
       match g with
-      | Allp l -> dif n l
+      | Allp l -> horizontal_cobar_word_differential delta n l
       | _ -> invalid_arg "horizontal_cobar_differential: not a cobar word")
 
 (* the cobar construction of a coalgebra, with the given vertical cobar
@@ -137,6 +147,30 @@ let cobar_map (source : chain_complex) (target : chain_complex)
           l (generator_combination 0 (Allp []))
       | _ -> invalid_arg "cobar_map: not a cobar word")
 
+(* the terms of the vertical cobar of a homotopy h with g f on a word
+   of degree e, by recursion on the letters rest that are left, before
+   being the letters already passed, in reverse order: for the first
+   letter c of rest, the letters of before (in their order), h c, and
+   g f of the letters after c, with the sign (-1)^(e + #{letters of rest
+   with dl - 1 even}).  Kenzo: hmtp-vrtc-cobar *)
+let rec cobar_homotopy_terms (h : linear_map) (gf : linear_map) (e : int)
+    (before : graded_generator list) (rest : graded_generator list)
+  : combination list =
+  match rest with
+  | [] -> []
+  | (Deg (d, c)) :: after ->
+    let evens =
+      List.length
+        (List.filter (fun (Deg (dl, _)) -> (dl - 1) land 1 = 0) rest) in
+    let tail =
+      List.fold_right (fun (Deg (dl, cl)) acc ->
+          cobar_prefix (apply_map_generator gf dl cl) acc)
+        after (generator_combination 0 (Allp [])) in
+    scale_combination (sign_power (e + evens))
+      (prefix_letters (List.rev before)
+         (cobar_prefix (apply_map_generator h d c) tail))
+    :: cobar_homotopy_terms h gf e (Deg (d, c) :: before) after
+
 (* the vertical cobar of a homotopy h with g f, on the given vertical
    cobar complex: the word [c1 | ... | ck] of degree n goes to the sum
    over j of the words [c1 | ... | c(j-1) | h cj | gf c(j+1) | ... |
@@ -149,26 +183,8 @@ let cobar_homotopy (v : chain_complex) (h : linear_map) (gf : linear_map)
     map_on_generators v v 1 (fun n g ->
         match g with
         | Allp l ->
-          let e = cobar_word_degree l in
-          (* by recursion on the word, from the right: the letters before
-             position j, the letter j, and the tail after it *)
-          let rec go before rest =
-            match rest with
-            | [] -> []
-            | (Deg (d, c)) :: after ->
-              let evens =
-                List.length
-                  (List.filter (fun (Deg (dl, _)) -> (dl - 1) land 1 = 0)
-                     rest) in
-              let tail =
-                List.fold_right (fun (Deg (dl, cl)) acc ->
-                    cobar_prefix (apply_map_generator gf dl cl) acc)
-                  after (generator_combination 0 (Allp [])) in
-              scale_combination (sign_power (e + evens))
-                (prefix_letters (List.rev before)
-                   (cobar_prefix (apply_map_generator h d c) tail))
-              :: go (Deg (d, c) :: before) after in
-          sum_combinations (n + 1) (go [] l)
+          sum_combinations (n + 1)
+            (cobar_homotopy_terms h gf (cobar_word_degree l) [] l)
         | _ -> invalid_arg "cobar_homotopy: not a cobar word")
 
 (* the vertical cobar of a reduction, between the given vertical cobar
