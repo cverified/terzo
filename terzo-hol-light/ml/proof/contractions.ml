@@ -364,27 +364,6 @@ let tilde_terms = new_definition
                           (degenerate_once i g)}`;;
 
 (* ------------------------------------------------------------------------- *)
-(* Lemma "The homotopy h_tilde".                                             *)
-(* ------------------------------------------------------------------------- *)
-
-(* Lemma tilde (a), bp-m8.tex: contraction_tilde for y and g is a valid
-   combination of chains T of degree n + 1 with the chain h_tilde (y,
-   g) *)
-let CONTRACTION_TILDE_FRAG = prove
- (`!X n y g.
-     valid_simplicial_set X /\ reduced_simplicial_set X /\
-     (!x. ~simplicial_member X (&1) x) /\
-     abstract_member X (n + &1) y /\
-     abstract_member (group_simplicial_set (loop_group X)) n g
-     ==> combination_in
-           (complex_member (chains (twisted_product
-                                      (canonical_twisting X
-                                         (loop_group X)))))
-           (n + &1) (contraction_tilde X n y g) /\
-         chain_of (contraction_tilde X n y g) = tilde_frag X n y g`,
-  HOLE_TAC);;
-
-(* ------------------------------------------------------------------------- *)
 (* Helpers: degenerate base points, pairs, and the action in reduced sets.   *)
 (* ------------------------------------------------------------------------- *)
 
@@ -2397,6 +2376,208 @@ let CONTRACTION_TILDE_TERMS = prove
   STRIP_TAC THEN ASM_REWRITE_TAC[tilde_frag] THEN
   DISJ2_TAC THEN CONV_TAC FRAG_MODULE);;
 
+(* The two places where the contraction tests for the base point,
+   written with the test that the blueprint describes ("y is a
+   degeneracy of the base point", Lemma tilde (a) and Lemma hat (a)).
+   PLACEHOLDERS: they are false for the present definitions when a
+   simplex of positive dimension has the name of the base point, and
+   are proved once the repair is chosen (a hypothesis on X, or the
+   test in contraction_tilde and contraction_pair of Terzo).  The
+   proofs of the contraction lemmas use only these two. *)
+
+(* contraction_tilde for an abstract member y of X of dimension n + 1:
+   0 when y is the degenerate base point b_(n+1), and otherwise the loop
+   from i = n down *)
+let CONTRACTION_TILDE_BASE = prove
+ (`!X n y g.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     abstract_member X (n + &1) y
+     ==> contraction_tilde X n y g =
+         if y = degenerate_base_point X (n + &1)
+         then zero_combination (n + &1)
+         else contraction_tilde_loop X (n + &1) g n y []
+                (zero_combination (n + &1))`,
+  HOLE_TAC);;
+
+(* contraction_pair for an abstract member xn of X of dimension n: the
+   case of the degenerate base point b_n and the other case *)
+let CONTRACTION_PAIR_BASE = prove
+ (`!X n xn gn.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     abstract_member X n xn
+     ==> contraction_pair X n xn gn =
+         if xn = degenerate_base_point X n then
+           (if abstract_is_degenerate gn then zero_combination (n + &1)
+            else contraction_hat X n (loop_letters gn))
+         else if abstract_is_degenerate gn then
+           contraction_tilde X n (degenerate_once n xn) gn
+         else
+           add_combinations (contraction_hat X n (loop_letters gn))
+             (contraction_tilde X n (degenerate_once n xn) gn)`,
+  HOLE_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* Helpers for Lemma "The homotopy h_tilde" (a).                             *)
+(* ------------------------------------------------------------------------- *)
+
+(* the degenerate base point acted on by a monotone list: in a valid
+   reduced X, b_n . mu = b_m for a monotone list mu = list_init (m + 1)
+   f into [0, n] (b_n is the base point acted on by the list of zeros,
+   and the composite list is constant) *)
+let BASE_POINT_ACTION_LIST_INIT = prove
+ (`!X n m f.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     &0 <= n /\ &0 <= m /\
+     (!k. &0 <= k /\ k <= m ==> &0 <= f k /\ f k <= n) /\
+     monotone_list n (list_init (m + &1) f)
+     ==> abstract_action X n (degenerate_base_point X n)
+           (list_init (m + &1) f) =
+         degenerate_base_point X m`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` REDUCED_SIMPLICIAL_SET) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
+  SUBGOAL_THEN `abstract_member X (&0) (Absm (Dgop []) (base_point X))`
+  ASSUME_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`X:simplicial_set`; `&0`;
+    `Absm (Dgop []) (base_point X)`; `n:int`; `&0`]
+    REDUCED_CONSTANT_ACTION) THEN
+  ASM_REWRITE_TAC[INT_LE_REFL] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+  MP_TAC(ISPECL [`&0`; `n + &1`; `\k:int. &0:int`]
+    MONOTONE_LIST_INIT_RANGE) THEN
+  ANTS_TAC THENL
+   [REWRITE_TAC[INT_LE_REFL] THEN ASM_ARITH_TAC; STRIP_TAC] THEN
+  MP_TAC(ISPECL [`X:simplicial_set`; `&0`;
+    `Absm (Dgop []) (base_point X)`; `list_init (n + &1) (\k:int. &0)`;
+    `list_init (m + &1) (f:int->int)`] ACTION_COMPOSE) THEN
+  ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[COMPOSE_WITH_LIST_INIT] THEN
+  SUBGOAL_THEN
+   `list_init (m + &1) (\i. list_nth (list_init (n + &1) (\k:int. &0))
+                              (f i)) =
+    list_init (m + &1) (\k. &0)`
+  SUBST1_TAC THENL
+   [MATCH_MP_TAC LIST_INIT_EQ THEN X_GEN_TAC `k:int` THEN STRIP_TAC THEN
+    REWRITE_TAC[] THEN MATCH_MP_TAC LIST_NTH_LIST_INIT THEN
+    FIRST_X_ASSUM(MP_TAC o SPEC `k:int`) THEN
+    ANTS_TAC THENL [ASM_ARITH_TAC; INT_ARITH_TAC];
+    ALL_TAC] THEN
+  MATCH_MP_TAC REDUCED_CONSTANT_ACTION THEN
+  ASM_REWRITE_TAC[INT_LE_REFL]);;
+
+(* the terms of h_tilde (b_(n+1), g) are 0: b_(n+1) . mu_i = b_(n+1),
+   which has every index, s_i b_n, and the pair (s_i b_n, s_i g) has a
+   common degeneracy (proof of Lemma tilde (a)) *)
+let TILDE_FRAG_BASE_POINT = prove
+ (`!X n g.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     (!x. ~simplicial_member X (&1) x) /\
+     abstract_member (group_simplicial_set (loop_group X)) n g
+     ==> tilde_frag X n (degenerate_base_point X (n + &1)) g = frag_0`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`group_simplicial_set (loop_group X)`; `n:int`;
+    `g:abstract_simplex`] ABSTRACT_MEMBER_DIMENSION) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  REWRITE_TAC[tilde_frag] THEN MATCH_MP_TAC ITLIST_LIST_INIT_ZERO THEN
+  X_GEN_TAC `i:int` THEN STRIP_TAC THEN REWRITE_TAC[] THEN
+  MP_TAC(ISPECL [`n + &1`; `n + &2`;
+    `\k:int. if k <= i then k else n + &1`]
+      MONOTONE_LIST_INIT_RANGE) THEN
+  ANTS_TAC THENL
+   [REPEAT CONJ_TAC THENL
+     [ASM_ARITH_TAC;
+      GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[] THEN
+      COND_CASES_TAC THEN ASM_ARITH_TAC;
+      GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[] THEN
+      REPEAT COND_CASES_TAC THEN ASM_ARITH_TAC];
+    STRIP_TAC] THEN
+  MP_TAC(ISPECL [`X:simplicial_set`; `n + &1`; `n + &1`;
+    `\k:int. if k <= i then k else n + &1`]
+    BASE_POINT_ACTION_LIST_INIT) THEN
+  REWRITE_TAC[INT_ARITH `(n + &1) + &1 = n + &2`] THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
+    TRY COND_CASES_TAC THEN ASM_ARITH_TAC;
+    DISCH_THEN SUBST1_TAC] THEN
+  MP_TAC(ISPECL [`X:simplicial_set`; `n:int`; `i:int`]
+    DEGENERATE_BASE_POINT_ONCE) THEN
+  ANTS_TAC THENL [ASM_ARITH_TAC; DISCH_THEN(SUBST1_TAC o SYM)] THEN
+  REWRITE_TAC[pair_frag] THEN
+  MP_TAC(ISPECL [`X:simplicial_set`;
+    `group_simplicial_set (loop_group X)`; `n + &1`; `i:int`;
+    `degenerate_base_point X n`; `g:abstract_simplex`]
+    PRODUCT_SIMPLEX_COMMON_REPEAT) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN
+    MATCH_MP_TAC(CONJUNCT2 DEGENERATE_BASE_POINT) THEN
+    ASM_SIMP_TAC[VALID_SIMPLICIAL_SET_BASE_POINT];
+    DISCH_THEN(SUBST1_TAC o CONJUNCT2) THEN CONV_TAC FRAG_MODULE]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Lemma "The homotopy h_tilde" (a).                                         *)
+(* ------------------------------------------------------------------------- *)
+
+(* Lemma tilde (a), bp-m8.tex: contraction_tilde for y and g is a valid
+   combination of chains T of degree n + 1 with the chain h_tilde (y,
+   g) *)
+let CONTRACTION_TILDE_FRAG = prove
+ (`!X n y g.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     (!x. ~simplicial_member X (&1) x) /\
+     abstract_member X (n + &1) y /\
+     abstract_member (group_simplicial_set (loop_group X)) n g
+     ==> combination_in
+           (complex_member (chains (twisted_product
+                                      (canonical_twisting X
+                                         (loop_group X)))))
+           (n + &1) (contraction_tilde X n y g) /\
+         chain_of (contraction_tilde X n y g) = tilde_frag X n y g`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`group_simplicial_set (loop_group X)`; `n:int`;
+    `g:abstract_simplex`] ABSTRACT_MEMBER_DIMENSION) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `y:abstract_simplex`;
+    `g:abstract_simplex`] CONTRACTION_TILDE_BASE) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  COND_CASES_TAC THENL
+   [(* y = b_(n+1): the function gives 0, and so do all the terms *)
+    FIRST_X_ASSUM SUBST_ALL_TAC THEN
+    REWRITE_TAC[COMBINATION_ZERO] THEN CONV_TAC SYM_CONV THEN
+    MATCH_MP_TAC TILDE_FRAG_BASE_POINT THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  (* the loop from i = n down to 0 *)
+  MP_TAC(ISPECL [`X:simplicial_set`; `group_simplicial_set
+    (loop_group X)`;
+    `chains (twisted_product (canonical_twisting X (loop_group X)))`;
+    `n:int`; `y:abstract_simplex`; `g:abstract_simplex`]
+      TILDE_LOOP) THEN
+  ANTS_TAC THENL
+   [ASM_SIMP_TAC[LOOP_PRODUCT_GENERATORS] THEN ASM_MESON_TAC[];
+    ALL_TAC] THEN
+  DISCH_THEN(MP_TAC o SPECL [`num_of_int (n + &1)`; `n:int`;
+    `zero_combination (n + &1)`]) THEN
+  ANTS_TAC THENL
+   [ASM_SIMP_TAC[INT_OF_NUM_OF_INT; INT_ARITH `&0 <= n
+     ==> &0 <= n + &1`;
+      INT_ARITH `(n + &1) - &1 = n`; INT_LE_REFL; COMBINATION_ZERO];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `list_init (n + &2) (\t. if t <= n then t else n + &1) =
+                identity_monotone (n + &1)` SUBST1_TAC THENL
+   [REWRITE_TAC[identity_monotone; INT_ARITH `(n + &1) + &1 = n + &2`]
+    THEN MATCH_MP_TAC LIST_INIT_EQ THEN REPEAT STRIP_TAC THEN
+    REWRITE_TAC[] THEN COND_CASES_TAC THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`X:simplicial_set`; `n + &1`; `y:abstract_simplex`]
+    ACTION_ELEMENTARY) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o CONJUNCT1) THEN
+  REWRITE_TAC[INT_SUB_REFL; LIST_INIT_ZERO; COMBINATION_ZERO] THEN
+  STRIP_TAC THEN ASM_REWRITE_TAC[tilde_frag] THEN
+  CONV_TAC FRAG_MODULE);;
+
 (* ------------------------------------------------------------------------- *)
 (* Helpers for Lemma "The map h_hat" (a): words and their first letters.     *)
 (* ------------------------------------------------------------------------- *)
@@ -2932,6 +3113,71 @@ let HAT_FRAG_UNIT = prove
     ASM_SIMP_TAC[list_length; LENGTH_LIST_INIT; LENGTH] THEN
     ASM_ARITH_TAC]);;
 
+(* ------------------------------------------------------------------------- *)
+(* Helper for Lemma "The map h_hat" (a): the chain of contraction_pair.      *)
+(* ------------------------------------------------------------------------- *)
+
+(* contraction_pair, for abstract members x of X and g of F of dimension
+   n, has the chain h_hat (g) + h_tilde (s_n x, g) in each of its four
+   cases: h_hat (g) is left out when g is degenerate, and h_tilde (s_n
+   x, g) when x is a degeneracy of the base point, where
+   contraction_tilde gives 0 (proof of Lemma hat (a)) *)
+let CONTRACTION_PAIR_CHAIN = prove
+ (`!X n x g.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     (!x. ~simplicial_member X (&1) x) /\
+     abstract_member X n x /\
+     abstract_member (group_simplicial_set (loop_group X)) n g
+     ==> chain_of (contraction_pair X n x g) =
+         frag_add (hat_frag X n g)
+           (tilde_frag X n (degenerate_once n x) g)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`group_simplicial_set (loop_group X)`; `n:int`;
+    `g:abstract_simplex`] ABSTRACT_MEMBER_DIMENSION) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  SUBGOAL_THEN `abstract_member X (n + &1) (degenerate_once n x)`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC DEGENERATE_ONCE_MEMBER THEN
+    ASM_REWRITE_TAC[INT_LE_REFL];
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `degenerate_once n x`;
+    `g:abstract_simplex`] CONTRACTION_TILDE_FRAG) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`;
+    `g:abstract_simplex`] CONTRACTION_PAIR_BASE) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[hat_frag] THEN
+  COND_CASES_TAC THENL
+   [(* x = b_n: s_n b_n = b_(n+1), where contraction_tilde gives 0 *)
+    SUBGOAL_THEN `tilde_frag X n (degenerate_once n x) g = frag_0`
+    SUBST1_TAC THENL
+     [FIRST_X_ASSUM(SUBST1_TAC o SYM o check (fun th ->
+        is_eq(concl th) && is_comb(rhs(concl th)) &&
+        fst(strip_comb(rhs(concl th))) = `tilde_frag`)) THEN
+      MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+        `degenerate_once n x`; `g:abstract_simplex`]
+        CONTRACTION_TILDE_BASE) THEN
+      ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+      ASM_SIMP_TAC[DEGENERATE_BASE_POINT_ONCE; INT_LE_REFL] THEN
+      REWRITE_TAC[COMBINATION_ZERO];
+      ALL_TAC] THEN
+    COND_CASES_TAC THEN REWRITE_TAC[COMBINATION_ZERO] THEN
+    CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  COND_CASES_TAC THEN ASM_REWRITE_TAC[] THENL
+   [CONV_TAC FRAG_MODULE; ALL_TAC] THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `g:abstract_simplex`]
+    CONTRACTION_HAT_TERMS) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`complex_member (chains (twisted_product
+      (canonical_twisting X (loop_group X))))`; `n + &1`;
+    `contraction_hat X n (loop_letters g)`;
+    `contraction_tilde X n (degenerate_once n x) g`]
+      COMBINATION_ADD) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[]);;
+
 (* Lemma hat (a), bp-m8.tex: for a non-degenerate g with a word that is
    not empty, with the first letter a to the power e and the rest g' as
    in LOOP_GROUP_GENERATED (Theorem canonical (b)), and a' = s_n d_(n+1)
@@ -2970,7 +3216,170 @@ let HAT_FRAG_RECURSION = prove
                       (normalize_loop n
                          (if e = -- &1 then r else CONS (a,e + &1) r))))
                 (tilde_frag X n a g))`,
-  HOLE_TAC);;
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`group_simplicial_set (loop_group X)`; `n:int`;
+    `g:abstract_simplex`] ABSTRACT_MEMBER_DIMENSION) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `g:abstract_simplex`]
+    NONDEGENERATE_LOOP_WORD) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (ASSUME_TAC o SYM) (CONJUNCTS_THEN2
+    (ASSUME_TAC o SYM) (ASSUME_TAC o CONJUNCT1))) THEN
+  UNDISCH_TAC `loop_words X n (loop_letters g)` THEN
+  UNDISCH_TAC `Absm (Dgop []) (Loop (loop_letters g)) = g` THEN
+  ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `g:abstract_simplex`;
+    `a:abstract_simplex`; `e:int`; `r:(abstract_simplex#int)list`]
+    LOOP_POP_STEP) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  (* the letter a, its face d_(n+1) a and a' = s_n d_(n+1) a *)
+  SUBGOAL_THEN `abstract_member X (n + &1) a` ASSUME_TAC THENL
+   [ASM_MESON_TAC[loop_letter]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `abstract_member X n (abstract_face X (n + &1) (n + &1) a)`
+  ASSUME_TAC THENL
+   [MP_TAC(SPECL [`X:simplicial_set`; `n + &1`; `a:abstract_simplex`;
+      `n + &1`] ABSTRACT_FACE_MEMBER) THEN
+    ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN
+    DISCH_THEN MATCH_MP_TAC THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `abstract_member X (n + &1)
+      (degenerate_once n (abstract_face X (n + &1) (n + &1) a))`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC DEGENERATE_ONCE_MEMBER THEN
+    ASM_REWRITE_TAC[INT_LE_REFL];
+    ALL_TAC] THEN
+  REWRITE_TAC[hat_frag] THEN ASM_REWRITE_TAC[] THEN
+  ABBREV_TAC `M = complex_member (chains (twisted_product
+    (canonical_twisting X (loop_group X))))` THEN
+  ABBREV_TAC `a' = degenerate_once n (abstract_face X (n + &1) (n + &1)
+    a)` THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `a:abstract_simplex`;
+    `g:abstract_simplex`] CONTRACTION_TILDE_FRAG) THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `a':abstract_simplex`;
+    `g:abstract_simplex`] CONTRACTION_TILDE_FRAG) THEN
+  ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THENL
+   [(* a positive exponent *)
+    RULE_ASSUM_TAC(REWRITE_RULE[ASSUME `&0 < e`]) THEN
+    ABBREV_TAC `gp = normalize_loop n (if e = &1 then r
+      else CONS (a,e - &1) r)` THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `a:abstract_simplex`;
+      `gp:abstract_simplex`] CONTRACTION_TILDE_FRAG) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     `contraction_hat X n (CONS (a,e) r) =
+      if abstract_is_degenerate gp
+      then subtract_combinations (contraction_tilde X n a gp)
+             (contraction_tilde X n a' g)
+      else add_combinations (contraction_hat X n (loop_letters gp))
+             (subtract_combinations (contraction_tilde X n a gp)
+                (contraction_tilde X n a' g))`
+    SUBST1_TAC THENL
+     [GEN_REWRITE_TAC LAND_CONV [contraction_hat] THEN
+      ASM_REWRITE_TAC[] THEN CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
+      CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    MP_TAC(ISPECL [`M:int->generator->bool`; `n + &1`;
+      `contraction_tilde X n a gp`; `contraction_tilde X n a' g`]
+      COMBINATION_SUBTRACT) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+    COND_CASES_TAC THEN ASM_REWRITE_TAC[] THENL
+     [CONV_TAC FRAG_MODULE; ALL_TAC] THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `gp:abstract_simplex`]
+      CONTRACTION_HAT_TERMS) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+    MP_TAC(ISPECL [`M:int->generator->bool`; `n + &1`;
+      `contraction_hat X n (loop_letters gp)`;
+      `subtract_combinations (contraction_tilde X n a gp)
+         (contraction_tilde X n a' g)`] COMBINATION_ADD) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+    CONV_TAC FRAG_MODULE;
+    (* a negative exponent *)
+    SUBGOAL_THEN `~(&0 < e)` ASSUME_TAC THENL
+     [ASM_ARITH_TAC; ALL_TAC] THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[ASSUME `~(&0 < e)`]) THEN
+    ABBREV_TAC `gp = normalize_loop n (if e = -- &1 then r
+      else CONS (a,e + &1) r)` THEN
+    MP_TAC(ISPEC `gp:abstract_simplex` ABSM_CASES) THEN
+    DISCH_THEN(X_CHOOSE_THEN `dp:degeneracy` (X_CHOOSE_THEN `z:simplex`
+      (ASSUME_TAC o SYM))) THEN
+    MP_TAC(ISPEC `abstract_face X (n + &1) (n + &1) a` ABSM_CASES) THEN
+    DISCH_THEN(X_CHOOSE_THEN `dn:degeneracy` (X_CHOOSE_THEN `w:simplex`
+      (ASSUME_TAC o SYM))) THEN
+    SUBGOAL_THEN
+     `contraction_hat X n (CONS (a,e) r) =
+      if disjoint_indices dn dp
+      then subtract_combinations
+             (contraction_pair X n (abstract_face X (n + &1) (n + &1) a)
+                gp)
+             (contraction_tilde X n a g)
+      else negate_combination (contraction_tilde X n a g)`
+    SUBST1_TAC THENL
+     [GEN_REWRITE_TAC LAND_CONV [contraction_hat] THEN
+      ASM_REWRITE_TAC[] THEN CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
+      CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+      CONV_TAC INT_REDUCE_CONV THEN REWRITE_TAC[] THEN
+      REWRITE_TAC[GSYM(ASSUME `Absm dp z = gp`);
+        GSYM(ASSUME `Absm dn w = abstract_face X (n + &1) (n + &1) a`)]
+      THEN
+      CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
+      CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+      REWRITE_TAC[injectivity "abstract_simplex"] THEN
+      CONV_TAC(TOP_DEPTH_CONV UNWIND_CONV) THEN
+      REWRITE_TAC[EXISTS_UNIQUE_REFL; SELECT_REFL];
+      ALL_TAC] THEN
+    COND_CASES_TAC THENL
+     [(* no common index: contraction_pair for d_(n+1) a and g' *)
+      MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `gp:abstract_simplex`]
+        CONTRACTION_HAT_TERMS) THEN
+      ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+      MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+        `abstract_face X (n + &1) (n + &1) a`; `gp:abstract_simplex`]
+        CONTRACTION_PAIR_TERMS) THEN
+      ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+      MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+        `abstract_face X (n + &1) (n + &1) a`; `gp:abstract_simplex`]
+        CONTRACTION_PAIR_CHAIN) THEN
+      ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+      MP_TAC(ISPECL [`M:int->generator->bool`; `n + &1`;
+        `contraction_pair X n (abstract_face X (n + &1) (n + &1) a) gp`;
+        `contraction_tilde X n a g`] COMBINATION_SUBTRACT) THEN
+      ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+      ASM_REWRITE_TAC[hat_frag];
+      ALL_TAC] THEN
+    (* a common index: g' is degenerate and h_tilde (a', g') = 0
+       (Lemma tilde (c)) *)
+    FIRST_X_ASSUM(MP_TAC o check (is_neg o concl)) THEN
+    REWRITE_TAC[DISJOINT_INDICES_DEGENERACIES; disjoint_degeneracies;
+      GSYM EX_MEM] THEN
+    DISCH_THEN(X_CHOOSE_THEN `i:int` STRIP_ASSUME_TAC) THEN
+    SUBGOAL_THEN `abstract_is_degenerate gp` ASSUME_TAC THENL
+     [EXPAND_TAC "gp" THEN
+      MP_TAC(ISPEC `dp:degeneracy` (cases "degeneracy")) THEN
+      DISCH_THEN(X_CHOOSE_THEN `l:int list` SUBST_ALL_TAC) THEN
+      REWRITE_TAC[abstract_is_degenerate; degeneracy_is_identity] THEN
+      DISCH_THEN SUBST_ALL_TAC THEN
+      ASM_MESON_TAC[MEM; degeneracy_indices];
+      ALL_TAC] THEN
+    MP_TAC(SPECL [`X:simplicial_set`;
+      `n:int`] TILDE_FRAG_DEGENERATE) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(MP_TAC o SPECL [`abstract_face X (n + &1) (n + &1) a`;
+      `gp:abstract_simplex`] o CONJUNCT2) THEN
+    ANTS_TAC THENL
+     [ASM_REWRITE_TAC[] THEN EXISTS_TAC `i:int` THEN
+      REWRITE_TAC[GSYM(ASSUME `Absm dp z = gp`);
+        GSYM(ASSUME `Absm dn w = abstract_face X (n + &1) (n + &1) a`);
+        absm_degeneracy] THEN
+      ASM_REWRITE_TAC[];
+      ASM_REWRITE_TAC[] THEN DISCH_TAC] THEN
+    MP_TAC(ISPECL [`M:int->generator->bool`; `n + &1`;
+      `contraction_tilde X n a g`] COMBINATION_NEGATE) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+    CONV_TAC FRAG_MODULE]);;
 
 (* Lemma hat (a), bp-m8.tex: contraction_pair, for abstract members x of
    X and g of F of dimension n, is a valid combination of chains T of
@@ -2989,7 +3398,324 @@ let CONTRACTION_PAIR_FRAG = prove
          chain_of (contraction_pair X n x g) =
          frag_add (hat_frag X n g)
            (tilde_frag X n (degenerate_once n x) g)`,
-  HOLE_TAC);;
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  ASM_SIMP_TAC[CONTRACTION_PAIR_CHAIN] THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`;
+    `g:abstract_simplex`] CONTRACTION_PAIR_TERMS) THEN
+  ASM_SIMP_TAC[CONTRACTION_HAT_TERMS]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Helpers for Lemma "The map h_hat" (b).                                    *)
+(* ------------------------------------------------------------------------- *)
+
+(* an abstract simplex whose degeneracy has an index is degenerate *)
+let INDEX_ABSTRACT_DEGENERATE = prove
+ (`!j a. MEM j (degeneracy_indices (absm_degeneracy a))
+         ==> abstract_is_degenerate a`,
+  REPEAT GEN_TAC THEN
+  STRUCT_CASES_TAC(SPEC `a:abstract_simplex` ABSM_CASES) THEN
+  STRUCT_CASES_TAC(SPEC `d:degeneracy` DGOP_CASES) THEN
+  REWRITE_TAC[absm_degeneracy; degeneracy_indices;
+    abstract_is_degenerate;
+    degeneracy_is_identity] THEN
+  MESON_TAC[MEM]);;
+
+(* s_j a has the index j *)
+let DEGENERATE_ONCE_INDEX = prove
+ (`!j a. MEM j (degeneracy_indices (absm_degeneracy
+   (degenerate_once j a)))`,
+  REPEAT GEN_TAC THEN
+  STRUCT_CASES_TAC(SPEC `a:abstract_simplex` ABSM_CASES) THEN
+  STRUCT_CASES_TAC(SPEC `d:degeneracy` DGOP_CASES) THEN
+  REWRITE_TAC[degenerate_once; insert_degeneracy; absm_degeneracy;
+    degeneracy_indices; MEM_INSERT_INDEX_SELF]);;
+
+(* s_j is degenerate (Dgop [j]) *)
+let DEGENERATE_ONCE_DGOP = prove
+ (`!j w. degenerate_once j w = degenerate (Dgop [j]) w`,
+  REPEAT GEN_TAC THEN
+  STRUCT_CASES_TAC(SPEC `w:abstract_simplex` ABSM_CASES) THEN
+  REWRITE_TAC[degenerate; degenerate_once;
+    compose_degeneracies; ITLIST]);;
+
+(* a word l of L_n that is not empty, with N l degenerate, has an index
+   j, 0 <= j < n, common to all its letters, and j is an index of N l
+   (Lemma loopnormalize (a): the degeneracy of N l consists of the
+   indices common to all letters) *)
+let LOOP_DEGENERATE_COMMON_INDEX = prove
+ (`!X n l.
+     valid_simplicial_set X /\ loop_words X n l /\ ~(l = []) /\
+     abstract_is_degenerate (normalize_loop n l)
+     ==> ?j. &0 <= j /\ j < n /\
+             MEM j (degeneracy_indices
+                      (absm_degeneracy (normalize_loop n l))) /\
+             ALL (\(a,e:int). MEM j (degeneracy_indices
+                                       (absm_degeneracy a))) l`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+    `l:(abstract_simplex#int)list`] NORMALIZE_LOOP) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `C:int list` (X_CHOOSE_THEN
+    `l':(abstract_simplex#int)list` STRIP_ASSUME_TAC) o CONJUNCT1 o
+    CONJUNCT2) THEN
+  SUBGOAL_THEN `?h t. C = CONS (h:int) t` STRIP_ASSUME_TAC THENL
+   [UNDISCH_TAC `abstract_is_degenerate (normalize_loop n l)` THEN
+    ASM_REWRITE_TAC[abstract_is_degenerate; degeneracy_is_identity] THEN
+    MESON_TAC[list_CASES];
+    ALL_TAC] THEN
+  EXISTS_TAC `h:int` THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `h:int` o check (fun th ->
+    is_forall(concl th) && is_eq(snd(dest_forall(concl th))))) THEN
+  UNDISCH_TAC `degeneracy_valid n (Dgop C)` THEN
+  ASM_REWRITE_TAC[DEGENERACY_VALID_PAIRWISE; ALL; MEM; absm_degeneracy;
+    degeneracy_indices] THEN
+  SIMP_TAC[]);;
+
+(* the remaining case of the proof of Lemma hat (b): if x and g, or x
+   and k = tau_(n+1) (x) * g, have a common index j < n, then x = s_j x0,
+   g = s_j g0 and k = s_j k0 (tau_(n+1) (s_j x0) = s_j tau_n (x0),
+   Lemma twist (d), and Lemma groupaction (c)); so h_hat (k) = h_hat (g)
+   = 0, and h_tilde (x, g) = 0 and h_tilde (x', k) = 0 by Lemma tilde
+   (c), as x' = s_n d_(n+1) x = s_j s_(n-1) d_n x0 *)
+let HAT_CROSSED_COMMON_INDEX = prove
+ (`!X n x g j.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     (!x. ~simplicial_member X (&1) x) /\
+     abstract_member X (n + &1) x /\
+     abstract_member (group_simplicial_set (loop_group X)) n g /\
+     &0 <= j /\ j < n /\
+     MEM j (degeneracy_indices (absm_degeneracy x)) /\
+     (MEM j (degeneracy_indices (absm_degeneracy g)) \/
+      MEM j (degeneracy_indices (absm_degeneracy
+        (simplicial_product (loop_group X) n
+           (twist (canonical_twisting X (loop_group X)) (n + &1) x)
+           g))))
+     ==> hat_frag X n g = frag_0 /\
+         hat_frag X n
+           (simplicial_product (loop_group X) n
+              (twist (canonical_twisting X (loop_group X)) (n + &1) x)
+              g) = frag_0 /\
+         tilde_frag X n x g = frag_0 /\
+         tilde_frag X n
+           (degenerate_once n (abstract_face X (n + &1) (n + &1) x))
+           (simplicial_product (loop_group X) n
+              (twist (canonical_twisting X (loop_group X)) (n + &1) x)
+              g) = frag_0`,
+  REPEAT GEN_TAC THEN
+    DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP
+    VALID_SIMPLICIAL_GROUP_LAWS) THEN
+  ABBREV_TAC `t = twist (canonical_twisting X (loop_group X))
+    (n + &1) x`
+  THEN
+  ABBREV_TAC `k = simplicial_product (loop_group X) n t g` THEN
+  (* x = s_j x0 *)
+  MP_TAC(SPECL [`X:simplicial_set`; `n + &1`; `x:abstract_simplex`;
+    `j:int`] FACE_OF_DEGENERACY_INDEX) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
+  ABBREV_TAC `x0 = abstract_face X j (n + &1) x` THEN
+  SUBGOAL_THEN `abstract_member X n x0` ASSUME_TAC THENL
+   [EXPAND_TAC "x0" THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n + &1`; `x:abstract_simplex`;
+      `j:int`] ABSTRACT_FACE_MEMBER) THEN
+    ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN
+    DISCH_THEN MATCH_MP_TAC THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  (* t = s_j t0, Lemma twist (d) *)
+  ABBREV_TAC `t0 = twist (canonical_twisting X (loop_group
+    X)) n x0` THEN
+  SUBGOAL_THEN `degeneracy_valid n (Dgop [j]) /\
+                (n + &1) - degeneracy_length (Dgop [j]) = n`
+  STRIP_ASSUME_TAC THENL
+   [REWRITE_TAC[DEGENERACY_VALID_PAIRWISE; PAIRWISE; ALL;
+      degeneracy_length; list_length; LENGTH] THEN
+    ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `degenerate_once j t0 = t /\
+    abstract_member (group_simplicial_set (loop_group X)) (n - &1) t0`
+  STRIP_ASSUME_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["t"; "t0"] THEN
+    MP_TAC(ISPECL [`X:simplicial_set`; `loop_group X`;
+      `\n:int y:simplex. Absm (Dgop []) (Loop [Absm (Dgop []) y,&1])`;
+      `n:int`; `x0:abstract_simplex`] TWIST_FACES_DEGENERACIES) THEN
+    MP_TAC(ISPECL [`X:simplicial_set`; `loop_group X`;
+      `\n:int y:simplex. Absm (Dgop []) (Loop [Absm (Dgop []) y,&1])`;
+      `n:int`; `x0:abstract_simplex`] TWIST_MEMBER) THEN
+    REWRITE_TAC[GSYM canonical_twisting] THEN ASM_REWRITE_TAC[] THEN
+    ANTS_TAC THENL [ASM_ARITH_TAC; DISCH_TAC] THEN
+    ANTS_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+    DISCH_THEN(MP_TAC o SPECL [`n + &1`; `Dgop [j]`] o CONJUNCT1 o
+      CONJUNCT2) THEN
+    ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN
+    REWRITE_TAC[GSYM DEGENERATE_ONCE_DGOP] THEN
+    FIRST_X_ASSUM(fun th -> if concl th = `x = degenerate_once j x0`
+      then REWRITE_TAC[SYM th] else NO_TAC) THEN
+    EXPAND_TAC "t" THEN DISCH_THEN(ACCEPT_TAC o SYM);
+    ALL_TAC] THEN
+  SUBGOAL_THEN `j <= n - &1` ASSUME_TAC THENL
+   [ASM_ARITH_TAC; ALL_TAC] THEN
+  (* g = s_j g0 and k = s_j k0 *)
+  SUBGOAL_THEN
+   `?g0 k0. abstract_member (group_simplicial_set (loop_group X))
+              (n - &1) g0 /\
+            abstract_member (group_simplicial_set (loop_group X))
+              (n - &1) k0 /\
+            g = degenerate_once j g0 /\ k = degenerate_once j k0`
+  STRIP_ASSUME_TAC THENL
+   [SUBGOAL_THEN
+     `abstract_member (group_simplicial_set (loop_group X)) n t /\
+      abstract_member (group_simplicial_set (loop_group X)) n k`
+    STRIP_ASSUME_TAC THENL
+     [MATCH_MP_TAC(TAUT `a /\ (a ==> b) ==> a /\ b`) THEN CONJ_TAC THENL
+       [ASM_REWRITE_TAC[] THEN
+        MP_TAC(ISPECL [`group_simplicial_set (loop_group X)`; `n - &1`;
+          `t0:abstract_simplex`; `j:int`] DEGENERATE_ONCE_MEMBER) THEN
+        ASM_REWRITE_TAC[INT_ARITH `n - &1 + &1 = n`];
+        DISCH_TAC THEN EXPAND_TAC "k" THEN ASM_SIMP_TAC[]];
+      ALL_TAC] THEN
+    FIRST_X_ASSUM(DISJ_CASES_TAC o check (is_disj o concl)) THENL
+     [(* the common index of x and g *)
+      MP_TAC(ISPECL [`group_simplicial_set (loop_group X)`; `n:int`;
+        `g:abstract_simplex`; `j:int`] FACE_OF_DEGENERACY_INDEX) THEN
+      ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
+      ABBREV_TAC `g0 = abstract_face (group_simplicial_set
+        (loop_group X)) j n g` THEN
+      SUBGOAL_THEN `abstract_member (group_simplicial_set
+        (loop_group X)) (n - &1) g0` ASSUME_TAC THENL
+       [EXPAND_TAC "g0" THEN MATCH_MP_TAC ABSTRACT_FACE_MEMBER THEN
+        ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+        ALL_TAC] THEN
+      MAP_EVERY EXISTS_TAC [`g0:abstract_simplex`;
+        `simplicial_product (loop_group X) (n - &1) t0 g0`] THEN
+      ASM_SIMP_TAC[] THEN EXPAND_TAC "k" THEN
+      FIRST_X_ASSUM(fun th -> if concl th = `degenerate_once j t0 = t`
+        then REWRITE_TAC[SYM th] else NO_TAC) THEN
+      FIRST_X_ASSUM(fun th -> if concl th = `g = degenerate_once j g0`
+        then GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [th]
+        else NO_TAC) THEN
+      MP_TAC(SPECL [`n - &1`; `t0:abstract_simplex`;
+        `g0:abstract_simplex`;
+        `j:int`] (last(CONJUNCTS(MATCH_MP VALID_SIMPLICIAL_GROUP_LAWS
+          (ASSUME `valid_simplicial_group (loop_group X)`))))) THEN
+      ASM_REWRITE_TAC[INT_ARITH `n - &1 + &1 = n`] THEN
+      DISCH_THEN(ACCEPT_TAC o SYM);
+      (* the common index of x and k: g = t^-1 * k *)
+      MP_TAC(ISPECL [`group_simplicial_set (loop_group X)`; `n:int`;
+        `k:abstract_simplex`; `j:int`] FACE_OF_DEGENERACY_INDEX) THEN
+      ASM_REWRITE_TAC[] THEN
+        DISCH_THEN(ASSUME_TAC o SYM o CONJUNCT1) THEN
+      ABBREV_TAC `k0 = abstract_face (group_simplicial_set
+        (loop_group X)) j n k` THEN
+      SUBGOAL_THEN `abstract_member (group_simplicial_set
+        (loop_group X)) (n - &1) k0` ASSUME_TAC THENL
+       [EXPAND_TAC "k0" THEN MATCH_MP_TAC ABSTRACT_FACE_MEMBER THEN
+        ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+        ALL_TAC] THEN
+      SUBGOAL_THEN `abstract_member (group_simplicial_set
+        (loop_group X))
+        n (simplicial_inverse (loop_group X) n t)` ASSUME_TAC THENL
+       [MATCH_MP_TAC(el 2 (CONJUNCTS(MATCH_MP
+         VALID_SIMPLICIAL_GROUP_LAWS
+          (ASSUME `valid_simplicial_group (loop_group X)`)))) THEN
+        ASM_REWRITE_TAC[];
+        ALL_TAC] THEN
+      SUBGOAL_THEN
+       `g = simplicial_product (loop_group X) n
+              (simplicial_inverse (loop_group X) n t) k`
+      SUBST1_TAC THENL
+       [FIRST_ASSUM(fun th -> if concl th =
+          `simplicial_product (loop_group X) n t g = k`
+          then GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [SYM th]
+          else NO_TAC) THEN
+        MP_TAC(SPECL [`n:int`; `simplicial_inverse (loop_group X) n t`;
+          `t:abstract_simplex`; `g:abstract_simplex`]
+          (el 3 (CONJUNCTS(MATCH_MP VALID_SIMPLICIAL_GROUP_LAWS
+            (ASSUME `valid_simplicial_group (loop_group X)`))))) THEN
+        ANTS_TAC THENL
+         [ASM_REWRITE_TAC[]; DISCH_THEN(SUBST1_TAC o SYM)] THEN
+        MP_TAC(SPECL [`n:int`; `t:abstract_simplex`]
+          (el 4 (CONJUNCTS(MATCH_MP VALID_SIMPLICIAL_GROUP_LAWS
+            (ASSUME `valid_simplicial_group (loop_group X)`))))) THEN
+        ANTS_TAC THENL
+         [ASM_REWRITE_TAC[]; DISCH_THEN(SUBST1_TAC o CONJUNCT2)] THEN
+        MP_TAC(SPECL [`n:int`; `g:abstract_simplex`]
+          (el 4 (CONJUNCTS(MATCH_MP VALID_SIMPLICIAL_GROUP_LAWS
+            (ASSUME `valid_simplicial_group (loop_group X)`))))) THEN
+        ANTS_TAC THENL
+         [ASM_REWRITE_TAC[]; DISCH_THEN(ACCEPT_TAC o SYM o CONJUNCT1)];
+        ALL_TAC] THEN
+      MAP_EVERY EXISTS_TAC
+       [`simplicial_product (loop_group X) (n - &1)
+           (simplicial_inverse (loop_group X) (n - &1) t0) k0`;
+        `k0:abstract_simplex`] THEN
+      SUBGOAL_THEN `abstract_member (group_simplicial_set
+        (loop_group X))
+        (n - &1) (simplicial_inverse (loop_group X) (n - &1) t0)`
+      ASSUME_TAC THENL
+       [MATCH_MP_TAC(el 2 (CONJUNCTS(MATCH_MP
+         VALID_SIMPLICIAL_GROUP_LAWS
+          (ASSUME `valid_simplicial_group (loop_group X)`)))) THEN
+        ASM_REWRITE_TAC[];
+        ALL_TAC] THEN
+      REPEAT CONJ_TAC THEN TRY(ASM_REWRITE_TAC[] THEN NO_TAC) THENL
+       [MATCH_MP_TAC(el 1 (CONJUNCTS(MATCH_MP
+         VALID_SIMPLICIAL_GROUP_LAWS
+          (ASSUME `valid_simplicial_group (loop_group X)`)))) THEN
+        ASM_REWRITE_TAC[];
+        ALL_TAC] THEN
+      MP_TAC(SPECL [`n - &1`; `simplicial_inverse (loop_group
+        X) (n - &1)
+          t0`; `k0:abstract_simplex`; `j:int`]
+        (last(CONJUNCTS(MATCH_MP VALID_SIMPLICIAL_GROUP_LAWS
+          (ASSUME `valid_simplicial_group (loop_group X)`))))) THEN
+      ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+      REWRITE_TAC[INT_ARITH `n - &1 + &1 = n`] THEN
+      MP_TAC(ISPECL [`loop_group X`; `n - &1`; `t0:abstract_simplex`;
+        `t0:abstract_simplex`] SIMPLICIAL_GROUP_FACES_DEGENERACIES) THEN
+      ASM_REWRITE_TAC[] THEN
+      DISCH_THEN(MP_TAC o SPECL [`n:int`; `Dgop [j]`] o CONJUNCT2) THEN
+      ANTS_TAC THENL
+       [REWRITE_TAC[DEGENERACY_VALID_PAIRWISE; PAIRWISE; ALL;
+          degeneracy_length; list_length; LENGTH] THEN
+        ASM_ARITH_TAC;
+        ALL_TAC] THEN
+      REWRITE_TAC[GSYM DEGENERATE_ONCE_DGOP] THEN
+      DISCH_THEN(fun th -> REWRITE_TAC[CONJUNCT2(CONJUNCT2 th)]) THEN
+      ASM_REWRITE_TAC[]];
+    ALL_TAC] THEN
+  (* h_hat (g) = h_hat (k) = 0 and h_tilde (x, g) = 0 *)
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`] TILDE_FRAG_DEGENERATE) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
+  ASM_REWRITE_TAC[hat_frag; MATCH_MP INDEX_ABSTRACT_DEGENERATE
+    (SPEC_ALL DEGENERATE_ONCE_INDEX)] THEN
+  CONJ_TAC THENL
+   [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  (* x' = s_n d_(n+1) s_j x0 = s_j s_(n-1) d_n x0 *)
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `x0:abstract_simplex`;
+    `n + &1`; `j:int`] FACES_OF_DEGENERACY_VALID) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; ALL_TAC] THEN
+  REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`; MP (INT_ARITH
+    `j < n ==> ~(n + &1 < j) /\ ~(n + &1 = j) /\ ~(n + &1 = j + &1)`)
+    (ASSUME `j < n`)] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  SUBGOAL_THEN `abstract_member X (n - &1) (abstract_face X n n x0)`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC ABSTRACT_FACE_MEMBER THEN ASM_REWRITE_TAC[] THEN
+    ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n - &1`; `abstract_face X n n x0`;
+    `j:int`; `n - &1`] DEGENERACIES_COMMUTE) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[INT_LE_REFL]; ALL_TAC] THEN
+  REWRITE_TAC[INT_ARITH `n - &1 + &1 = n`] THEN
+  DISCH_THEN(SUBST1_TAC o SYM) THEN
+  FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n - &1`; `abstract_face X n n x0`;
+    `n - &1`] DEGENERATE_ONCE_MEMBER) THEN
+  ASM_REWRITE_TAC[INT_ARITH `n - &1 + &1 = n`; INT_LE_REFL] THEN
+  DISCH_THEN MATCH_MP_TAC THEN ASM_ARITH_TAC);;
 
 (* Lemma hat (b), bp-m8.tex: h_hat is a crossed homomorphism up to
    h_tilde: h_hat (tau_(n+1) (x) * g) = h_hat (g) + h_tilde (x, g) -
@@ -3011,7 +3737,820 @@ let HAT_FRAG_CROSSED = prove
                  (twist (canonical_twisting X (loop_group X))
                    (n + &1) x)
                  g))`,
-  HOLE_TAC);;
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`group_simplicial_set (loop_group X)`; `n:int`;
+    `g:abstract_simplex`] ABSTRACT_MEMBER_DIMENSION) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  (* tau_(n+1) (x) = N <x> (Theorem canonical (a)) *)
+  MP_TAC(SPECL [`X:simplicial_set`; `n + &1`; `x:abstract_simplex`]
+    CANONICAL_TWIST_WORD) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; ALL_TAC] THEN
+  REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`] LOOP_WORD_NORMALIZE) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(MP_TAC o SPEC `g:abstract_simplex` o CONJUNCT2) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  ASM_CASES_TAC `last_degenerate n x` THENL
+   [(* n in deg x: tau_(n+1) (x) = e_n and x' = x *)
+    SUBGOAL_THEN `normalize_loop n (letter_word n x) =
+                  simplicial_unit (loop_group X) n` SUBST1_TAC THENL
+     [ASM_REWRITE_TAC[letter_word] THEN
+      MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+        `[]:(abstract_simplex#int)list`;
+          `[]:(abstract_simplex#int)list`]
+        LOOP_GROUP_WORDS) THEN
+      ASM_REWRITE_TAC[loop_words; REDUCED_WORD_CONS; ALL] THEN
+      SIMP_TAC[];
+      ALL_TAC] THEN
+    MP_TAC(ISPECL [`loop_group X`; `n:int`; `g:abstract_simplex`]
+      SIMPLICIAL_GROUP_UNIT_INVERSE) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN(SUBST1_TAC o
+      CONJUNCT1 o CONJUNCT2)] THEN
+    SUBGOAL_THEN `MEM n (degeneracy_indices (absm_degeneracy x))`
+    ASSUME_TAC THENL
+     [UNDISCH_TAC `last_degenerate n x` THEN
+      MP_TAC(ISPEC `x:abstract_simplex` ABSM_CASES) THEN
+      DISCH_THEN(X_CHOOSE_THEN `d:degeneracy` (X_CHOOSE_THEN `y:simplex`
+        SUBST1_TAC)) THEN
+      REWRITE_TAC[last_degenerate; absm_degeneracy] THEN
+      CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN REWRITE_TAC[];
+      ALL_TAC] THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n + &1`; `x:abstract_simplex`;
+      `n:int`] FACE_OF_DEGENERACY_INDEX) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
+    ABBREV_TAC `x0 = abstract_face X n (n + &1) x` THEN
+    SUBGOAL_THEN `abstract_member X n x0` ASSUME_TAC THENL
+     [EXPAND_TAC "x0" THEN
+      MP_TAC(SPECL [`X:simplicial_set`; `n + &1`; `x:abstract_simplex`;
+        `n:int`] ABSTRACT_FACE_MEMBER) THEN
+      ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN
+      DISCH_THEN MATCH_MP_TAC THEN ASM_ARITH_TAC;
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     `degenerate_once n (abstract_face X (n + &1) (n + &1) x) = x`
+    SUBST1_TAC THENL
+     [FIRST_ASSUM(fun th -> if concl th = `x = degenerate_once n x0`
+        then GEN_REWRITE_TAC
+          (LAND_CONV o RAND_CONV o RAND_CONV) [th] THEN
+             GEN_REWRITE_TAC RAND_CONV [th]
+        else NO_TAC) THEN
+      AP_TERM_TAC THEN
+      MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `x0:abstract_simplex`;
+        `n + &1`; `n:int`] FACES_OF_DEGENERACY_VALID) THEN
+      ANTS_TAC THENL [ASM_REWRITE_TAC[] THEN
+        ASM_ARITH_TAC; ALL_TAC] THEN
+      DISCH_THEN SUBST1_TAC THEN
+      REWRITE_TAC[INT_ARITH `~(n + &1 < n:int)`];
+      ALL_TAC] THEN
+    CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  (* otherwise x is a letter, and the word of k = tau_(n+1) (x) * g is
+     [(x,1)] . U g (Theorem loopgroup) *)
+  SUBGOAL_THEN `letter_word n x = [x,&1]` (fun th ->
+    RULE_ASSUM_TAC(REWRITE_RULE[th]) THEN REWRITE_TAC[th]) THENL
+   [ASM_REWRITE_TAC[letter_word]; ALL_TAC] THEN
+  SUBGOAL_THEN `loop_words X n [x,&1]` ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[loop_words; REDUCED_WORD_CONS; ALL;
+     loop_letter] THEN
+    CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN ASM_REWRITE_TAC[] THEN
+    INT_ARITH_TAC;
+    ALL_TAC] THEN
+  ABBREV_TAC `u = loop_word g` THEN
+  ABBREV_TAC `k = simplicial_product (loop_group X) n
+    (normalize_loop n [x,&1]) g` THEN
+  ABBREV_TAC `w = word_product [x,&1] u` THEN
+  SUBGOAL_THEN `normalize_loop n w = k` ASSUME_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["w"; "k"] THEN
+    FIRST_ASSUM(fun th -> if concl th = `normalize_loop n u = g`
+      then GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [SYM th]
+      else NO_TAC) THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+      `[x:abstract_simplex,&1]`;
+      `u:(abstract_simplex#int)list`] LOOP_GROUP_WORDS) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    DISCH_THEN(ACCEPT_TAC o SYM o CONJUNCT1 o CONJUNCT2);
+    ALL_TAC] THEN
+  SUBGOAL_THEN `loop_words X n w` ASSUME_TAC THENL
+   [EXPAND_TAC "w" THEN ASM_SIMP_TAC[LOOP_WORDS_GROUP]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `abstract_member (group_simplicial_set (loop_group X)) n k /\
+    loop_word k = w`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "k" THEN CONJ_TAC THENL
+     [MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+        `w:(abstract_simplex#int)list`] NORMALIZE_LOOP) THEN
+      ASM_SIMP_TAC[];
+      MP_TAC(SPECL [`X:simplicial_set`;
+        `n:int`] LOOP_WORD_NORMALIZE) THEN
+      ASM_SIMP_TAC[]];
+    ALL_TAC] THEN
+  ASM_CASES_TAC `?f r'. u = CONS (x:abstract_simplex,f) r' /\ f < &0`
+  THENL
+   [(* U g begins with x to a negative power: the word of k is the rest
+       of it *)
+    FIRST_X_ASSUM(X_CHOOSE_THEN `f:int` (X_CHOOSE_THEN
+      `r':(abstract_simplex#int)list` STRIP_ASSUME_TAC)) THEN
+    SUBGOAL_THEN `reduced_word (CONS (x,f) r')` ASSUME_TAC THENL
+     [UNDISCH_TAC `loop_words X n u` THEN
+      ASM_REWRITE_TAC[loop_words] THEN SIMP_TAC[];
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     `reduced_word (if f = -- &1 then r'
+                    else CONS (x:abstract_simplex,f + &1) r')`
+    ASSUME_TAC THENL
+     [UNDISCH_TAC `reduced_word (CONS (x,f) r')` THEN
+      COND_CASES_TAC THEN ASM_REWRITE_TAC[REDUCED_WORD_CONS] THEN
+      STRIP_TAC THEN ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     `(if f = -- &1 then r' else CONS (x:abstract_simplex,
+       f + &1) r') = w`
+    ASSUME_TAC THENL
+     [MP_TAC(SPECL [`x:abstract_simplex`; `f:int`; `-- &1`;
+        `r':(abstract_simplex#int)list`] WORD_PRODUCT_FIRST_LETTER) THEN
+      ASM_REWRITE_TAC[INT_ARITH `f - -- &1 = f + &1`;
+        INT_ARITH `~(-- &1 = &0)`] THEN
+      DISCH_TAC THEN
+      FIRST_ASSUM(fun th -> if concl th =
+        `word_product [x:abstract_simplex,&1] u = w`
+        then GEN_REWRITE_TAC RAND_CONV [SYM th] else NO_TAC) THEN
+      FIRST_ASSUM(fun th -> if concl th =
+        `u = CONS (x:abstract_simplex,f:int) r'`
+        then REWRITE_TAC[th] else NO_TAC) THEN
+      FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC (RAND_CONV o RAND_CONV)
+        [SYM th]) THEN
+      REWRITE_TAC[GSYM(el 2 (CONJUNCTS WORD_GROUP_LAWS))] THEN
+      SUBGOAL_THEN `word_product [x:abstract_simplex,&1] [x,-- &1] = []`
+      SUBST1_TAC THENL
+       [REWRITE_TAC[word_product; reduce_word; APPEND; list_fold_left;
+          PUSH_LETTER_CLAUSES] THEN
+        CONV_TAC INT_REDUCE_CONV THEN
+          REWRITE_TAC[PUSH_LETTER_CLAUSES] THEN
+        CONV_TAC INT_REDUCE_CONV THEN REWRITE_TAC[REVERSE];
+        ALL_TAC] THEN
+      ASM_SIMP_TAC[WORD_GROUP_LAWS];
+      ALL_TAC] THEN
+    ASM_CASES_TAC `abstract_is_degenerate g` THENL
+     [(* g is degenerate, with a common index of its letters *)
+      MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+        `u:(abstract_simplex#int)list`]
+          LOOP_DEGENERATE_COMMON_INDEX) THEN
+      ASM_REWRITE_TAC[NOT_CONS_NIL; ALL] THEN
+      CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN
+      DISCH_THEN(X_CHOOSE_THEN `j:int` STRIP_ASSUME_TAC) THEN
+      MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`;
+        `g:abstract_simplex`; `j:int`] HAT_CROSSED_COMMON_INDEX) THEN
+      ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+      CONV_TAC FRAG_MODULE;
+      ALL_TAC] THEN
+    (* the second equation of (a) for g, with g' = k *)
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `g:abstract_simplex`;
+      `x:abstract_simplex`; `f:int`; `r':(abstract_simplex#int)list`]
+      HAT_FRAG_RECURSION) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o CONJUNCT2) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+    CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  (* otherwise the word of k begins with x to a positive power, and the
+     rest is the word of g *)
+  SUBGOAL_THEN
+   `?e r. &0 < e /\ reduced_word (CONS (x:abstract_simplex,e) r) /\
+          (if e = &1 then r else CONS (x,e - &1) r) = u`
+  STRIP_ASSUME_TAC THENL
+   [SUBGOAL_THEN `reduced_word u` MP_TAC THENL
+     [ASM_MESON_TAC[loop_words]; ALL_TAC] THEN
+    FIRST_X_ASSUM(MP_TAC o check (fun th -> is_neg(concl th) &&
+      is_exists(rand(concl th)))) THEN
+    MP_TAC(ISPEC `u:(abstract_simplex#int)list` list_CASES) THEN
+    STRIP_TAC THEN ASM_REWRITE_TAC[] THENL
+     [DISCH_TAC THEN DISCH_TAC THEN
+      MAP_EVERY EXISTS_TAC [`&1`; `[]:(abstract_simplex#int)list`] THEN
+      REWRITE_TAC[REDUCED_WORD_CONS] THEN INT_ARITH_TAC;
+      ALL_TAC] THEN
+    MP_TAC(ISPEC `h:abstract_simplex#int` PAIR_SURJECTIVE) THEN
+    DISCH_THEN(X_CHOOSE_THEN `y:abstract_simplex` (X_CHOOSE_THEN `f:int`
+      SUBST1_TAC)) THEN
+    REWRITE_TAC[CONS_11; PAIR_EQ] THEN
+    ASM_CASES_TAC `y:abstract_simplex = x` THENL
+     [FIRST_X_ASSUM SUBST1_TAC THEN
+      REWRITE_TAC[NOT_EXISTS_THM] THEN
+      DISCH_THEN(MP_TAC o SPECL [`f:int`;
+        `t:(abstract_simplex#int)list`]) THEN
+      REWRITE_TAC[REDUCED_WORD_CONS] THEN DISCH_TAC THEN
+      DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+        ASSUME_TAC)) THEN
+      MAP_EVERY EXISTS_TAC [`f + &1`;
+        `t:(abstract_simplex#int)list`] THEN
+      SUBGOAL_THEN `&0 < f` ASSUME_TAC THENL
+       [ASM_ARITH_TAC; ALL_TAC] THEN
+      ASM_REWRITE_TAC[REDUCED_WORD_CONS; INT_ARITH `(f + &1) - &1 = f`;
+        MP (INT_ARITH `&0 < f ==> &0 < f + &1 /\ ~(f + &1 = &0) /\
+                                  ~(f + &1 = &1)`) (ASSUME `&0 < f`)];
+      DISCH_TAC THEN DISCH_TAC THEN
+      MAP_EVERY EXISTS_TAC [`&1`; `CONS (y:abstract_simplex,
+        f:int) t`] THEN
+      ASM_REWRITE_TAC[REDUCED_WORD_CONS; NOT_CONS_NIL; HD; FST] THEN
+      CONV_TAC INT_REDUCE_CONV THEN
+      FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I
+        [REDUCED_WORD_CONS]) THEN
+      SIMP_TAC[]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `w = CONS (x:abstract_simplex,e:int) r` ASSUME_TAC THENL
+   [FIRST_ASSUM(fun th -> if concl th =
+      `word_product [x:abstract_simplex,&1] u = w`
+      then GEN_REWRITE_TAC LAND_CONV [SYM th] else NO_TAC) THEN
+    FIRST_ASSUM(fun th -> if rand(concl
+      th) = `u:(abstract_simplex#int)list`
+      && is_cond(lhand(concl th))
+      then GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [SYM th] else NO_TAC)
+    THEN
+    MATCH_MP_TAC WORD_PRODUCT_FIRST_LETTER THEN ASM_REWRITE_TAC[] THEN
+    INT_ARITH_TAC;
+    ALL_TAC] THEN
+  ASM_CASES_TAC `abstract_is_degenerate k` THENL
+   [(* k is degenerate, with a common index of its letters *)
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+      `w:(abstract_simplex#int)list`] LOOP_DEGENERATE_COMMON_INDEX) THEN
+    ASM_REWRITE_TAC[NOT_CONS_NIL; ALL] THEN
+    CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN
+    DISCH_THEN(X_CHOOSE_THEN `j:int` STRIP_ASSUME_TAC) THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`;
+      `g:abstract_simplex`; `j:int`] HAT_CROSSED_COMMON_INDEX) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+    CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  (* the first equation of (a) for k *)
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `k:abstract_simplex`;
+    `x:abstract_simplex`; `e:int`; `r:(abstract_simplex#int)list`]
+    HAT_FRAG_RECURSION) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o CONJUNCT1) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  CONV_TAC FRAG_MODULE);;
+
+(* Lemma hat (c), bp-m8.tex: the boundary of h_hat (HAT_FRAG_BOUNDARY),
+   with its helpers. *)
+
+(* the identities of the canonical twisting t that the proof of Lemma
+   hat (c) uses, for an abstract member x of X of dimension n + 1 with
+   n >= 1: tau_(n+1) (x) is an abstract member of F of dimension n; d_m
+   tau_(n+1) (x) = tau_n (d_m x) for m < n (Lemma twist (d)); tau_n
+   (d_(n+1) x) * d_n tau_(n+1) (x) = tau_n (d_n x) (Lemma twist (e));
+   and tau_(n+1) (s_n a) = e_n for an abstract member a of X of
+   dimension n (Lemma twist (b)) *)
+let CANONICAL_TWIST_FACE_FACTS = prove
+ (`!X n x.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     (!x. ~simplicial_member X (&1) x) /\ &1 <= n /\
+     abstract_member X (n + &1) x
+     ==> abstract_member (group_simplicial_set (loop_group X)) n
+           (twist (canonical_twisting X (loop_group X)) (n + &1) x) /\
+         (!m. &0 <= m /\ m < n
+              ==> abstract_face (group_simplicial_set
+                (loop_group X)) m n
+                    (twist (canonical_twisting X (loop_group X))
+                       (n + &1) x) =
+                  twist (canonical_twisting X (loop_group X)) n
+                    (abstract_face X m (n + &1) x)) /\
+         simplicial_product (loop_group X) (n - &1)
+           (twist (canonical_twisting X (loop_group X)) n
+              (abstract_face X (n + &1) (n + &1) x))
+           (abstract_face (group_simplicial_set (loop_group X)) n n
+              (twist (canonical_twisting X (loop_group X))
+                 (n + &1) x)) =
+         twist (canonical_twisting X (loop_group X)) n
+           (abstract_face X n (n + &1) x) /\
+         (!a. abstract_member X n a
+              ==> twist (canonical_twisting X (loop_group X)) (n + &1)
+                    (degenerate_once n a) =
+                  simplicial_unit (loop_group X) n)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  SUBGOAL_THEN `?tau. canonical_twisting X (loop_group X) =
+                      Twist X (loop_group X) tau`
+    (X_CHOOSE_THEN `tau:int->simplex->abstract_simplex` SUBST_ALL_TAC)
+  THENL [REWRITE_TAC[canonical_twisting] THEN MESON_TAC[]; ALL_TAC] THEN
+  REPEAT CONJ_TAC THENL
+   [MP_TAC(ISPECL [`X:simplicial_set`; `loop_group X`;
+      `tau:int->simplex->abstract_simplex`; `n + &1`;
+      `x:abstract_simplex`] TWIST_MEMBER) THEN
+    ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN
+    DISCH_THEN MATCH_MP_TAC THEN ASM_ARITH_TAC;
+    X_GEN_TAC `m:int` THEN STRIP_TAC THEN
+    MP_TAC(ISPECL [`X:simplicial_set`; `loop_group X`;
+      `tau:int->simplex->abstract_simplex`; `n + &1`;
+      `x:abstract_simplex`] TWIST_FACES_DEGENERACIES) THEN
+    ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN
+    ANTS_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+    DISCH_THEN(MATCH_MP_TAC o CONJUNCT1) THEN ASM_ARITH_TAC;
+    MP_TAC(ISPECL [`X:simplicial_set`; `loop_group X`;
+      `tau:int->simplex->abstract_simplex`; `n + &1`;
+      `x:abstract_simplex`] TWIST_LAST_FACES) THEN
+    ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`;
+      INT_ARITH `(n + &1) - &2 = n - &1`] THEN
+    DISCH_THEN MATCH_MP_TAC THEN ASM_ARITH_TAC;
+    X_GEN_TAC `a:abstract_simplex` THEN DISCH_TAC THEN
+    MP_TAC(ISPEC `degenerate_once n a` ABSM_CASES) THEN
+    DISCH_THEN(X_CHOOSE_THEN `d:degeneracy` (X_CHOOSE_TAC
+      `y:simplex`)) THEN
+    MP_TAC(SPECL [`n:int`; `a:abstract_simplex`]
+      DEGENERATE_ONCE_INDICES) THEN
+    ASM_REWRITE_TAC[absm_degeneracy] THEN DISCH_TAC THEN
+    ASM_REWRITE_TAC[TWIST_ABSM; MEM_INSERT_INDEX_SELF;
+      INT_ARITH `(n + &1) - &1 = n`]]);;
+
+(* tau_n (y) is an abstract member of F of dimension n - 1 for an
+   abstract member y of X of dimension n >= 1 (Lemma twist (a)) *)
+let CANONICAL_TWIST_MEMBER = prove
+ (`!X n y.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     (!x. ~simplicial_member X (&1) x) /\ &1 <= n /\
+     abstract_member X n y
+     ==> abstract_member (group_simplicial_set (loop_group X)) (n - &1)
+           (twist (canonical_twisting X (loop_group X)) n y)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  SUBGOAL_THEN `?tau. canonical_twisting X (loop_group X) =
+                      Twist X (loop_group X) tau`
+    (X_CHOOSE_THEN `tau:int->simplex->abstract_simplex` SUBST_ALL_TAC)
+  THENL [REWRITE_TAC[canonical_twisting] THEN MESON_TAC[]; ALL_TAC] THEN
+  MATCH_MP_TAC TWIST_MEMBER THEN ASM_REWRITE_TAC[]);;
+
+(* two expressions for the same chain u, with the same last term c:
+   from u = a + b - c and u = h + e - c follows h = a + b - e *)
+let FRAG_CROSSED_CANCEL = prove
+ (`!u h a b c e:A frag.
+     u = frag_sub (frag_add a b) c /\ u = frag_sub (frag_add h e) c
+     ==> h = frag_sub (frag_add a b) e`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `h:A frag = frag_add (frag_sub (frag_sub
+    (frag_add h e) c)
+    e) c` SUBST1_TAC THENL [CONV_TAC FRAG_MODULE; ALL_TAC] THEN
+  FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN FIRST_X_ASSUM SUBST1_TAC THEN
+  CONV_TAC FRAG_MODULE);;
+
+(* p + q = r gives p = r - q *)
+let FRAG_ADD_EQ_SUB_RIGHT = prove
+ (`!p q r:A frag. frag_add p q = r ==> p = frag_sub r q`,
+  REPEAT GEN_TAC THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+  CONV_TAC FRAG_MODULE);;
+
+(* an alternating sum of terms f m = a m + b m - c m is the sum of the
+   alternating sums of the a m and the b m minus that of the c m *)
+let SIGNED_SUM_SPLIT = prove
+ (`!L (f:int->A frag) a b c.
+     (!m. MEM m L ==> f m = frag_sub (frag_add (a m) (b m)) (c m))
+     ==> ITLIST (\m s. frag_add (frag_cmul (sign_power m) (f m)) s)
+           L frag_0 =
+         frag_sub
+           (frag_add
+              (ITLIST (\m s. frag_add (frag_cmul (sign_power
+                m) (a m)) s)
+                 L frag_0)
+              (ITLIST (\m s. frag_add (frag_cmul (sign_power
+                m) (b m)) s)
+                 L frag_0))
+           (ITLIST (\m s. frag_add (frag_cmul (sign_power m) (c m)) s)
+              L frag_0)`,
+  LIST_INDUCT_TAC THEN REWRITE_TAC[ITLIST; MEM] THENL
+   [REPEAT STRIP_TAC THEN CONV_TAC FRAG_MODULE; ALL_TAC] THEN
+  REPEAT STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPECL [`f:int->A frag`; `a:int->A frag`;
+    `b:int->A frag`; `c:int->A frag`]) THEN
+  ANTS_TAC THENL [ASM_MESON_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `h:int`) THEN
+  REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN CONV_TAC FRAG_MODULE);;
+
+(* equation (hatface) of the proof of Lemma hat (c), bp-m8.tex: for an
+   abstract member x of X of dimension n + 1 and g of F of dimension n
+   >= 1, k = tau_(n+1) (x) * g and x' = s_n d_(n+1) x, h_hat (d_m k) =
+   h_hat (d_m g) + h_tilde (d_m x, d_m g) - h_tilde (d_m x', d_m k) for
+   0 <= m <= n: for m < n by Lemma hat (b) in dimension n - 1 for d_m x
+   and d_m g, and for m = n by Lemma hat (b) for d_n x and d_n g and for
+   d_(n+1) x and d_n k *)
+let HAT_FRAG_FACE_CROSSED = prove
+ (`!X n x g m.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     (!x. ~simplicial_member X (&1) x) /\ &1 <= n /\
+     abstract_member X (n + &1) x /\
+     abstract_member (group_simplicial_set (loop_group X)) n g /\
+     &0 <= m /\ m <= n
+     ==> hat_frag X (n - &1)
+           (abstract_face (group_simplicial_set (loop_group X)) m n
+              (simplicial_product (loop_group X) n
+                 (twist (canonical_twisting X (loop_group X))
+                    (n + &1) x) g)) =
+         frag_sub
+           (frag_add
+              (hat_frag X (n - &1)
+                 (abstract_face (group_simplicial_set (loop_group X))
+                    m n g))
+              (tilde_frag X (n - &1) (abstract_face X m (n + &1) x)
+                 (abstract_face (group_simplicial_set (loop_group X))
+                    m n g)))
+           (tilde_frag X (n - &1)
+              (abstract_face X m (n + &1)
+                 (degenerate_once n
+                    (abstract_face X (n + &1) (n + &1) x)))
+              (abstract_face (group_simplicial_set (loop_group X)) m n
+                 (simplicial_product (loop_group X) n
+                    (twist (canonical_twisting X (loop_group X))
+                       (n + &1) x) g)))`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(ISPEC `X:simplicial_set` VALID_SIMPLICIAL_SET_ALT) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`]
+    CANONICAL_TWIST_FACE_FACTS) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2
+    (LABEL_TAC "tb") (CONJUNCTS_THEN2 (LABEL_TAC "tc") (K
+      ALL_TAC)))) THEN
+  (* the members *)
+  SUBGOAL_THEN
+   `!i. &0 <= i /\ i <= n + &1
+        ==> abstract_member X n (abstract_face X i (n + &1) x)`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n + &1`; `x:abstract_simplex`;
+      `i:int`] ABSTRACT_FACE_MEMBER) THEN
+    ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN
+    DISCH_THEN MATCH_MP_TAC THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `abstract_member (group_simplicial_set (loop_group X)) n
+      (simplicial_product (loop_group X) n
+         (twist (canonical_twisting X (loop_group X)) (n + &1) x) g)`
+  ASSUME_TAC THENL
+   [FIRST_ASSUM(MATCH_MP_TAC o el 1 o CONJUNCTS o
+      MATCH_MP VALID_SIMPLICIAL_GROUP_LAWS) THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!i a. &0 <= i /\ i <= n /\
+          abstract_member (group_simplicial_set (loop_group X)) n a
+          ==> abstract_member (group_simplicial_set (loop_group X))
+                (n - &1)
+                (abstract_face (group_simplicial_set (loop_group X))
+                   i n a)`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN MATCH_MP_TAC ABSTRACT_FACE_MEMBER THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  (* the face d_m of k = tau_(n+1) (x) * g *)
+  SUBGOAL_THEN
+   `abstract_face (group_simplicial_set (loop_group X)) m n
+      (simplicial_product (loop_group X) n
+         (twist (canonical_twisting X (loop_group X)) (n + &1) x) g) =
+    simplicial_product (loop_group X) (n - &1)
+      (abstract_face (group_simplicial_set (loop_group X)) m n
+         (twist (canonical_twisting X (loop_group X)) (n + &1) x))
+      (abstract_face (group_simplicial_set (loop_group X)) m n g)`
+  (LABEL_TAC "K") THENL
+   [FIRST_ASSUM(MP_TAC o SPECL [`n:int`;
+      `twist (canonical_twisting X (loop_group X)) (n + &1) x`;
+      `g:abstract_simplex`; `m:int`] o el 5 o CONJUNCTS o
+      MATCH_MP VALID_SIMPLICIAL_GROUP_LAWS) THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  ASM_CASES_TAC `m < n:int` THENL
+   [(* m < n: Lemma hat (b) in dimension n - 1 for d_m x and d_m g *)
+    SUBGOAL_THEN
+     `abstract_face (group_simplicial_set (loop_group X)) m n
+        (simplicial_product (loop_group X) n
+           (twist (canonical_twisting X (loop_group X)) (n + &1) x) g) =
+      simplicial_product (loop_group X) (n - &1)
+        (twist (canonical_twisting X (loop_group X)) n
+           (abstract_face X m (n + &1) x))
+        (abstract_face (group_simplicial_set (loop_group X)) m n g)`
+    SUBST1_TAC THENL
+     [REMOVE_THEN "K" SUBST1_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+      REMOVE_THEN "tb" MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    (* d_m x' = s_(n-1) d_n d_m x *)
+    SUBGOAL_THEN
+     `abstract_face X m (n + &1)
+        (degenerate_once n (abstract_face X (n + &1) (n + &1) x)) =
+      degenerate_once (n - &1)
+        (abstract_face X n n (abstract_face X m (n + &1) x))`
+    SUBST1_TAC THENL
+     [MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+        `abstract_face X (n + &1) (n + &1) x`; `m:int`; `n:int`]
+        FACES_OF_DEGENERACY) THEN
+      ANTS_TAC THENL
+       [ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+         [FIRST_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC; ASM_ARITH_TAC];
+        ALL_TAC] THEN
+      ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN AP_TERM_TAC THEN
+      MP_TAC(SPECL [`X:simplicial_set`; `n + &1`; `x:abstract_simplex`;
+        `m:int`; `n + &1`] ABSTRACT_FACE_FACE_IDENTITY) THEN
+      REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN
+      DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+      ALL_TAC] THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n - &1`;
+      `abstract_face X m (n + &1) x`;
+      `abstract_face (group_simplicial_set (loop_group X)) m n g`]
+      HAT_FRAG_CROSSED) THEN
+    REWRITE_TAC[INT_SUB_ADD] THEN
+    ANTS_TAC THENL [ALL_TAC; DISCH_THEN ACCEPT_TAC] THEN
+    ASM_REWRITE_TAC[] THEN CONJ_TAC THEN FIRST_ASSUM MATCH_MP_TAC THEN
+    ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  (* m = n: Lemma hat (b) for d_n x and d_n g, and for d_(n+1) x and
+     d_n k, with u = tau_n (d_n x) * d_n g *)
+  SUBGOAL_THEN `m:int = n` SUBST_ALL_TAC THENL
+   [ASM_ARITH_TAC; ALL_TAC] THEN
+  (* d_n x' = d_(n+1) x *)
+  SUBGOAL_THEN
+   `abstract_face X n (n + &1)
+      (degenerate_once n (abstract_face X (n + &1) (n + &1) x)) =
+    abstract_face X (n + &1) (n + &1) x`
+  SUBST1_TAC THENL
+   [MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+      `abstract_face X (n + &1) (n + &1) x`; `n:int`; `n:int`]
+      FACES_OF_DEGENERACY) THEN
+    REWRITE_TAC[INT_LT_REFL] THEN DISCH_THEN MATCH_MP_TAC THEN
+    ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+     [FIRST_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC; ASM_ARITH_TAC];
+    ALL_TAC] THEN
+  (* tau_n (d_(n+1) x) * d_n k = u (Lemma twist (e)) *)
+  SUBGOAL_THEN
+   `simplicial_product (loop_group X) (n - &1)
+      (twist (canonical_twisting X (loop_group X)) n
+         (abstract_face X (n + &1) (n + &1) x))
+      (abstract_face (group_simplicial_set (loop_group X)) n n
+         (simplicial_product (loop_group X) n
+            (twist (canonical_twisting X (loop_group X)) (n + &1) x)
+            g)) =
+    simplicial_product (loop_group X) (n - &1)
+      (twist (canonical_twisting X (loop_group X)) n
+         (abstract_face X n (n + &1) x))
+      (abstract_face (group_simplicial_set (loop_group X)) n n g)`
+  (LABEL_TAC "U") THENL
+   [REMOVE_THEN "K" SUBST1_TAC THEN
+    FIRST_ASSUM(MP_TAC o SPECL [`n - &1`;
+      `twist (canonical_twisting X (loop_group X)) n
+         (abstract_face X (n + &1) (n + &1) x)`;
+      `abstract_face (group_simplicial_set (loop_group X)) n n
+         (twist (canonical_twisting X (loop_group X)) (n + &1) x)`;
+      `abstract_face (group_simplicial_set (loop_group X)) n n g`] o
+      el 3 o CONJUNCTS o MATCH_MP VALID_SIMPLICIAL_GROUP_LAWS) THEN
+    ANTS_TAC THENL
+     [REPEAT CONJ_TAC THENL
+       [MATCH_MP_TAC CANONICAL_TWIST_MEMBER THEN ASM_REWRITE_TAC[] THEN
+        FIRST_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC;
+        FIRST_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
+        ASM_ARITH_TAC;
+        FIRST_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
+        ASM_ARITH_TAC];
+      DISCH_THEN(SUBST1_TAC o SYM)] THEN
+    USE_THEN "tc" (fun th -> REWRITE_TAC[th]);
+    ALL_TAC] THEN
+  REMOVE_THEN "K" (K ALL_TAC) THEN
+  (* d_n d_(n+1) x = d_n d_n x *)
+  SUBGOAL_THEN
+   `abstract_face X n n (abstract_face X (n + &1) (n + &1) x) =
+    abstract_face X n n (abstract_face X n (n + &1) x)`
+  (LABEL_TAC "FF") THENL
+   [MP_TAC(SPECL [`X:simplicial_set`; `n + &1`; `x:abstract_simplex`;
+      `n:int`; `n + &1`] ABSTRACT_FACE_FACE_IDENTITY) THEN
+    REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN
+    DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n - &1`;
+    `abstract_face X n (n + &1) x`;
+    `abstract_face (group_simplicial_set (loop_group X)) n n g`]
+    HAT_FRAG_CROSSED) THEN
+  REWRITE_TAC[INT_SUB_ADD] THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN CONJ_TAC THEN FIRST_ASSUM MATCH_MP_TAC THEN
+    ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+    DISCH_THEN(LABEL_TAC "A")] THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n - &1`;
+    `abstract_face X (n + &1) (n + &1) x`;
+    `abstract_face (group_simplicial_set (loop_group X)) n n
+       (simplicial_product (loop_group X) n
+          (twist (canonical_twisting X (loop_group X)) (n + &1) x) g)`]
+    HAT_FRAG_CROSSED) THEN
+  REWRITE_TAC[INT_SUB_ADD] THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN CONJ_TAC THEN FIRST_ASSUM MATCH_MP_TAC THEN
+    ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  USE_THEN "U" (fun u -> USE_THEN "FF" (fun ff -> USE_THEN "A"
+    (fun a -> DISCH_THEN(fun b -> ACCEPT_TAC(MATCH_MP
+      FRAG_CROSSED_CANCEL (CONJ a (REWRITE_RULE[u; ff] b))))))));;
+
+(* x - y = 0 gives x = y *)
+let FRAG_SUB_ZERO_IMP_EQ = prove
+ (`!x y:A frag. frag_sub x y = frag_0 ==> x = y`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `x:A frag = frag_add (frag_sub x y) y` SUBST1_TAC THENL
+   [CONV_TAC FRAG_MODULE; ASM_REWRITE_TAC[] THEN
+     CONV_TAC FRAG_MODULE]);;
+
+(* renames the bound variables of type int to i and those of type
+   generator frag to c, where that captures nothing, so that sums that
+   differ only in the names of their bound variables become the same
+   term for FRAG_MODULE *)
+let ALPHA_BOUND_NAMES_CONV =
+  let iv = `i:int` and cv = `c:generator frag` in
+  let rec conv tm =
+    if is_abs tm then
+      let v,b = dest_abs tm in
+      let ty = type_of v in
+      let nv = if ty = `:int` then iv
+               else if ty = `:generator frag` then cv else v in
+      let th1 = if nv = v || vfree_in nv b then REFL tm
+                else ALPHA_CONV nv tm in
+      let tm' = rand(concl th1) in
+      TRANS th1 (ABS (bndvar tm') (conv (body tm')))
+    else if is_comb tm then
+      let f,x = dest_comb tm in MK_COMB(conv f,conv x)
+    else REFL tm in
+  conv;;
+
+(* proof of Lemma hat (c), bp-m8.tex: with E (g) the left side minus the
+   right side, E (tau_(n+1) (x) * g) = E (g), by Lemma hat (b), Lemma
+   tilde (b) for (x, g) and for (x', k) and the alternating sum of
+   (hatface); and then also E (tau_(n+1) (x)^-1 * g) = E (g) *)
+let HAT_DEFECT_TWIST_INVARIANT = prove
+ (`!X E.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     (!x. ~simplicial_member X (&1) x) /\
+     (!n g. E n g =
+            frag_sub
+              (frag_add
+                 (SND (complex_of (chains (twisted_product
+                                             (canonical_twisting X
+                                                (loop_group X)))))
+                    (n + &1) (hat_frag X n g))
+                 (ITLIST (\i c. frag_add
+                                  (frag_cmul (sign_power i)
+                                     (hat_frag X (n - &1)
+                                        (abstract_face
+                                           (group_simplicial_set
+                                             (loop_group X))
+                                           i n g)))
+                                  c)
+                         (list_init (n + &1) (\i. i)) frag_0))
+              (pair_frag (degenerate_base_point X n) g))
+     ==> !n x g.
+           &1 <= n /\ abstract_member X (n + &1) x /\
+           abstract_member (group_simplicial_set (loop_group X)) n g
+           ==> E n (simplicial_product (loop_group X) n
+                      (twist (canonical_twisting X (loop_group X))
+                         (n + &1) x) g) = E n g /\
+               E n (simplicial_product (loop_group X) n
+                      (simplicial_inverse (loop_group X) n
+                         (twist (canonical_twisting X (loop_group X))
+                            (n + &1) x)) g) = E n g`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+    (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "E")))) THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+  MP_TAC(EQ_MP (ISPEC `X:simplicial_set` VALID_SIMPLICIAL_SET_ALT)
+    (ASSUME `valid_simplicial_set X`)) THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP
+    VALID_SIMPLICIAL_GROUP_LAWS) THEN
+  SUBGOAL_THEN
+   `!n x g.
+      &1 <= n /\ abstract_member X (n + &1) x /\
+      abstract_member (group_simplicial_set (loop_group X)) n g
+      ==> (E:int->abstract_simplex->generator frag) n
+            (simplicial_product (loop_group X) n
+               (twist (canonical_twisting X (loop_group X))
+                  (n + &1) x) g) = E n g`
+  (LABEL_TAC "twist") THENL
+   [REPEAT STRIP_TAC THEN USE_THEN "E" (fun th -> REWRITE_TAC[th]) THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`]
+      CANONICAL_TWIST_FACE_FACTS) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "td" o
+      CONJUNCT2 o CONJUNCT2)) THEN
+    SUBGOAL_THEN `abstract_member X n (abstract_face X (n + &1) (n + &1)
+      x)` ASSUME_TAC THENL
+     [MP_TAC(SPECL [`X:simplicial_set`; `n + &1`; `x:abstract_simplex`;
+        `n + &1`] ABSTRACT_FACE_MEMBER) THEN
+      ASM_REWRITE_TAC[INT_ARITH `(n + &1) - &1 = n`] THEN
+      DISCH_THEN MATCH_MP_TAC THEN ASM_ARITH_TAC;
+      ALL_TAC] THEN
+    (* x' = s_n d_(n+1) x and k = tau_(n+1) (x) * g *)
+    SUBGOAL_THEN `abstract_member X (n + &1)
+      (degenerate_once n (abstract_face X (n + &1) (n + &1) x))`
+      ASSUME_TAC THENL
+     [MATCH_MP_TAC DEGENERATE_ONCE_MEMBER THEN ASM_REWRITE_TAC[] THEN
+      ASM_ARITH_TAC;
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     `abstract_member (group_simplicial_set (loop_group X)) n
+        (simplicial_product (loop_group X) n
+           (twist (canonical_twisting X (loop_group X)) (n + &1) x) g)`
+    ASSUME_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
+    (* d_(n+1) x' = d_(n+1) x, tau_(n+1) (x') = e_n *)
+    SUBGOAL_THEN
+     `abstract_face X (n + &1) (n + &1)
+        (degenerate_once n (abstract_face X (n + &1) (n + &1) x)) =
+      abstract_face X (n + &1) (n + &1) x`
+    ASSUME_TAC THENL
+     [MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+        `abstract_face X (n + &1) (n + &1) x`; `n + &1`; `n:int`]
+        FACES_OF_DEGENERACY) THEN
+      REWRITE_TAC[INT_ARITH `~(n + &1 < n)`] THEN
+      DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+      ALL_TAC] THEN
+    USE_THEN "td" (MP_TAC o SPEC `abstract_face X (n + &1) (n + &1) x`)
+    THEN ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_TAC] THEN
+    SUBGOAL_THEN `~(n = &0)` ASSUME_TAC THENL
+     [ASM_ARITH_TAC; ALL_TAC] THEN
+    (* Lemma hat (b) *)
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`;
+      `g:abstract_simplex`] HAT_FRAG_CROSSED) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+    REWRITE_TAC[SND_COMPLEX_OF_CLAUSES] THEN
+    (* Lemma tilde (b) for (x, g) and for (x', k) *)
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`;
+      `g:abstract_simplex`] TILDE_FRAG_BOUNDARY) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(SUBST1_TAC o MATCH_MP FRAG_ADD_EQ_SUB_RIGHT) THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+      `degenerate_once n (abstract_face X (n + &1) (n + &1) x)`;
+      `simplicial_product (loop_group X) n
+         (twist (canonical_twisting X (loop_group X)) (n + &1) x) g`]
+      TILDE_FRAG_BOUNDARY) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    ASM_SIMP_TAC[] THEN
+    DISCH_THEN(SUBST1_TAC o MATCH_MP FRAG_ADD_EQ_SUB_RIGHT) THEN
+    (* the alternating sum of (hatface) *)
+    MP_TAC(ISPECL [`list_init (n + &1) (\i:int. i)`;
+      `\m. hat_frag X (n - &1)
+             (abstract_face (group_simplicial_set (loop_group X)) m n
+                (simplicial_product (loop_group X) n
+                   (twist (canonical_twisting X (loop_group X))
+                      (n + &1) x) g))`;
+      `\m. hat_frag X (n - &1)
+             (abstract_face (group_simplicial_set (loop_group X)) m n
+                g)`;
+      `\m. tilde_frag X (n - &1) (abstract_face X m (n + &1) x)
+             (abstract_face (group_simplicial_set (loop_group X)) m n
+                g)`;
+      `\m. tilde_frag X (n - &1)
+             (abstract_face X m (n + &1)
+                (degenerate_once n
+                   (abstract_face X (n + &1) (n + &1) x)))
+             (abstract_face (group_simplicial_set (loop_group X)) m n
+                (simplicial_product (loop_group X) n
+                   (twist (canonical_twisting X (loop_group X))
+                      (n + &1) x) g))`] SIGNED_SUM_SPLIT) THEN
+    REWRITE_TAC[] THEN ANTS_TAC THENL
+     [REWRITE_TAC[MEM_LIST_INIT_ID] THEN REPEAT STRIP_TAC THEN
+      MATCH_MP_TAC HAT_FRAG_FACE_CROSSED THEN ASM_REWRITE_TAC[] THEN
+      ASM_ARITH_TAC;
+      DISCH_THEN SUBST1_TAC] THEN
+    CONV_TAC ALPHA_BOUND_NAMES_CONV THEN CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  REPEAT GEN_TAC THEN STRIP_TAC THEN CONJ_TAC THENL
+   [USE_THEN "twist" MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`]
+    CANONICAL_TWIST_FACE_FACTS) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
+  USE_THEN "twist" (MP_TAC o SPECL [`n:int`; `x:abstract_simplex`;
+    `simplicial_product (loop_group X) n
+       (simplicial_inverse (loop_group X) n
+          (twist (canonical_twisting X (loop_group X)) (n + &1) x))
+       g`]) THEN
+  ANTS_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `simplicial_product (loop_group X) n
+      (twist (canonical_twisting X (loop_group X)) (n + &1) x)
+      (simplicial_product (loop_group X) n
+         (simplicial_inverse (loop_group X) n
+            (twist (canonical_twisting X (loop_group X)) (n + &1) x))
+         g) = g`
+  (fun th -> REWRITE_TAC[th]) THENL
+   [FIRST_ASSUM(MP_TAC o SPECL [`n:int`;
+      `twist (canonical_twisting X (loop_group X)) (n + &1) x`;
+      `simplicial_inverse (loop_group X) n
+         (twist (canonical_twisting X (loop_group X)) (n + &1) x)`;
+      `g:abstract_simplex`] o el 3 o CONJUNCTS o
+      MATCH_MP VALID_SIMPLICIAL_GROUP_LAWS) THEN
+    ANTS_TAC THENL [ASM_SIMP_TAC[]; DISCH_THEN(SUBST1_TAC o SYM)] THEN
+    MP_TAC(ISPECL [`loop_group X`; `n:int`;
+      `twist (canonical_twisting X (loop_group X)) (n + &1) x`]
+      SIMPLICIAL_GROUP_UNIT_INVERSE) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+    ASM_REWRITE_TAC[] THEN
+    MP_TAC(ISPECL [`loop_group X`; `n:int`; `g:abstract_simplex`]
+      SIMPLICIAL_GROUP_UNIT_INVERSE) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; SIMP_TAC[]];
+    DISCH_THEN(ACCEPT_TAC o SYM)]);;
 
 (* Lemma hat (c), bp-m8.tex: d h_hat (g) + sum_i (-1)^i h_hat (d_i g) =
    (b_n, g) for an abstract member g of F of dimension n >= 1 *)
@@ -3035,7 +4574,1098 @@ let HAT_FRAG_BOUNDARY = prove
                             c)
                    (list_init (n + &1) (\i. i)) frag_0) =
          pair_frag (degenerate_base_point X n) g`,
-  HOLE_TAC);;
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `&0 <= n /\ &0 <= n - &1 /\ &0 < n /\ &0 <= &0`
+    STRIP_ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+  (* E (g), the left side minus the right side *)
+  W(fun (_,w) ->
+    let l,r = dest_eq w in
+    let e = list_mk_abs([`n:int`; `g:abstract_simplex`],
+      mk_comb(mk_comb(`frag_sub:generator frag->generator frag->
+        generator frag`, l), r)) in
+    SUBGOAL_THEN (mk_exists(`E:int->abstract_simplex->generator frag`,
+      mk_forall(`n:int`, mk_forall(`g:abstract_simplex`,
+        mk_eq(list_mk_comb(`E:int->abstract_simplex->generator frag`,
+          [`n:int`; `g:abstract_simplex`]),
+          mk_comb(mk_comb(`frag_sub:generator frag->generator frag->
+            generator frag`, l), r))))))
+    (X_CHOOSE_THEN `E:int->abstract_simplex->generator frag`
+      (LABEL_TAC "E")) THENL
+     [EXISTS_TAC e THEN REWRITE_TAC[]; ALL_TAC]) THEN
+  MATCH_MP_TAC FRAG_SUB_ZERO_IMP_EQ THEN
+  USE_THEN "E" (fun th -> REWRITE_TAC[GSYM th]) THEN
+  MP_TAC(SPECL [`X:simplicial_set`;
+    `E:int->abstract_simplex->generator frag`]
+    HAT_DEFECT_TWIST_INVARIANT) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN(LABEL_TAC "inv")] THEN
+  (* E (e_n) = 0: e_n and its faces are units, and (b_n, e_n) has a
+     common degeneracy *)
+  SUBGOAL_THEN `(E:int->abstract_simplex->generator frag) n
+    (simplicial_unit (loop_group X) n) = frag_0`
+    (LABEL_TAC "unit") THENL
+   [USE_THEN "E" (fun th -> REWRITE_TAC[th]) THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`] HAT_FRAG_UNIT) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+    MP_TAC(ISPECL [`n + &1`; `\i. frag_cmul (sign_power i)
+      (hat_frag X (n - &1) (abstract_face (group_simplicial_set
+        (loop_group X)) i n (simplicial_unit (loop_group X) n)))`]
+      ITLIST_LIST_INIT_ZERO) THEN
+    REWRITE_TAC[] THEN ANTS_TAC THENL
+     [REPEAT STRIP_TAC THEN
+      MP_TAC(ISPECL [`loop_group X`; `n:int`]
+        SIMPLICIAL_UNIT_FACE_DEGENERATE) THEN
+      ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+      DISCH_THEN(MP_TAC o SPEC `i:int` o CONJUNCT1) THEN
+      ANTS_TAC THENL
+       [ASM_REWRITE_TAC[] THEN UNDISCH_TAC `i < n + &1` THEN
+        INT_ARITH_TAC;
+        DISCH_THEN SUBST1_TAC] THEN
+      MP_TAC(SPECL [`X:simplicial_set`; `n - &1`] HAT_FRAG_UNIT) THEN
+      ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+      CONV_TAC FRAG_MODULE;
+      DISCH_THEN SUBST1_TAC] THEN
+    SUBGOAL_THEN
+     `degenerate_base_point X n =
+      degenerate_once (&0) (degenerate_base_point X (n - &1)) /\
+      simplicial_unit (loop_group X) n =
+      degenerate_once (&0) (simplicial_unit (loop_group X) (n - &1))`
+    (CONJUNCTS_THEN SUBST1_TAC) THENL
+     [MP_TAC(ISPECL [`X:simplicial_set`; `n - &1`; `&0`]
+        DEGENERATE_BASE_POINT_ONCE) THEN
+      MP_TAC(ISPECL [`loop_group X`; `n - &1`; `&0`]
+        SIMPLICIAL_UNIT_DEGENERATE_ONCE) THEN
+      ASM_REWRITE_TAC[INT_SUB_ADD] THEN
+      REPEAT(DISCH_THEN SUBST1_TAC) THEN REWRITE_TAC[];
+      ALL_TAC] THEN
+    MP_TAC(ISPECL [`X:simplicial_set`;
+      `group_simplicial_set (loop_group X)`; `n:int`; `&0`;
+      `degenerate_base_point X (n - &1)`;
+      `simplicial_unit (loop_group X) (n - &1)`]
+      PRODUCT_SIMPLEX_COMMON_REPEAT) THEN
+    ANTS_TAC THENL
+     [ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+       [MATCH_MP_TAC(CONJUNCT2 DEGENERATE_BASE_POINT) THEN
+        ASM_SIMP_TAC[VALID_SIMPLICIAL_SET_BASE_POINT];
+        MATCH_MP_TAC SIMPLICIAL_UNIT_MEMBER THEN ASM_REWRITE_TAC[]];
+      DISCH_THEN(ASSUME_TAC o CONJUNCT2)] THEN
+    ASM_REWRITE_TAC[pair_frag; SND_COMPLEX_OF_CLAUSES] THEN
+    CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  (* induction on the word, by Theorem canonical (b) *)
+  SUBGOAL_THEN
+   `!N h. abstract_member (group_simplicial_set (loop_group X)) n h /\
+          ITLIST (\x s. num_of_int (abs x) + 1 + s)
+            (MAP SND (loop_word h)) 0 = N
+          ==> (E:int->abstract_simplex->generator frag) n h = frag_0`
+    (fun th -> MATCH_MP_TAC th THEN
+      EXISTS_TAC `ITLIST (\x s. num_of_int (abs x) + 1 + s)
+        (MAP SND (loop_word (g:abstract_simplex))) 0` THEN
+      ASM_REWRITE_TAC[]) THEN
+  MATCH_MP_TAC num_WF THEN X_GEN_TAC `N:num` THEN DISCH_TAC THEN
+  X_GEN_TAC `h:abstract_simplex` THEN STRIP_TAC THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`] LOOP_WORD_NORMALIZE) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  DISCH_THEN(MP_TAC o SPEC `h:abstract_simplex` o CONJUNCT2) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+  ASM_CASES_TAC `loop_word h = []` THENL
+   [(* the empty word: h = e_n *)
+    SUBGOAL_THEN `h = simplicial_unit (loop_group X) n` SUBST1_TAC THENL
+     [FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC LAND_CONV [SYM th]) THEN
+      ASM_REWRITE_TAC[normalize_loop; SIMPLICIAL_UNIT_ABSM] THEN
+      CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN REWRITE_TAC[];
+      USE_THEN "unit" ACCEPT_TAC];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `?ae r. loop_word h = CONS (ae:abstract_simplex#int) r`
+  (X_CHOOSE_THEN `ae:abstract_simplex#int`
+    (X_CHOOSE_THEN `r:(abstract_simplex#int)list` ASSUME_TAC)) THENL
+   [MP_TAC(ISPEC `loop_word h` list_CASES) THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `ae:abstract_simplex#int` PAIR_SURJECTIVE) THEN
+  DISCH_THEN(X_CHOOSE_THEN `a:abstract_simplex` (X_CHOOSE_THEN `e:int`
+    SUBST_ALL_TAC)) THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `h:abstract_simplex`;
+    `a:abstract_simplex`; `e:int`; `r:(abstract_simplex#int)list`]
+    LOOP_GROUP_GENERATED) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  REWRITE_TAC[loop_letter] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 STRIP_ASSUME_TAC (CONJUNCTS_THEN2
+    (LABEL_TAC "pos") (LABEL_TAC "neg"))) THEN
+  SUBGOAL_THEN `loop_words X n (CONS (a,e) r)` ASSUME_TAC THENL
+   [UNDISCH_TAC `loop_words X n (loop_word h)` THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `~(e = &0) /\ &0 <= n` STRIP_ASSUME_TAC THENL
+   [UNDISCH_TAC `loop_words X n (CONS (a,e) r)` THEN
+    REWRITE_TAC[loop_words; reduced_word; ALL] THEN
+    CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN SIMP_TAC[];
+    ALL_TAC] THEN
+  (* the rest g' of the word: an abstract member with a smaller word *)
+  SUBGOAL_THEN
+   `!l. (l = r \/ ?e'. ~(e' = &0) /\ abs e' < abs e /\
+                       l = CONS (a,e') r)
+        ==> abstract_member (group_simplicial_set (loop_group X)) n
+              (normalize_loop n l) /\
+            (E:int->abstract_simplex->generator frag) n
+              (normalize_loop n l) = frag_0`
+  (LABEL_TAC "rest") THENL
+   [GEN_TAC THEN DISCH_TAC THEN
+    SUBGOAL_THEN `loop_words X n l` ASSUME_TAC THENL
+     [FIRST_X_ASSUM(DISJ_CASES_THEN STRIP_ASSUME_TAC) THENL
+       [MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `a:abstract_simplex`;
+          `e:int`; `e:int`; `r:(abstract_simplex#int)list`]
+          LOOP_WORDS_EXPONENT) THEN
+        ASM_REWRITE_TAC[] THEN SIMP_TAC[];
+        MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `a:abstract_simplex`;
+          `e:int`; `e':int`; `r:(abstract_simplex#int)list`]
+          LOOP_WORDS_EXPONENT) THEN
+        ASM_REWRITE_TAC[] THEN SIMP_TAC[]];
+      ALL_TAC] THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`;
+      `l:(abstract_simplex#int)list`]
+      NORMALIZE_LOOP) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN(ASSUME_TAC o
+      CONJUNCT2 o CONJUNCT2)] THEN
+    CONJ_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    FIRST_X_ASSUM(MP_TAC o SPEC `ITLIST (\x s. num_of_int (abs
+      x) + 1 + s)
+      (MAP SND (loop_word (normalize_loop n l))) 0`) THEN
+    ANTS_TAC THENL [ALL_TAC; DISCH_THEN MATCH_MP_TAC THEN
+      ASM_REWRITE_TAC[]] THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`] LOOP_WORD_NORMALIZE) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    DISCH_THEN(MP_TAC o SPEC `l:(abstract_simplex#int)list` o
+      CONJUNCT1) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+    FIRST_X_ASSUM(SUBST1_TAC o SYM o check (fun th ->
+      is_eq(concl th) && is_var(rhs(concl th)) &&
+      fst(dest_var(rhs(concl th))) = "N")) THEN
+    ASM_REWRITE_TAC[] THEN
+    FIRST_X_ASSUM(DISJ_CASES_THEN STRIP_ASSUME_TAC) THEN
+    ASM_REWRITE_TAC[MAP; ITLIST] THEN
+    REWRITE_TAC[ARITH_RULE `a + 1 + s < b + 1 + s <=> a < b`;
+      ARITH_RULE `s < a + 1 + s`] THEN
+    MATCH_MP_TAC NUM_OF_INT_LT THEN UNDISCH_TAC `abs e' < abs e` THEN
+    INT_ARITH_TAC;
+    ALL_TAC] THEN
+  ASM_CASES_TAC `&0 < e` THENL
+   [(* g = tau_(n+1) (a) * g' *)
+    REMOVE_THEN "pos" (fun th -> ONCE_REWRITE_TAC[MATCH_MP th
+      (ASSUME `&0 < e`)]) THEN
+    USE_THEN "rest" (MP_TAC o SPEC
+      `if e = &1 then r else CONS (a:abstract_simplex,e - &1) r`) THEN
+    ANTS_TAC THENL
+     [COND_CASES_TAC THEN REWRITE_TAC[] THEN DISJ2_TAC THEN
+      EXISTS_TAC `e - &1` THEN REWRITE_TAC[] THEN
+      MAP_EVERY UNDISCH_TAC [`&0 < e`; `~(e = &1)`] THEN INT_ARITH_TAC;
+      STRIP_TAC] THEN
+    USE_THEN "inv" (MP_TAC o SPECL [`n:int`; `a:abstract_simplex`;
+      `normalize_loop n
+         (if e = &1 then r else CONS (a:abstract_simplex,
+           e - &1) r)`]) THEN
+    ANTS_TAC THENL
+      [ASM_REWRITE_TAC[]; DISCH_THEN(SUBST1_TAC o CONJUNCT1)] THEN
+    FIRST_ASSUM ACCEPT_TAC;
+    (* g = tau_(n+1) (a)^-1 * g' *)
+    SUBGOAL_THEN `e < &0` ASSUME_TAC THENL
+     [MAP_EVERY UNDISCH_TAC [`~(&0 < e)`; `~(e = &0)`] THEN
+       INT_ARITH_TAC;
+      ALL_TAC] THEN
+    REMOVE_THEN "neg" (fun th -> ONCE_REWRITE_TAC[MATCH_MP th
+      (ASSUME `e < &0`)]) THEN
+    USE_THEN "rest" (MP_TAC o SPEC
+      `if e = -- &1 then r else CONS (a:abstract_simplex,
+        e + &1) r`) THEN
+    ANTS_TAC THENL
+     [COND_CASES_TAC THEN REWRITE_TAC[] THEN DISJ2_TAC THEN
+      EXISTS_TAC `e + &1` THEN REWRITE_TAC[] THEN
+      MAP_EVERY UNDISCH_TAC [`e < &0`; `~(e = -- &1)`] THEN
+        INT_ARITH_TAC;
+      STRIP_TAC] THEN
+    USE_THEN "inv" (MP_TAC o SPECL [`n:int`; `a:abstract_simplex`;
+      `normalize_loop n
+         (if e = -- &1 then r else CONS (a:abstract_simplex,
+           e + &1) r)`]) THEN
+    ANTS_TAC THENL
+      [ASM_REWRITE_TAC[]; DISCH_THEN(SUBST1_TAC o CONJUNCT2)] THEN
+    FIRST_ASSUM ACCEPT_TAC]);;
+
+(* Theorem "The basic perturbation lemma" for the twisted
+   Eilenberg-Zilber reduction r, on the other side: its homotopy is
+   h' = h - h dl Phi h on the chains, so U h' = 0 for a map U with
+   U h = 0 on all the chains, h the Shih homotopy (in the proof of
+   Theorem "The contraction" (c), chi h' = 0 from chi h = 0) *)
+let TWISTED_EILENBERG_ZILBER_HOMOTOPY_LEFT_ZERO = prove
+ (`!B G tau r dl bb U.
+     valid_twisting_operator (Twist B G tau) /\
+     twisted_eilenberg_zilber (Twist B G tau)
+       (tensor_product (chains B) (chains (group_simplicial_set G))) =
+     (r,Pert dl bb) /\
+     (!n x. x IN group_carrier (FST (complex_of
+              (chains (product_set B (group_simplicial_set G)))) n)
+            ==> map_frag U (n + &1)
+                  (map_frag (shih_homotopy B (group_simplicial_set G)
+                     (chains (product_set B (group_simplicial_set G))))
+                     n x) = frag_0)
+     ==> !n x. x IN group_carrier (FST (complex_of
+                 (chains (product_set B (group_simplicial_set G)))) n)
+               ==> map_frag U (n + &1) (map_frag (reduction_h r) n x) =
+                   frag_0`,
+  let cp = `chains (product_set B (group_simplicial_set G))`
+  and ct = `tensor_product (chains B) (chains (group_simplicial_set G))`
+  and aw = `alexander_whitney B (group_simplicial_set G)
+              (chains (product_set B (group_simplicial_set G)))
+              (tensor_product (chains B)
+                 (chains (group_simplicial_set G)))`
+  and em = `eilenberg_maclane
+              (tensor_product (chains B)
+                 (chains (group_simplicial_set G)))
+              (chains (product_set B (group_simplicial_set G)))`
+  and sh = `shih_homotopy B (group_simplicial_set G)
+              (chains (product_set B (group_simplicial_set G)))`
+  and tp = `twisting_perturbation (Twist B G tau)
+              (chains (product_set B (group_simplicial_set G)))` in
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 MP_TAC
+    (LABEL_TAC "U"))) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VALID_TWISTING_PARTS) THEN
+  MP_TAC(SPECL [`B:simplicial_set`; `group_simplicial_set G`]
+    VALID_EILENBERG_ZILBER) THEN
+  ASM_REWRITE_TAC[eilenberg_zilber; reduction] THEN DISCH_TAC THEN
+  MP_TAC(SPEC `Twist B G tau` VALID_TWISTING_PERTURBATION) THEN
+  ASM_REWRITE_TAC[twisting_base; twisting_group; eilenberg_zilber;
+    reduction] THEN DISCH_TAC THEN
+  REWRITE_TAC[twisted_eilenberg_zilber; LET_DEF; LET_END_DEF;
+    twisting_base; twisting_group; eilenberg_zilber; reduction] THEN
+  MP_TAC(ISPECL [cp; ct; aw; em; sh; tp; `base_dimension_bound`;
+    `chains (twisted_product (Twist B G tau))`; `left_degree_bound`]
+    VALID_BASIC_PERTURBATION_LEMMA_WITH_TOP) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
+     [MATCH_MP_TAC VALID_CHAINS THEN
+       MATCH_MP_TAC VALID_TWISTED_PRODUCT THEN
+      ASM_REWRITE_TAC[];
+      REWRITE_TAC[FUN_EQ_THM; CHAINS_MEMBER; TWISTED_PRODUCT_PARTS];
+      REPEAT STRIP_TAC THEN
+        MATCH_MP_TAC TWISTING_PERTURBATION_DIFFERENTIAL
+      THEN ASM_REWRITE_TAC[]];
+    ALL_TAC] THEN
+  DISCH_THEN(X_CHOOSE_THEN `f':linear_map` (X_CHOOSE_THEN
+    `g':linear_map`
+    (X_CHOOSE_THEN `h':linear_map` (X_CHOOSE_THEN `dl':linear_map`
+      STRIP_ASSUME_TAC)))) THEN
+  ASM_REWRITE_TAC[PAIR_EQ] THEN
+  DISCH_THEN(SUBST1_TAC o SYM o CONJUNCT1) THEN
+  REPEAT STRIP_TAC THEN
+    ASM_SIMP_TAC[reduction_h; MAP_FRAG_ADDITIVE] THEN
+  (* U h = 0 on h x and on dl Phi h x, which lie in the chains *)
+  MATCH_MP_TAC(FRAG_MODULE `y = frag_0
+    ==> frag_sub frag_0 y = frag_0:generator frag`)
+  THEN USE_THEN "U" MATCH_MP_TAC THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP REDUCTION_CARRIERS o check (fun th ->
+    can (find_term ((=) `alexander_whitney`)) (concl th) &&
+    can (term_match [] `valid_reduction r`) (concl th))) THEN
+  DISCH_THEN(MP_TAC o SPECL [`n:int`; `x:generator frag`] o
+    CONJUNCT1 o CONJUNCT2 o CONJUNCT2) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [cp; ct; aw; em; sh; tp; `base_dimension_bound`]
+    VALID_PERTURBATION_SIGMA) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`perturbation_sigma (chains (product_set B
+      (group_simplicial_set G))) (shih_homotopy B
+        (group_simplicial_set G)
+      (chains (product_set B (group_simplicial_set G))))
+        (twisting_perturbation
+      (Twist B G tau) (chains (product_set B (group_simplicial_set G))))
+      base_dimension_bound`; `n + &1`;
+    `map_frag (shih_homotopy B (group_simplicial_set G)
+      (chains (product_set B (group_simplicial_set G)))) n x`]
+    MAP_FRAG_IN_CARRIER) THEN
+  ASM_REWRITE_TAC[INT_ADD_RID] THEN DISCH_TAC THEN
+  FIRST_X_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[valid_perturbation] o
+    check (can (term_match [] `valid_perturbation r p`) o concl)) THEN
+  MP_TAC(ISPECL [tp; `n + &1`;
+    `map_frag (perturbation_sigma (chains (product_set B
+      (group_simplicial_set G))) (shih_homotopy B
+        (group_simplicial_set G)
+      (chains (product_set B (group_simplicial_set G))))
+        (twisting_perturbation
+      (Twist B G tau) (chains (product_set B (group_simplicial_set G))))
+      base_dimension_bound) (n + &1)
+      (map_frag (shih_homotopy B (group_simplicial_set G)
+         (chains (product_set B (group_simplicial_set G)))) n x)`]
+    MAP_FRAG_IN_CARRIER) THEN
+  ASM_REWRITE_TAC[CARRIER_COMPLEX_OF; INT_ARITH `(n + &1) + -- &1 = n`]
+  THEN RULE_ASSUM_TAC(REWRITE_RULE[CARRIER_COMPLEX_OF]) THEN
+  ASM_REWRITE_TAC[]);;
+
+(* Theorem loopcontraction (a), bp-m8.tex: for abstract members x of X
+   and g of F of dimension n, chi (x, g) = h_hat (g) + h_tilde (s_n x,
+   g), for chi = twisted_product_contraction X c on any complex c: the
+   map sends the generator Gmsm (Crpr x g) to the value of
+   contraction_pair (Lemma hat (a)); for x and g with a common
+   degeneracy index the pair is 0, g is degenerate and h_tilde (s_n x,
+   g) = 0 (Lemma tilde (c)) *)
+let LOOP_CONTRACTION_PAIR = prove
+ (`!X c n x g.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     (!x. ~simplicial_member X (&1) x) /\
+     abstract_member X n x /\
+     abstract_member (group_simplicial_set (loop_group X)) n g
+     ==> map_frag (twisted_product_contraction X c) n (pair_frag x g) =
+         frag_add (hat_frag X n g)
+           (tilde_frag X n (degenerate_once n x) g)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`X:simplicial_set`;
+    `group_simplicial_set (loop_group X)`; `n:int`;
+      `x:abstract_simplex`;
+    `g:abstract_simplex`] PAIR_FRAG_CASES) THEN
+  ASM_REWRITE_TAC[] THEN
+  ASM_CASES_TAC `disjoint_degeneracies (absm_degeneracy x)
+                   (absm_degeneracy g)` THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THENL
+   [(* the generator: the value of contraction_pair *)
+    REWRITE_TAC[twisted_product_contraction; MAP_ON_GENERATORS_PARTS;
+      FRAG_EXTEND_OF] THEN
+    CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`;
+      `g:abstract_simplex`] CONTRACTION_PAIR_FRAG) THEN
+    ASM_REWRITE_TAC[] THEN SIMP_TAC[];
+    ALL_TAC] THEN
+  (* a common degeneracy index *)
+  SUBGOAL_THEN `?i. MEM i (degeneracy_indices (absm_degeneracy x)) /\
+                    MEM i (degeneracy_indices (absm_degeneracy g))`
+  ASSUME_TAC THENL
+   [UNDISCH_TAC `~disjoint_degeneracies (absm_degeneracy x)
+      (absm_degeneracy g)` THEN
+    REWRITE_TAC[disjoint_degeneracies; GSYM EX_MEM] THEN MESON_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`] TILDE_FRAG_DEGENERATE) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(MP_TAC o SPECL [`x:abstract_simplex`; `g:abstract_simplex`]
+    o CONJUNCT2) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  SUBGOAL_THEN `abstract_is_degenerate g` ASSUME_TAC THENL
+   [FIRST_X_ASSUM(X_CHOOSE_THEN `i:int` (MP_TAC o CONJUNCT2)) THEN
+    MP_TAC(ISPEC `g:abstract_simplex`
+      (CONJUNCT1(CONJUNCT2(cases "simplex")))) THEN
+    DISCH_THEN(X_CHOOSE_THEN `d:degeneracy` (X_CHOOSE_THEN `s:simplex`
+      SUBST1_TAC)) THEN
+    MP_TAC(ISPEC `d:degeneracy` (cases "degeneracy")) THEN
+    DISCH_THEN(X_CHOOSE_THEN `l:int list` SUBST1_TAC) THEN
+    REWRITE_TAC[absm_degeneracy; degeneracy_indices;
+      abstract_is_degenerate; degeneracy_is_identity] THEN
+    MESON_TAC[MEM];
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[hat_frag; MAP_FRAG_ADDITIVE] THEN
+  CONV_TAC FRAG_MODULE);;
+
+(* s_j a is degenerate, for every abstract simplex a *)
+let DEGENERATE_ONCE_IS_DEGENERATE = prove
+ (`!j a. abstract_is_degenerate (degenerate_once j a)`,
+  REPEAT GEN_TAC THEN
+  STRUCT_CASES_TAC(ISPEC `a:abstract_simplex`
+    (CONJUNCT1(CONJUNCT2(cases "simplex")))) THEN
+  STRUCT_CASES_TAC(ISPEC `a0:degeneracy` (cases "degeneracy")) THEN
+  STRUCT_CASES_TAC(ISPEC `a:int list` list_CASES) THEN
+  REWRITE_TAC[degenerate_once; insert_degeneracy;
+    abstract_is_degenerate;
+    degeneracy_is_identity; insert_index; NOT_CONS_NIL] THEN
+  COND_CASES_TAC THEN REWRITE_TAC[NOT_CONS_NIL]);;
+
+(* induction over the chains of T = X x_tau F in degree n: on the
+   pair_frag x g of the generators Gmsm (Crpr x g) *)
+let LOOP_TOTAL_CARRIER_INDUCT = prove
+ (`!X n P.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     (!x. ~simplicial_member X (&1) x) /\
+     P frag_0 /\ (!x y. P x /\ P y ==> P (frag_sub x y)) /\
+     (!x g. abstract_member X n x /\
+            abstract_member (group_simplicial_set (loop_group X)) n g /\
+            complex_member (chains (twisted_product
+              (canonical_twisting X (loop_group X)))) n
+              (Gmsm (Crpr x g)) /\
+            frag_of (Gmsm (Crpr x g)) = pair_frag x g
+            ==> P (pair_frag x g))
+     ==> !z. z IN group_carrier (FST (complex_of (chains
+               (twisted_product (canonical_twisting X (loop_group X)))))
+               n)
+             ==> P z`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC COMPLEX_CARRIER_INDUCT THEN ASM_REWRITE_TAC[] THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  X_GEN_TAC `t:generator` THEN DISCH_TAC THEN
+  FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE I [CHAINS_MEMBER]) THEN
+  ASM_REWRITE_TAC[PRODUCT_SET_PARTS] THEN
+  DISCH_THEN(X_CHOOSE_THEN `s:simplex` (CONJUNCTS_THEN2 SUBST_ALL_TAC
+    (X_CHOOSE_THEN `x:abstract_simplex` (X_CHOOSE_THEN
+      `g:abstract_simplex` STRIP_ASSUME_TAC)))) THEN
+  FIRST_X_ASSUM SUBST_ALL_TAC THEN
+  MP_TAC(ISPECL [`X:simplicial_set`;
+    `group_simplicial_set (loop_group X)`; `n:int`;
+    `x:abstract_simplex`; `g:abstract_simplex`]
+    (CONJUNCT1 GENERATORS_AS_PAIRS)) THEN
+  ASM_REWRITE_TAC[PRODUCT_SET_PARTS] THEN ANTS_TAC THENL
+   [MAP_EVERY EXISTS_TAC [`x:abstract_simplex`;
+     `g:abstract_simplex`] THEN
+    ASM_REWRITE_TAC[];
+    DISCH_TAC] THEN
+  ASM_REWRITE_TAC[] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+  ASM_REWRITE_TAC[]);;
+
+(* in the proof of Theorem loopcontraction (b): chi is 0 on the group of
+   the tilde terms of dimension n + 1, since chi of a tilde term (u, v),
+   with u = y . mu_i and v = s_i g, is h_hat (v) + h_tilde (s_(n+1) u,
+   v) by (a), where v is degenerate, and h_tilde (s_(n+1) u, v) = 0 by
+   Lemma tilde (d) *)
+let LOOP_CONTRACTION_TILDE_TERMS = prove
+ (`!X c n z.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     (!x. ~simplicial_member X (&1) x) /\ z IN tilde_terms X n
+     ==> map_frag (twisted_product_contraction X c) (n + &1) z =
+         frag_0`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[tilde_terms; IN_ELIM_THM] THEN
+  STRIP_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  ONCE_REWRITE_TAC[MAP_FRAG_ON_GENERATORS] THEN
+  MATCH_MP_TAC FRAG_EXTEND_EQ_0 THEN X_GEN_TAC `t:generator` THEN
+  DISCH_TAC THEN BETA_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `t:generator`) THEN ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `y:abstract_simplex` (X_CHOOSE_THEN
+    `g:abstract_simplex` (X_CHOOSE_THEN `i:int` STRIP_ASSUME_TAC))) THEN
+  ASM_REWRITE_TAC[] THEN
+  MP_TAC(ISPECL [`n + &1`; `n + &2`;
+    `\k:int. if k <= i then k else n + &1`]
+      MONOTONE_LIST_INIT_RANGE) THEN
+  ANTS_TAC THENL
+   [REPEAT CONJ_TAC THENL
+     [ASM_ARITH_TAC;
+      GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[] THEN
+      COND_CASES_TAC THEN ASM_ARITH_TAC;
+      GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[] THEN
+      REPEAT COND_CASES_TAC THEN ASM_ARITH_TAC];
+    STRIP_TAC] THEN
+  MP_TAC(ISPECL [`X:simplicial_set`; `c:chain_complex`; `n + &1`;
+    `abstract_action X (n + &1) y
+       (list_init (n + &2) (\k. if k <= i then k else n + &1))`;
+    `degenerate_once i g`] LOOP_CONTRACTION_PAIR) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+     [MP_TAC(ISPECL [`X:simplicial_set`; `n + &1`; `y:abstract_simplex`;
+        `list_init (n + &2) (\k:int. if k <= i then k else n + &1)`]
+        ACTION_MEMBER) THEN
+      ASM_REWRITE_TAC[INT_ARITH `(n + &2) - &1 = n + &1`];
+      MATCH_MP_TAC DEGENERATE_ONCE_MEMBER THEN ASM_REWRITE_TAC[] THEN
+      ASM_ARITH_TAC];
+    DISCH_THEN SUBST1_TAC] THEN
+  REWRITE_TAC[hat_frag; DEGENERATE_ONCE_IS_DEGENERATE] THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `y:abstract_simplex`;
+    `g:abstract_simplex`; `i:int`] TILDE_FRAG_TILDE_TERM) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  CONV_TAC FRAG_MODULE);;
+
+(* the last step of the proof of Theorem loopcontraction (b), bp-m8.tex:
+   from h + s1 = b and t + s2 = p - b follows (h + t) + (s1 + s2) = p *)
+let FRAG_HOMOTOPY_SUM = prove
+ (`!h s1 b t s2 p:A frag.
+     frag_add h s1 = b /\ frag_add t s2 = frag_sub p b
+     ==> frag_add (frag_add h t) (frag_add s1 s2) = p`,
+  REPEAT STRIP_TAC THEN
+  ONCE_REWRITE_TAC[FRAG_MODULE
+   `frag_add (frag_add h t) (frag_add s1 s2) =
+    frag_add (frag_add h s1) (frag_add (t:A frag) s2)`] THEN
+  ASM_REWRITE_TAC[] THEN CONV_TAC FRAG_MODULE);;
+
+(* a map applied to an alternating sum over a list is the alternating
+   sum of its values *)
+let MAP_FRAG_SIGNED_SUM = prove
+ (`!f n L (G:int->generator frag).
+     map_frag f n
+       (ITLIST (\i c. frag_add (frag_cmul (sign_power i) (G i)) c)
+          L frag_0) =
+     ITLIST (\i c. frag_add (frag_cmul (sign_power i)
+                              (map_frag f n (G i))) c)
+       L frag_0`,
+  GEN_TAC THEN GEN_TAC THEN LIST_INDUCT_TAC THEN
+  ASM_REWRITE_TAC[ITLIST; MAP_FRAG_CLAUSES]);;
+
+(* Theorem loopcontraction (b), bp-m8.tex, on a pair: for abstract
+   members x of X and g of F of dimension n >= 1, d chi + chi d is the
+   identity on (x, g), for chi = twisted_product_contraction X c *)
+let LOOP_CONTRACTION_HOMOTOPY_PAIR = prove
+ (`!X c n x g.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     (!x. ~simplicial_member X (&1) x) /\ &1 <= n /\
+     abstract_member X n x /\
+     abstract_member (group_simplicial_set (loop_group X)) n g
+     ==> frag_add
+           (SND (complex_of (chains (twisted_product
+              (canonical_twisting X (loop_group X))))) (n + &1)
+              (map_frag (twisted_product_contraction X c) n
+                 (pair_frag x g)))
+           (map_frag (twisted_product_contraction X c) (n - &1)
+              (SND (complex_of (chains (twisted_product
+                 (canonical_twisting X (loop_group X))))) n
+                 (pair_frag x g))) =
+         pair_frag x g`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  SUBGOAL_THEN `abstract_member X (n + &1) (degenerate_once n x)`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC DEGENERATE_ONCE_MEMBER THEN ASM_REWRITE_TAC[] THEN
+    ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  (* by (a), d chi (x, g) = d h_hat (g) + d h_tilde (s_n x, g) *)
+  MP_TAC(ISPECL [`X:simplicial_set`; `c:chain_complex`; `n:int`;
+    `x:abstract_simplex`; `g:abstract_simplex`] LOOP_CONTRACTION_PAIR)
+  THEN ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[SND_COMPLEX_OF_CLAUSES] THEN
+  (* chi d (x, g), by the faces of (x, g) in T and (a) in dimension
+     n - 1, is the sum of the alternating sums of Lemma hat (c) and of
+     Lemma tilde (b) for (s_n x, g) *)
+  SUBGOAL_THEN
+   `map_frag (twisted_product_contraction X c) (n - &1)
+      (SND (complex_of (chains (twisted_product
+         (canonical_twisting X (loop_group X))))) n (pair_frag x g)) =
+    frag_add
+      (ITLIST (\m s. frag_add (frag_cmul (sign_power m)
+         (hat_frag X (n - &1)
+            (abstract_face (group_simplicial_set (loop_group X)) m n
+               g))) s)
+         (list_init (n + &1) (\i. i)) frag_0)
+      (ITLIST (\m s. frag_add (frag_cmul (sign_power m)
+         (tilde_frag X (n - &1)
+            (abstract_face X m (n + &1) (degenerate_once n x))
+            (abstract_face (group_simplicial_set (loop_group X)) m n
+               g))) s)
+         (list_init (n + &1) (\i. i)) frag_0)`
+  SUBST1_TAC THENL
+   [MP_TAC(ISPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`;
+      `g:abstract_simplex`] LOOP_TOTAL_DIFFERENTIAL) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+    ASM_SIMP_TAC[face_sum; INT_ARITH `&1 <= n ==> ~(n < &1)`;
+      MAP_FRAG_SIGNED_SUM] THEN
+    MP_TAC(ISPECL [`list_init (n + &1) (\i:int. i)`;
+      `\m. map_frag (twisted_product_contraction X c) (n - &1)
+             (abstract_frag (abstract_face (twisted_product
+                (canonical_twisting X (loop_group X))) m n
+                (product_simplex x g)))`;
+      `\m. hat_frag X (n - &1)
+             (abstract_face (group_simplicial_set (loop_group X)) m n
+                g)`;
+      `\m. tilde_frag X (n - &1)
+             (abstract_face X m (n + &1) (degenerate_once n x))
+             (abstract_face (group_simplicial_set (loop_group X)) m n
+                g)`;
+      `\m:int. frag_0:generator frag`] SIGNED_SUM_SPLIT) THEN
+    CONV_TAC(DEPTH_CONV BETA_CONV) THEN
+    SUBGOAL_THEN
+     `ITLIST (\m s. frag_add (frag_cmul (sign_power m)
+        (frag_0:generator frag)) s) (list_init (n + &1) (\i. i))
+        frag_0 = frag_0`
+    SUBST1_TAC THENL
+     [MATCH_MP_TAC ITLIST_FRAG_SUM_ZERO THEN
+      REWRITE_TAC[FRAG_MODULE `frag_cmul k (frag_0:generator frag) =
+        frag_0`];
+      ALL_TAC] THEN
+    REWRITE_TAC[FRAG_MODULE `frag_sub x (frag_0:generator frag) = x`]
+    THEN DISCH_THEN MATCH_MP_TAC THEN
+    REWRITE_TAC[MEM_LIST_INIT_ID] THEN X_GEN_TAC `m:int` THEN
+    STRIP_TAC THEN
+    SUBGOAL_THEN `m:int <= n` ASSUME_TAC THENL
+     [ASM_ARITH_TAC; ALL_TAC] THEN
+    (* the faces of (x, g) in T (Lemma twistedface) and of s_n x *)
+    MP_TAC(ISPECL [`X:simplicial_set`; `loop_group X`;
+      `\n:int y. Absm (Dgop []) (Loop [(Absm (Dgop []) y,&1)])`;
+      `n:int`; `x:abstract_simplex`; `g:abstract_simplex`]
+      TWISTED_PRODUCT_FACE) THEN
+    ASM_REWRITE_TAC[GSYM canonical_twisting] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC ASSUME_TAC) THEN
+    MP_TAC(ISPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`;
+      `m:int`; `n:int`] FACES_OF_DEGENERACY_VALID) THEN
+    ANTS_TAC THENL
+     [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
+    MP_TAC(ISPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`;
+      `m:int`] ABSTRACT_FACE_MEMBER) THEN
+    MP_TAC(ISPECL [`group_simplicial_set (loop_group X)`; `n:int`;
+      `g:abstract_simplex`; `m:int`] ABSTRACT_FACE_MEMBER) THEN
+    ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
+    ASM_CASES_TAC `m:int < n` THENL
+     [(* m < n: (d_m x, d_m g), and d_m s_n x = s_(n-1) d_m x *)
+      FIRST_X_ASSUM(MP_TAC o SPEC `m:int` o check (fun th ->
+        is_forall (concl th) &&
+        can (find_term ((=) `product_simplex`)) (concl th))) THEN
+      ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+      REWRITE_TAC[GSYM pair_frag] THEN
+      MP_TAC(ISPECL [`X:simplicial_set`; `c:chain_complex`; `n - &1`;
+        `abstract_face X m n x`;
+        `abstract_face (group_simplicial_set (loop_group X)) m n g`]
+        LOOP_CONTRACTION_PAIR) THEN
+      ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+      ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    (* m = n: (d_n x, tau_n (x) * d_n g), and d_n s_n x = x *)
+    SUBGOAL_THEN `m:int = n` SUBST_ALL_TAC THENL
+     [ASM_ARITH_TAC; ALL_TAC] THEN
+    ASM_REWRITE_TAC[INT_LT_REFL] THEN
+    REWRITE_TAC[GSYM pair_frag] THEN
+    MP_TAC(ISPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`]
+      CANONICAL_TWIST_MEMBER) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+    MP_TAC(ISPECL [`loop_group X`; `n - &1`;
+      `twist (canonical_twisting X (loop_group X)) n x`;
+      `abstract_face (group_simplicial_set (loop_group X)) n n g`]
+      SIMPLICIAL_PRODUCT_MEMBER) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+    MP_TAC(ISPECL [`X:simplicial_set`; `c:chain_complex`; `n - &1`;
+      `abstract_face X n n x`;
+      `simplicial_product (loop_group X) (n - &1)
+         (twist (canonical_twisting X (loop_group X)) n x)
+         (abstract_face (group_simplicial_set (loop_group X)) n n g)`]
+      LOOP_CONTRACTION_PAIR) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+    (* Lemma hat (b) in dimension n - 1, for x and d_n g *)
+    MP_TAC(ISPECL [`X:simplicial_set`; `n - &1`; `x:abstract_simplex`;
+      `abstract_face (group_simplicial_set (loop_group X)) n n g`]
+      HAT_FRAG_CROSSED) THEN
+    ASM_REWRITE_TAC[INT_ARITH `n - &1 + &1 = n`] THEN
+    DISCH_THEN SUBST1_TAC THEN CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  (* d_(n+1) s_n x = x, tau_(n+1) (s_n x) = e_n, e_n * g = g *)
+  SUBGOAL_THEN
+   `abstract_face X (n + &1) (n + &1) (degenerate_once n x) = x`
+  ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`;
+      `n + &1`; `n:int`] FACES_OF_DEGENERACY_VALID) THEN
+    ANTS_TAC THENL
+     [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
+    REWRITE_TAC[INT_ARITH `~(n + &1 < n)`;
+      INT_ARITH `n + &1 = n \/ n + &1 = n + &1`];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `twist (canonical_twisting X (loop_group X)) (n + &1)
+      (degenerate_once n x) = simplicial_unit (loop_group X) n`
+  ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`X:simplicial_set`; `n:int`;
+      `degenerate_once n x`] CANONICAL_TWIST_FACE_FACTS) THEN
+    ANTS_TAC THENL
+     [ASM_REWRITE_TAC[];
+      DISCH_THEN(MATCH_MP_TAC o last o CONJUNCTS) THEN
+      ASM_REWRITE_TAC[]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `simplicial_product (loop_group X) n (simplicial_unit (loop_group X)
+      n) g = g`
+  ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`loop_group X`; `n:int`; `g:abstract_simplex`]
+      SIMPLICIAL_GROUP_UNIT_INVERSE) THEN
+    ASM_REWRITE_TAC[] THEN SIMP_TAC[];
+    ALL_TAC] THEN
+  (* Lemma hat (c) and Lemma tilde (b) for (s_n x, g) *)
+  MATCH_MP_TAC FRAG_HOMOTOPY_SUM THEN
+  EXISTS_TAC `pair_frag (degenerate_base_point X n) g` THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC HAT_FRAG_BOUNDARY THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`X:simplicial_set`; `n:int`; `degenerate_once n x`;
+    `g:abstract_simplex`] TILDE_FRAG_BOUNDARY) THEN
+  ASM_SIMP_TAC[INT_ARITH `&1 <= n ==> ~(n = &0)`]);;
+
+(* a list whose values at the positions a <= b differ increases at
+   some step between them: EL t l < EL (SUC t) l for some a <= t < b;
+   by induction on b *)
+let LIST_STEP_BETWEEN = prove
+ (`!(l:int list) a b.
+     a <= b /\ EL a l < EL b l
+     ==> ?t. a <= t /\ t < b /\ EL t l < EL (SUC t) l`,
+  GEN_TAC THEN GEN_TAC THEN INDUCT_TAC THENL
+   [REWRITE_TAC[LE] THEN MESON_TAC[INT_LT_REFL]; ALL_TAC] THEN
+  STRIP_TAC THEN ASM_CASES_TAC `a = SUC b` THENL
+   [ASM_MESON_TAC[INT_LT_REFL]; ALL_TAC] THEN
+  ASM_CASES_TAC `EL a (l:int list) < EL b l` THENL
+   [FIRST_X_ASSUM(MP_TAC o check (is_imp o concl)) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; ALL_TAC] THEN
+    MESON_TAC[ARITH_RULE `t < b ==> t < SUC b`];
+    EXISTS_TAC `b:num` THEN REPEAT CONJ_TAC THENL
+     [ASM_ARITH_TAC; ARITH_TAC; ASM_ARITH_TAC]]);;
+
+(* a pair (a . mu, b . nu) where mu and nu repeat at the same place t is
+   0: both are degeneracies s_t (Lemma "The action" (e), Lemma "Product
+   simplices" (d)) *)
+let PAIR_ACTION_COMMON_REPEATS = prove
+ (`!X Y m a mu b nu t.
+     valid_simplicial_set X /\ valid_simplicial_set Y /\
+     abstract_member X m a /\ abstract_member Y m b /\
+     monotone_list m mu /\ monotone_list m nu /\
+     list_length mu = list_length nu /\
+     repeats_at mu t /\ repeats_at nu t
+     ==> pair_frag (abstract_action X m a mu)
+           (abstract_action Y m b nu) = frag_0`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`Y:simplicial_set`; `m:int`; `b:abstract_simplex`;
+    `nu:int list`; `t:num`] ACTION_REPEATS) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `b0:abstract_simplex` STRIP_ASSUME_TAC) THEN
+  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC PAIR_ACTION_COMMON_REPEAT THEN
+  MAP_EVERY EXISTS_TAC [`Y:simplicial_set`; `list_length (mu:int list) -
+    &1`] THEN
+  ASM_REWRITE_TAC[INT_ARITH `(l - &1) + &1 = l`;
+    INT_ARITH `(l - &1) - &1 = l - &2`]);;
+
+(* in the proof of Theorem loopcontraction (c): the list of the term i of
+   h_tilde (s_(n+1) (x . alpha), _), as an action on x: alpha o sigma_(n+1)
+   o mu_i is alpha o zeta_i, zeta_i = [0, ..., i, n + 1, ..., n + 1] *)
+let SHIH_TILDE_TERM_LIST = prove
+ (`!alpha n i.
+     &0 <= i /\ i <= n + &1
+     ==> compose_monotone
+           (compose_monotone alpha (degeneracy_monotone
+             (n + &1) (n + &1)))
+           (list_init ((n + &1) + &2) (\k. if k <= i then k
+              else (n + &1) + &1)) =
+         list_init ((n + &1) + &2)
+           (\k. list_nth alpha (if k <= i then k else n + &1))`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[degeneracy_monotone; COMPOSE_WITH_LIST_INIT] THEN
+  REWRITE_TAC[COMPOSE_WITH_LIST_INIT] THEN
+  MATCH_MP_TAC LIST_INIT_EQ THEN X_GEN_TAC `k:int` THEN STRIP_TAC THEN
+  REWRITE_TAC[] THEN
+  W(MP_TAC o PART_MATCH (lhand o rand) LIST_NTH_LIST_INIT o lhand o snd)
+  THEN ANTS_TAC THENL
+   [COND_CASES_TAC THEN ASM_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
+  BETA_TAC THEN AP_TERM_TAC THEN REPEAT COND_CASES_TAC THEN
+  ASM_ARITH_TAC);;
+
+(* in the proof of Theorem loopcontraction (c), bp-m8.tex: for a Shih
+   term (alpha, beta) of h_n with parameters k and p >= 1, the term i of
+   h_tilde (s_(n+1) (x . alpha), g . beta), the pair of
+   x . (alpha o zeta_i) and g . (beta o sigma^i), is 0: both lists repeat
+   at i if alpha (i) = alpha (n + 1), and otherwise at t + 1 for a step t
+   of alpha with t >= i and t >= k *)
+let SHIH_TILDE_TERM_ZERO = prove
+ (`!X Y N x g alpha beta K p j.
+     valid_simplicial_set X /\ valid_simplicial_set Y /\
+     abstract_member X (&N) x /\ abstract_member Y (&N) g /\
+     monotone_list (&N) alpha /\ monotone_list (&N) beta /\
+     LENGTH alpha = N + 2 /\ LENGTH beta = N + 2 /\
+     1 <= K /\ K <= N /\ &1 <= p /\
+     EL K alpha = &K - &1 /\ EL (N + 1) alpha = &K - &1 + p /\
+     (!t. K <= t /\ t <= N
+          ==> EL (SUC t) alpha = EL t alpha + &1 /\
+              EL (SUC t) beta = EL t beta \/
+              EL (SUC t) alpha = EL t alpha /\
+              EL (SUC t) beta = EL t beta + &1) /\
+     j <= N + 1
+     ==> pair_frag
+           (abstract_action X ((&N + &1) + &1)
+              (degenerate_once (&N + &1) (abstract_action X
+                (&N) x alpha))
+              (list_init ((&N + &1) + &2)
+                 (\k. if k <= &j then k else (&N + &1) + &1)))
+           (degenerate_once (&j) (abstract_action Y (&N) g beta)) =
+         frag_0`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `list_length (alpha:int list) = &N + &2 /\
+                list_length (beta:int list) = &N + &2`
+  STRIP_ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[list_length; GSYM INT_OF_NUM_ADD]; ALL_TAC] THEN
+  (* x . alpha and g . beta are members of dimension n + 1 *)
+  MP_TAC(ISPECL [`X:simplicial_set`; `&N:int`; `x:abstract_simplex`;
+    `alpha:int list`] ACTION_MEMBER) THEN
+  MP_TAC(ISPECL [`Y:simplicial_set`; `&N:int`; `g:abstract_simplex`;
+    `beta:int list`] ACTION_MEMBER) THEN
+  ASM_REWRITE_TAC[INT_ARITH `(n + &2) - &1 = n + &1`] THEN
+  REPEAT DISCH_TAC THEN
+  (* the degeneracies as actions: s_(n+1) (x . alpha) = x . (alpha o
+     sigma^(n+1)) and s_i (g . beta) = g . (beta o sigma^i) *)
+  MP_TAC(ISPECL [`X:simplicial_set`; `&N + &1`;
+    `abstract_action X (&N) x alpha`; `&N + &1`]
+    DEGENERATE_ONCE_AS_ACTION) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN INT_ARITH_TAC;
+    DISCH_THEN(SUBST1_TAC o CONJUNCT1)] THEN
+  MP_TAC(ISPECL [`Y:simplicial_set`; `&N + &1`;
+    `abstract_action Y (&N) g beta`; `&j:int`]
+    DEGENERATE_ONCE_AS_ACTION) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[INT_POS] THEN UNDISCH_TAC `j <= N + 1` THEN
+    REWRITE_TAC[GSYM INT_OF_NUM_LE; GSYM INT_OF_NUM_ADD] THEN
+    INT_ARITH_TAC;
+    DISCH_THEN(SUBST1_TAC o CONJUNCT1)] THEN
+  (* the lists and their lengths *)
+  ABBREV_TAC `sg = degeneracy_monotone (&N + &1) (&N + &1)` THEN
+  ABBREV_TAC `sj = degeneracy_monotone (&N + &1) (&j)` THEN
+  ABBREV_TAC `zeta = list_init ((&N + &1) + &2)
+    (\k. if k <= &j then k else (&N + &1) + &1)` THEN
+  SUBGOAL_THEN `&j <= &N + &1` ASSUME_TAC THENL
+   [UNDISCH_TAC `j <= N + 1` THEN
+    REWRITE_TAC[GSYM INT_OF_NUM_LE; GSYM INT_OF_NUM_ADD] THEN
+    INT_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `monotone_list (&N + &1) sg /\
+                list_length sg = (&N + &1) + &2 /\
+                monotone_list (&N + &1) sj /\
+                list_length sj = (&N + &1) + &2`
+  STRIP_ASSUME_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["sg"; "sj"] THEN
+    MP_TAC(SPECL [`&N + &1`; `&N + &1`; `&N + &1`]
+      DEGENERACY_MONOTONE_FACTS) THEN
+    MP_TAC(SPECL [`&N + &1`; `&N + &1`; `&j:int`]
+      DEGENERACY_MONOTONE_FACTS) THEN
+    ASM_SIMP_TAC[INT_POS; INT_LE_REFL; INT_ARITH `&0 <= &N + &1`];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `monotone_list ((&N + &1) + &1) zeta /\
+                list_length zeta = (&N + &1) + &2`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "zeta" THEN MATCH_MP_TAC MONOTONE_LIST_INIT_RANGE THEN
+    REPEAT CONJ_TAC THEN TRY INT_ARITH_TAC THEN
+    GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[] THEN
+    REPEAT COND_CASES_TAC THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `monotone_list (&N) (compose_monotone alpha sg) /\
+                list_length (compose_monotone alpha sg) =
+                (&N + &1) + &2 /\
+                monotone_list (&N) (compose_monotone beta sj) /\
+                list_length (compose_monotone beta sj) =
+                (&N + &1) + &2`
+  STRIP_ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[COMPOSE_MONOTONE_INT] THEN
+    CONJ_TAC THEN MATCH_MP_TAC MONOTONE_LIST_COMPOSE THEN
+    ASM_REWRITE_TAC[INT_ARITH `(n + &2) - &1 = n + &1`];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `monotone_list (&N) (compose_monotone (compose_monotone alpha sg)
+      zeta) /\
+    list_length (compose_monotone (compose_monotone alpha sg) zeta) =
+    (&N + &1) + &2`
+  STRIP_ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[COMPOSE_MONOTONE_INT] THEN
+    MATCH_MP_TAC MONOTONE_LIST_COMPOSE THEN
+    ASM_REWRITE_TAC[INT_ARITH `(n + &2) - &1 = n + &1`];
+    ALL_TAC] THEN
+  (* the composites, by Lemma "The action" (b) *)
+  MP_TAC(ISPECL [`X:simplicial_set`; `&N:int`; `x:abstract_simplex`;
+    `alpha:int list`; `sg:int list`] ACTION_COMPOSE) THEN
+  ASM_REWRITE_TAC[INT_ARITH `(n + &2) - &1 = n + &1`] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  MP_TAC(ISPECL [`X:simplicial_set`; `&N:int`; `x:abstract_simplex`;
+    `compose_monotone alpha sg`; `zeta:int list`] ACTION_COMPOSE) THEN
+  ASM_REWRITE_TAC[INT_ARITH `(n + &2) - &1 = n + &1`] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  MP_TAC(ISPECL [`Y:simplicial_set`; `&N:int`; `g:abstract_simplex`;
+    `beta:int list`; `sj:int list`] ACTION_COMPOSE) THEN
+  ASM_REWRITE_TAC[INT_ARITH `(n + &2) - &1 = n + &1`] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  (* the lists as list_init *)
+  SUBGOAL_THEN
+   `compose_monotone (compose_monotone alpha sg) zeta =
+    list_init ((&N + &1) + &2)
+      (\k. list_nth alpha (if k <= &j then k else &N + &1)) /\
+    compose_monotone beta sj =
+    list_init ((&N + &1) + &2)
+      (\k. list_nth beta (if k <= &j then k else k - &1))`
+  (fun th -> REWRITE_TAC[th] THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[th])) THENL
+   [MAP_EVERY EXPAND_TAC ["sg"; "sj"; "zeta"] THEN CONJ_TAC THENL
+     [MATCH_MP_TAC SHIH_TILDE_TERM_LIST THEN ASM_REWRITE_TAC[INT_POS];
+      REWRITE_TAC[degeneracy_monotone; COMPOSE_WITH_LIST_INIT]];
+    ALL_TAC] THEN
+  MATCH_MP_TAC PAIR_ACTION_COMMON_REPEATS THEN
+  ASM_CASES_TAC `EL j (alpha:int list) = EL (N + 1) alpha` THENL
+   [(* alpha (i) = alpha (n + 1): both lists repeat at i *)
+    EXISTS_TAC `j:num` THEN ASM_REWRITE_TAC[] THEN CONJ_TAC THEN
+    (W(MP_TAC o PART_MATCH (lhand o rand) REPEATS_AT_LIST_INIT o snd)
+       THEN ANTS_TAC THENL
+        [REWRITE_TAC[INT_OF_NUM_ADD; INT_OF_NUM_LT] THEN ASM_ARITH_TAC;
+         DISCH_THEN SUBST1_TAC] THEN
+       REWRITE_TAC[GSYM INT_OF_NUM_ADD;
+         INT_ARITH `(x + &1) - &1 = x`] THEN
+       REWRITE_TAC[INT_OF_NUM_ADD; INT_OF_NUM_LE; LIST_NTH_OF_NUM] THEN
+       REPEAT COND_CASES_TAC THEN TRY ASM_ARITH_TAC THEN
+       ASM_REWRITE_TAC[LIST_NTH_OF_NUM]);
+    ALL_TAC] THEN
+  (* alpha (i) < alpha (n + 1): alpha steps at a t with t >= i and
+     t >= k, where beta repeats *)
+  SUBGOAL_THEN `?t0. (j:num) <= t0 /\ (K:num) <= t0 /\ t0 < N + 1 /\
+                     EL t0 (alpha:int list) < EL (SUC t0) alpha`
+  STRIP_ASSUME_TAC THENL
+   [SUBGOAL_THEN `EL j (alpha:int list) < EL (N + 1) alpha`
+    ASSUME_TAC THENL
+     [MATCH_MP_TAC(INT_ARITH `a <= b /\ ~(a = b) ==> a < b`) THEN
+      CONJ_TAC THENL [ALL_TAC; FIRST_ASSUM ACCEPT_TAC] THEN
+      FIRST_ASSUM(MATCH_MP_TAC o last o CONJUNCTS o
+        REWRITE_RULE[MONOTONE_LIST_EL] o check
+        (fun th -> concl th = `monotone_list (&N) alpha`)) THEN
+      ASM_REWRITE_TAC[] THEN ARITH_TAC;
+      ALL_TAC] THEN
+    ASM_CASES_TAC `(j:num) <= K` THENL
+     [MP_TAC(ISPECL [`alpha:int list`; `K:num`; `N + 1`]
+        LIST_STEP_BETWEEN);
+      MP_TAC(ISPECL [`alpha:int list`; `j:num`; `N + 1`]
+        LIST_STEP_BETWEEN)] THEN
+    (ANTS_TAC THENL
+      [ASM_REWRITE_TAC[] THEN
+       UNDISCH_TAC `&1 <= (p:int)` THEN UNDISCH_TAC `(K:num) <= N` THEN
+       UNDISCH_TAC `j <= N + 1` THEN
+       REWRITE_TAC[GSYM INT_OF_NUM_LE; GSYM INT_OF_NUM_ADD] THEN
+       INT_ARITH_TAC;
+       DISCH_THEN(X_CHOOSE_THEN `t1:num` STRIP_ASSUME_TAC) THEN
+       EXISTS_TAC `t1:num` THEN ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC]);
+    ALL_TAC] THEN
+  SUBGOAL_THEN `EL (t0 + 1) (beta:int list) = EL t0 beta`
+    ASSUME_TAC THENL
+   [REWRITE_TAC[GSYM ADD1] THEN
+     FIRST_X_ASSUM(MP_TAC o SPEC `t0:num` o check (fun th ->
+      is_forall (concl th) &&
+      can (find_term ((=) `beta:int list`)) (concl th))) THEN
+    ANTS_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+    UNDISCH_TAC `EL t0 (alpha:int list) < EL (SUC t0) alpha` THEN
+    INT_ARITH_TAC;
+    ALL_TAC] THEN
+  EXISTS_TAC `t0 + 1` THEN ASM_REWRITE_TAC[] THEN CONJ_TAC THEN
+  (W(MP_TAC o PART_MATCH (lhand o rand) REPEATS_AT_LIST_INIT o snd)
+       THEN ANTS_TAC THENL
+        [REWRITE_TAC[INT_OF_NUM_ADD; INT_OF_NUM_LT] THEN ASM_ARITH_TAC;
+         DISCH_THEN SUBST1_TAC] THEN
+       REWRITE_TAC[GSYM INT_OF_NUM_ADD;
+         INT_ARITH `(x + &1) - &1 = x`] THEN
+       REWRITE_TAC[INT_OF_NUM_ADD; INT_OF_NUM_LE; LIST_NTH_OF_NUM] THEN
+       REPEAT COND_CASES_TAC THEN TRY ASM_ARITH_TAC THEN
+       ASM_REWRITE_TAC[LIST_NTH_OF_NUM]));;
+
+(* Theorem loopcontraction (c), bp-m8.tex, on a pair: for abstract
+   members x of X and g of F of dimension n, chi h (x, g) = 0 for the
+   Shih homotopy h of X and F *)
+let LOOP_SHIH_CONTRACTION_PAIR = prove
+ (`!X c n x g.
+     valid_simplicial_set X /\ reduced_simplicial_set X /\
+     (!x. ~simplicial_member X (&1) x) /\
+     abstract_member X n x /\
+     abstract_member (group_simplicial_set (loop_group X)) n g
+     ==> map_frag (twisted_product_contraction X c) (n + &1)
+           (map_frag (shih_homotopy X (group_simplicial_set
+             (loop_group X))
+              (chains (product_set X (group_simplicial_set
+                (loop_group X))))) n (pair_frag x g)) =
+         frag_0`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  (* h (x, g) is the sum of the pairs (x . alpha, g . beta) over the
+     Shih terms (alpha, beta) of h_n *)
+  MP_TAC(ISPECL [`X:simplicial_set`; `group_simplicial_set
+    (loop_group X)`;
+    `n:int`; `x:abstract_simplex`; `g:abstract_simplex`]
+    SHIH_HOMOTOPY_EVAL) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[product_eval; MAP_FRAG_FRAG_EXTEND] THEN
+  MATCH_MP_TAC FRAG_EXTEND_EQ_0 THEN REWRITE_TAC[FORALL_PAIR_THM] THEN
+  MAP_EVERY X_GEN_TAC [`alpha:int list`; `beta:int list`] THEN
+  DISCH_THEN(MP_TAC o MATCH_MP SHIH_RECURSION_SUPPORT) THEN
+  DISCH_THEN(X_CHOOSE_THEN `N:num` (X_CHOOSE_THEN `K:num`
+    (X_CHOOSE_THEN `p:int` STRIP_ASSUME_TAC))) THEN
+  FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+    concl th = `n = &N`)) THEN
+  CONV_TAC(DEPTH_CONV GEN_BETA_CONV) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[shih_term;
+    NUM_OF_INT_OF_NUM]) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[INT_OF_NUM_LE]) THEN
+  SUBGOAL_THEN `list_length (alpha:int list) = &N + &2 /\
+                list_length (beta:int list) = &N + &2 /\
+                ~(alpha:int list = [])`
+  STRIP_ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[list_length; GSYM INT_OF_NUM_ADD;
+     GSYM LENGTH_EQ_NIL]
+    THEN ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `EL (N + 1) (alpha:int list) = &K - &1 + p`
+  ASSUME_TAC THENL
+   [UNDISCH_TAC `LAST (alpha:int list) = &K - &1 + p` THEN
+    ASM_SIMP_TAC[LAST_EL] THEN REWRITE_TAC[ARITH_RULE
+      `(N + 2) - 1 = N + 1`];
+    ALL_TAC] THEN
+  ASM_CASES_TAC `p = &0` THENL
+   [(* p = 0: both lists repeat at K - 1 *)
+    SUBGOAL_THEN
+     `pair_frag (abstract_action X (&N) x alpha)
+        (abstract_action (group_simplicial_set (loop_group X)) (&N) g
+           beta) = frag_0`
+    (fun th -> REWRITE_TAC[th; MAP_FRAG_ADDITIVE]) THEN
+    MATCH_MP_TAC PAIR_ACTION_COMMON_REPEATS THEN EXISTS_TAC `K - 1` THEN
+    ASM_REWRITE_TAC[repeats_at] THEN
+    ASM_SIMP_TAC[ARITH_RULE `1 <= K ==> SUC (K - 1) = K`;
+      ARITH_RULE `1 <= K /\ K <= N ==> K < N + 2`] THEN
+    FIRST_X_ASSUM(MP_TAC o SPEC `K - 1` o check (fun th ->
+      try let v,b = dest_forall (concl th) in
+          lhand b = mk_binop `(<):num->num->bool` v `K:num`
+      with Failure _ -> false)) THEN
+    ASM_SIMP_TAC[ARITH_RULE `1 <= K ==> K - 1 < K`; INT_OF_NUM_SUB]
+    THEN INT_ARITH_TAC;
+    ALL_TAC] THEN
+  (* p >= 1: alpha steps at some t >= K, where beta repeats *)
+  SUBGOAL_THEN `?t. K <= t /\ t < N + 1 /\
+                    EL t (alpha:int list) < EL (SUC t) alpha`
+  STRIP_ASSUME_TAC THENL
+   [MATCH_MP_TAC LIST_STEP_BETWEEN THEN ASM_REWRITE_TAC[] THEN
+    ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `repeats_at (beta:int list) t` ASSUME_TAC THENL
+   [REWRITE_TAC[repeats_at] THEN
+    CONJ_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+    FIRST_X_ASSUM(MP_TAC o SPEC `t:num` o check (fun th ->
+      is_forall (concl th) &&
+      can (find_term ((=) `beta:int list`)) (concl th) &&
+      can (find_term ((=) `SUC`)) (concl th))) THEN
+    ANTS_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+    UNDISCH_TAC `EL t (alpha:int list) < EL (SUC t) alpha` THEN
+    INT_ARITH_TAC;
+    ALL_TAC] THEN
+  (* so g . beta is degenerate, and by (a) chi of the pair is
+     h_tilde (s_(n+1) (x . alpha), g . beta) *)
+  MP_TAC(ISPECL [`group_simplicial_set (loop_group X)`; `&N:int`;
+    `g:abstract_simplex`; `beta:int list`; `t:num`] ACTION_REPEATS) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `g0:abstract_simplex` (fun th ->
+    ASSUME_TAC(REWRITE_RULE[GSYM(CONJUNCT2 th)]
+      (SPECL [`&t:int`; `g0:abstract_simplex`]
+        DEGENERATE_ONCE_IS_DEGENERATE)))) THEN
+  MP_TAC(ISPECL [`X:simplicial_set`; `&N:int`; `x:abstract_simplex`;
+    `alpha:int list`] ACTION_MEMBER) THEN
+  MP_TAC(ISPECL [`group_simplicial_set (loop_group X)`; `&N:int`;
+    `g:abstract_simplex`; `beta:int list`] ACTION_MEMBER) THEN
+  ASM_REWRITE_TAC[INT_ARITH `(n + &2) - &1 = n + &1`] THEN
+  REPEAT DISCH_TAC THEN
+  MP_TAC(ISPECL [`X:simplicial_set`; `c:chain_complex`; `&N + &1`;
+    `abstract_action X (&N) x alpha`;
+    `abstract_action (group_simplicial_set (loop_group X)) (&N) g beta`]
+    LOOP_CONTRACTION_PAIR) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  ASM_REWRITE_TAC[hat_frag; FRAG_MODULE
+    `frag_add frag_0 (x:generator frag) = x`] THEN
+  (* its terms are 0 *)
+  REWRITE_TAC[tilde_frag] THEN MATCH_MP_TAC ITLIST_LIST_INIT_ZERO THEN
+  X_GEN_TAC `i:int` THEN STRIP_TAC THEN
+  FIRST_X_ASSUM(X_CHOOSE_THEN `J:num` SUBST_ALL_TAC o
+    REWRITE_RULE[GSYM INT_OF_NUM_EXISTS] o check (fun th ->
+      concl th = `&0 <= (i:int)`)) THEN
+  MP_TAC(ISPECL [`X:simplicial_set`;
+    `group_simplicial_set (loop_group X)`; `N:num`;
+    `x:abstract_simplex`; `g:abstract_simplex`; `alpha:int list`;
+    `beta:int list`; `K:num`; `p:int`; `J:num`]
+    SHIH_TILDE_TERM_ZERO) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN
+    UNDISCH_TAC `&0 <= (p:int)` THEN UNDISCH_TAC `~(p:int = &0)` THEN
+    UNDISCH_TAC `&J < (&N + &1) + &1` THEN
+    REWRITE_TAC[GSYM INT_OF_NUM_LE; GSYM INT_OF_NUM_ADD] THEN
+    INT_ARITH_TAC;
+    SIMP_TAC[FRAG_MODULE `frag_cmul k (frag_0:generator
+      frag) = frag_0`]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Theorem "The contraction".                                                *)
@@ -3089,7 +5719,199 @@ let LOOP_CONTRACTION = prove
                      n x) = frag_0 /\
                 map_frag chi (n + &1) (map_frag (reduction_h r) n x) =
                 frag_0)`,
-  HOLE_TAC);;
+  let ct = `chains (twisted_product (canonical_twisting X
+    (loop_group X)))`
+  and chi = `twisted_product_contraction X
+               (chains (twisted_product (canonical_twisting X
+                  (loop_group X))))` in
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+    lhs(concl th) = `chi:linear_map`)) THEN
+  FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+    lhs(concl th) = `ct:chain_complex`)) THEN
+  MP_TAC(SPEC `X:simplicial_set` LOOP_SETTING) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  (* (a): chi is valid, as a map on generators whose values are the
+     values of contraction_pair (Lemma hat (a)) *)
+  SUBGOAL_THEN (subst [ct,`ct:chain_complex`; chi,`chi:linear_map`]
+   `valid_map chi /\ map_source chi = ct /\ map_target chi = ct /\
+    map_degree chi = &1`)
+  STRIP_ASSUME_TAC THENL
+   [REWRITE_TAC[twisted_product_contraction;
+     MAP_ON_GENERATORS_PARTS] THEN
+    MATCH_MP_TAC VALID_MAP_ON_GENERATORS THEN
+    MAP_EVERY X_GEN_TAC [`n:int`; `t:generator`] THEN
+    REWRITE_TAC[CHAINS_MEMBER] THEN
+      ASM_REWRITE_TAC[PRODUCT_SET_PARTS] THEN
+    DISCH_THEN(X_CHOOSE_THEN `s:simplex` (CONJUNCTS_THEN2 SUBST1_TAC
+      (X_CHOOSE_THEN `x:abstract_simplex` (X_CHOOSE_THEN
+        `g:abstract_simplex` STRIP_ASSUME_TAC)))) THEN
+    ASM_REWRITE_TAC[] THEN CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`;
+      `g:abstract_simplex`] CONTRACTION_PAIR_FRAG) THEN
+    ASM_REWRITE_TAC[] THEN SIMP_TAC[];
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[] THEN
+  CONJ_TAC THENL
+   [REPEAT STRIP_TAC THEN MATCH_MP_TAC LOOP_CONTRACTION_PAIR THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  (* (b): chi chi = 0, as chi of a generator lies in the group of the
+     tilde terms (Lemma hat (a), Lemma tilde (a)), where chi is 0 *)
+  SUBGOAL_THEN (subst [ct,`ct:chain_complex`; chi,`chi:linear_map`]
+   `!n z. z IN group_carrier (FST (complex_of ct) n)
+          ==> map_frag chi (n + &1) (map_frag chi n z) = frag_0`)
+  (LABEL_TAC "cc") THENL
+   [GEN_TAC THEN MATCH_MP_TAC LOOP_TOTAL_CARRIER_INDUCT THEN
+    ASM_REWRITE_TAC[MAP_FRAG_ADDITIVE] THEN CONJ_TAC THENL
+     [REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN CONV_TAC FRAG_MODULE;
+      ALL_TAC] THEN
+    REPEAT STRIP_TAC THEN
+    MP_TAC(ISPECL [`X:simplicial_set`; ct; `n:int`;
+      `x:abstract_simplex`;
+      `g:abstract_simplex`] LOOP_CONTRACTION_PAIR) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+    MATCH_MP_TAC LOOP_CONTRACTION_TILDE_TERMS THEN
+      ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC(MESON[TILDE_TERMS_GROUP]
+     `x IN tilde_terms X n /\ y IN tilde_terms X n
+      ==> frag_add x y IN tilde_terms X n`) THEN
+    CONJ_TAC THENL
+     [MP_TAC(SPECL [`X:simplicial_set`; `n:int`; `g:abstract_simplex`]
+        HAT_FRAG_TERMS) THEN
+      ASM_SIMP_TAC[];
+      MATCH_MP_TAC TILDE_FRAG_IN_TERMS THEN ASM_REWRITE_TAC[] THEN
+      MATCH_MP_TAC DEGENERATE_ONCE_MEMBER THEN ASM_REWRITE_TAC[] THEN
+      MP_TAC(ISPECL [`X:simplicial_set`; `n:int`; `x:abstract_simplex`]
+        ABSTRACT_MEMBER_DIMENSION) THEN
+      ASM_REWRITE_TAC[] THEN INT_ARITH_TAC];
+    ALL_TAC] THEN
+  (* (b): chi is 0 in degree 0, where the one generator is (b_0, e_0),
+     h_hat (e_0) = 0 and h_tilde (b_1, e_0) = 0 *)
+  SUBGOAL_THEN (subst [ct,`ct:chain_complex`; chi,`chi:linear_map`]
+   `!z. z IN group_carrier (FST (complex_of ct) (&0))
+        ==> map_frag chi (&0) z = frag_0`)
+  (LABEL_TAC "z") THENL
+   [MATCH_MP_TAC LOOP_TOTAL_CARRIER_INDUCT THEN
+    ASM_REWRITE_TAC[MAP_FRAG_ADDITIVE] THEN CONJ_TAC THENL
+     [REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN CONV_TAC FRAG_MODULE;
+      ALL_TAC] THEN
+    REPEAT STRIP_TAC THEN
+    MP_TAC(ISPECL [`X:simplicial_set`; ct; `&0`; `x:abstract_simplex`;
+      `g:abstract_simplex`] LOOP_CONTRACTION_PAIR) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+    MP_TAC(SPEC `X:simplicial_set` REDUCED_SIMPLICIAL_SET) THEN
+    MP_TAC(SPEC `group_simplicial_set (loop_group X)`
+      REDUCED_SIMPLICIAL_SET) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(MP_TAC o SPEC `g:abstract_simplex` o CONJUNCT1) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST_ALL_TAC THEN
+    DISCH_THEN(MP_TAC o SPEC `x:abstract_simplex` o CONJUNCT1) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST_ALL_TAC THEN
+    SUBGOAL_THEN `Absm (Dgop []) (Loop []) =
+                  simplicial_unit (loop_group X) (&0) /\
+                  Absm (Dgop []) (base_point X) =
+                  degenerate_base_point X (&0)`
+    (CONJUNCTS_THEN SUBST1_TAC) THENL
+     [ASM_REWRITE_TAC[SIMPLICIAL_UNIT_ZERO; abstract_simplex;
+        degenerate_base_point; LIST_INIT_ZERO];
+      ALL_TAC] THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `&0`] HAT_FRAG_UNIT) THEN
+    ASM_REWRITE_TAC[INT_LE_REFL] THEN DISCH_THEN SUBST1_TAC THEN
+    MP_TAC(ISPECL [`X:simplicial_set`; `&0`; `&0`]
+      DEGENERATE_BASE_POINT_ONCE) THEN
+    REWRITE_TAC[INT_LE_REFL] THEN DISCH_THEN SUBST1_TAC THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `&0`;
+      `simplicial_unit (loop_group X) (&0)`] TILDE_FRAG_BASE_POINT) THEN
+    ANTS_TAC THENL
+     [ASM_REWRITE_TAC[] THEN MATCH_MP_TAC SIMPLICIAL_UNIT_MEMBER THEN
+      ASM_REWRITE_TAC[INT_LE_REFL];
+      DISCH_THEN SUBST1_TAC] THEN
+    CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  (* (b): d chi + chi d is the identity in the degrees n >= 1 *)
+  SUBGOAL_THEN (subst [ct,`ct:chain_complex`; chi,`chi:linear_map`]
+   `!n z. &1 <= n /\ z IN group_carrier (FST (complex_of ct) n)
+          ==> frag_add (SND (complex_of ct) (n + &1) (map_frag chi n z))
+                (map_frag chi (n - &1) (SND (complex_of ct) n z)) = z`)
+  (LABEL_TAC "id") THENL
+   [GEN_TAC THEN ASM_CASES_TAC `&1 <= n` THEN ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC LOOP_TOTAL_CARRIER_INDUCT THEN
+    ASM_REWRITE_TAC[MAP_FRAG_ADDITIVE; SND_COMPLEX_OF_CLAUSES] THEN
+    REPEAT CONJ_TAC THENL
+     [CONV_TAC FRAG_MODULE;
+      REPEAT GEN_TAC THEN DISCH_THEN(ACCEPT_TAC o MATCH_MP(prove
+       (`!a b c d x y:generator frag.
+           frag_add a b = x /\ frag_add c d = y
+           ==> frag_add (frag_sub a c) (frag_sub b d) = frag_sub x y`,
+        REPEAT STRIP_TAC THEN
+        REPEAT(FIRST_X_ASSUM(SUBST1_TAC o SYM)) THEN
+        CONV_TAC FRAG_MODULE)));
+      REPEAT STRIP_TAC THEN
+      MATCH_MP_TAC LOOP_CONTRACTION_HOMOTOPY_PAIR THEN
+      ASM_REWRITE_TAC[]];
+    ALL_TAC] THEN
+  (* (c): chi h = 0 for the Shih homotopy h *)
+  SUBGOAL_THEN (subst [ct,`ct:chain_complex`; chi,`chi:linear_map`]
+   `!n z. z IN group_carrier (FST (complex_of ct) n)
+          ==> map_frag chi (n + &1)
+                (map_frag (shih_homotopy X
+                   (group_simplicial_set (loop_group X))
+                   (chains (product_set X
+                      (group_simplicial_set (loop_group X))))) n z) =
+              frag_0`)
+  (LABEL_TAC "hc") THENL
+   [GEN_TAC THEN MATCH_MP_TAC LOOP_TOTAL_CARRIER_INDUCT THEN
+    ASM_REWRITE_TAC[MAP_FRAG_ADDITIVE] THEN CONJ_TAC THENL
+     [REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN CONV_TAC FRAG_MODULE;
+      ALL_TAC] THEN
+    REPEAT STRIP_TAC THEN MATCH_MP_TAC LOOP_SHIH_CONTRACTION_PAIR THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  REPEAT CONJ_TAC THENL
+   [REPEAT GEN_TAC THEN DISCH_TAC THEN REPEAT CONJ_TAC THENL
+     [DISCH_TAC THEN USE_THEN "id" MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
+      DISCH_THEN SUBST_ALL_TAC THEN USE_THEN "z" MATCH_MP_TAC THEN
+      ASM_REWRITE_TAC[];
+      USE_THEN "cc" MATCH_MP_TAC THEN ASM_REWRITE_TAC[]];
+    ALL_TAC] THEN
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  CONJ_TAC THENL [USE_THEN "hc" MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  (* (c): chi h' = 0, by Theorem "The basic perturbation lemma" *)
+  MP_TAC(ISPEC `canonical_twisting X (loop_group X)`
+    (cases "twisting_operator")) THEN
+  DISCH_THEN(X_CHOOSE_THEN `B:simplicial_set` (X_CHOOSE_THEN
+    `G:simplicial_group` (X_CHOOSE_THEN
+      `tau:int->simplex->abstract_simplex` ASSUME_TAC))) THEN
+  SUBGOAL_THEN `B:simplicial_set = X /\ G = loop_group X`
+    (CONJUNCTS_THEN SUBST_ALL_TAC) THENL
+   [UNDISCH_TAC `twisting_base (canonical_twisting X
+     (loop_group X)) = X`
+    THEN UNDISCH_TAC `twisting_group (canonical_twisting X
+      (loop_group X)) = loop_group X` THEN
+    ASM_REWRITE_TAC[twisting_base; twisting_group] THEN MESON_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`X:simplicial_set`; `loop_group X`;
+    `tau:int->simplex->abstract_simplex`; `r:reduction`;
+      `dl:linear_map`;
+    `bb:int->generator->int`; chi]
+    TWISTED_EILENBERG_ZILBER_HOMOTOPY_LEFT_ZERO) THEN
+  SUBGOAL_THEN `!k. group_carrier (FST (complex_of (chains (product_set
+      X (group_simplicial_set (loop_group X))))) k) =
+    group_carrier (FST (complex_of (chains (twisted_product
+      (canonical_twisting X (loop_group X))))) k)`
+    (fun th -> REWRITE_TAC[th]) THENL
+   [ASM_REWRITE_TAC[CARRIER_COMPLEX_OF; CHAINS_MEMBER]; ALL_TAC] THEN
+  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
+   [RULE_ASSUM_TAC(REWRITE_RULE[ASSUME `canonical_twisting X
+      (loop_group X) = Twist X (loop_group X) tau`]) THEN
+    ASM_REWRITE_TAC[] THEN
+    USE_THEN "hc" ACCEPT_TAC;
+    DISCH_THEN MATCH_MP_TAC THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[ASSUME `canonical_twisting X
+      (loop_group X) = Twist X (loop_group X) tau`]) THEN
+    ASM_REWRITE_TAC[]]);;
 
 (* Theorem loopcontraction (d), bp-m8.tex: chi' = f' chi g', the map
    tensor_contraction of loop_space (written as there, with reduction_top
