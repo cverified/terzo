@@ -484,7 +484,34 @@ let COBAR_LENGTH_FILTRATION_CLOSED = prove
       (!g. g IN frag_support c ==> f g IN cobar_length_filtration k)
       ==> frag_extend f c IN cobar_length_filtration k) /\
    (!k x. k < &0 /\ x IN cobar_length_filtration k ==> x = frag_0)`,
-  HOLE_TAC);;
+  REWRITE_TAC[cobar_length_filtration; IN_ELIM_THM] THEN
+  REPEAT CONJ_TAC THEN REPEAT GEN_TAC THENL
+   [REWRITE_TAC[FRAG_SUPPORT_0; NOT_IN_EMPTY];
+    MP_TAC(ISPEC `\t. ?e l m z. t = Tnpr (Deg e (Allp l)) (Deg m z) /\
+                                &(LENGTH l) <= k`
+      FRAG_SUPPORT_PREDICATE_CLOSED) THEN
+    REWRITE_TAC[] THEN
+    DISCH_THEN(MATCH_ACCEPT_TAC o el 1 o CONJUNCTS);
+    MP_TAC(ISPEC `\t. ?e l m z. t = Tnpr (Deg e (Allp l)) (Deg m z) /\
+                                &(LENGTH l) <= k`
+      FRAG_SUPPORT_PREDICATE_CLOSED) THEN
+    REWRITE_TAC[] THEN
+    DISCH_THEN(MATCH_ACCEPT_TAC o el 2 o CONJUNCTS);
+    MESON_TAC[INT_LE_TRANS];
+    MP_TAC(ISPEC `\t. ?e l m z. t = Tnpr (Deg e (Allp l)) (Deg m z) /\
+                                &(LENGTH l) <= k`
+      FRAG_SUPPORT_PREDICATE_CLOSED) THEN
+    REWRITE_TAC[] THEN
+    DISCH_THEN(MATCH_ACCEPT_TAC o el 3 o CONJUNCTS);
+    STRIP_TAC THEN REWRITE_TAC[GSYM FRAG_SUPPORT_EQ_EMPTY] THEN
+    REWRITE_TAC[EXTENSION; NOT_IN_EMPTY] THEN
+      X_GEN_TAC `t:generator` THEN
+    DISCH_TAC THEN FIRST_X_ASSUM(MP_TAC o SPEC `t:generator`) THEN
+    ASM_REWRITE_TAC[NOT_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [`e:int`; `l:graded_generator list`; `m:int`;
+                         `z:generator`] THEN
+    MP_TAC(SPEC `LENGTH (l:graded_generator list)` INT_POS) THEN
+    ASM_ARITH_TAC]);;
 
 (* running text, bp-m8.tex: right_degree_filtration has the properties of
    Lemma filtration (a) (as LEFT_FILTRATION_CLOSED), and a chain in it
@@ -504,7 +531,30 @@ let RIGHT_DEGREE_FILTRATION_CLOSED = prove
       (!g. g IN frag_support c ==> f g IN right_degree_filtration k)
       ==> frag_extend f c IN right_degree_filtration k) /\
    (!k x. k < &0 /\ x IN right_degree_filtration k ==> x = frag_0)`,
-  HOLE_TAC);;
+  REWRITE_TAC[right_degree_filtration; IN_ELIM_THM] THEN
+  REPEAT CONJ_TAC THEN REPEAT GEN_TAC THENL
+   [REWRITE_TAC[FRAG_SUPPORT_0; NOT_IN_EMPTY];
+    MP_TAC(ISPEC `\t. ?e w m z. t = Tnpr (Deg e w) (Deg m z) /\
+                                &0 <= m /\ m <= k`
+      FRAG_SUPPORT_PREDICATE_CLOSED) THEN
+    REWRITE_TAC[] THEN
+    DISCH_THEN(MATCH_ACCEPT_TAC o el 1 o CONJUNCTS);
+    MP_TAC(ISPEC `\t. ?e w m z. t = Tnpr (Deg e w) (Deg m z) /\
+                                &0 <= m /\ m <= k`
+      FRAG_SUPPORT_PREDICATE_CLOSED) THEN
+    REWRITE_TAC[] THEN
+    DISCH_THEN(MATCH_ACCEPT_TAC o el 2 o CONJUNCTS);
+    MESON_TAC[INT_LE_TRANS];
+    MP_TAC(ISPEC `\t. ?e w m z. t = Tnpr (Deg e w) (Deg m z) /\
+                                &0 <= m /\ m <= k`
+      FRAG_SUPPORT_PREDICATE_CLOSED) THEN
+    REWRITE_TAC[] THEN
+    DISCH_THEN(MATCH_ACCEPT_TAC o el 3 o CONJUNCTS);
+    STRIP_TAC THEN REWRITE_TAC[GSYM FRAG_SUPPORT_EQ_EMPTY] THEN
+    REWRITE_TAC[EXTENSION; NOT_IN_EMPTY] THEN
+      X_GEN_TAC `t:generator` THEN
+    DISCH_TAC THEN FIRST_X_ASSUM(MP_TAC o SPEC `t:generator`) THEN
+    ASM_REWRITE_TAC[NOT_EXISTS_THM] THEN ASM_ARITH_TAC]);;
 
 (* running text, bp-m8.tex: clgb is a valid coalgebra and Omega a valid
    complex, with the differential d_v + d_h; its words have letters of a
@@ -769,6 +819,62 @@ let IS_SPACE_LOOP_SPACE = prove
                (space_simplicial_set s))`,
   HOLE_TAC);;
 
+(* proof of Corollary iterated, bp-m8.tex, the start of the induction:
+   the sphere S^n (n >= 1) is (n - 1)-reduced; its simplices are * and
+   s_n, and its effective homology is the trivial equivalence of its
+   chain complex (Lemma triv) *)
+let SPHERE_REDUCED_SPACE = prove
+ (`!n. &1 <= n ==> reduced_space (n - &1) (sphere n)`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP IS_SPACE_SPHERE) THEN
+  REWRITE_TAC[reduced_space] THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th] THEN MP_TAC th) THEN
+  REWRITE_TAC[sphere; finite_space; effective_space;
+    space_simplicial_set; space_top; space_efhm;
+    effective_homology_of_effective; efhm_equivalence; efhm_effective;
+    trivial_equivalence; equivalence_top; trivial_reduction;
+    reduction_top; effective_chains; effective_chain_complex;
+    effective_complex; is_space; valid_efhm; valid_effective] THEN
+  ABBREV_TAC `t = [(&0,"*",[]:abstract_simplex list);
+                   (n,APPEND "s" (string_of_int n),
+                    list_init (n + &1)
+                      (\i. degenerate_vertex (n - &1) "*"))]` THEN
+  SUBGOAL_THEN
+   `!k x. simplicial_member (finite_simplicial_set t) k x
+          ==> k = &0 /\ x = Cell "*" \/ k = n`
+  ASSUME_TAC THENL
+   [EXPAND_TAC "t" THEN
+    REWRITE_TAC[FINITE_SIMPLICIAL_SET_MEMBER; MEM; PAIR_EQ] THEN
+    MESON_TAC[];
+    ALL_TAC] THEN
+  STRIP_TAC THEN REPEAT CONJ_TAC THENL
+   [REWRITE_TAC[reduced_simplicial_set] THEN
+    MP_TAC(ISPEC `t:(int#string#abstract_simplex list)list`
+      FINITE_SIMPLICIAL_SET_BASE) THEN
+    ANTS_TAC THENL
+     [EXPAND_TAC "t" THEN REWRITE_TAC[EX];
+      ALL_TAC] THEN
+    REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+    UNDISCH_TAC
+     `MEM (&0,v,faces:abstract_simplex list)
+        (t:(int#string#abstract_simplex list)list)` THEN
+    EXPAND_TAC "t" THEN REWRITE_TAC[MEM; PAIR_EQ] THEN
+    FIRST_X_ASSUM(MP_TAC o SPECL [`&0`; `x:simplex`]) THEN
+    ASM_REWRITE_TAC[] THEN
+    ASM_MESON_TAC[INT_ARITH `&1 <= n ==> ~(&0 = n)`];
+    REPEAT STRIP_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPECL [`n':int`; `x:simplex`]) THEN
+    ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+    REWRITE_TAC[CHAINS_MEMBER] THEN REPEAT STRIP_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPECL [`n':int`; `x':simplex`]) THEN
+    ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+    REPEAT STRIP_TAC THEN
+    MATCH_MP_TAC(MESON[list_CASES; MEM]
+      `!l:generator list. (!x. ~MEM x l) ==> l = []`) THEN
+    ASM_REWRITE_TAC[basis; CHAINS_MEMBER] THEN REPEAT STRIP_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPECL [`n':int`; `x':simplex`]) THEN
+    ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC]);;
+
 (* ------------------------------------------------------------------------- *)
 (* Corollary "IS_SPACE_ITERATED_LOOP_SPACE".                                 *)
 (* ------------------------------------------------------------------------- *)
@@ -784,11 +890,26 @@ let ITERATED_LOOP_SPACE_REDUCED = prove
              space_simplicial_set (ITER k loop_space (sphere n)) =
              ITER k (\x. group_simplicial_set (loop_group x))
                (space_simplicial_set (sphere n))`,
-  HOLE_TAC);;
+  GEN_TAC THEN INDUCT_TAC THENL
+   [SIMP_TAC[ITER; INT_SUB_RZERO; SPHERE_REDUCED_SPACE];
+    ALL_TAC] THEN
+  REWRITE_TAC[ITER; GSYM INT_OF_NUM_SUC] THEN STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o check (is_imp o concl)) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  STRIP_TAC THEN
+  MP_TAC(SPECL [`(n - &1) - &k`; `ITER k loop_space (sphere n)`]
+    IS_SPACE_LOOP_SPACE) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[INT_ARITH `(n - &1) - (k + &1) = (n - &1 - k) - &1`]
+  THEN SIMP_TAC[]);;
 
 (* Corollary iterated, bp-m8.tex: in particular ITER k loop_space (sphere
    n) is a space *)
 let IS_SPACE_ITERATED_LOOP_SPACE = prove
  (`!n k. &1 <= n /\ &k < n
          ==> is_space (ITER k loop_space (sphere n))`,
-  HOLE_TAC);;
+  MESON_TAC[ITERATED_LOOP_SPACE_REDUCED; reduced_space]);;
