@@ -1,6 +1,6 @@
 (* ========================================================================= *)
 (* Terzo in HOL Light: loads the definitions (port/) and the theorems       *)
-(* (proof/) of milestones M0 to M7, and prints the number of axioms (3:     *)
+(* (proof/) of milestones M0 to M8, and prints the number of axioms (3:     *)
 (* extensionality, choice and infinity).  The tests by evaluation are       *)
 (* tests/run.ml and the examples tests/examples.ml; they take minutes and   *)
 (* are not loaded here.                                                      *)
@@ -64,6 +64,18 @@ needs "proof/algebras.ml";;
 needs "proof/bar.ml";;
 needs "proof/classifying_spaces.ml";;
 needs "proof/eilenberg_maclane_spaces.ml";;
+
+(* M8: Kan's loop group, the canonical twisting, the coalgebra of a
+   simplicial set, the cobar construction and the loop space;
+   VALID_LOOP_GROUP, VALID_CANONICAL_TWISTING, VALID_SIMPLICIAL_COALGEBRA,
+   VALID_COBAR, VALID_COBAR_EFHM, IS_SPACE_LOOP_SPACE and
+   IS_SPACE_ITERATED_LOOP_SPACE *)
+needs "proof/free_groups.ml";;
+needs "proof/loop_groups.ml";;
+needs "proof/coalgebras.ml";;
+needs "proof/cobar.ml";;
+needs "proof/contractions.ml";;
+needs "proof/loop_spaces.ml";;
 
 (* the number of axioms *)
 Format.print_string
