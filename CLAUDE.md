@@ -759,7 +759,10 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   because the three Eilenberg-Zilber maps and the twisting
   perturbation are linear over `C(G)` and the perturbation lemma is
   natural; the associativity of the algebra `C(G)` is a corollary.
-  No function of Terzo was changed for it.
+  No function of Terzo was changed for it.  A referee (an agent with
+  the chapter, the earlier chapters and the sources, and its own
+  computations) found no false statement, and eight flaws in proofs
+  and citations, which are repaired.
 - **The setup** is the kit in `~/claude/hol-light/kit` (the `hol`
   commands; `kit/LAYER.md` is the text for the agent), with the sessions
   running in `terzo-hol-light/ml`.

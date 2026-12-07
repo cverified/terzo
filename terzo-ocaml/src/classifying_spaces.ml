@@ -49,7 +49,7 @@ let remove_degeneracy_index (i : int) (Absm (Dgop e, x))
 (* the loop of normalize_gbar: rest the elements of positions
    i, i-1, ..., 0, common the indices common to the degeneracies of the
    elements above position i, found the degeneracy indices found so far
-   (decreasing), above the normalized elements above (reversed).  By
+   (increasing), above the normalized elements above (reversed).  By
    recursion on rest *)
 let rec normalize_gbar_loop (g : simplicial_group) (i : int)
     (rest : abstract_simplex list) (common : int list) (found : int list)

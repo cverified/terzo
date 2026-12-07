@@ -405,8 +405,10 @@ is \oc{Nerve l} for a list \(l\in L_n\) without zeros, and then
 \(\text{\oc{nerve_simplex l}}=\text{\oc{Absm (Dgop []) x}}\), then \(l\)
 has no zeros and \(x=\text{\oc{Nerve l}}\), and the face of
 \oc{nerve_group} is \oc{nerve_simplex}~\((D_il)\) by its definition:
-this is (3) and~(4). (1), (5), (6), (7) and (8) are
-Lemma~\ref{lem:nervelists}. The product and the inverse of
+this is (3) and~(4). (1) is Lemma~\ref{lem:nervelists}(a), (5) and (6)
+are (b), and (2), (7) and (8) are (c), which also has
+\(S_jl\in L_{n+1}\); the groups \(L_n\) and the homomorphisms are (d).
+The product and the inverse of
 \oc{nerve_group} have the form of Lemma~\ref{lem:presentgroup}, and
 \oc{nerve_list n} of the degenerate base point \oc{Absm (Dgop
 [n-1;...;0]) (Nerve [])} is the list of \(n\) zeros. The only member of
@@ -429,7 +431,9 @@ two faces, which are both the base point.
 For a list \(l\) of integers let \([l]\) be the chain
 \hol{abstract_frag (nerve_simplex l)} of \(C(K)\): the generator
 \oc{Gmsm (Nerve l)} if \(l\) has no zeros, and 0 otherwise. For \(m=0\)
-and \(l\) of length \(n\ge1\), by Theorems \ref{thm:nerve}
+and every list \(l\) of length \(n\ge1\), also one with zeros (then
+both sides are~0: \(D_n\) of Theorem~\ref{thm:chains} vanishes on
+degenerate simplices), by Theorems \ref{thm:nerve}
 and~\ref{thm:chains},
 \begin{equation}\label{eq:nerved}
 d[l]=\sum_{i=0}^n(-1)^i[D_il].
@@ -950,8 +954,9 @@ Three maps of chains, and an action on simplices.
   \sum_{c(\mu,\nu)\in E_{p,q}}c\;\text{\hol{abstract_frag}}\,
   ((u\cdot\mu)\ast(v\cdot\nu)).
   \]
-  If \(F\) is reduced and \(e\) is the generator \oc{Gmsm (base_point
-  F)}, then \(e\cdot x=x\) for every chain \(x\) of~\(A\).
+  For the generator \(e=\text{\oc{Gmsm (base_point F)}}\), the chain
+  of the unit of dimension~0, \(e\cdot x=x\) for every chain \(x\)
+  of~\(A\).
 \item For abstract members \(u\), \(v\) of \(B\), \(F\) of dimension
   \(p\) and \(y\) of \(F\) of dimension~\(q\),
   \[
@@ -989,7 +994,8 @@ Lemma~\ref{lem:shuffleproduct}, for \(Z=X=P\) and for \(Z=X=T\), which
 is valid (Theorem~\ref{thm:twistedset}): \(z\triangleleft y\) is an
 abstract member (Lemma~\ref{lem:prodsimplex}(e)); it commutes with the
 degeneracies by Lemma~\ref{lem:prodsimplex}(c), with the faces of \(P\)
-by Lemma~\ref{lem:prodsimplex}(e), and with the last face of \(T\) by
+by Lemma~\ref{lem:prodsimplex}(e), which are the faces \(i<n\) of \(T\)
+(Lemma~\ref{lem:twistedface}(b)), and with the last face of \(T\) by
 Lemma~\ref{lem:twistedface}(c) and the associativity:
 \[
 d_n(z\triangleleft y)=\text{\oc{product_simplex}}\;(d_nz_1)\,
@@ -1092,10 +1098,14 @@ which is the right side for \(j=0\), by Lemma~\ref{lem:actions}(a).
 \end{enumerate}
 \end{lemma}
 \begin{pf}{\ref{def:shihterm}, \ref{lem:shuffles}, \ref{lem:monotone}}
-As in Lemma~\ref{lem:vanish}(c) and~(d). A composite \(\gamma\circ\mu\)
-repeats at \(v\) exactly when \(\mu\) repeats at~\(v\), or \(\mu\) steps
-there and \(\gamma\) repeats at the position \(\mu(v)\)
-(Lemma~\ref{lem:monotone}(e)). Let the last Shih term have the
+As in Lemma~\ref{lem:vanish}(c) and~(d). The lists \(\mu\), \(\nu\) of
+a shuffle pair are surjections, so where they step, they step by one.
+For such a \(\mu\), a composite \(\gamma\circ\mu\) repeats at \(v\)
+exactly when \(\mu\) repeats at~\(v\), or \(\mu\) steps there and
+\(\gamma\) repeats at the position \(\mu(v)\): the values of the
+composite at \(v\) and \(v+1\) are those of \(\gamma\) at \(\mu(v)\)
+and at \(\mu(v)\) or \(\mu(v)+1\) (the ``if'' is
+Lemma~\ref{lem:monotone}(e)). Let the last Shih term have the
 parameters \(k\), \(p'\). If \(p'=0\), its two lists repeat at \(k-1\),
 and so do the three composites. Let \(p'\ge1\), and \(W=[k-1,k+p'-2]\),
 the values from which its first list steps on the staircase, at
@@ -1348,7 +1358,8 @@ d_hd_h[x|w]=\epsilon_y\bigl(m(x,m(y,w'))-m(x\cdot y,w')\bigr)+
 the terms with \([x\cdot y|d_hw']\) having the signs
 \(\epsilon_x\epsilon_{x\cdot y}\) and \(\epsilon_x\epsilon_x\epsilon_y\);
 and \(m(x,m(y,[z|w'']))=[x\cdot(y\cdot z)|w'']\) is
-\(m(x\cdot y,[z|w''])\) by the associativity.
+\(m(x\cdot y,[z|w''])\) by the associativity, so the claim follows by
+induction on the word. For \(w=[\,]\), \(d_h[x]=0\).
 
 \(d_vd_h+d_hd_v=0\): for \(w=[y|w']\), with \(m(x,d_vw) =
 -[x\cdot dy|w']+\epsilon_y[x\cdot y|d_vw']\),
@@ -1428,7 +1439,8 @@ Lemma~\ref{lem:barreduction}, \(a\) and \(r\) have
   the number of letters, and \(d_h\) lowers it by one and is 0 on the
   words of at most one letter (Lemma~\ref{lem:barwords}(c)). So for a
   word \(x\) of \(k\) letters, the iterate \((\bar h\bar g\,d_h\bar
-  f)^k\) is 0 on it, and \oc{bar_bound} is \(k+1\ge0\).
+  f)^{k+1}\) is 0 on it (after \(k\) steps no letter is left, or one
+  letter for \(k=1\)), and \oc{bar_bound} is \(k+1\ge0\).
 \item The right complex of \oc{pe} is \oc{vertical_bar r} perturbed by
   a valid map; it is valid, as the bottom of a valid reduction, and it
   has the members of \oc{vertical_bar r}. So with the basis of \oc{eb}
@@ -1553,9 +1565,11 @@ which is the identity in the degrees \(n\ge1\). And by \(g'f' =
 1-dh'-h'd\), \(h'\chi=0\) and \(\chi\chi=0\),
 \[
 \chi'\chi'=f'\chi\,(1-dh'-h'd)\,\chi g'=-f'\chi h'\,d\chi g'
-=-f'\chi h'(1-\varepsilon-\chi d)g'=f'\chi h'\varepsilon g'-f'\chi h'g',
+=-f'\chi h'(1-\varepsilon-\chi d)g',
 \]
-which is 0: \(h'g'=0\), and \(\chi h'\varepsilon g'\) is
+that is, \(f'\chi h'\varepsilon g'-f'\chi h'g'+f'\chi h'\chi\,dg'\),
+which is 0: \(h'\chi=0\) again, \(h'g'=0\), and \(\chi h'\varepsilon
+g'\) is
 \(\chi h'\) on a multiple of the generator of degree~0, the image
 \(g'u_0\), again by \(h'g'=0\).
 \end{pf}
