@@ -156,8 +156,16 @@ reduction of Brown (Lemma~\ref{lem:slants},
 Corollary~\ref{cor:browncolinear}); that \oc{tu} and \oc{hat} are
 complexes; and the identities of the two reductions of
 Lemmas \ref{lem:loopreda} and~\ref{lem:loopredb} before they are
-perturbed. The tests of Terzo check the result: the reduction
-identities of the composed equivalence of \oc{loop_space (sphere 3)}.
+perturbed. The referees repeated these checks with programs of their
+own, also for three letters, and for sets with several vertices
+(\(\Delta^2\), \(\Delta^3\)) where the statement allows them; this
+matters for the slants, because the sign \((-1)^{pn}\) of
+Definition~\ref{def:slants} is only visible when \(X\) has simplices of
+an odd dimension \(p\) with a back face that is not degenerate: on
+\(\Delta^2\) and \(\Delta^3\) the identities of
+Lemma~\ref{lem:slants} hold with the sign and fail without it. The
+tests of Terzo check the result: the reduction identities of the
+composed equivalence of \oc{loop_space (sphere 3)}.
 
 \paragraph{No change of Terzo's functions.} The formalization may not
 make Terzo slower (\texttt{../CLAUDE.md}), and for this milestone no
@@ -1160,12 +1168,14 @@ member \(g\) of \(F\) of dimension~\(n\) let \(\hat h(g)\)
   \[
   d\,\hat h(g)+\sum_{i=0}^n(-1)^i\,\hat h(d_ig)=(b_n,\,g).
   \]
+  (Not for \(n=0\): \(\hat h(e_0)=0\), and \((b_0,e_0)\) is a
+  generator.)
 \end{enumerate}
 \end{lemma}
 \begin{pf}{\ref{lem:tilde}, \ref{thm:canonical}, \ref{thm:loopgroup},
 \ref{lem:loopnormalize}, \ref{lem:freegroup}, \ref{lem:twist},
 \ref{lem:groupaction}, \ref{cor:simpid}, \ref{lem:facedeg},
-\ref{lem:combinations}}
+\ref{lem:simpid2}, \ref{lem:combinations}}
 (a) \oc{pop_first_letter} of a word \((a,e)::r\) gives the sign of
 \(e\), the letter \(a\), and \(g'=N\ell'\) for the word \(\ell'\) of
 Theorem~\ref{thm:canonical}(b) (for \(\abs e>1\) it writes \oc{Absm
@@ -1263,14 +1273,14 @@ which is \(f'\chi g'\).
 \end{enumerate}
 \end{theorem}
 \begin{pf}{\ref{lem:tilde}, \ref{lem:hat}, \ref{lem:twistedface},
-\ref{thm:chains}, \ref{lem:prodsimplex}, \ref{lem:terzoops},
-\ref{def:shihterm}, \ref{lem:shapes}, \ref{lem:action},
-\ref{lem:monotone}, \ref{thm:bpl}, \ref{thm:brown}, \ref{lem:looplow},
-\ref{lem:maps}}
-(a) On a generator \oc{Gmsm (Crpr x g)} the map is
-\oc{contraction_pair}, with the chain of Lemma~\ref{lem:hat}(a), a
-valid combination. For abstract members with a common degeneracy index
-the left side is \(\chi\,0\), and on the right \(g\) is degenerate and
+\ref{lem:facedeg}, \ref{lem:twist}, \ref{lem:groupaction},
+\ref{thm:chains}, \ref{lem:terzoops}, \ref{lem:shapes},
+\ref{lem:action}, \ref{def:validred}, \ref{thm:bpl}, \ref{thm:brown},
+\ref{lem:looplow}}
+(a) The map sends a generator \oc{Gmsm (Crpr x g)} to the value of
+\oc{contraction_pair}, a valid combination with the chain of
+Lemma~\ref{lem:hat}(a). For abstract members with a common degeneracy
+index the left side is \(\chi\,0\), and on the right \(g\) is degenerate and
 \(\tilde h(s_nx,g)=0\) (Lemma~\ref{lem:tilde}(c)).
 
 (b) In degree~0 the one generator is \((b_0,e_0)\)
@@ -1507,21 +1517,27 @@ and \(f\rho_a\,(u,v)\) is the sum over \(r'\le n-p\) of
 \(\varphi_{n,r}\circ\psi_{r,p}\) and \(\psi_{n,p}\circ\varphi_{n-p,r'}\)
 are both \(p,\dots,r\), and \(\psi_{n,p}\circ\psi_{n-p,r'}=\psi_{n,r}\).
 
-\(g\). First, for \(r,q\ge0\) and \(p\ge0\),
+\(g\). On a generator \(u\otimes v\) with \(n=r+q\)
+(Lemma~\ref{lem:terzoops}(d)), \(\rho_ag\,(u\otimes v)\) is the sum of
+the \(c\,\rho_a(u\cdot\alpha,v\cdot\beta)\) over the terms
+\(c\,(\alpha,\beta)\) of \(E_{r,q}\). If \(r<p\), both sides are~0:
+\(R_a(u\otimes v)\) by the definition, and \(\rho_a\) of every term
+because \(n<p\), or because \(\alpha\circ\varphi_{n,p}\), a monotone
+list of \(p+1\) values in \([r]\), repeats. Let \(p\le r\). Then, for
+\(q\ge0\),
 \begin{equation}\label{eq:shufflefront}
 E_{r,q}=\sum c\,(\mu^{(p)},\,0^p\mathbin{@}\nu)+\mathrm{Rest},
 \end{equation}
-the sum over the terms \(c\,(\mu,\nu)\) of \(E_{r-p,q}\) (none for
-\(r<p\)), with \(0^p\) the list of \(p\) zeros, where the first list of
-every pair in the support of \(\mathrm{Rest}\) repeats at a position
-below~\(p\). By induction on~\(p\), with the recursion of
-Definition~\ref{def:ezops}: the first lists of \(B\cdot E'_{r,q-1}\)
-repeat at~0; and \(A\cdot\theta'\) replaces a pair \((\mu,\nu)\) with
-\(\nu(0)=0\) by \((\mu',0::\nu)\), and a first list that repeats below
-\(p-1\) by one that repeats below~\(p\). Now on a generator \(u\otimes
-v\) with \(n=r+q\) (Lemma~\ref{lem:terzoops}(d)): \(\rho_ag\,(u\otimes
-v)\) is the sum of the \(c\,\rho_a(u\cdot\alpha,v\cdot\beta)\) over the
-terms of \(E_{r,q}\). For a pair of \(\mathrm{Rest}\),
+the sum over the terms \(c\,(\mu,\nu)\) of \(E_{r-p,q}\), with \(0^p\)
+the list of \(p\) zeros, where the first list of every pair in the
+support of \(\mathrm{Rest}\) repeats at a position below~\(p\). By
+induction on~\(p\): for \(p=0\) there is no rest; for \(1\le p\le r\)
+the recursion of Definition~\ref{def:ezops} applies to \(E_{r,q}\), the
+first lists of \(B\cdot E'_{r,q-1}\) repeat at~0, and \(A\cdot\theta'\)
+replaces a pair \((\mu,\nu)\) with \(\nu(0)=0\) by \((\mu',0::\nu)\),
+and a first list that repeats below \(p-1\) by one that repeats
+below~\(p\) (the induction hypothesis is for \(E_{r-1,q}\) and \(p-1\)).
+For a pair of \(\mathrm{Rest}\),
 \(\alpha\circ\varphi_{n,p}\) repeats and the term is~0. For
 \((\alpha,\beta)=(\mu^{(p)},0^p\mathbin{@}\nu)\):
 \(\alpha\circ\varphi_{n,p}=\varphi_{r,p}\),
@@ -1531,17 +1547,20 @@ terms of \(E_{r,q}\). For a pair of \(\mathrm{Rest}\),
 \(c\,((u\cdot\psi_{r,p})\cdot\mu,\,v\cdot\nu)\). The sum of these is
 \(g\) of \(R_a(u\otimes v)\).
 
-\(h\). By Lemma~\ref{lem:unrolled}, for \(0\le p\),
+\(h\). On \((u,v)\) of dimension~\(n\). If \(n<p\), both sides
+are~0: \(\rho_a\) is 0 in degree~\(n\), and in degree \(n+1\) too,
+by the definition when \(n+1<p\), and when \(n+1=p\) because the first
+list of a term of \(h_n\), a monotone list of \(p+1\) values in
+\([n]\), repeats. Let \(n\ge p\). By Lemma~\ref{lem:unrolled},
 \[
-h_n=(-1)^p\,(h_{n-p})^{(p)}+\sum_{k=1}^{\min(p,n)}(-1)^k
+h_n=(-1)^p\,(h_{n-p})^{(p)}+\sum_{k=1}^{p}(-1)^k
 (\sigma^{k-1}_n,\sigma^{k-1}_n)\cdot G^{(k)}_{n+1-k},
 \]
 (the \(p\)-th derivative of the summand \(k'\) of \(h_{n-p}\) is the
 summand \(k'+p\) of~\(h_n\)), and the first list of every pair of the
 summand \(k\) repeats at \(k-1\) (the proof of Lemma~\ref{lem:shapes}),
-so below~\(p\). On \((u,v)\) of dimension~\(n\)
-(Lemma~\ref{lem:terzoops}(e)), \(\rho_ah\,(u,v)\), with \(\rho_a\) in
-degree \(n+1\), is the sum of the \(c\,\rho_a(u\cdot\alpha,
+so below~\(p\). By Lemma~\ref{lem:terzoops}(e), \(\rho_ah\,(u,v)\),
+with \(\rho_a\) in degree \(n+1\), is the sum of the \(c\,\rho_a(u\cdot\alpha,
 v\cdot\beta)\) over the terms of~\(h_n\). Those of the sum over \(k\)
 give 0. For \((\alpha,\beta)=(\alpha_0^{(p)},\beta_0^{(p)})\) with a
 term \(c\,(\alpha_0,\beta_0)\) of \(h_{n-p}\), where
@@ -1593,10 +1612,11 @@ z\), where \(1\otimes dl\) sends \(x'\otimes z'\) to
 the differential of~\(M_t\): \(\nabla D_tz=D_{C\otimes M_t}\nabla z\).
 \end{corollary}
 \begin{pf}{\ref{lem:natural}, \ref{lem:slants}, \ref{lem:coaction},
-\ref{thm:brown}, \ref{thm:twistpert}, \ref{thm:tensor}}
+\ref{thm:bpl}, \ref{thm:brown}, \ref{thm:twistpert}, \ref{thm:tensor}}
 Lemma~\ref{lem:natural} for the Eilenberg-Zilber reduction and the
 twisting perturbation (Theorem~\ref{thm:twistpert}), with \(\rho_a\) and
-\(R_a\), which lower the degree by~\(p\): the hypotheses are
+\(R_a\), which lower the degree by~\(p\) (the \(q\) of that lemma is
+\(-p\); in the degrees below \(p\) the slants are 0): the hypotheses are
 Lemma~\ref{lem:slants}. The maps of \(r\) are those of
 Theorem~\ref{thm:bpl} on the carriers (the proof of
 Theorem~\ref{thm:brown}). For a chain \(z\) of degree~\(n\) and a
@@ -1742,11 +1762,13 @@ D\,(w\otimes(x\otimes y))=d_\Omega w\otimes(x\otimes y)
   are~0, as \(\nabla(\ast\otimes y)=\ast\otimes(\ast\otimes y)\)
   (Lemma~\ref{lem:coaction}(c)).
 \item \(f_aD=d\,f_a\): on \([\,]\otimes(\ast\otimes y)\) both sides are
-  \(dy\). On the other generators \(f_a\) is 0, and so is \(f_aD\):
-  \(d_\Omega w\) and \(w\triangleright{}\) have no empty word
-  (Lemma~\ref{lem:cobarwords}(c)); and for \(w=[\,]\), \(\abs x\ge2\),
-  and the second and third term have a left factor of a degree of at
-  least~1.
+  \(dy\). On the other generators \(f_a\) is 0, and so is \(f_aD\).
+  If \(w\) is not empty, all four terms have words that are not empty:
+  the second and the third keep \(w\), and \(d_\Omega w\) and
+  \(w\triangleright{}\) have no empty word
+  (Lemma~\ref{lem:cobarwords}(c)). If \(w=[\,]\), then \(\abs x\ge2\):
+  the first term is~0, the second and the third have a left factor of a
+  degree of at least~1, and the fourth has words of one letter.
 \item \(Dh_a+h_aD=1-g_af_a\). On \([w'|c]\otimes(\ast\otimes y)\), with
   \(\abs c=p\), \(e'\) the degree of \(w'\) and \(e=e'+p-1\): by
   Lemma~\ref{lem:coaction}(c), \(w'\triangleright\nabla(c\otimes y)\) is
@@ -1895,7 +1917,8 @@ bicone of \oc{red_b} and the left reduction of \oc{ce}, whose top
   \(\bar fy\) and \((d_v+\bar g\,d_h\bar f)\,y\)
   (Theorem~\ref{thm:bicones}). \(\bar fy\) is a chain of \(\Omega\) of
   degree~\(j\), and \(\Omega\) has no words of that degree; so \(\bar
-  fy=0\). The letters \(c_i\) have a degree \(d_i\ge1\) with
+  fy=0\), and then \(\bar g\,d_h\bar fy=0\). The letters \(c_i\) have a
+  degree \(d_i\ge1\) with
   \(d_i-1\le j\), so \(d_i\le m\), and \(dc_i=0\) by the hypothesis on
   the top of~\oc{s}; so \(d_vy=0\), by induction on the word
   (Lemma~\ref{lem:cobarwords}(b)).

@@ -797,7 +797,17 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   perturbation commute with the components of the coaction of `C(X)`
   (with the sign `(-1)^(pn)` in the components, so that the
   naturality lemma of M7 applies as it is).  No function of Terzo
-  was changed for it, apart from that membership.
+  was changed for it, apart from that membership.  Two referees (one
+  for each half of the chapter, with programs of their own) found two
+  false statements, both in ranges that are not used: that `G X` is
+  reduced was stated also for `m = 0` (`G S^1` has the vertices
+  `s1^e`), and the decomposition of the shuffle operator by its first
+  `p` steps also for `p` beyond the left degree; and about fifteen
+  gaps in proofs and citations.  All are repaired.  They also found
+  that the sign of the components of the coaction is only tested
+  where `X` has simplices of odd dimension with a non-degenerate back
+  face (on `Delta^2` and `Delta^3` the identities hold with the sign
+  and fail without it; on `S^2`, `S^3` and `M(Z/2, 2)` both pass).
 - **The setup** is the kit in `~/claude/hol-light/kit` (the `hol`
   commands; `kit/LAYER.md` is the text for the agent), with the sessions
   running in `terzo-hol-light/ml`.
