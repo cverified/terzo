@@ -1,6 +1,6 @@
 (* ========================================================================= *)
 (* Terzo in HOL Light: loads the definitions (port/) and the theorems       *)
-(* (proof/) of milestones M0 to M6, and prints the number of axioms (3:     *)
+(* (proof/) of milestones M0 to M7, and prints the number of axioms (3:     *)
 (* extensionality, choice and infinity).  The tests by evaluation are       *)
 (* tests/run.ml and the examples tests/examples.ml; they take minutes and   *)
 (* are not loaded here.                                                      *)
@@ -52,6 +52,18 @@ needs "proof/cartesian_products.ml";;
 needs "proof/simplicial_groups.ml";;
 needs "proof/filtrations.ml";;
 needs "proof/twisted_products.ml";;
+
+(* M7: the nerves of cyclic groups, W-bar, the simplicial group algebra,
+   the bar construction and the classifying space; VALID_NERVE_GROUP,
+   VALID_CLASSIFYING_SET, VALID_CLASSIFYING_GROUP,
+   IS_SPACE_CLASSIFYING_SPACE and IS_SPACE_EILENBERG_MACLANE_SPACE *)
+needs "proof/presentations.ml";;
+needs "proof/nerves.ml";;
+needs "proof/classifying_sets.ml";;
+needs "proof/algebras.ml";;
+needs "proof/bar.ml";;
+needs "proof/classifying_spaces.ml";;
+needs "proof/eilenberg_maclane_spaces.ml";;
 
 (* the number of axioms *)
 Format.print_string

@@ -33,7 +33,8 @@ let gbar_degeneracy = new_recursive_definition list_RECURSION
       if j = n then [simplicial_unit g n] else []) /\
    (gbar_degeneracy g j n (CONS a l) =
       if j = n then CONS (simplicial_unit g n) (CONS a l)
-      else CONS (degenerate_once j a) (gbar_degeneracy g j (n - &1) l))`;;
+      else CONS (degenerate_once j a) (gbar_degeneracy g j
+        (n - &1) l))`;;
 
 (* K(l): the decreasing list of the degenerate positions of l in L_n, the
    i with g_i = e_i and i in the degeneracy of g_k for every k > i *)

@@ -2676,6 +2676,508 @@ let BAR_TWISTED_COMPLEXES = prove
   ASM_REWRITE_TAC[PERTURBED_COMPLEX_PARTS]);;
 
 (* ------------------------------------------------------------------------- *)
+(* Lemma "The left reduction" (pf_reda.ml: its proof and its helpers).      *)
+(* ------------------------------------------------------------------------- *)
+
+(* FRAG_ZERO_IN_TAC v ths: for a goal l = frag_0 with l additive in the
+   chain variable v, reduce it to the goal for v = frag_of a, with a new
+   variable a; the additivity is shown by rewriting with ths *)
+let FRAG_ZERO_IN_TAC v ths =
+  fun (asl,w as gl) ->
+    let l = lhs w in
+    let a = genvar (hd(snd(dest_type(type_of v)))) in
+    let th = BETA_RULE(ISPEC (mk_abs(v,l)) FRAG_EXTEND_OF_LINEAR) in
+    let th' = SPEC v (MP th (prove(lhand(concl th),REWRITE_TAC ths))) in
+    (GEN_REWRITE_TAC LAND_CONV [th'] THEN
+     MATCH_MP_TAC FRAG_EXTEND_EQ_0 THEN X_GEN_TAC a THEN DISCH_TAC THEN
+     BETA_TAC) gl;;
+
+(* the map f_a of classifying_space on tensors of chains: 0 on
+   (b (x) x) (x) u when the degree of x or of u is not 0, and b on
+   (b (x) x) (x) u for generators x and u *)
+let CLASSIFYING_LEFT_F_TENSOR = prove
+ (`!S T n q m p k B X U x u.
+     (~(k = &0 /\ m = &0)
+      ==> map_frag (map_on_generators S T (&0) (\n t.
+            match t with
+              Tnpr (Deg q (Tnpr (Deg p b) (Deg s y))) (Deg rr v) ->
+                if s = &0 /\ rr = &0 then generator_combination n b
+                else zero_combination n
+            | _ -> zero_combination n)) n
+            (tensor_frag q m (tensor_frag p k B X) U) = frag_0) /\
+     map_frag (map_on_generators S T (&0) (\n t.
+       match t with
+         Tnpr (Deg q (Tnpr (Deg p b) (Deg s y))) (Deg rr v) ->
+           if s = &0 /\ rr = &0 then generator_combination n b
+           else zero_combination n
+       | _ -> zero_combination n)) n
+       (tensor_frag q (&0) (tensor_frag p (&0) B (frag_of x))
+          (frag_of u)) = B`,
+  let ths = [MAP_ON_GENERATORS_PARTS; TENSOR_FRAG_CLAUSES;
+    FRAG_EXTEND_0;
+             FRAG_EXTEND_SUB; FRAG_MODULE
+               `frag_sub frag_0 frag_0:generator frag = frag_0`] in
+  REPEAT GEN_TAC THEN CONJ_TAC THENL
+   [DISCH_TAC THEN
+    FRAG_ZERO_IN_TAC `B:generator frag` ths THEN
+    FRAG_ZERO_IN_TAC `X:generator frag` ths THEN
+    FRAG_ZERO_IN_TAC `U:generator frag` ths THEN
+    REWRITE_TAC[TENSOR_FRAG_CLAUSES; MAP_ON_GENERATORS_PARTS;
+      FRAG_EXTEND_OF] THEN
+    CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+    ASM_REWRITE_TAC[COMBINATION_ZERO];
+    FRAG_LINEAR_IN_TAC `B:generator frag` ths THEN
+    REWRITE_TAC[TENSOR_FRAG_CLAUSES; MAP_ON_GENERATORS_PARTS;
+      FRAG_EXTEND_OF] THEN
+    CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+    REWRITE_TAC[CHAIN_OF_GENERATOR_COMBINATION]]);;
+
+(* the map g_a of classifying_space on chains: b goes to
+   (b (x) e) (x) [] *)
+let CLASSIFYING_LEFT_G_CHAIN = prove
+ (`!S T e n B.
+     map_frag (map_on_generators S T (&0) (\n b.
+       generator_combination n
+         (Tnpr (Deg n (Tnpr (Deg n b) (Deg (&0) e)))
+            (Deg (&0) (Abar []))))) n B =
+     tensor_frag n (&0) (tensor_frag n (&0) B (frag_of e))
+       (frag_of (Abar []))`,
+  let ths = [MAP_ON_GENERATORS_PARTS; TENSOR_FRAG_CLAUSES;
+    FRAG_EXTEND_0;
+             FRAG_EXTEND_SUB] in
+  REPEAT GEN_TAC THEN
+  FRAG_LINEAR_IN_TAC `B:generator frag` ths THEN
+  REWRITE_TAC[TENSOR_FRAG_CLAUSES; MAP_ON_GENERATORS_PARTS;
+    FRAG_EXTEND_OF; CHAIN_OF_GENERATOR_COMBINATION]);;
+
+(* the map h_a of classifying_space on tensors of chains: 0 on
+   (b (x) x) (x) u when x has degree 0, and (-1)^p (b (x) e) (x) [x | u]
+   when x has a positive degree *)
+let CLASSIFYING_LEFT_H_TENSOR = prove
+ (`!S T e n q m p k B X U.
+     (~(k > &0)
+      ==> map_frag (map_on_generators S T (&1) (\n t.
+            match t with
+              Tnpr (Deg q (Tnpr (Deg d11 b) (Deg d12 x)))
+                   (Deg d2 (Abar l)) ->
+                if d12 > &0 then
+                  combination_of_terms (n + &1)
+                    [(sign_power d11,
+                      Tnpr (Deg d11 (Tnpr (Deg d11 b) (Deg (&0) e)))
+                        (Deg (&1 + d12 + d2)
+                           (Abar (CONS (Deg d12 x) l))))]
+                else zero_combination (n + &1)
+            | _ -> zero_combination (n + &1))) n
+            (tensor_frag q m (tensor_frag p k B X) U) = frag_0) /\
+     (k > &0
+      ==> map_frag (map_on_generators S T (&1) (\n t.
+            match t with
+              Tnpr (Deg q (Tnpr (Deg d11 b) (Deg d12 x)))
+                   (Deg d2 (Abar l)) ->
+                if d12 > &0 then
+                  combination_of_terms (n + &1)
+                    [(sign_power d11,
+                      Tnpr (Deg d11 (Tnpr (Deg d11 b) (Deg (&0) e)))
+                        (Deg (&1 + d12 + d2)
+                           (Abar (CONS (Deg d12 x) l))))]
+                else zero_combination (n + &1)
+            | _ -> zero_combination (n + &1))) n
+            (tensor_frag q m (tensor_frag p k B X) U) =
+          frag_cmul (sign_power p)
+            (tensor_frag p (&1 + k + m)
+               (tensor_frag p (&0) B (frag_of e))
+               (bar_prefix_frag k X U)))`,
+  let ths = [MAP_ON_GENERATORS_PARTS; TENSOR_FRAG_CLAUSES;
+    FRAG_EXTEND_0;
+             FRAG_EXTEND_SUB; BAR_PREFIX_FRAG_CLAUSES; FRAG_MODULE
+               `frag_sub frag_0 frag_0:generator frag = frag_0`;
+             FRAG_MODULE `!x y:generator frag. frag_cmul c
+               (frag_sub x y) =
+               frag_sub (frag_cmul c x) (frag_cmul c y)`;
+             FRAG_MODULE `frag_cmul c frag_0:generator
+               frag = frag_0`] in
+  REPEAT GEN_TAC THEN CONJ_TAC THEN DISCH_TAC THENL
+   [FRAG_ZERO_IN_TAC `B:generator frag` ths THEN
+    FRAG_ZERO_IN_TAC `X:generator frag` ths THEN
+    FRAG_ZERO_IN_TAC `U:generator frag` ths;
+    FRAG_LINEAR_IN_TAC `B:generator frag` ths THEN
+    FRAG_LINEAR_IN_TAC `X:generator frag` ths THEN
+    FRAG_LINEAR_IN_TAC `U:generator frag` ths] THEN
+  W(fun (_,w) ->
+    let t = find_term (fun t ->
+      try fst(dest_const(fst(strip_comb t))) = "tensor_frag" &&
+          length(snd(strip_comb t)) = 4
+      with Failure _ -> false) w in
+    STRUCT_CASES_TAC(SPEC (rand(rand t)) (CONJUNCT1
+      generator_CASES))) THEN
+  REWRITE_TAC[TENSOR_FRAG_CLAUSES; MAP_ON_GENERATORS_PARTS;
+    FRAG_EXTEND_OF] THEN
+  REWRITE_TAC[bar_prefix_frag; FRAG_EXTEND_OF] THEN
+  CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+  ASM_REWRITE_TAC[COMBINATION_ZERO; CHAIN_OF_COMBINATION_OF_TERMS;
+    terms_chain; FRAG_EXTEND_0; TENSOR_FRAG_CLAUSES] THEN
+  CONV_TAC FRAG_MODULE);;
+
+(* equation (dbar) of the blueprint, on a word [a | l] of the bar
+   construction: d_B [a | l] = -[d a | l] + e_a [a | d_B l] + e_a m(a, l)
+   with e_a = (-1)^(d+1); and d_B [] = 0 *)
+let BAR_WORD_DIFFERENTIAL = prove
+ (`!alg n d a l.
+     valid_algebra alg /\ degree_one_cycles (algebra_complex alg)
+     ==> SND (complex_of (bar alg)) (&0) (frag_of (Abar [])) = frag_0 /\
+         (complex_member (vertical_bar (algebra_complex alg)) n
+            (Abar (CONS (Deg d a) l))
+          ==> SND (complex_of (bar alg)) n
+                (frag_of (Abar (CONS (Deg d a) l))) =
+              frag_add
+                (frag_neg (bar_prefix_frag (d - &1)
+                   (SND (complex_of (algebra_complex alg)) d
+                     (frag_of a))
+                   (frag_of (Abar l))))
+                (frag_add
+                   (frag_cmul (sign_power (d + &1))
+                      (bar_prefix_frag d (frag_of a)
+                         (SND (complex_of (bar alg)) (bar_word_degree l)
+                            (frag_of (Abar l)))))
+                   (frag_cmul (sign_power (d + &1))
+                      (bar_multiply (algebra_product alg) d (frag_of a)
+                         (frag_of (Abar l))))))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VALID_ALGEBRA_FACTS) THEN
+  MP_TAC(SPEC `alg:algebra` HORIZONTAL_BAR_MAP) THEN
+  MP_TAC(SPEC `algebra_complex alg` VERTICAL_BAR_VALID) THEN
+  ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
+  MP_TAC(ISPECL [`vertical_bar (algebra_complex alg)`;
+    `horizontal_bar_differential (vertical_bar (algebra_complex
+      alg)) alg`]
+    PERTURBED_COMPLEX_PARTS) THEN
+  ASM_REWRITE_TAC[HORIZONTAL_BAR_CLAUSES] THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `!n x. x IN group_carrier
+             (FST (complex_of (vertical_bar (algebra_complex alg))) n)
+          ==> SND (complex_of (bar alg)) n x =
+              frag_add
+                (SND (complex_of (vertical_bar (algebra_complex
+                  alg))) n x)
+                (map_frag (horizontal_bar_differential
+                             (vertical_bar (algebra_complex
+                               alg)) alg) n x)`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN REWRITE_TAC[bar; bar_of_vertical] THEN
+    MATCH_MP_TAC PERTURBED_DIFFERENTIAL THEN ASM_SIMP_TAC[];
+    ALL_TAC] THEN
+  CONJ_TAC THENL
+   [FIRST_X_ASSUM(MP_TAC o SPECL [`&0`; `frag_of (Abar [])`]) THEN
+    REWRITE_TAC[FRAG_OF_CARRIER; VERTICAL_BAR_MEMBER] THEN
+    ANTS_TAC THENL
+     [EXISTS_TAC `[]:graded_generator list` THEN
+      REWRITE_TAC[ALL; BAR_WORD_DEGREE_CLAUSES];
+      DISCH_THEN SUBST1_TAC] THEN
+    REWRITE_TAC[BAR_WORDS_MAPS] THEN CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  DISCH_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VERTICAL_BAR_CONS) THEN
+  FIRST_X_ASSUM SUBST_ALL_TAC THEN
+  FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP th
+    (ASSUME `frag_of (Abar l) IN group_carrier
+       (FST (complex_of (vertical_bar (algebra_complex alg)))
+          (bar_word_degree l))`)]) THEN
+  FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP th
+    (REWRITE_RULE[GSYM FRAG_OF_CARRIER] (ASSUME
+      `complex_member (vertical_bar (algebra_complex alg))
+         (d + &1 + bar_word_degree l) (Abar (CONS (Deg d a)
+           l))`))]) THEN
+  REWRITE_TAC[GSYM(CONJUNCT1 BAR_PREFIX_FRAG_CLAUSES)] THEN
+  MP_TAC(ISPECL [`algebra_complex alg`; `d:int`; `bar_word_degree l`;
+    `frag_of (a:generator)`; `frag_of (Abar l)`]
+    (CONJUNCT1 BAR_WORDS_MAPS)) THEN
+  MP_TAC(ISPECL [`alg:algebra`; `d:int`; `bar_word_degree l`;
+    `frag_of (a:generator)`; `frag_of (Abar l)`]
+    (el 2 (CONJUNCTS BAR_WORDS_MAPS))) THEN
+  ASM_REWRITE_TAC[] THEN REPEAT(DISCH_THEN SUBST1_TAC) THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES] THEN CONV_TAC FRAG_MODULE);;
+
+(* the members of a tensor product depend only on the members of the
+   factors *)
+let TENSOR_MEMBER_EXTENSIONAL = prove
+ (`!c d c' d'.
+     complex_member c = complex_member c' /\
+     complex_member d = complex_member d'
+     ==> complex_member (tensor_product c d) =
+         complex_member (tensor_product c' d')`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN
+  MAP_EVERY X_GEN_TAC [`n:int`; `t:generator`] THEN
+  EQ_TAC THEN DISCH_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP
+    (CONJUNCT1(CONJUNCT2 TENSOR_PRODUCT_CLAUSES))) THEN
+  FIRST_X_ASSUM SUBST_ALL_TAC THEN
+  POP_ASSUM MP_TAC THEN ASM_REWRITE_TAC[TENSOR_PRODUCT_CLAUSES]);;
+
+(* a chain of a complex in a degree without members is 0 *)
+let CARRIER_WITHOUT_MEMBERS = prove
+ (`!c n x. (!g. ~complex_member c n g) /\
+           x IN group_carrier (FST (complex_of c) n)
+           ==> x = frag_0`,
+  REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM; SUBSET] THEN
+  REPEAT STRIP_TAC THEN REWRITE_TAC[GSYM FRAG_SUPPORT_EQ_EMPTY] THEN
+  ASM SET_TAC[]);;
+
+(* left_left_filtration k is closed under the operations of chains,
+   grows with k, and an extension that maps the support into it maps the
+   chain into it (the properties of Lemma "The filtrations" (a)) *)
+let LEFT_LEFT_FILTRATION_CLOSED = prove
+ (`(!k. frag_0 IN left_left_filtration k) /\
+   (!k x y. x IN left_left_filtration k /\ y IN left_left_filtration k
+            ==> frag_add x y IN left_left_filtration k /\
+                frag_sub x y IN left_left_filtration k) /\
+   (!k c x. x IN left_left_filtration k
+            ==> frag_cmul c x IN left_left_filtration k /\
+                frag_neg x IN left_left_filtration k) /\
+   (!k k' x. k <= k' /\ x IN left_left_filtration k
+             ==> x IN left_left_filtration k') /\
+   (!k (f:A->generator frag) c.
+      (!g. g IN frag_support c ==> f g IN left_left_filtration k)
+            ==> frag_extend f c IN left_left_filtration k)`,
+  let pred = `\t. ?q p b y r v. t = Tnpr (Deg q (Tnpr (Deg p b) y))
+                                        (Deg r v) /\ p <= k` in
+  REWRITE_TAC[left_left_filtration; IN_ELIM_THM] THEN
+  REPEAT CONJ_TAC THEN REPEAT GEN_TAC THENL
+   [REWRITE_TAC[FRAG_SUPPORT_0; NOT_IN_EMPTY];
+    MP_TAC(ISPEC pred FRAG_SUPPORT_PREDICATE_CLOSED) THEN
+    REWRITE_TAC[] THEN
+    DISCH_THEN(MATCH_ACCEPT_TAC o el 1 o CONJUNCTS);
+    MP_TAC(ISPEC pred FRAG_SUPPORT_PREDICATE_CLOSED) THEN
+    REWRITE_TAC[] THEN
+    DISCH_THEN(MATCH_ACCEPT_TAC o el 2 o CONJUNCTS);
+    MESON_TAC[INT_LE_TRANS];
+    MP_TAC(ISPEC pred FRAG_SUPPORT_PREDICATE_CLOSED) THEN
+    REWRITE_TAC[] THEN
+    DISCH_THEN(MATCH_ACCEPT_TAC o el 3 o CONJUNCTS)]);;
+
+(* a tensor y (x) v with y in left_filtration k lies in
+   left_left_filtration k *)
+let TENSOR_FRAG_LEFT_LEFT_FILTRATION = prove
+ (`!k m j y v. y IN left_filtration j
+               ==> tensor_frag k m y v IN left_left_filtration j`,
+  REPEAT STRIP_TAC THEN
+  ONCE_REWRITE_TAC[CONJUNCT1 TENSOR_FRAG_GENERATORS] THEN
+  MATCH_MP_TAC(el 4 (CONJUNCTS LEFT_LEFT_FILTRATION_CLOSED)) THEN
+  X_GEN_TAC `a:generator` THEN DISCH_TAC THEN
+  UNDISCH_TAC `(y:generator frag) IN left_filtration j` THEN
+  REWRITE_TAC[left_filtration; IN_ELIM_THM] THEN
+  DISCH_THEN(MP_TAC o SPEC `a:generator`) THEN ASM_REWRITE_TAC[] THEN
+  STRIP_TAC THEN ASM_REWRITE_TAC[tensor_frag; FRAG_EXTEND_OF] THEN
+  MATCH_MP_TAC(el 4 (CONJUNCTS LEFT_LEFT_FILTRATION_CLOSED)) THEN
+  X_GEN_TAC `w:generator` THEN DISCH_TAC THEN
+  REWRITE_TAC[left_left_filtration; IN_ELIM_THM; FRAG_SUPPORT_OF;
+    IN_SING] THEN
+  GEN_TAC THEN DISCH_THEN SUBST1_TAC THEN
+  MAP_EVERY EXISTS_TAC [`k:int`; `p:int`; `a':generator`;
+    `Deg q b`; `m:int`; `w:generator`] THEN
+  ASM_REWRITE_TAC[]);;
+
+(* a chain of a tensor product (C (x) D) (x) E, with no generators of C
+   in negative degrees, that lies in left_left_filtration k with k < 0
+   is 0 *)
+let LEFT_LEFT_FILTRATION_NEGATIVE = prove
+ (`!c d e n k x.
+     (!m g. complex_member c m g ==> &0 <= m) /\
+     x IN group_carrier (FST (complex_of
+       (tensor_product (tensor_product c d) e)) n) /\
+     x IN left_left_filtration k /\ k < &0
+     ==> x = frag_0`,
+  REWRITE_TAC[CARRIER_COMPLEX_OF; left_left_filtration; IN_ELIM_THM;
+    SUBSET] THEN
+  REPEAT STRIP_TAC THEN REWRITE_TAC[GSYM FRAG_SUPPORT_EQ_EMPTY] THEN
+  REWRITE_TAC[EXTENSION; NOT_IN_EMPTY] THEN X_GEN_TAC `t:generator` THEN
+  DISCH_TAC THEN
+  SUBGOAL_THEN `complex_member (tensor_product (tensor_product c d) e)
+    n t` MP_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN `?q p b y r v. t = Tnpr (Deg q (Tnpr (Deg p b) y))
+    (Deg r v) /\ p <= k` STRIP_ASSUME_TAC THENL
+   [ASM_MESON_TAC[]; ALL_TAC] THEN
+  ASM_REWRITE_TAC[] THEN
+  STRUCT_CASES_TAC(SPEC `y:graded_generator`
+    (CONJUNCT1(CONJUNCT2 generator_CASES))) THEN
+  REWRITE_TAC[TENSOR_PRODUCT_CLAUSES] THEN
+  ASM_MESON_TAC[INT_ARITH `p <= k /\ k < &0 ==> ~(&0 <= p)`]);;
+
+(* a chain map, in terms of the chains of the generators *)
+let VALID_CHAIN_MAP_GENERATORS = prove
+ (`!f. valid_chain_map f <=>
+       valid_map f /\ map_degree f = &0 /\
+       (!n g. complex_member (map_source f) n g
+              ==> map_frag f (n - &1)
+                    (SND (complex_of (map_source f)) n (frag_of g)) =
+                  SND (complex_of (map_target f)) n
+                    (map_frag f n (frag_of g)))`,
+  REWRITE_TAC[valid_chain_map; SND_COMPLEX_OF_GENERATOR] THEN
+  REWRITE_TAC[map_frag; FRAG_EXTEND_OF; SND_COMPLEX_OF]);;
+
+(* a letter of positive degree in front of a word of the vertical bar
+   complex gives a word, of the degree d + 1 + n *)
+let VERTICAL_BAR_CONS_MEMBER = prove
+ (`!a n d c l.
+     &1 <= d /\ complex_member a d c /\
+     complex_member (vertical_bar a) n (Abar l)
+     ==> complex_member (vertical_bar a) (d + &1 + n)
+           (Abar (CONS (Deg d c) l))`,
+  REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator"; UNWIND_THM1;
+    ALL; BAR_WORD_DEGREE_CLAUSES] THEN
+  CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+  REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC);;
+
+(* normalizes every maximal subterm of type int that is not a variable
+   or a numeral with INT_POLY_CONV, so that equal degrees and signs are
+   written in the same way *)
+let rec INT_SUBTERMS_POLY_CONV tm =
+  if type_of tm = `:int` then
+    if is_var tm || is_intconst tm then REFL tm else INT_POLY_CONV tm
+  else SUB_CONV INT_SUBTERMS_POLY_CONV tm;;
+
+(* the end of a computation with chains: the degrees written in the same
+   way, and the signs by cases on the parities *)
+let CLASSIFYING_LEFT_FINISH_TAC =
+  CONV_TAC INT_SUBTERMS_POLY_CONV THEN
+  REPEAT(FIRST_X_ASSUM(K ALL_TAC)) THEN SIGN_CASES_TAC;;
+
+(* after the setup: a member t of ut (or of UU) in the antecedent of the
+   goal is (b (x) x) (x) u, with the facts about its parts *)
+let CLASSIFYING_LEFT_MEMBER_TAC t =
+  DISCH_THEN(MP_TAC o MATCH_MP (ASSUME
+   `!n t. complex_member ut n t ==>
+        ?q m p s b x u.
+          t = Tnpr (Deg q (Tnpr (Deg p b) (Deg s x))) (Deg m u) /\
+          q + m = n /\ p + s = q /\ complex_member CW p b /\
+          complex_member A s x
+            /\ complex_member (vertical_bar A) m u`) o
+    REWRITE_RULE[GSYM(ASSUME `complex_member ut = complex_member UU`)])
+  THEN
+  REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+  MAP_EVERY X_GEN_TAC [`q:int`; `m:int`; `p:int`; `s:int`;
+    `b:generator`; `x:generator`; `u:generator`] THEN
+  STRIP_TAC THEN FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+    lhs(concl th) = t));;
+
+(* the setup of the proofs about red_a of classifying_space: the facts
+   that the proofs use, with short names for the objects *)
+let CLASSIFYING_LEFT_SETUP_TAC =
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP
+    VALID_SIMPLICIAL_GROUP_LAWS) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VALID_CLASSIFYING_SET) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP UNIVERSAL_TWISTING) THEN
+  MP_TAC(SPEC `universal_twisting g (classifying_simplicial_set g)`
+    VALID_TWISTED_EILENBERG_ZILBER) THEN
+  ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN
+   `twisting_base (universal_twisting g
+     (classifying_simplicial_set g)) =
+    classifying_simplicial_set g /\
+    twisting_group (universal_twisting g
+      (classifying_simplicial_set g)) =
+    g` (fun th -> REWRITE_TAC[th]) THENL
+   [REWRITE_TAC[universal_twisting; twisting_base; twisting_group];
+    ALL_TAC] THEN
+  DISCH_THEN(X_CHOOSE_THEN `r':reduction` (X_CHOOSE_THEN
+    `dl':linear_map`
+    (CONJUNCTS_THEN2 MP_TAC STRIP_ASSUME_TAC))) THEN
+  FIRST_ASSUM(fun th -> GEN_REWRITE_TAC (LAND_CONV o LAND_CONV)
+    [check (fun th -> can (term_match [] `twisted_eilenberg_zilber t c =
+      (r,Pert dl bb)`) (concl th)) th]) THEN
+  REWRITE_TAC[PAIR_EQ; injectivity "perturbation"] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (SUBST_ALL_TAC o SYM)
+    (CONJUNCTS_THEN2 (SUBST_ALL_TAC o SYM) SUBST_ALL_TAC)) THEN
+  FIRST_X_ASSUM(fun th -> FIRST_X_ASSUM(MP_TAC o C MP th) THEN
+    ASSUME_TAC th) THEN
+  DISCH_TAC THEN
+  MP_TAC(SPECL [`g:simplicial_group`; `r:reduction`; `dl:linear_map`;
+    `left_degree_bound`] LOW_DEGREES) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN STRIP_ASSUME_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o check (fun th -> is_imp(concl th) &&
+    can (find_term ((=) `&2`)) (concl th))) THEN
+  ANTS_TAC THENL [FIRST_ASSUM ACCEPT_TAC; DISCH_TAC] THEN
+  MP_TAC(SPECL [`g:simplicial_group`; `r:reduction`; `dl:linear_map`;
+    `left_degree_bound`] BAR_TWISTED_COMPLEXES) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (fun th ->
+    MP_TAC(SPEC `tensor_product (chains (classifying_simplicial_set g))
+       (chains (group_simplicial_set g))` th) THEN
+    MP_TAC(SPEC `reduction_bottom r` th)) STRIP_ASSUME_TAC) THEN
+  REWRITE_TAC[] THEN
+  REPEAT(DISCH_THEN STRIP_ASSUME_TAC) THEN
+  MAP_EVERY (fun N ->
+    MP_TAC(SPECL [`g:simplicial_group`;
+      N] BAR_TWISTING_PERTURBATION) THEN
+    ANTS_TAC THENL
+     [REPEAT CONJ_TAC THEN TRY(FIRST_ASSUM MATCH_ACCEPT_TAC) THEN
+      ASM_REWRITE_TAC[];
+      DISCH_THEN STRIP_ASSUME_TAC])
+   [`tensor_product (chains (classifying_simplicial_set g))
+       (chains (group_simplicial_set g))`; `reduction_bottom r`] THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP
+    VALID_SIMPLICIAL_GROUP_ALGEBRA)
+  THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_ALGEBRA_PRODUCT) THEN
+  ASSUME_TAC(SPEC `g:simplicial_group` MODULE_ACTION_TENSOR) THEN
+  SUBGOAL_THEN `algebra_complex (simplicial_group_algebra g
+     (chains (group_simplicial_set g))) = chains
+       (group_simplicial_set g)`
+    ASSUME_TAC THENL
+   [REWRITE_TAC[simplicial_group_algebra; LET_DEF; LET_END_DEF;
+      algebra_complex];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `simplicial_group_algebra g
+     (chains (group_simplicial_set g))` BAR_WORD_DIFFERENTIAL) THEN
+  MP_TAC(ISPEC `simplicial_group_algebra g
+     (chains (group_simplicial_set g))` (CONJUNCT2 VALID_BAR)) THEN
+  MP_TAC(ISPEC `chains (group_simplicial_set g)` BAR_WORDS_MEMBERS) THEN
+  ASM_SIMP_TAC[VALID_CHAINS] THEN
+    REPEAT(DISCH_THEN STRIP_ASSUME_TAC) THEN
+  ABBREV_TAC `fset = group_simplicial_set g` THEN
+  ABBREV_TAC `wset = classifying_simplicial_set g` THEN
+  ABBREV_TAC `A = chains fset` THEN
+  ABBREV_TAC `CW = chains wset` THEN
+  ABBREV_TAC `M = tensor_product CW A` THEN
+  ABBREV_TAC `Mt = perturbed_complex M dl` THEN
+  ABBREV_TAC `alg = simplicial_group_algebra g A` THEN
+  ABBREV_TAC `mu = algebra_product alg` THEN
+  ABBREV_TAC `BB = bar alg` THEN
+  ABBREV_TAC `UU = tensor_product M BB` THEN
+  ABBREV_TAC `dU = bar_twisting_perturbation alg UU` THEN
+  ABBREV_TAC `TU = tensor_product Mt BB` THEN
+  ABBREV_TAC `e = Gmsm (base_point fset)` THEN
+  MAP_EVERY (fun t -> FIRST_ASSUM(fun th ->
+      if concl th = t then RULE_ASSUM_TAC(REWRITE_RULE[th]) THEN
+        ASSUME_TAC th
+      else NO_TAC))
+   [`reduction_bottom r = Mt`; `tensor_product Mt BB = TU`] THEN
+  ABBREV_TAC `dT = bar_twisting_perturbation alg TU` THEN
+  MAP_EVERY (fun v -> FIRST_X_ASSUM(fun th ->
+      if lhs(concl th) = v then
+        SUBST_ALL_TAC(SYM th) THEN ASSUME_TAC(SYM th)
+      else NO_TAC))
+    [`ut:chain_complex`; `hat:chain_complex`;
+     `fa:linear_map`; `ga:linear_map`; `ha:linear_map`];;
+
+(* after the setup, for a generator (b (x) x) (x) u of ut: the degrees
+   of b, x and u are not negative, that of u is not 1, and u is a word
+   Abar l *)
+let CLASSIFYING_LEFT_PARTS_TAC =
+  MP_TAC(MATCH_MP (ASSUME `!p b. complex_member CW p b ==> &0 <= p`)
+    (ASSUME `complex_member CW p b`)) THEN
+  MP_TAC(MATCH_MP (ASSUME `!s x. complex_member A s x ==> &0 <= s`)
+    (ASSUME `complex_member A s x`)) THEN
+  MP_TAC(MATCH_MP (ASSUME `!n w. complex_member (vertical_bar A) n w
+                                 ==> &0 <= n /\ ~(n = &1)`)
+    (ASSUME `complex_member (vertical_bar A) m u`)) THEN
+  MP_TAC(GEN_REWRITE_RULE I [VERTICAL_BAR_MEMBER]
+    (ASSUME `complex_member (vertical_bar A) m u`)) THEN
+  DISCH_THEN(X_CHOOSE_THEN `l:graded_generator list`
+    (CONJUNCTS_THEN2 SUBST_ALL_TAC (ASSUME_TAC o CONJUNCT2))) THEN
+  REPEAT STRIP_TAC;;
+
+(* ------------------------------------------------------------------------- *)
 (* Lemma "The left reduction".                                               *)
 (* ------------------------------------------------------------------------- *)
 
@@ -2771,7 +3273,1184 @@ let CLASSIFYING_LEFT_REDUCTION = prove
                           (chains (group_simplicial_set g))))))
                  left_left_degree_bound)
               hat) = chains (classifying_simplicial_set g)`,
-  HOLE_TAC);;
+  let tfl = tl(tl(tl(CONJUNCTS TENSOR_FRAG_CLAUSES)))
+  and bp1 = CONJUNCT1 BAR_PREFIX_FRAG_CLAUSES
+  and bpl = tl(tl(tl(CONJUNCTS BAR_PREFIX_FRAG_CLAUSES))) in
+  let fa0 = ASSUME
+   `!n q m p k B X U.
+      ~(k = &0 /\ m = &0)
+      ==> map_frag fa n (tensor_frag q m (tensor_frag p k B X) U) =
+          frag_0`
+  and fa1 = ASSUME
+   `!n q p B x u.
+      map_frag fa n (tensor_frag q (&0) (tensor_frag p (&0) B
+        (frag_of x))
+        (frag_of u)) = B`
+  and ha0 = ASSUME
+   `!n q m p k B X U.
+      ~(k > &0)
+      ==> map_frag ha n (tensor_frag q m (tensor_frag p k B X) U) =
+          frag_0`
+  and ha1 = ASSUME
+   `!n q m p k B X U.
+      k > &0
+      ==> map_frag ha n (tensor_frag q m (tensor_frag p k B X) U) =
+          frag_cmul (sign_power p)
+            (tensor_frag p (&1 + k + m)
+               (tensor_frag p (&0) B (frag_of e))
+               (bar_prefix_frag k X U))` in
+  CLASSIFYING_LEFT_SETUP_TAC THEN
+  (* the complexes and their members *)
+  SUBGOAL_THEN `valid_complex CW /\ valid_complex A
+    /\ valid_complex M /\
+                valid_complex Mt /\ valid_complex UU`
+    STRIP_ASSUME_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["CW"; "A"] THEN
+     ASM_SIMP_TAC[VALID_CHAINS] THEN
+    SUBGOAL_THEN `valid_complex M` ASSUME_TAC THENL
+     [EXPAND_TAC "M" THEN MATCH_MP_TAC VALID_TENSOR_PRODUCT THEN
+      MAP_EVERY EXPAND_TAC ["CW"; "A"] THEN ASM_SIMP_TAC[VALID_CHAINS];
+      ALL_TAC] THEN
+    ASM_REWRITE_TAC[] THEN
+    EXPAND_TAC "UU" THEN MATCH_MP_TAC VALID_TENSOR_PRODUCT THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `complex_member BB = complex_member (vertical_bar A) /\
+                complex_member ut = complex_member UU`
+    STRIP_ASSUME_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["BB"; "ut"] THEN
+    REWRITE_TAC[bar; bar_of_vertical; PERTURBED_COMPLEX_PARTS] THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!n t. complex_member ut n t ==>
+          ?q m p s b x u.
+            t = Tnpr (Deg q (Tnpr (Deg p b) (Deg s x))) (Deg m u) /\
+            q + m = n /\ p + s = q /\ complex_member CW p b /\
+            complex_member A s x /\ complex_member (vertical_bar A) m u`
+    ASSUME_TAC THENL
+   [REPEAT GEN_TAC THEN ASM_REWRITE_TAC[] THEN
+    MAP_EVERY EXPAND_TAC ["UU"; "M"] THEN
+     (DISCH_TAC THEN
+      FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP
+        (CONJUNCT1(CONJUNCT2 TENSOR_PRODUCT_CLAUSES))) THEN
+      FIRST_X_ASSUM SUBST_ALL_TAC THEN POP_ASSUM MP_TAC THEN
+      REWRITE_TAC[TENSOR_PRODUCT_CLAUSES] THEN STRIP_TAC THEN
+      FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP
+        (CONJUNCT1(CONJUNCT2 TENSOR_PRODUCT_CLAUSES))) THEN
+      FIRST_X_ASSUM SUBST_ALL_TAC THEN
+      RULE_ASSUM_TAC(REWRITE_RULE[TENSOR_PRODUCT_CLAUSES]) THEN
+      MAP_EVERY EXISTS_TAC [`p:int`; `q:int`; `p':int`; `q':int`;
+        `x':generator`; `y':generator`; `y:generator`] THEN
+      ASM_REWRITE_TAC[] THEN
+      UNDISCH_TAC `complex_member BB q y` THEN ASM_REWRITE_TAC[]);
+    ALL_TAC] THEN
+  SUBGOAL_THEN `(!p b. complex_member CW p b ==> &0 <= p) /\
+                (!s x. complex_member A s x ==> &0 <= s)`
+    STRIP_ASSUME_TAC THENL
+   [CONJ_TAC THEN REPEAT STRIP_TAC THENL
+     [MP_TAC(ISPECL [`wset:simplicial_set`; `p:int`; `b:generator`]
+        CHAINS_MEMBER_NONNEG);
+      MP_TAC(ISPECL [`fset:simplicial_set`; `s:int`; `x:generator`]
+        CHAINS_MEMBER_NONNEG)] THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  (* the carriers of complexes with the same members *)
+  SUBGOAL_THEN
+   `!n. group_carrier (FST (complex_of BB) n) =
+        group_carrier (FST (complex_of (vertical_bar A)) n) /\
+        group_carrier (FST (complex_of ut) n) =
+        group_carrier (FST (complex_of UU) n) /\
+        group_carrier (FST (complex_of hat) n) =
+        group_carrier (FST (complex_of UU) n) /\
+        group_carrier (FST (complex_of Mt) n) =
+        group_carrier (FST (complex_of M) n) /\
+        group_carrier (FST (complex_of TU) n) =
+        group_carrier (FST (complex_of UU) n)`
+    (LABEL_TAC "cars") THENL
+   [SUBGOAL_THEN `complex_member TU = complex_member UU`
+     ASSUME_TAC THENL
+     [MAP_EVERY EXPAND_TAC ["TU"; "UU"] THEN
+      MATCH_MP_TAC TENSOR_MEMBER_EXTENSIONAL THEN ASM_REWRITE_TAC[];
+      ASM_REWRITE_TAC[CARRIER_COMPLEX_OF]];
+    ALL_TAC] THEN
+  (* the differentials of the perturbed complexes *)
+  SUBGOAL_THEN
+   `(!n x. x IN group_carrier (FST (complex_of UU) n)
+           ==> SND (complex_of ut) n x =
+               frag_add (SND (complex_of UU) n x) (map_frag dU n x)) /\
+    (!n x. x IN group_carrier (FST (complex_of UU) n)
+           ==> SND (complex_of hat) n x =
+               frag_add (SND (complex_of TU) n x) (map_frag dT n x)) /\
+    (!n x. x IN group_carrier (FST (complex_of M) n)
+           ==> SND (complex_of Mt) n x =
+               frag_add (SND (complex_of M) n x) (map_frag dl n x))`
+    (CONJUNCTS_THEN2 (LABEL_TAC "put") (CONJUNCTS_THEN2
+      (LABEL_TAC "pht")
+       (LABEL_TAC "pmt"))) THENL
+   [SUBGOAL_THEN `valid_complex TU` ASSUME_TAC THENL
+     [EXPAND_TAC "TU" THEN MATCH_MP_TAC VALID_TENSOR_PRODUCT THEN
+      ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    REPEAT CONJ_TAC THEN REPEAT STRIP_TAC THEN
+    MATCH_MP_TAC PERTURBED_DIFFERENTIAL THEN ASM_REWRITE_TAC[] THENL
+     [MP_TAC(ISPECL [`UU:chain_complex`; `dU:linear_map`]
+        PERTURBED_COMPLEX_PARTS);
+      MP_TAC(ISPECL [`TU:chain_complex`; `dT:linear_map`]
+        PERTURBED_COMPLEX_PARTS);
+      MP_TAC(ISPECL [`M:chain_complex`; `dl:linear_map`]
+        PERTURBED_COMPLEX_PARTS)] THEN
+    ASM_REWRITE_TAC[] THEN SIMP_TAC[];
+    ALL_TAC] THEN
+  (* the chains of the generators, and the differential of ut on them *)
+  SUBGOAL_THEN
+   `!q m p s b x u.
+      complex_member CW p b /\ complex_member A s x /\
+      complex_member (vertical_bar A) m u /\ p + s = q
+      ==> frag_of b IN group_carrier (FST (complex_of CW) p) /\
+          frag_of x IN group_carrier (FST (complex_of A) s) /\
+          frag_of u IN group_carrier (FST (complex_of BB) m) /\
+          tensor_frag p s (frag_of b) (frag_of x) IN
+          group_carrier (FST (complex_of M) q) /\
+          tensor_frag q m (tensor_frag p s (frag_of b) (frag_of x))
+            (frag_of u) IN
+          group_carrier (FST (complex_of UU) (q + m))`
+    (LABEL_TAC "carr") THENL
+   [REPEAT GEN_TAC THEN STRIP_TAC THEN
+    ASM_REWRITE_TAC[FRAG_OF_CARRIER; TENSOR_FRAG_CLAUSES] THEN
+    MAP_EVERY EXPAND_TAC ["UU"; "M"] THEN
+    REWRITE_TAC[TENSOR_PRODUCT_CLAUSES] THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!n q m p s b x u.
+      q + m = n /\ p + s = q /\ complex_member CW p b /\
+      complex_member A s x /\ complex_member (vertical_bar A) m u
+      ==> SND (complex_of ut) n
+            (tensor_frag q m (tensor_frag p s (frag_of b) (frag_of x))
+               (frag_of u)) =
+          frag_add
+            (tensor_frag (q - &1) m
+               (tensor_frag (p - &1) s
+                  (SND (complex_of CW) p (frag_of b)) (frag_of x))
+               (frag_of u))
+            (frag_add
+               (frag_cmul (sign_power p)
+                  (tensor_frag (q - &1) m
+                     (tensor_frag p (s - &1) (frag_of b)
+                        (SND (complex_of A) s (frag_of x)))
+                     (frag_of u)))
+               (frag_add
+                  (frag_cmul (sign_power q)
+                     (tensor_frag q (m - &1)
+                        (tensor_frag p s (frag_of b) (frag_of x))
+                        (SND (complex_of BB) m (frag_of u))))
+                  (map_frag dU n
+                     (tensor_frag q m
+                        (tensor_frag p s (frag_of b) (frag_of x))
+                        (frag_of u)))))`
+    (LABEL_TAC "dut") THENL
+   [REPEAT GEN_TAC THEN STRIP_TAC THEN
+    USE_THEN "carr" (MP_TAC o SPECL [`q:int`; `m:int`; `p:int`; `s:int`;
+      `b:generator`; `x:generator`; `u:generator`]) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+    FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o check (fun th ->
+      concl th = `q + m:int = n`)) THEN
+    USE_THEN "put" (fun th -> REWRITE_TAC[MATCH_MP th
+      (ASSUME `tensor_frag q m (tensor_frag p s (frag_of b) (frag_of x))
+         (frag_of u) IN group_carrier (FST (complex_of UU)
+           (q + m))`)]) THEN
+    MP_TAC(ISPECL [`M:chain_complex`; `BB:chain_complex`; `q + m:int`;
+      `q:int`; `m:int`; `tensor_frag p s (frag_of b) (frag_of x)`;
+      `frag_of (u:generator)`] TENSOR_DIFFERENTIAL_AT) THEN
+    MP_TAC(ISPECL [`CW:chain_complex`; `A:chain_complex`; `q:int`;
+      `p:int`; `s:int`; `frag_of (b:generator)`;
+        `frag_of (x:generator)`]
+      TENSOR_DIFFERENTIAL_AT) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+    DISCH_THEN SUBST1_TAC THEN
+    REWRITE_TAC[TENSOR_FRAG_CLAUSES] THEN CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  (* the twisting dU on the generators, by Lemma "The twisting by the
+     bar construction" (a) *)
+  SUBGOAL_THEN
+   `!n q m p s b x u.
+      q + m = n /\ p + s = q /\ complex_member CW p b /\
+      complex_member A s x /\ complex_member (vertical_bar A) m u
+      ==> (u = Abar []
+           ==> map_frag dU n
+                 (tensor_frag q m (tensor_frag p s (frag_of b)
+                   (frag_of x))
+                    (frag_of u)) = frag_0) /\
+          (!d a l.
+             u = Abar (CONS (Deg d a) l)
+             ==> map_frag dU n
+                   (tensor_frag q m
+                      (tensor_frag p s (frag_of b) (frag_of x))
+                      (frag_of u)) =
+                 frag_cmul (sign_power q)
+                   (tensor_frag (q + d) (bar_word_degree l)
+                      (tensor_frag p (s + d) (frag_of b)
+                         (map_frag mu (s + d)
+                            (tensor_frag s d (frag_of x) (frag_of a))))
+                      (frag_of (Abar l))))`
+    (LABEL_TAC "dU") THENL
+   [REPEAT GEN_TAC THEN STRIP_TAC THEN
+    USE_THEN "carr" (MP_TAC o SPECL [`q:int`; `m:int`; `p:int`; `s:int`;
+      `b:generator`; `x:generator`; `u:generator`]) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+    FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o check (fun th ->
+      concl th = `q + m:int = n`)) THEN
+    CONJ_TAC THENL
+     [DISCH_THEN SUBST_ALL_TAC THEN
+      FIRST_ASSUM(SUBST_ALL_TAC o MATCH_MP VERTICAL_BAR_NIL) THEN
+      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    REPEAT GEN_TAC THEN DISCH_THEN SUBST_ALL_TAC THEN
+    FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VERTICAL_BAR_CONS) THEN
+    FIRST_X_ASSUM SUBST_ALL_TAC THEN
+    REWRITE_TAC[GSYM(CONJUNCT1 BAR_PREFIX_FRAG_CLAUSES)] THEN
+    FIRST_X_ASSUM(fun th -> MP_TAC(SPECL [`q:int`; `d:int`;
+      `bar_word_degree l`; `tensor_frag p s (frag_of b) (frag_of x)`;
+      `frag_of (a:generator)`; `frag_of (Abar l)`] th) THEN
+      check (fun _ -> can (find_term ((=) `dU:linear_map`))
+        (concl th) &&
+        can (find_term ((=) `bar_prefix_frag`)) (concl th))
+          ALL_TAC) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+    ASM_REWRITE_TAC[] THEN REWRITE_TAC[INT_ADD_AC];
+    ALL_TAC] THEN
+  (* f_a, g_a and h_a on tensors of chains *)
+  SUBGOAL_THEN
+   `(!n q m p k B X U.
+       ~(k = &0 /\ m = &0)
+       ==> map_frag fa n (tensor_frag q m (tensor_frag p k B X) U) =
+           frag_0) /\
+    (!n q p B x u.
+       map_frag fa n (tensor_frag q (&0) (tensor_frag p (&0) B
+         (frag_of x))
+         (frag_of u)) = B) /\
+    (!n B. map_frag ga n B =
+           tensor_frag n (&0) (tensor_frag n (&0) B (frag_of e))
+             (frag_of (Abar []))) /\
+    (!n q m p k B X U.
+       ~(k > &0)
+       ==> map_frag ha n (tensor_frag q m (tensor_frag p k B X) U) =
+           frag_0) /\
+    (!n q m p k B X U.
+       k > &0
+       ==> map_frag ha n (tensor_frag q m (tensor_frag p k B X) U) =
+           frag_cmul (sign_power p)
+             (tensor_frag p (&1 + k + m)
+                (tensor_frag p (&0) B (frag_of e))
+                (bar_prefix_frag k X U)))`
+    STRIP_ASSUME_TAC THENL
+   [MAP_EVERY EXPAND_TAC ["fa"; "ga"; "ha"] THEN
+    SIMP_TAC[CLASSIFYING_LEFT_F_TENSOR; CLASSIFYING_LEFT_G_CHAIN;
+      CLASSIFYING_LEFT_H_TENSOR];
+    ALL_TAC] THEN
+  (* the perturbation Delta_a = dl (x) 1, by Theorem "Tensor products"
+     (c) *)
+  SUBGOAL_THEN
+   `complex_member ut =
+    complex_member (tensor_product (map_source dl)
+      (map_source (identity_map BB))) /\
+    complex_member ut =
+    complex_member (tensor_product (map_target dl)
+      (map_target (identity_map BB)))`
+    STRIP_ASSUME_TAC THENL
+   [REWRITE_TAC[MAP_FRAG_IDENTITY_MAP] THEN ASM_REWRITE_TAC[] THEN
+    EXPAND_TAC "UU" THEN CONJ_TAC THEN
+    MATCH_MP_TAC TENSOR_MEMBER_EXTENSIONAL THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`ut:chain_complex`; `ut:chain_complex`;
+    `dl:linear_map`;
+    `identity_map BB`] VALID_TENSOR_MAPS) THEN
+  ANTS_TAC THENL
+   [REPEAT CONJ_TAC THEN TRY(FIRST_ASSUM ACCEPT_TAC) THEN
+    REWRITE_TAC[VALID_IDENTITY_MAP];
+    REWRITE_TAC[MAP_FRAG_IDENTITY_MAP; INT_ADD_RID] THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(fun th -> MAP_EVERY ASSUME_TAC
+      (butlast(CONJUNCTS th)))] THEN
+  SUBGOAL_THEN
+   `!n q m z w.
+      z IN group_carrier (FST (complex_of M) q) /\
+      w IN group_carrier (FST (complex_of BB) m)
+      ==> map_frag (tensor_maps ut ut dl (identity_map BB)) n
+            (tensor_frag q m z w) =
+          tensor_frag (q - &1) m (map_frag dl q z) w`
+    ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN
+    MP_TAC(ISPECL [`ut:chain_complex`; `ut:chain_complex`;
+      `dl:linear_map`;
+      `identity_map BB`; `n:int`; `q:int`; `m:int`; `z:generator frag`;
+      `w:generator frag`] TENSOR_MAPS_FRAG) THEN
+    ANTS_TAC THENL
+     [REPEAT CONJ_TAC THEN TRY(FIRST_ASSUM ACCEPT_TAC) THEN
+      REWRITE_TAC[VALID_IDENTITY_MAP; MAP_FRAG_IDENTITY_MAP] THEN
+      TRY(FIRST_ASSUM ACCEPT_TAC) THEN
+      UNDISCH_TAC `z IN group_carrier (FST (complex_of M) q)` THEN
+      ASM_REWRITE_TAC[CARRIER_COMPLEX_OF];
+      DISCH_THEN SUBST1_TAC] THEN
+    ASM_REWRITE_TAC[MAP_FRAG_IDENTITY_MAP; INT_MUL_LZERO;
+      SIGN_POWER_VALUES; INT_ADD_RID; INT_ARITH `q + --
+        &1 = q - &1`] THEN
+    CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  ABBREV_TAC `Da = tensor_maps ut ut dl (identity_map BB)` THEN
+  (* the differentials of the generators e and [] of degree 0 *)
+  SUBGOAL_THEN
+   `SND (complex_of A) (&0) (frag_of e) = frag_0 /\
+    SND (complex_of BB) (&0) (frag_of (Abar [])) = frag_0`
+    STRIP_ASSUME_TAC THENL
+   [CONJ_TAC THENL
+     [MATCH_MP_TAC CARRIER_WITHOUT_MEMBERS THEN
+      MAP_EVERY EXISTS_TAC [`A:chain_complex`; `&0 - &1`] THEN
+      CONJ_TAC THENL
+       [GEN_TAC THEN DISCH_THEN(MP_TAC o MATCH_MP (ASSUME
+          `!s x. complex_member A s x ==> &0 <= s`)) THEN
+        INT_ARITH_TAC;
+        MP_TAC(ISPECL [`A:chain_complex`; `&0`; `frag_of (e:generator)`]
+          COMPLEX_DIFFERENTIAL_CARRIER) THEN
+        ASM_SIMP_TAC[FRAG_OF_CARRIER]];
+      FIRST_ASSUM((fun th -> REWRITE_TAC[CONJUNCT1(SPEC_ALL
+        th)]) o check
+        (fun th -> can (find_term ((=) `bar_multiply`)) (concl th) &&
+          can (find_term ((=) `BB:chain_complex`)) (concl th)))];
+    ALL_TAC] THEN
+  (* the generators of ut *)
+  SUBGOAL_THEN
+   `!P. (!n q m p s b x u.
+           q + m = n /\ p + s = q /\ complex_member CW p b /\
+           complex_member A s x /\ complex_member (vertical_bar A) m u
+           ==> P n (tensor_frag q m (tensor_frag p s (frag_of b)
+                      (frag_of x)) (frag_of u)))
+        ==> !n t. complex_member UU n t ==> P n (frag_of t)`
+    (LABEL_TAC "gens") THENL
+   [REPEAT STRIP_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o MATCH_MP (ASSUME
+     `!n t. complex_member ut n t ==>
+          ?q m p s b x u.
+            t = Tnpr (Deg q (Tnpr (Deg p b) (Deg s x))) (Deg m u) /\
+            q + m = n /\ p + s = q /\ complex_member CW p b /\
+            complex_member A s x
+              /\ complex_member (vertical_bar A) m u`) o
+      REWRITE_RULE[GSYM(ASSUME `complex_member
+        ut = complex_member UU`)])
+    THEN
+    REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [`q:int`; `m:int`; `p:int`; `s:int`;
+      `b:generator`; `y:generator`; `u:generator`] THEN
+    STRIP_TAC THEN FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+      lhs(concl th) = `t:generator`)) THEN
+    REWRITE_TAC[GSYM(CONJUNCT1 TENSOR_FRAG_CLAUSES)] THEN
+    FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `valid_reduction (Rdct ut CW fa ga ha)` ASSUME_TAC THENL
+   [SUBGOAL_THEN
+     `map_source fa = ut /\ map_target fa = CW /\ map_degree fa = &0 /\
+      map_source ga = CW /\ map_target ga = ut /\ map_degree ga = &0 /\
+      map_source ha = ut /\ map_target ha = ut /\ map_degree ha = &1`
+      STRIP_ASSUME_TAC THENL
+     [MAP_EVERY EXPAND_TAC ["fa"; "ga"; "ha"] THEN
+      REWRITE_TAC[MAP_ON_GENERATORS_PARTS];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `valid_map fa /\ valid_map ga /\ valid_map ha`
+      STRIP_ASSUME_TAC THENL
+     [REPEAT CONJ_TAC THENL
+       [EXPAND_TAC "fa" THEN MATCH_MP_TAC VALID_MAP_ON_GENERATORS THEN
+        MAP_EVERY X_GEN_TAC [`n:int`; `t:generator`] THEN
+        CLASSIFYING_LEFT_MEMBER_TAC `t:generator` THEN
+        CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+        COND_CASES_TAC THEN
+          REWRITE_TAC[COMBINATION_ZERO; INT_ADD_RID] THEN
+        FIRST_X_ASSUM(CONJUNCTS_THEN SUBST_ALL_TAC) THEN
+        RULE_ASSUM_TAC(REWRITE_RULE[INT_ADD_RID]) THEN
+        REPEAT(FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+          is_var(rhs(concl th)) && type_of(rhs(concl
+            th)) = `:int`))) THEN
+        ASM_SIMP_TAC[COMBINATION_GENERATOR];
+        EXPAND_TAC "ga" THEN MATCH_MP_TAC VALID_MAP_ON_GENERATORS THEN
+        REPEAT STRIP_TAC THEN REWRITE_TAC[INT_ADD_RID] THEN
+        MATCH_MP_TAC(GEN_ALL(DISCH_ALL(CONJUNCT1(UNDISCH(SPEC_ALL
+          COMBINATION_GENERATOR)))))
+        THEN ASM_REWRITE_TAC[] THEN EXPAND_TAC "UU" THEN
+        REWRITE_TAC[TENSOR_PRODUCT_CLAUSES] THEN ASM_REWRITE_TAC[] THEN
+        EXPAND_TAC "M" THEN
+        REWRITE_TAC[TENSOR_PRODUCT_CLAUSES] THEN ASM_REWRITE_TAC[] THEN
+        REWRITE_TAC[INT_ADD_RID];
+        EXPAND_TAC "ha" THEN MATCH_MP_TAC VALID_MAP_ON_GENERATORS THEN
+        MAP_EVERY X_GEN_TAC [`n:int`; `t:generator`] THEN
+        CLASSIFYING_LEFT_MEMBER_TAC `t:generator` THEN
+        FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE I [VERTICAL_BAR_MEMBER] o
+          check (fun th -> concl th =
+            `complex_member (vertical_bar A) m u`)) THEN
+        DISCH_THEN(X_CHOOSE_THEN `l:graded_generator list`
+          (SUBST_ALL_TAC o CONJUNCT1)) THEN
+        CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+        COND_CASES_TAC THEN REWRITE_TAC[COMBINATION_ZERO] THEN
+        MATCH_MP_TAC COMBINATION_OF_TERMS_IN
+        THEN REWRITE_TAC[MEM; PAIR_EQ] THEN REPEAT STRIP_TAC THEN
+        ASM_REWRITE_TAC[] THEN EXPAND_TAC "UU" THEN
+        REWRITE_TAC[TENSOR_PRODUCT_CLAUSES] THEN ASM_REWRITE_TAC[] THEN
+        EXPAND_TAC "M" THEN
+        REWRITE_TAC[TENSOR_PRODUCT_CLAUSES] THEN ASM_REWRITE_TAC[] THEN
+        REWRITE_TAC[INT_ADD_RID;
+          INT_ARITH `&1 + s + m = s + &1 + m`] THEN
+        CONJ_TAC THENL
+         [MAP_EVERY UNDISCH_TAC [`q + m:int = n`; `p + s:int = q`] THEN
+          INT_ARITH_TAC;
+          MATCH_MP_TAC VERTICAL_BAR_CONS_MEMBER THEN
+            ASM_REWRITE_TAC[] THEN
+          UNDISCH_TAC `s > &0` THEN INT_ARITH_TAC]];
+      ALL_TAC] THEN
+    REWRITE_TAC[valid_reduction; VALID_CHAIN_MAP_GENERATORS] THEN
+    ASM_REWRITE_TAC[] THEN
+    REPEAT CONJ_TAC THENL
+     [(* f_a D = d f_a *)
+      USE_THEN "gens" (MATCH_MP_TAC o BETA_RULE o SPEC
+        `\n y. map_frag fa (n - &1) (SND (complex_of ut) n y) =
+               SND (complex_of CW) n (map_frag fa n y)`) THEN
+      REPEAT STRIP_TAC THEN
+      USE_THEN "dut" (MP_TAC o SPECL [`n:int`; `q:int`;
+        `m:int`; `p:int`;
+        `s:int`; `b:generator`; `x:generator`; `u:generator`]) THEN
+      ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+      USE_THEN "dU" (MP_TAC o SPECL [`n:int`; `q:int`; `m:int`; `p:int`;
+        `s:int`; `b:generator`; `x:generator`; `u:generator`]) THEN
+      ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+      CLASSIFYING_LEFT_PARTS_TAC THEN
+      REWRITE_TAC[MAP_FRAG_CLAUSES] THEN
+      ASM_CASES_TAC `s = &0 /\ m = &0` THENL
+       [FIRST_X_ASSUM(CONJUNCTS_THEN SUBST_ALL_TAC) THEN
+        FIRST_X_ASSUM(MP_TAC o check (fun th -> concl th =
+          `complex_member (vertical_bar A) (&0) (Abar l)`)) THEN
+        FIRST_X_ASSUM(MP_TAC o check (fun th -> concl th =
+          `complex_member A (&0) x`)) THEN
+        ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST_ALL_TAC THEN
+        DISCH_THEN SUBST_ALL_TAC THEN
+        FIRST_X_ASSUM(MP_TAC o check (fun th ->
+          can (find_term ((=) `Abar [] = Abar []`)) (concl th))) THEN
+        REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+        RULE_ASSUM_TAC(REWRITE_RULE[INT_ADD_RID]) THEN
+        FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+          concl th = `p:int = q`)) THEN
+        FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+          concl th = `q:int = n`)) THEN
+        SIMP_TAC[fa0; fa1; MAP_FRAG_CLAUSES;
+          INT_ARITH `~(&0 - &1 = &0)`] THEN
+        CONV_TAC FRAG_MODULE;
+        ALL_TAC] THEN
+      SUBGOAL_THEN
+       `map_frag fa (n - &1) (map_frag dU n
+          (tensor_frag q m (tensor_frag p s (frag_of b) (frag_of x))
+             (frag_of (Abar l)))) = frag_0`
+        SUBST1_TAC THENL
+       [DISJ_CASES_THEN2 SUBST_ALL_TAC
+         (X_CHOOSE_THEN `h:graded_generator` (X_CHOOSE_THEN
+            `t:graded_generator list` SUBST_ALL_TAC))
+         (ISPEC `l:graded_generator list` list_CASES) THENL
+         [FIRST_X_ASSUM((fun th -> REWRITE_TAC[MP th (REFL `Abar []`)])
+            o check (fun th -> is_imp(concl th) &&
+              can (find_term ((=) `dU:linear_map`)) (concl th))) THEN
+          REWRITE_TAC[MAP_FRAG_CLAUSES];
+          ALL_TAC] THEN
+        X_CHOOSE_THEN `d:int` (X_CHOOSE_THEN `a:generator`
+          SUBST_ALL_TAC)
+          (ISPEC `h:graded_generator`
+             (CONJUNCT1(CONJUNCT2 generator_CASES))) THEN
+        FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP
+          VERTICAL_BAR_CONS o check
+          (fun th -> can (term_match [] `complex_member (vertical_bar A)
+                            m (Abar (CONS (Deg d a) t))`)
+                              (concl th))) THEN
+        FIRST_X_ASSUM((fun th -> REWRITE_TAC[MATCH_MP th
+          (REFL `Abar (CONS (Deg d a) t)`)]) o check (fun th ->
+            is_forall(concl th) &&
+            can (find_term ((=) `dU:linear_map`)) (concl th))) THEN
+        REWRITE_TAC[MAP_FRAG_CMUL] THEN
+        SUBGOAL_THEN `~(s + d = &0)` (fun th -> SIMP_TAC[fa0; th;
+          FRAG_MODULE `frag_cmul c frag_0:generator
+            frag = frag_0`]) THEN
+        MAP_EVERY UNDISCH_TAC [`&1 <= d`; `&0 <= s`] THEN INT_ARITH_TAC;
+        ALL_TAC] THEN
+      SUBGOAL_THEN
+       `map_frag fa (n - &1) (tensor_frag (q - &1) m
+          (tensor_frag p (s - &1) (frag_of b)
+             (SND (complex_of A) s (frag_of x)))
+          (frag_of (Abar l))) = frag_0`
+        SUBST1_TAC THENL
+       [ASM_CASES_TAC `s = &1 /\ m = &0` THENL
+         [FIRST_X_ASSUM(CONJUNCTS_THEN SUBST_ALL_TAC) THEN
+          MP_TAC(ISPECL [`A:chain_complex`; `frag_of (x:generator)`]
+            DEGREE_ONE_CYCLES_CARRIER) THEN
+          ASM_REWRITE_TAC[FRAG_OF_CARRIER] THEN
+            DISCH_THEN SUBST1_TAC THEN
+          REWRITE_TAC[TENSOR_FRAG_CLAUSES; MAP_FRAG_CLAUSES];
+          MATCH_MP_TAC fa0 THEN
+          UNDISCH_TAC `~(s = &1 /\ m = &0)` THEN INT_ARITH_TAC];
+        ALL_TAC] THEN
+      SUBGOAL_THEN `~(m - &1 = &0)` ASSUME_TAC THENL
+       [UNDISCH_TAC `~(m = &1)` THEN INT_ARITH_TAC; ALL_TAC] THEN
+      ASM_SIMP_TAC[fa0; SND_COMPLEX_OF_CLAUSES] THEN
+      CONV_TAC FRAG_MODULE;
+      (* D g_a = g_a d *)
+      MAP_EVERY X_GEN_TAC [`n:int`; `y:generator`] THEN DISCH_TAC THEN
+      USE_THEN "dut" (MP_TAC o SPECL [`n:int`; `n:int`; `&0`; `n:int`;
+        `&0`; `y:generator`; `e:generator`; `Abar []`]) THEN
+      ANTS_TAC THENL
+        [ASM_REWRITE_TAC[INT_ADD_RID]; DISCH_THEN SUBST1_TAC]
+      THEN
+      USE_THEN "dU" (MP_TAC o SPECL [`n:int`; `n:int`; `&0`; `n:int`;
+        `&0`; `y:generator`; `e:generator`; `Abar []`]) THEN
+      ANTS_TAC THENL [ASM_REWRITE_TAC[INT_ADD_RID]; ALL_TAC] THEN
+      DISCH_THEN(MP_TAC o CONJUNCT1) THEN REWRITE_TAC[] THEN
+      DISCH_THEN SUBST1_TAC THEN
+      ASM_REWRITE_TAC[TENSOR_FRAG_CLAUSES] THEN CONV_TAC FRAG_MODULE;
+      (* D h_a + h_a D = 1 - g_a f_a *)
+      SUBGOAL_THEN
+       `!n t. complex_member UU n t
+              ==> frag_add (SND (complex_of ut) (n + &1)
+                             (map_frag ha n (frag_of t)))
+                    (map_frag ha (n - &1)
+                       (SND (complex_of ut) n (frag_of t))) =
+                  frag_sub (frag_of t)
+                    (tensor_frag n (&0)
+                       (tensor_frag n (&0) (map_frag fa n (frag_of t))
+                          (frag_of e))
+                       (frag_of (Abar [])))`
+        (LABEL_TAC "hgen") THENL
+       [USE_THEN "gens" (MATCH_MP_TAC o BETA_RULE o SPEC
+          `\n y. frag_add (SND (complex_of ut) (n + &1)
+            (map_frag ha n y))
+                   (map_frag ha (n - &1) (SND (complex_of ut) n y)) =
+                 frag_sub y
+                   (tensor_frag n (&0)
+                      (tensor_frag n (&0) (map_frag fa n y) (frag_of e))
+                      (frag_of (Abar [])))`) THEN
+        REPEAT STRIP_TAC THEN
+        USE_THEN "dut" (MP_TAC o SPECL [`n:int`; `q:int`;
+          `m:int`; `p:int`;
+          `s:int`; `b:generator`; `x:generator`; `u:generator`]) THEN
+        ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+        USE_THEN "dU" (MP_TAC o SPECL [`n:int`; `q:int`;
+          `m:int`; `p:int`;
+          `s:int`; `b:generator`; `x:generator`; `u:generator`]) THEN
+        ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+        CLASSIFYING_LEFT_PARTS_TAC THEN
+        REWRITE_TAC[MAP_FRAG_CLAUSES] THEN
+        ASM_CASES_TAC `s > &0` THENL
+         [SUBGOAL_THEN `~(s = &0)` ASSUME_TAC THENL
+           [UNDISCH_TAC `s > &0` THEN INT_ARITH_TAC; ALL_TAC] THEN
+          SUBGOAL_THEN
+           `complex_member (vertical_bar A) (&1 + s + m)
+              (Abar (CONS (Deg s x) l))`
+            ASSUME_TAC THENL
+           [ONCE_REWRITE_TAC[INT_ARITH `&1 + s + m = s + &1 + m`] THEN
+            MATCH_MP_TAC VERTICAL_BAR_CONS_MEMBER THEN
+              ASM_REWRITE_TAC[] THEN
+            UNDISCH_TAC `s > &0` THEN INT_ARITH_TAC;
+            ALL_TAC] THEN
+          SIMP_TAC([fa0; ha1; ASSUME `~(s = &0)`; ASSUME `s > &0`;
+            SND_COMPLEX_OF_CLAUSES; bp1] @ tfl) THEN
+          USE_THEN "dut" (MP_TAC o SPECL [`n + &1`; `p:int`;
+            `&1 + s + m`;
+            `p:int`; `&0`; `b:generator`; `e:generator`;
+            `Abar (CONS (Deg s x) l)`]) THEN
+          ANTS_TAC THENL
+           [ASM_REWRITE_TAC[INT_ADD_RID] THEN
+            MAP_EVERY UNDISCH_TAC [`q + m:int = n`;
+              `p + s:int = q`] THEN
+            INT_ARITH_TAC;
+            DISCH_THEN SUBST1_TAC] THEN
+          USE_THEN "dU" (MP_TAC o SPECL [`n + &1`; `p:int`;
+            `&1 + s + m`;
+            `p:int`; `&0`; `b:generator`; `e:generator`;
+            `Abar (CONS (Deg s x) l)`]) THEN
+          ANTS_TAC THENL
+           [ASM_REWRITE_TAC[INT_ADD_RID] THEN
+            MAP_EVERY UNDISCH_TAC [`q + m:int = n`;
+              `p + s:int = q`] THEN
+            INT_ARITH_TAC;
+            DISCH_THEN(MP_TAC o SPECL [`s:int`; `x:generator`;
+              `l:graded_generator list`] o CONJUNCT2) THEN
+            REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC] THEN
+          FIRST_ASSUM(MP_TAC o SPECL [`&1 + s + m`; `s:int`;
+            `x:generator`;
+            `l:graded_generator list`] o check (fun th ->
+            can (find_term ((=) `bar_multiply`)) (concl th) &&
+            can (find_term ((=) `BB:chain_complex`)) (concl th))) THEN
+          DISCH_THEN(MP_TAC o CONJUNCT2) THEN
+          REWRITE_TAC[ASSUME `complex_member (vertical_bar A)
+            (&1 + s + m)
+            (Abar (CONS (Deg s x) l))`] THEN
+          DISCH_THEN SUBST1_TAC THEN
+          FIRST_ASSUM(MP_TAC o SPECL [`s:int`;
+            `frag_of (x:generator)`] o
+            check (fun th -> can (find_term ((=) `mu:linear_map`))
+              (concl th) && can (find_term ((=) `&0 + q`))
+                (concl th))) THEN
+          REWRITE_TAC[FRAG_OF_CARRIER; ASSUME `complex_member
+            A s x`] THEN
+          DISCH_THEN SUBST1_TAC THEN
+          SUBGOAL_THEN
+           `map_frag ha (n - &1) (tensor_frag (q - &1) m
+              (tensor_frag p (s - &1) (frag_of b)
+                 (SND (complex_of A) s (frag_of x)))
+              (frag_of (Abar l))) =
+            frag_cmul (sign_power p)
+              (tensor_frag p (&1 + (s - &1) + m)
+                 (tensor_frag p (&0) (frag_of b) (frag_of e))
+                 (bar_prefix_frag (s - &1)
+                    (SND (complex_of A) s (frag_of x))
+                    (frag_of (Abar l))))`
+            SUBST1_TAC THENL
+           [ASM_CASES_TAC `s - &1 > &0` THENL
+             [MATCH_MP_TAC ha1 THEN FIRST_ASSUM ACCEPT_TAC;
+              SUBGOAL_THEN `s = &1` SUBST_ALL_TAC THENL
+               [MAP_EVERY UNDISCH_TAC [`s > &0`; `~(s - &1 > &0)`] THEN
+                INT_ARITH_TAC;
+                ALL_TAC] THEN
+              MP_TAC(ISPECL [`A:chain_complex`; `frag_of (x:generator)`]
+                DEGREE_ONE_CYCLES_CARRIER) THEN
+              ASM_REWRITE_TAC[FRAG_OF_CARRIER] THEN
+                DISCH_THEN SUBST1_TAC
+              THEN REWRITE_TAC(MAP_FRAG_CLAUSES :: tfl @ bpl) THEN
+              CONV_TAC FRAG_MODULE];
+            ALL_TAC] THEN
+          ASM_REWRITE_TAC(tfl @ bpl) THEN
+          DISJ_CASES_THEN2 SUBST_ALL_TAC
+           (X_CHOOSE_THEN `h:graded_generator` (X_CHOOSE_THEN
+              `t:graded_generator list` SUBST_ALL_TAC))
+           (ISPEC `l:graded_generator list` list_CASES) THENL
+           [FIRST_X_ASSUM((fun th -> REWRITE_TAC[MP th (REFL
+             `Abar []`)])
+              o check (fun th -> is_imp(concl th) &&
+                can (find_term ((=) `dU:linear_map`)) (concl th))) THEN
+            REWRITE_TAC(MAP_FRAG_CLAUSES ::
+              BAR_MULTIPLY_CLAUSES :: tfl @
+              bpl) THEN
+            FIRST_X_ASSUM(MP_TAC o check (fun th ->
+              concl th = `bar_word_degree [] = m`)) THEN
+            REWRITE_TAC[BAR_WORD_DEGREE_CLAUSES] THEN
+            DISCH_THEN(SUBST_ALL_TAC o SYM) THEN
+            REWRITE_TAC(ASSUME `SND (complex_of BB) (&0)
+              (frag_of (Abar []))
+              = frag_0` :: tfl @ bpl) THEN
+            FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o check (fun th ->
+              concl th = `p + s:int = q`)) THEN
+            CLASSIFYING_LEFT_FINISH_TAC;
+            X_CHOOSE_THEN `d:int` (X_CHOOSE_THEN `a:generator`
+              SUBST_ALL_TAC) (ISPEC `h:graded_generator`
+                (CONJUNCT1(CONJUNCT2 generator_CASES))) THEN
+            FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VERTICAL_BAR_CONS o
+              check (fun th -> concl th = `complex_member
+                (vertical_bar A)
+                m (Abar (CONS (Deg d a) t))`)) THEN
+            FIRST_X_ASSUM((fun th -> REWRITE_TAC[MATCH_MP th
+              (REFL `Abar (CONS (Deg d a) t)`)]) o check (fun th ->
+                is_forall(concl th) &&
+                can (find_term ((=) `dU:linear_map`)) (concl th))) THEN
+            SUBGOAL_THEN `s + d > &0` ASSUME_TAC THENL
+             [MAP_EVERY UNDISCH_TAC [`&1 <= d`; `s > &0`] THEN
+              INT_ARITH_TAC;
+              ALL_TAC] THEN
+            SIMP_TAC(ASSUME `s + d > &0` :: ha1 :: MAP_FRAG_CLAUSES ::
+              BAR_MULTIPLY_CLAUSES :: tfl @ bpl) THEN
+            FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+              concl th = `m = d + &1 + bar_word_degree t`)) THEN
+            FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o check (fun th ->
+              concl th = `p + s:int = q`)) THEN
+            CLASSIFYING_LEFT_FINISH_TAC];
+          SUBGOAL_THEN `s = &0` SUBST_ALL_TAC THENL
+           [MAP_EVERY UNDISCH_TAC [`~(s > &0)`; `&0 <= s`] THEN
+            INT_ARITH_TAC;
+            ALL_TAC] THEN
+          FIRST_X_ASSUM(MP_TAC o check (fun th ->
+            concl th = `complex_member A (&0) x`)) THEN
+          REWRITE_TAC[ASSUME `!x. complex_member A (&0) x
+            <=> x = e`] THEN
+          DISCH_THEN SUBST_ALL_TAC THEN
+          SIMP_TAC([ha0; INT_ARITH `~(&0 > &0)`;
+            INT_ARITH `~(&0 - &1 > &0)`; SND_COMPLEX_OF_CLAUSES;
+            MAP_FRAG_CLAUSES] @ tfl) THEN
+          FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o check (fun th ->
+            concl th = `q + m:int = n`)) THEN
+          FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o check (fun th ->
+            concl th = `p + &0:int = q`)) THEN
+          DISJ_CASES_THEN2 SUBST_ALL_TAC
+           (X_CHOOSE_THEN `h:graded_generator` (X_CHOOSE_THEN
+              `t:graded_generator list` SUBST_ALL_TAC))
+           (ISPEC `l:graded_generator list` list_CASES) THENL
+           [FIRST_X_ASSUM((fun th -> REWRITE_TAC[MP th (REFL
+             `Abar []`)])
+              o check (fun th -> is_imp(concl th) &&
+                can (find_term ((=) `dU:linear_map`)) (concl th))) THEN
+            FIRST_X_ASSUM(MP_TAC o check (fun th ->
+              concl th = `bar_word_degree [] = m`)) THEN
+            REWRITE_TAC[BAR_WORD_DEGREE_CLAUSES] THEN
+            DISCH_THEN(SUBST_ALL_TAC o SYM) THEN
+            REWRITE_TAC([fa1; MAP_FRAG_CLAUSES;
+              SND_COMPLEX_OF_CLAUSES] @
+              tfl) THEN
+            CLASSIFYING_LEFT_FINISH_TAC;
+            X_CHOOSE_THEN `d:int` (X_CHOOSE_THEN `a:generator`
+              SUBST_ALL_TAC) (ISPEC `h:graded_generator`
+                (CONJUNCT1(CONJUNCT2 generator_CASES))) THEN
+            FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP VERTICAL_BAR_CONS o
+              check (fun th -> concl th = `complex_member
+                (vertical_bar A)
+                m (Abar (CONS (Deg d a) t))`)) THEN
+            FIRST_X_ASSUM((fun th -> REWRITE_TAC[MATCH_MP th
+              (REFL `Abar (CONS (Deg d a) t)`)]) o check (fun th ->
+                is_forall(concl th) &&
+                can (find_term ((=) `dU:linear_map`)) (concl th))) THEN
+            FIRST_ASSUM(MP_TAC o SPECL [`d:int`;
+              `frag_of (a:generator)`] o
+              check (fun th -> can (find_term ((=) `mu:linear_map`))
+                (concl th) && can (find_term ((=) `&0 + q`))
+                  (concl th)))
+            THEN
+            REWRITE_TAC[ASSUME `frag_of a IN
+              group_carrier (FST (complex_of A) d)`] THEN
+            DISCH_THEN SUBST1_TAC THEN
+            MP_TAC(MATCH_MP (ASSUME `!n w. complex_member
+              (vertical_bar A) n w
+                                 ==> &0 <= n /\ ~(n = &1)`)
+              (ASSUME `complex_member (vertical_bar A)
+                (bar_word_degree t)
+                 (Abar t)`)) THEN
+            STRIP_TAC THEN
+            SUBGOAL_THEN `&0 + d > &0
+              /\ ~(m = &0)` STRIP_ASSUME_TAC THENL
+             [MAP_EVERY UNDISCH_TAC [`&1 <= d`;
+               `&0 <= bar_word_degree t`;
+                `m = d + &1 + bar_word_degree t`] THEN INT_ARITH_TAC;
+              ALL_TAC] THEN
+            SIMP_TAC([ASSUME `&0 + d > &0`;
+              ASSUME `~(m = &0)`; ha1; fa0;
+              MAP_FRAG_CLAUSES; SND_COMPLEX_OF_CLAUSES;
+                bp1] @ tfl @ bpl)
+            THEN
+            FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+              concl th = `m = d + &1 + bar_word_degree t`)) THEN
+            CLASSIFYING_LEFT_FINISH_TAC]];
+        REPEAT STRIP_TAC THEN
+        MP_TAC(ISPECL
+         [`\x. frag_add (SND (complex_of ut) (n + &1) (map_frag ha n x))
+                 (map_frag ha (n - &1) (SND (complex_of ut) n x))`;
+          `\x. frag_sub x (tensor_frag n (&0)
+                 (tensor_frag n (&0) (map_frag fa n x) (frag_of e))
+                 (frag_of (Abar [])))`;
+          `{g | complex_member UU n g}`; `x:generator frag`]
+          FRAG_SUB_LINEAR_EQ) THEN
+        BETA_TAC THEN DISCH_THEN MATCH_MP_TAC THEN
+        REWRITE_TAC(IN_ELIM_THM :: MAP_FRAG_CLAUSES ::
+          SND_COMPLEX_OF_CLAUSES :: tfl) THEN
+        REPEAT CONJ_TAC THENL
+         [REPEAT GEN_TAC THEN CONV_TAC FRAG_MODULE;
+          REPEAT GEN_TAC THEN CONV_TAC FRAG_MODULE;
+          USE_THEN "hgen" (MATCH_ACCEPT_TAC o SPEC `n:int`);
+          UNDISCH_TAC `x IN group_carrier (FST (complex_of UU) n)` THEN
+          REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM]]];
+      (* f_a h_a = 0 *)
+      SUBGOAL_THEN
+       `!n t. complex_member UU n t
+              ==> map_frag fa (n + &1) (map_frag ha n (frag_of t)) =
+                  frag_0`
+        ASSUME_TAC THENL
+       [USE_THEN "gens" (MATCH_MP_TAC o BETA_RULE o SPEC
+          `\n y. map_frag fa (n + &1) (map_frag ha n y) = frag_0`) THEN
+        REPEAT STRIP_TAC THEN CLASSIFYING_LEFT_PARTS_TAC THEN
+        ASM_CASES_TAC `s > &0` THENL
+         [SUBGOAL_THEN `~(&1 + s + m = &0)` ASSUME_TAC THENL
+           [MAP_EVERY UNDISCH_TAC [`s > &0`; `&0 <= m`] THEN
+            INT_ARITH_TAC;
+            ALL_TAC] THEN
+          ASM_SIMP_TAC[ha1; MAP_FRAG_CMUL; fa0] THEN
+          CONV_TAC FRAG_MODULE;
+          ASM_SIMP_TAC[ha0; MAP_FRAG_CLAUSES]];
+        GEN_TAC THEN MATCH_MP_TAC COMPLEX_CARRIER_INDUCT THEN
+        ASM_SIMP_TAC[MAP_FRAG_CLAUSES] THEN
+        REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+        CONV_TAC FRAG_MODULE];
+      (* h_a g_a = 0 *)
+      REPEAT STRIP_TAC THEN MATCH_MP_TAC ha0 THEN INT_ARITH_TAC;
+      (* h_a h_a = 0 *)
+      SUBGOAL_THEN
+       `!n t. complex_member UU n t
+              ==> map_frag ha (n + &1) (map_frag ha n (frag_of t)) =
+                  frag_0`
+        ASSUME_TAC THENL
+       [USE_THEN "gens" (MATCH_MP_TAC o BETA_RULE o SPEC
+          `\n y. map_frag ha (n + &1) (map_frag ha n y) = frag_0`) THEN
+        REPEAT STRIP_TAC THEN CLASSIFYING_LEFT_PARTS_TAC THEN
+        ASM_CASES_TAC `s > &0` THENL
+         [ASM_SIMP_TAC[ha1; MAP_FRAG_CMUL; ha0; INT_ARITH `~(&0 > &0)`]
+          THEN CONV_TAC FRAG_MODULE;
+          ASM_SIMP_TAC[ha0; MAP_FRAG_CLAUSES]];
+        GEN_TAC THEN MATCH_MP_TAC COMPLEX_CARRIER_INDUCT THEN
+        ASM_SIMP_TAC[MAP_FRAG_CLAUSES] THEN
+        REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+        CONV_TAC FRAG_MODULE]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!n x. complex_member ut n x
+          ==> chain_of (differential hat n x) =
+              frag_add (chain_of (differential ut n x))
+                (chain_of (apply_map_generator Da n x))`
+    ASSUME_TAC THENL
+   [SUBGOAL_THEN `!n. map_frag dT n = map_frag dU n` ASSUME_TAC THENL
+     [MAP_EVERY EXPAND_TAC ["dT"; "dU"] THEN
+      REWRITE_TAC[bar_twisting_perturbation; LET_DEF; LET_END_DEF;
+        MAP_ON_GENERATORS_PARTS];
+      ALL_TAC] THEN
+    REPEAT STRIP_TAC THEN
+    REWRITE_TAC[GSYM SND_COMPLEX_OF_GENERATOR] THEN
+    SUBGOAL_THEN `chain_of (apply_map_generator Da n x) =
+                  map_frag Da n (frag_of x)` SUBST1_TAC THENL
+     [REWRITE_TAC[map_frag; FRAG_EXTEND_OF]; ALL_TAC] THEN
+    FIRST_X_ASSUM(MP_TAC o MATCH_MP (ASSUME
+     `!n t. complex_member ut n t ==>
+          ?q m p s b x u.
+            t = Tnpr (Deg q (Tnpr (Deg p b) (Deg s x))) (Deg m u) /\
+            q + m = n /\ p + s = q /\ complex_member CW p b /\
+            complex_member A s x
+              /\ complex_member (vertical_bar A) m u`))
+    THEN
+    REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [`q:int`; `m:int`; `p:int`; `s:int`;
+      `b:generator`; `y:generator`; `u:generator`] THEN
+    STRIP_TAC THEN FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+      lhs(concl th) = `x:generator`)) THEN
+    FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o check (fun th ->
+      concl th = `q + m:int = n`)) THEN
+    REWRITE_TAC[GSYM(CONJUNCT1 TENSOR_FRAG_CLAUSES)] THEN
+    USE_THEN "carr" (MP_TAC o SPECL [`q:int`; `m:int`; `p:int`; `s:int`;
+      `b:generator`; `y:generator`; `u:generator`]) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+    MAP_EVERY (fun (l,
+      t) -> USE_THEN l (fun th -> REWRITE_TAC[MATCH_MP th
+      (ASSUME t)]))
+     ["put", `tensor_frag q m (tensor_frag p s (frag_of b) (frag_of y))
+        (frag_of u) IN group_carrier (FST (complex_of UU) (q + m))`;
+      "pht", `tensor_frag q m (tensor_frag p s (frag_of b) (frag_of y))
+        (frag_of u) IN group_carrier (FST (complex_of UU)
+          (q + m))`] THEN
+    MAP_EVERY (fun (c,th) ->
+      MP_TAC(ISPECL [c; `BB:chain_complex`; `q + m:int`;
+        `q:int`; `m:int`; `tensor_frag p s (frag_of b) (frag_of y)`;
+        `frag_of (u:generator)`] TENSOR_DIFFERENTIAL_AT) THEN
+      ANTS_TAC THENL
+       [REPEAT CONJ_TAC THEN TRY(FIRST_ASSUM ACCEPT_TAC) THEN
+        USE_THEN "cars" (fun th -> REWRITE_TAC[th]) THEN
+        FIRST_ASSUM ACCEPT_TAC;
+        REWRITE_TAC[th] THEN DISCH_THEN SUBST1_TAC])
+     [`M:chain_complex`, ASSUME `tensor_product M BB = UU`;
+      `Mt:chain_complex`, ASSUME `tensor_product Mt BB = TU`] THEN
+    USE_THEN "pmt" (fun th -> REWRITE_TAC[MATCH_MP th (ASSUME
+      `tensor_frag p s (frag_of b) (frag_of y) IN
+       group_carrier (FST (complex_of M) q)`)]) THEN
+    FIRST_X_ASSUM((fun th -> REWRITE_TAC[MATCH_MP th (CONJ (ASSUME
+      `tensor_frag p s (frag_of b) (frag_of y) IN
+       group_carrier (FST (complex_of M) q)`) (ASSUME
+      `frag_of u IN group_carrier (FST (complex_of BB) m)`))]) o check
+      (fun th -> can (find_term ((=) `Da:linear_map`)) (concl th))) THEN
+    ASM_REWRITE_TAC[] THEN
+    REWRITE_TAC[TENSOR_FRAG_CLAUSES] THEN CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  MATCH_MP_TAC VALID_SPECIAL_PERTURBATION_LEMMA_2 THEN
+  ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+   [FIRST_X_ASSUM(MP_TAC o check (fun th -> concl th =
+      `valid_reduction (Rdct ut CW fa ga ha)`)) THEN
+    REWRITE_TAC[valid_reduction] THEN STRIP_TAC THEN
+    REWRITE_TAC[valid_perturbation] THEN ASM_REWRITE_TAC[] THEN
+    CONJ_TAC THENL
+     [(* hat has the differential of the perturbed complex of ut and
+         Delta_a, so that one is valid *)
+      SUBGOAL_THEN
+       `!n x. x IN group_carrier (FST (complex_of UU) n)
+              ==> SND (complex_of (perturbed_complex ut Da)) n x =
+                  SND (complex_of hat) n x`
+        (LABEL_TAC "phd") THENL
+       [REPEAT STRIP_TAC THEN
+        SUBGOAL_THEN `x IN group_carrier (FST (complex_of ut) n)`
+          ASSUME_TAC THENL
+         [USE_THEN "cars" (fun th -> ASM_REWRITE_TAC[th]); ALL_TAC] THEN
+        MP_TAC(ISPECL [`ut:chain_complex`; `hat:chain_complex`;
+          `Da:linear_map`; `n:int`; `x:generator frag`]
+          PERTURBED_DIFFERENTIAL) THEN
+        ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+        MATCH_MP_TAC PERTURBED_DIFFERENTIAL THEN
+        MP_TAC(ISPECL [`ut:chain_complex`; `Da:linear_map`]
+          PERTURBED_COMPLEX_PARTS) THEN
+        ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_SIMP_TAC[];
+        ALL_TAC] THEN
+      MATCH_MP_TAC VALID_PERTURBED_COMPLEX THEN ASM_REWRITE_TAC[] THEN
+      USE_THEN "cars" (fun th -> REWRITE_TAC[th]) THEN
+      REPEAT STRIP_TAC THEN
+      MP_TAC(ISPECL [`hat:chain_complex`; `n:int`; `x:generator frag`]
+        COMPLEX_DIFFERENTIAL_CARRIER) THEN
+      USE_THEN "cars" (fun th -> REWRITE_TAC[th]) THEN
+      ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+      USE_THEN "phd" (fun th -> REWRITE_TAC[MATCH_MP th (ASSUME
+        `x IN group_carrier (FST (complex_of UU) n)`)] THEN
+        REWRITE_TAC[MATCH_MP th (ASSUME
+        `SND (complex_of hat) n x IN
+         group_carrier (FST (complex_of UU) (n - &1))`)]) THEN
+      FIRST_ASSUM ACCEPT_TAC;
+      ALL_TAC] THEN
+    (* the bound: Delta_a lowers the left left filtration by two and h_a
+       keeps it *)
+    SUBGOAL_THEN
+     `!f k. (!n q m p s b x u.
+               q + m = n /\ p + s = q /\ complex_member CW p b /\
+               complex_member A s x
+                 /\ complex_member (vertical_bar A) m u
+               ==> map_frag f n (tensor_frag q m (tensor_frag p s
+                     (frag_of b) (frag_of x)) (frag_of u)) IN
+                   left_left_filtration (p + k))
+            ==> !n j y. y IN group_carrier (FST (complex_of UU) n) /\
+                        y IN left_left_filtration j
+                        ==>
+                          map_frag f n
+                          y IN left_left_filtration (j + k)`
+      (LABEL_TAC "llf") THENL
+     [REPEAT STRIP_TAC THEN REWRITE_TAC[map_frag] THEN
+      MATCH_MP_TAC(el 4 (CONJUNCTS LEFT_LEFT_FILTRATION_CLOSED)) THEN
+      X_GEN_TAC `t:generator` THEN DISCH_TAC THEN
+      SUBGOAL_THEN `complex_member UU n t` ASSUME_TAC THENL
+       [UNDISCH_TAC `y IN group_carrier (FST (complex_of UU) n)` THEN
+        REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM; SUBSET] THEN
+        DISCH_THEN MATCH_MP_TAC THEN FIRST_ASSUM ACCEPT_TAC;
+        ALL_TAC] THEN
+      SUBGOAL_THEN `?q p b y r v. t = Tnpr (Deg q (Tnpr (Deg p b) y))
+                      (Deg r v) /\ p <= j` MP_TAC THENL
+       [UNDISCH_TAC `y IN left_left_filtration j` THEN
+        REWRITE_TAC[left_left_filtration; IN_ELIM_THM] THEN
+        DISCH_THEN MATCH_MP_TAC THEN FIRST_ASSUM ACCEPT_TAC;
+        ALL_TAC] THEN
+      FIRST_X_ASSUM(MP_TAC o MATCH_MP (ASSUME
+       `!n t. complex_member ut n t ==>
+            ?q m p s b x u.
+              t = Tnpr (Deg q (Tnpr (Deg p b) (Deg s x))) (Deg m u) /\
+              q + m = n /\ p + s = q /\ complex_member CW p b /\
+              complex_member A s x
+                /\ complex_member (vertical_bar A) m u`) o
+        REWRITE_RULE[GSYM(ASSUME `complex_member
+          ut = complex_member UU`)])
+      THEN
+      REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+      MAP_EVERY X_GEN_TAC [`q:int`; `m:int`; `p:int`; `s:int`;
+        `b:generator`; `x:generator`; `u:generator`] THEN
+      STRIP_TAC THEN FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+        lhs(concl th) = `t:generator`)) THEN
+      REWRITE_TAC[injectivity "generator";
+        injectivity "graded_generator";
+        LEFT_IMP_EXISTS_THM] THEN
+      MAP_EVERY X_GEN_TAC [`q1:int`; `p1:int`; `b1:generator`;
+        `y1:graded_generator`; `r1:int`; `v1:generator`] THEN
+      STRIP_TAC THEN
+      FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o check (fun th ->
+        concl th = `q + m:int = n`)) THEN
+      REWRITE_TAC[GSYM MAP_FRAG_GENERATOR;
+        GSYM(CONJUNCT1 TENSOR_FRAG_CLAUSES)] THEN
+      MATCH_MP_TAC(el 3 (CONJUNCTS LEFT_LEFT_FILTRATION_CLOSED)) THEN
+      EXISTS_TAC `p + k:int` THEN
+      CONJ_TAC THENL
+       [MAP_EVERY UNDISCH_TAC [`p:int = p1`; `p1:int <= j`] THEN
+        INT_ARITH_TAC;
+        ALL_TAC] THEN
+      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     `!n j y. y IN group_carrier (FST (complex_of UU) n) /\
+              y IN left_left_filtration j
+              ==> map_frag ha (n - &1) (map_frag Da n y) IN
+                  left_left_filtration (j - &2) /\
+                  map_frag ha (n - &1) (map_frag Da n y) IN
+                  group_carrier (FST (complex_of UU) n)`
+      ASSUME_TAC THENL
+     [REPEAT GEN_TAC THEN STRIP_TAC THEN
+      SUBGOAL_THEN
+       `map_frag Da n y IN left_left_filtration (j + -- &2) /\
+        map_frag Da n y IN group_carrier (FST (complex_of UU) (n - &1))`
+        STRIP_ASSUME_TAC THENL
+       [CONJ_TAC THENL
+         [USE_THEN "llf" (MP_TAC o SPECL [`Da:linear_map`;
+           `-- &2`]) THEN
+          MATCH_MP_TAC(TAUT `p /\ (q ==> r) ==> (p ==> q) ==> r`) THEN
+          CONJ_TAC THENL
+           [ALL_TAC; DISCH_THEN MATCH_MP_TAC THEN
+             ASM_REWRITE_TAC[]] THEN
+          REPEAT STRIP_TAC THEN
+          USE_THEN "carr" (MP_TAC o SPECL [`q:int`; `m:int`; `p:int`;
+            `s:int`; `b:generator`; `x:generator`; `u:generator`]) THEN
+          ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+          FIRST_ASSUM((fun th -> REWRITE_TAC[MATCH_MP th (CONJ (ASSUME
+            `tensor_frag p s (frag_of b) (frag_of x) IN
+             group_carrier (FST (complex_of M) q)`) (ASSUME
+            `frag_of u IN group_carrier (FST (complex_of BB) m)`))]) o
+            check (fun th -> can (find_term ((=) `Da:linear_map`))
+              (concl th) && is_forall(concl th))) THEN
+          MATCH_MP_TAC TENSOR_FRAG_LEFT_LEFT_FILTRATION THEN
+          REWRITE_TAC[INT_ARITH `p + -- &2 = p - &2`] THEN
+          FIRST_X_ASSUM MATCH_MP_TAC THEN
+          ASM_REWRITE_TAC[TENSOR_FRAG_LEFT_FILTRATION];
+          MP_TAC(ISPECL [`Da:linear_map`; `ut:chain_complex`;
+            `ut:chain_complex`; `n:int`; `y:generator frag`]
+            MAP_FRAG_CARRIER_ENDS) THEN
+          USE_THEN "cars" (fun th -> ASM_REWRITE_TAC[th]) THEN
+          REWRITE_TAC[INT_ARITH `n + -- &1 = n - &1`]];
+        ALL_TAC] THEN
+      CONJ_TAC THENL
+       [REWRITE_TAC[INT_ARITH `j - &2 = (j + -- &2) + &0`] THEN
+        USE_THEN "llf" (MP_TAC o SPECL [`ha:linear_map`; `&0`]) THEN
+        MATCH_MP_TAC(TAUT `p /\ (q ==> r) ==> (p ==> q) ==> r`) THEN
+        CONJ_TAC THENL
+         [ALL_TAC; DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[]] THEN
+        REPEAT STRIP_TAC THEN
+        REWRITE_TAC[INT_ADD_RID] THEN
+        ASM_CASES_TAC `s > &0` THEN ASM_SIMP_TAC[] THEN
+        SIMP_TAC[LEFT_LEFT_FILTRATION_CLOSED;
+          TENSOR_FRAG_LEFT_LEFT_FILTRATION;
+            TENSOR_FRAG_LEFT_FILTRATION];
+        MP_TAC(ISPECL [`ha:linear_map`; `ut:chain_complex`;
+          `ut:chain_complex`; `n - &1`; `map_frag Da n y`]
+          MAP_FRAG_CARRIER_ENDS) THEN
+        USE_THEN "cars" (fun th -> ASM_REWRITE_TAC[th]) THEN
+        REWRITE_TAC[INT_ARITH `n - &1 + &1 = n`]];
+      ALL_TAC] THEN
+    MAP_EVERY X_GEN_TAC [`n:int`; `t:generator`] THEN DISCH_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o MATCH_MP (ASSUME
+     `!n t. complex_member ut n t ==>
+          ?q m p s b x u.
+            t = Tnpr (Deg q (Tnpr (Deg p b) (Deg s x))) (Deg m u) /\
+            q + m = n /\ p + s = q /\ complex_member CW p b /\
+            complex_member A s x
+              /\ complex_member (vertical_bar A) m u`) o
+      REWRITE_RULE[GSYM(ASSUME `complex_member
+        ut = complex_member UU`)])
+    THEN
+    REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [`q:int`; `m:int`; `p:int`; `s:int`;
+      `b:generator`; `x:generator`; `u:generator`] THEN
+    STRIP_TAC THEN FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+      lhs(concl th) = `t:generator`)) THEN
+    REWRITE_TAC[left_left_degree_bound] THEN CONV_TAC(TOP_DEPTH_CONV
+      MATCH_CONV) THEN
+    SUBGOAL_THEN `&0 <= p` ASSUME_TAC THENL
+     [FIRST_X_ASSUM(MATCH_MP_TAC o check (fun th ->
+        concl th = `!p b. complex_member CW p b ==> &0 <= p`)) THEN
+      EXISTS_TAC `b:generator` THEN ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    CONJ_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+    ABBREV_TAC `y0 = frag_of (Tnpr (Deg q (Tnpr (Deg p b) (Deg s x)))
+      (Deg m u))` THEN
+    SUBGOAL_THEN
+     `!k. ITER k (\y. map_frag ha (n - &1) (map_frag Da n y)) y0 IN
+          group_carrier (FST (complex_of UU) n) /\
+          ITER k (\y. map_frag ha (n - &1) (map_frag Da n y)) y0 IN
+          left_left_filtration (p - &2 * &k)`
+      ASSUME_TAC THENL
+     [INDUCT_TAC THEN REWRITE_TAC[ITER] THENL
+       [EXPAND_TAC "y0" THEN
+        REWRITE_TAC[GSYM(CONJUNCT1 TENSOR_FRAG_CLAUSES)] THEN
+        USE_THEN "carr" (MP_TAC o SPECL [`q:int`; `m:int`; `p:int`;
+          `s:int`; `b:generator`; `x:generator`; `u:generator`]) THEN
+        ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+        FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o check (fun th ->
+          concl th = `q + m:int = n`)) THEN
+        ASM_REWRITE_TAC[INT_MUL_RZERO; INT_SUB_RZERO] THEN
+        REWRITE_TAC[CONJUNCT1 TENSOR_FRAG_CLAUSES] THEN
+        REWRITE_TAC[left_left_filtration; IN_ELIM_THM; FRAG_SUPPORT_OF;
+          IN_SING] THEN
+        MESON_TAC[INT_LE_REFL];
+        BETA_TAC THEN
+        REWRITE_TAC[GSYM INT_OF_NUM_SUC; INT_ARITH
+          `p - &2 * (k + &1) = (p - &2 * k) - &2`] THEN
+        FIRST_ASSUM(MP_TAC o SPECL [`n:int`; `p - &2 * &k`;
+          `ITER k (\y. map_frag ha (n - &1) (map_frag Da n y)) y0`] o
+          check (fun th -> can (find_term ((=) `j - &2`))
+            (concl th))) THEN
+        ANTS_TAC THENL [ASM_REWRITE_TAC[]; SIMP_TAC[]]];
+      ALL_TAC] THEN
+    MATCH_MP_TAC LEFT_LEFT_FILTRATION_NEGATIVE THEN
+    MAP_EVERY EXISTS_TAC [`CW:chain_complex`; `A:chain_complex`;
+      `BB:chain_complex`; `n:int`;
+      `p - &2 * &(num_of_int (p + &1))`] THEN
+    ASM_REWRITE_TAC[] THEN
+    ASM_SIMP_TAC[INT_OF_NUM_OF_INT; INT_ARITH
+      `&0 <= p ==> &0 <= p + &1 /\ p - &2 * (p + &1) < &0`] THEN
+    MAP_EVERY EXPAND_TAC ["UU"; "M"] THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  (* f_a Delta_a = 0: the right factors of dl (b (x) x) have a positive
+     degree, as dl lowers the left filtration by two *)
+  SUBGOAL_THEN
+   `!n t. complex_member UU n t
+          ==> map_frag fa (n - &1) (map_frag Da n (frag_of t)) = frag_0`
+    ASSUME_TAC THENL
+   [ALL_TAC;
+    GEN_TAC THEN MATCH_MP_TAC COMPLEX_CARRIER_INDUCT THEN
+    ASM_SIMP_TAC[MAP_FRAG_CLAUSES] THEN
+    REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+      CONV_TAC FRAG_MODULE] THEN
+  USE_THEN "gens" (MATCH_MP_TAC o BETA_RULE o SPEC
+    `\n x. map_frag fa (n - &1) (map_frag Da n x) = frag_0`) THEN
+  REPEAT STRIP_TAC THEN
+  USE_THEN "carr" (MP_TAC o SPECL [`q:int`; `m:int`; `p:int`; `s:int`;
+    `b:generator`; `x:generator`; `u:generator`]) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
+  FIRST_X_ASSUM((fun th -> REWRITE_TAC[MATCH_MP th (CONJ (ASSUME
+    `tensor_frag p s (frag_of b) (frag_of x) IN
+     group_carrier (FST (complex_of M) q)`) (ASSUME
+    `frag_of u IN group_carrier (FST (complex_of BB) m)`))]) o check
+    (fun th -> can (find_term ((=) `Da:linear_map`)) (concl th))) THEN
+  ABBREV_TAC `Y = map_frag dl q (tensor_frag p s (frag_of b)
+    (frag_of x))`
+  THEN
+  SUBGOAL_THEN `Y IN group_carrier (FST (complex_of M) (q - &1)) /\
+                Y IN left_filtration (p - &2)`
+    STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "Y" THEN CONJ_TAC THENL
+     [MP_TAC(ISPECL [`dl:linear_map`; `M:chain_complex`;
+       `M:chain_complex`;
+        `q:int`; `tensor_frag p s (frag_of b) (frag_of x)`]
+        MAP_FRAG_CARRIER_ENDS) THEN
+      ASM_REWRITE_TAC[INT_ARITH `q + -- &1 = q - &1`];
+      FIRST_X_ASSUM MATCH_MP_TAC THEN
+      ASM_REWRITE_TAC[TENSOR_FRAG_LEFT_FILTRATION]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!a. a IN frag_support Y
+        ==> map_frag fa (n - &1) (tensor_frag (q - &1) m (frag_of a)
+              (frag_of u)) = frag_0`
+    ASSUME_TAC THENL
+   [X_GEN_TAC `a:generator` THEN DISCH_TAC THEN
+    SUBGOAL_THEN `complex_member M (q - &1) a` MP_TAC THENL
+     [UNDISCH_TAC `Y IN group_carrier (FST (complex_of M)
+       (q - &1))` THEN
+      REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM; SUBSET] THEN
+      DISCH_THEN MATCH_MP_TAC THEN FIRST_ASSUM ACCEPT_TAC;
+      ALL_TAC] THEN
+    UNDISCH_TAC `Y IN left_filtration (p - &2)` THEN
+    REWRITE_TAC[left_filtration; IN_ELIM_THM] THEN
+    DISCH_THEN(MP_TAC o SPEC `a:generator`) THEN ASM_REWRITE_TAC[] THEN
+    STRIP_TAC THEN ASM_REWRITE_TAC[] THEN EXPAND_TAC "M" THEN
+    REWRITE_TAC[TENSOR_PRODUCT_CLAUSES] THEN STRIP_TAC THEN
+    REWRITE_TAC[GSYM(CONJUNCT1 TENSOR_FRAG_CLAUSES)] THEN
+    FIRST_X_ASSUM MATCH_MP_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPECL [`s:int`;
+      `x:generator`] o check (fun th ->
+      can (find_term ((=) `A:chain_complex`)) (concl th) &&
+      can (find_term ((=) `&0 <= s`)) (concl th))) THEN
+    ASM_REWRITE_TAC[] THEN
+    MAP_EVERY UNDISCH_TAC [`p' <= p - &2`; `p' + q' = q - &1`;
+      `p + s:int = q`] THEN INT_ARITH_TAC;
+    ALL_TAC] THEN
+  FRAG_ZERO_IN_TAC `Y:generator frag` [MAP_FRAG_CLAUSES;
+    TENSOR_FRAG_CLAUSES] THEN
+  FIRST_X_ASSUM MATCH_MP_TAC THEN FIRST_ASSUM ACCEPT_TAC);;
 
 (* a chain of a degree in which a complex has no members is 0 *)
 let CARRIER_NEGATIVE_DEGREE = prove
