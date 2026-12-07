@@ -243,8 +243,10 @@ operator (Kenzo's `dgop`).  In dimension `n`:
   word `[a1 | ... | ak]` with `ai` in `A_di`, `di >= 1` and
   `n = (d1 + 1) + ... + (dk + 1)`.  Kenzo's `abar` stores `di + 1`.
 - `Allp [Deg (d1, c1); ...; Deg (dk, ck)]` (algebraic loop): the cobar
-  word with `ci` in `C_di`, `di >= 2` and
-  `n = (d1 - 1) + ... + (dk - 1)`.  Kenzo's `allp` stores `di - 1`.
+  word with `ci` in `C_di`, `di >= 1` (`di >= 2` for the chains of a
+  simplicial set without 1-simplices; a letter of degree 1 occurs in the
+  top complex of an equivalence) and `n = (d1 - 1) + ... + (dk - 1)`.
+  Kenzo's `allp` stores `di - 1`.
 
 These constructors are enough for stages 1 to 6: every construction
 there was checked against the Kenzo sources.  For example the effective
@@ -762,7 +764,40 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   No function of Terzo was changed for it.  A referee (an agent with
   the chapter, the earlier chapters and the sources, and its own
   computations) found no false statement, and eight flaws in proofs
-  and citations, which are repaired.
+  and citations, which are repaired.  The chapter for M8 (2026-12-07)
+  found a bug of Terzo: the membership of `vertical_cobar` asked for
+  letters of degree at least 2, but the top complex of the effective
+  homology of a loop space has generators of degree 1 that are
+  differentials of generators of degree 2 (for `G S^3`:
+  `d (Bcnb ([s3] (x) unit)) = Bcnc [s3]`), so the vertical cobar
+  complex of that top, which the second loop space builds, was not
+  closed under its differential.  The letters now have degree at least
+  1 (membership is not used in the computations:
+  `H_0..8(Omega^2 S^3)` 14.0 s before and after, three runs each).
+  It also found the hypotheses of `loop_space sx`, of which its
+  comment had only the first two: `X` has one vertex and no
+  non-degenerate 1-simplices, the differential of the top complex of
+  the equivalence of `sx` vanishes in degree 1, and the effective
+  complex has no generators of degree 1.  For the result to satisfy
+  them again, `sx` must have all this in degree 2 as well: this is
+  `reduced_space m s` (the four conditions in the degrees 1 to `m`),
+  and `loop_space` takes an `m`-reduced space to an `(m - 1)`-reduced
+  one, so that `G` can be applied `n - 1` times to `S^n`.  The proofs
+  of that chapter: the reduced words are a group because pushing a
+  letter on a reduced stack is associative (`push_letter`); Kan's
+  loop group is valid, for every valid `X`, because it is presented
+  by lists (the lemma of M7), the faces being homomorphisms of words
+  that are checked on the letters; the cobar construction mirrors the
+  bar construction; the contraction of `X x_tau G X` is a contraction
+  because `h_hat` is a crossed homomorphism for `h_tilde`, the
+  homotopy of the decalage (unlike in M7 the Shih homotopy does not
+  vanish on the image of the contraction, `h chi <> 0`; what holds is
+  `chi h = 0`); and the twisted complexes are complexes because the
+  maps of the Eilenberg-Zilber reduction and the twisting
+  perturbation commute with the components of the coaction of `C(X)`
+  (with the sign `(-1)^(pn)` in the components, so that the
+  naturality lemma of M7 applies as it is).  No function of Terzo
+  was changed for it, apart from that membership.
 - **The setup** is the kit in `~/claude/hol-light/kit` (the `hol`
   commands; `kit/LAYER.md` is the text for the agent), with the sessions
   running in `terzo-hol-light/ml`.
