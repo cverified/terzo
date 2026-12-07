@@ -166,6 +166,28 @@ let terzo_expected = [
    `Cmbn (&0) [(-- &6,Allp [Deg (&1) (Gmsm (Cell "s1")); Deg (&1) (Gmsm (Cell "s1"))])]`);
   (`apply_map_generator (cobar_twisting_perturbation (simplicial_coalgebra (space_simplicial_set (moore (&2) (&2))) (chains (space_simplicial_set (moore (&2) (&2))))) (tensor_product (cobar (simplicial_coalgebra (space_simplicial_set (moore (&2) (&2))) (chains (space_simplicial_set (moore (&2) (&2)))))) (tensor_product (chains (space_simplicial_set (moore (&2) (&2)))) (chains (group_simplicial_set (loop_group (space_simplicial_set (moore (&2) (&2))))))))) (&4) (Tnpr (Deg (&1) (Allp [Deg (&2) (Gmsm (Cell "m2"))])) (Deg (&3) (Tnpr (Deg (&3) (Gmsm (Cell "n3"))) (Deg (&0) (Gmsm (Loop []))))))`,
    `Cmbn (&3) [(&1,Tnpr (Deg (&3) (Allp [Deg (&2) (Gmsm (Cell "m2")); Deg (&3) (Gmsm (Cell "n3"))])) (Deg (&0) (Tnpr (Deg (&0) (Gmsm (Cell "*"))) (Deg (&0) (Gmsm (Loop []))))))]`);
+  (`loop_word (Absm (Dgop [&1]) (Loop [(Absm (Dgop []) (Cell "s2"),&2); (Absm (Dgop []) (Cell "s2"),-- &1)]))`,
+   `[(Absm (Dgop [&1]) (Cell "s2"),&2); (Absm (Dgop [&1]) (Cell "s2"),-- &1)]`);
+  (`face (group_simplicial_set (loop_group (space_simplicial_set (sphere (&2))))) (&1) (&1) (Loop [(Absm (Dgop []) (Cell "s2"),&2)])`,
+   `Absm (Dgop []) (Loop [])`);
+  (`face (group_simplicial_set (loop_group (space_simplicial_set (sphere (&2))))) (&2) (&2) (Loop [(Absm (Dgop [&0]) (Cell "s2"),&1); (Absm (Dgop [&1]) (Cell "s2"),-- &2)])`,
+   `Absm (Dgop []) (Loop [(Absm (Dgop []) (Cell "s2"),-- &2)])`);
+  (`simplicial_product (loop_group (space_simplicial_set (sphere (&2)))) (&2) (Absm (Dgop []) (Loop [(Absm (Dgop [&0]) (Cell "s2"),&1); (Absm (Dgop [&1]) (Cell "s2"),-- &2)])) (Absm (Dgop [&1]) (Loop [(Absm (Dgop []) (Cell "s2"),&1)]))`,
+   `Absm (Dgop []) (Loop [(Absm (Dgop [&0]) (Cell "s2"),&1); (Absm (Dgop [&1]) (Cell "s2"),-- &1)])`);
+  (`face (group_simplicial_set (loop_group (space_simplicial_set (sphere (&3))))) (&2) (&2) (Loop [(Absm (Dgop []) (Cell "s3"),-- &2)])`,
+   `Absm (Dgop [&0]) (Loop [])`);
+  (`simplicial_product (loop_group (space_simplicial_set (sphere (&3)))) (&2) (Absm (Dgop []) (Loop [(Absm (Dgop []) (Cell "s3"),&2)])) (Absm (Dgop []) (Loop [(Absm (Dgop []) (Cell "s3"),-- &1)]))`,
+   `Absm (Dgop []) (Loop [(Absm (Dgop []) (Cell "s3"),&1)])`);
+  (`simplicial_inverse (loop_group (space_simplicial_set (sphere (&2)))) (&2) (Absm (Dgop []) (Loop [(Absm (Dgop [&0]) (Cell "s2"),&1); (Absm (Dgop [&1]) (Cell "s2"),-- &2)]))`,
+   `Absm (Dgop []) (Loop [(Absm (Dgop [&1]) (Cell "s2"),&2); (Absm (Dgop [&0]) (Cell "s2"),-- &1)])`);
+  (`face (group_simplicial_set (loop_group (space_simplicial_set (moore (&2) (&2))))) (&1) (&2) (Loop [(Absm (Dgop []) (Cell "n3"),&1); (Absm (Dgop [&0]) (Cell "m2"),-- &1)])`,
+   `Absm (Dgop []) (Loop [(Absm (Dgop []) (Cell "m2"),-- &1)])`);
+  (`twist (canonical_twisting (space_simplicial_set (moore (&2) (&2))) (loop_group (space_simplicial_set (moore (&2) (&2))))) (&3) (Absm (Dgop []) (Cell "n3"))`,
+   `Absm (Dgop []) (Loop [(Absm (Dgop []) (Cell "n3"),&1)])`);
+  (`twist (canonical_twisting (space_simplicial_set (moore (&2) (&2))) (loop_group (space_simplicial_set (moore (&2) (&2))))) (&3) (Absm (Dgop [&1]) (Cell "m2"))`,
+   `Absm (Dgop [&1]) (Loop [(Absm (Dgop []) (Cell "m2"),&1)])`);
+  (`twist (canonical_twisting (space_simplicial_set (moore (&2) (&2))) (loop_group (space_simplicial_set (moore (&2) (&2))))) (&3) (Absm (Dgop [&2]) (Cell "m2"))`,
+   `Absm (Dgop [&1; &0]) (Loop [])`);
   (`apply_map_generator (twisted_product_contraction (space_simplicial_set (moore (&2) (&2))) (chains (twisted_product (canonical_twisting (space_simplicial_set (moore (&2) (&2))) (loop_group (space_simplicial_set (moore (&2) (&2)))))))) (&1) (Gmsm (Crpr (Absm (Dgop [&0]) (Cell "*")) (Absm (Dgop []) (Loop [(Absm (Dgop []) (Cell "m2"),&1)]))))`,
    `Cmbn (&2) [(&1,Gmsm (Crpr (Absm (Dgop []) (Cell "m2")) (Absm (Dgop [&1; &0]) (Loop []))))]`);
   (`apply_map_generator (twisted_product_contraction (space_simplicial_set (moore (&2) (&2))) (chains (twisted_product (canonical_twisting (space_simplicial_set (moore (&2) (&2))) (loop_group (space_simplicial_set (moore (&2) (&2)))))))) (&1) (Gmsm (Crpr (Absm (Dgop [&0]) (Cell "*")) (Absm (Dgop []) (Loop [(Absm (Dgop []) (Cell "m2"),-- &1)]))))`,

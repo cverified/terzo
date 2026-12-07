@@ -467,6 +467,51 @@ let tests : (string * string) list =
        ^ huu ^ ")) (&4) (" ^ hol_generator tu ^ ")",
        hol_combination
          (apply_map_generator (cobar_twisting_perturbation clgb uu) 4 tu))]
+     @ (let hw x = "(" ^ hol_abstract_simplex x ^ ")" in
+        let hword l = hol_list (fun (x, e) ->
+            "(" ^ hol_abstract_simplex x ^ "," ^ hol_int e ^ ")") l in
+        let sp k = space_simplicial_set (sphere k) in
+        let hsp k = "space_simplicial_set (sphere (" ^ hol_int k ^ "))" in
+        let gs k = loop_group (sp k) in
+        let hgs k = "loop_group (" ^ hsp k ^ ")" in
+        let s2 = cell "s2" and s3 = cell "s3" in
+        let u3 = [(Absm (Dgop [0], Cell "s2"), 1);
+                  (Absm (Dgop [1], Cell "s2"), -2)] in
+        let w2 = [(n3, 1); (Absm (Dgop [0], Cell "m2"), -1)] in
+        [("loop_word (Absm (Dgop [&1]) (Loop " ^ hword [(s2, 2); (s2, -1)]
+          ^ "))",
+          hword (loop_word (Absm (Dgop [1], Loop [(s2, 2); (s2, -1)]))));
+         ("face (group_simplicial_set (" ^ hgs 2 ^ ")) (&1) (&1) (Loop "
+          ^ hword [(s2, 2)] ^ ")",
+          hol_abstract_simplex
+            (face (group_simplicial_set (gs 2)) 1 1 (Loop [(s2, 2)])));
+         ("face (group_simplicial_set (" ^ hgs 2 ^ ")) (&2) (&2) (Loop "
+          ^ hword u3 ^ ")",
+          hol_abstract_simplex
+            (face (group_simplicial_set (gs 2)) 2 2 (Loop u3)));
+         ("simplicial_product (" ^ hgs 2 ^ ") (&2) " ^ hw (lp u3)
+          ^ " (Absm (Dgop [&1]) (Loop " ^ hword [(s2, 1)] ^ "))",
+          hol_abstract_simplex
+            (simplicial_product (gs 2) 2 (lp u3)
+               (Absm (Dgop [1], Loop [(s2, 1)]))));
+         ("face (group_simplicial_set (" ^ hgs 3 ^ ")) (&2) (&2) (Loop "
+          ^ hword [(s3, -2)] ^ ")",
+          hol_abstract_simplex
+            (face (group_simplicial_set (gs 3)) 2 2 (Loop [(s3, -2)])));
+         ("simplicial_product (" ^ hgs 3 ^ ") (&2) " ^ hw (lp [(s3, 2)])
+          ^ " " ^ hw (lp [(s3, -1)]),
+          hol_abstract_simplex
+            (simplicial_product (gs 3) 2 (lp [(s3, 2)]) (lp [(s3, -1)])));
+         ("simplicial_inverse (" ^ hgs 2 ^ ") (&2) " ^ hw (lp u3),
+          hol_abstract_simplex (simplicial_inverse (gs 2) 2 (lp u3)));
+         ("face (" ^ hgm ^ ") (&1) (&2) (Loop " ^ hword w2 ^ ")",
+          hol_abstract_simplex (face gm 1 2 (Loop w2)));
+         ("twist (" ^ htau ^ ") (&3) " ^ hw n3,
+          hol_abstract_simplex (twist tau 3 n3));
+         ("twist (" ^ htau ^ ") (&3) " ^ hw (Absm (Dgop [1], Cell "m2")),
+          hol_abstract_simplex (twist tau 3 (Absm (Dgop [1], Cell "m2"))));
+         ("twist (" ^ htau ^ ") (&3) " ^ hw (Absm (Dgop [2], Cell "m2")),
+          hol_abstract_simplex (twist tau 3 (Absm (Dgop [2], Cell "m2"))))])
      @ List.map (fun (n, t) ->
          ("apply_map_generator (twisted_product_contraction (" ^ hm
           ^ ") (" ^ htotal ^ ")) (" ^ hol_int n ^ ") (" ^ hol_generator t
