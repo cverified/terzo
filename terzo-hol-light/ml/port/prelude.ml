@@ -6,7 +6,8 @@
 (*                                                                           *)
 (*   List.map MAP, List.filter FILTER, List.exists EX, List.for_all ALL,     *)
 (*   List.mem MEM, List.rev REVERSE, List.fold_right ITLIST, (@) APPEND,     *)
-(*   (^) APPEND, snd SND, not ~, max int_max.                                *)
+(*   (^) APPEND, snd SND, not ~, max int_max, List.tl TL, List.combine ZIP,  *)
+(*   List.map2 MAP2.                                                         *)
 (*                                                                           *)
 (* The other dotted names become list_init, list_nth, and so on.            *)
 (* ========================================================================= *)
@@ -178,6 +179,16 @@ let list_filteri_from = new_recursive_definition list_RECURSION
 (* List.filteri: the elements whose index and value satisfy p *)
 let list_filteri = new_definition
   `list_filteri (p:int->A->bool) l = list_filteri_from (&0) p l`;;
+
+(* List.mapi, with the index of the first element given *)
+let list_mapi_from = new_recursive_definition list_RECURSION
+  `(list_mapi_from (k:int) (f:int->A->B) [] = []) /\
+   (list_mapi_from k f (CONS x l) =
+      CONS (f k x) (list_mapi_from (k + &1) f l))`;;
+
+(* List.mapi: [f 0 x0; f 1 x1; ...] *)
+let list_mapi = new_definition
+  `list_mapi (f:int->A->B) l = list_mapi_from (&0) f l`;;
 
 (* List.find_opt: the first element that satisfies p *)
 let list_find_opt = new_recursive_definition list_RECURSION

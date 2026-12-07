@@ -1,0 +1,325 @@
+(* ========================================================================= *)
+(* The classifying space W-bar G of a reduced simplicial group G, its group *)
+(* structure when G is abelian, the universal twisting W-bar G -> G, and    *)
+(* the effective homology of W-bar G through the bar construction           *)
+(* (terzo-ocaml/src/classifying_spaces.ml).  Kenzo:                         *)
+(* classifying-spaces.lisp, cs-twisted-products.lisp, cl-space-efhm.lisp.   *)
+(*                                                                           *)
+(* An n-simplex of W-bar G is a list [g(n-1); ...; g0] with gi an           *)
+(* (abstract) i-simplex of G, with the faces                                 *)
+(*   d_0 [g(n-1); ...; g0] = [d_0 g(n-1); ...; d_0 g1],                      *)
+(*   d_i [g(n-1); ...; g0] = [d_i g(n-1); ...; d_i g(i+1);                   *)
+(*                            g(i-1) . d_i gi; g(i-2); ...; g0],             *)
+(*   d_n [g(n-1); ...; g0] = [g(n-2); ...; g0],                              *)
+(* and the degeneracies                                                      *)
+(*   s_i [g(n-1); ...; g0] = [s_i g(n-1); ...; s_i gi; e_i; g(i-1); ...;     *)
+(*                            g0].                                           *)
+(* The non-degenerate simplices are the Gbar lists that are not in the      *)
+(* image of any s_i.                                                         *)
+(* ========================================================================= *)
+
+needs "port/bar.ml";;
+needs "port/twisted_products.ml";;
+
+(* whether the abstract i-simplex a of G is the unit e_i (the base point
+   degenerated i times) *)
+let is_group_unit = new_definition
+  `is_group_unit g i a <=> equal_abstract_simplex a (simplicial_unit g i)`;;
+
+(* the abstract simplex a without the degeneracy index i: the index i
+   is removed from its degeneracy and the indices above it go down by
+   one (the inverse of s_i on the image of s_i) *)
+let remove_degeneracy_index = new_definition
+  `remove_degeneracy_index i a =
+     match a with
+       Absm (Dgop e) x ->
+         Absm (Dgop (list_filter_map (\y.
+                       if y = i then NONE
+                       else if y > i then SOME (y - &1) else SOME y)
+                     e)) x`;;
+
+(* the loop of normalize_gbar: rest the elements of positions
+   i, i-1, ..., 0, common the indices common to the degeneracies of the
+   elements above position i, found the degeneracy indices found so far
+   (increasing), above the normalized elements above (reversed).  By
+   recursion on rest *)
+let normalize_gbar_loop = new_recursive_definition list_RECURSION
+  `(normalize_gbar_loop g i [] common found above =
+      Absm (Dgop (REVERSE found)) (Gbar (REVERSE above))) /\
+   (normalize_gbar_loop g i (CONS a rest') common found above =
+      match a with
+        Absm (Dgop d) x ->
+          let common' = FILTER (\y. MEM y d) common in
+          if MEM i common /\ is_group_unit g i a then
+            normalize_gbar_loop g (i - &1) rest' common' (CONS i found)
+              (MAP (remove_degeneracy_index i) above)
+          else normalize_gbar_loop g (i - &1) rest' common' found
+                 (CONS a above))`;;
+
+(* the abstract simplex of W-bar G of a list [g(n-1); ...; g0], not
+   necessarily normalized: the degeneracy indices i are found from the
+   top, where gi = e_i and all the elements above have the degeneracy
+   index i (in their original form); they are removed from the elements
+   above.  Kenzo: normalize-gbar *)
+let normalize_gbar = new_definition
+  `normalize_gbar g l =
+     let n = list_length l in
+     normalize_gbar_loop g (n - &1) l (list_init n (\k. n - &1 - k)) [] []`;;
+
+(* the loop of gbar_list, over the positions j, j + 1, ..., n - 1: k the
+   degeneracy indices, elements the elements of the non-degenerate list
+   that are left, from the bottom, acc the positions below j (the
+   highest first).  By recursion on n - j.  When the list is too short
+   (OCaml raises Invalid_argument) the result is acc *)
+let gbar_list_loop = measured_definition ["gbar_list_loop"]
+  `MEASURE (\(g:simplicial_group,n:int,k:int list,j:int,
+              elements:abstract_simplex list,acc:abstract_simplex list).
+              num_of_int (n - j))`
+  `?gbar_list_loop.
+   !g n k j elements acc.
+     gbar_list_loop g n k j elements acc =
+       if j >= n then acc
+       else if MEM j k then
+         gbar_list_loop g n k (j + &1) elements
+           (CONS (simplicial_unit g j) acc)
+       else
+         match elements with
+           CONS a elements' ->
+             let below = FILTER (\i. i < j) k in
+             gbar_list_loop g n k (j + &1) elements'
+               (CONS (degenerate (Dgop below) a) acc)
+         | [] -> acc`;;
+
+(* the list [g(n-1); ...; g0] of an abstract n-simplex of W-bar G: the
+   degeneracy s_K applied to the non-degenerate list, position j being
+   e_j for j in K and otherwise the next element degenerated by the
+   indices of K below j.  For a simplex that is not a Gbar (OCaml raises
+   Invalid_argument) it is the empty list.  Kenzo: unnormalize-gbar *)
+let gbar_list = new_definition
+  `gbar_list g n a =
+     match a with
+       Absm (Dgop k) x ->
+         match x with
+           Gbar l -> gbar_list_loop g n k (&0) (REVERSE l) []
+         | _ -> []`;;
+
+(* the face d_i, 0 <= i < n, of a list of W-bar G, for rest the elements
+   of positions j, j - 1, ..., 0: the elements of the positions above i
+   get d_i, and position i is multiplied into position i - 1.  By
+   recursion on rest.  When the list is too short (OCaml raises
+   Invalid_argument) the result is the empty list *)
+let gbar_face_list = new_recursive_definition list_RECURSION
+  `(gbar_face_list g i j [] = []) /\
+   (gbar_face_list g i j (CONS a rest') =
+      if j > i then
+        CONS (abstract_face (group_simplicial_set g) i j a)
+          (gbar_face_list g i (j - &1) rest')
+      else if i = &0 then []
+      else
+        match rest' with
+          CONS b rest'' ->
+            CONS (simplicial_product g (i - &1) b
+                    (abstract_face (group_simplicial_set g) i i a))
+              rest''
+        | [] -> [])`;;
+
+(* the classifying space W-bar G of a reduced simplicial group.  The
+   face of a simplex that is not a Gbar (OCaml raises Invalid_argument)
+   is the simplex itself, as an abstract simplex.  Kenzo:
+   classifying-space *)
+let classifying_simplicial_set = new_definition
+  `classifying_simplicial_set g =
+     let x = group_simplicial_set g in
+     let member = \n s.
+       match s with
+         Gbar l ->
+           list_length l = n /\
+           ALL (\(i,a). abstract_member x i a)
+             (list_mapi (\k a. (n - &1 - k,a)) l) /\
+           (match normalize_gbar g l with
+              Absm (Dgop []) y -> T
+            | Absm (Dgop (CONS i k)) y -> F)
+       | _ -> F in
+     let gbar_face = \i n s.
+       match s with
+         Gbar l ->
+           if i = n then normalize_gbar g (TL l)
+           else normalize_gbar g (gbar_face_list g i (n - &1) l)
+       | _ -> Absm (Dgop []) s in
+     simplicial_set member (Gbar []) gbar_face`;;
+
+(* the classifying space of an abelian simplicial group is an abelian
+   simplicial group, with the group law and the inverse taken
+   componentwise.  Kenzo: classifying-space of an ab-simplicial-group *)
+let classifying_group = new_recursive_definition
+  abelian_simplicial_group_RECURSION
+  `classifying_group (Sab g) =
+     let w = classifying_simplicial_set g in
+     let pr = \n a b.
+       normalize_gbar g
+         (list_mapi (\k (x,y). simplicial_product g (n - &1 - k) x y)
+            (ZIP (gbar_list g n a) (gbar_list g n b))) in
+     let iv = \n a.
+       normalize_gbar g
+         (list_mapi (\k x. simplicial_inverse g (n - &1 - k) x)
+            (gbar_list g n a)) in
+     Sab (simplicial_group w pr iv)`;;
+
+(* the universal twisting operator W-bar G -> G: the first element of the
+   list.  For a simplex that is not a non-empty Gbar (OCaml raises
+   Invalid_argument) it is the simplex itself, as an abstract simplex.
+   Kenzo: smgr-fibration *)
+let universal_twisting = new_definition
+  `universal_twisting g w =
+     Twist w g (\n s.
+       match s with
+         Gbar (CONS a l) -> a
+       | _ -> Absm (Dgop []) s)`;;
+
+(* the contraction of the chains of the acyclic twisted product
+   W-bar G x_tau G = W G, on the given chain complex of it:
+   (b, g) -> (-1)^(n+1) ((g; b), e_(n+1)), and 0 when g is the unit (on
+   a generator that is not a product simplex, OCaml raises
+   Invalid_argument; here the zero combination).  Kenzo:
+   smgr-crts-contraction *)
+let universal_contraction = new_definition
+  `universal_contraction g ctotal =
+     map_on_generators ctotal ctotal (&1) (\n t.
+       match t with
+         Gmsm (Crpr b a) ->
+           if is_group_unit g n a then zero_combination (n + &1)
+           else
+             combination_of_terms (n + &1)
+               [(sign_power (n + &1),
+                 Gmsm (Crpr (Absm (Dgop []) (Gbar (CONS a (gbar_list g n b))))
+                            (simplicial_unit g (n + &1))))]
+       | _ -> zero_combination (n + &1))`;;
+
+(* the bound for a perturbation that lowers the degree of the left factor
+   of the left factor by at least two while the homotopy keeps it: that
+   degree plus one (for a generator of another form, OCaml raises
+   Invalid_argument; here 0) *)
+let left_left_degree_bound = new_definition
+  `left_left_degree_bound (n:int) t =
+     match t with
+       Tnpr (Deg q (Tnpr (Deg p x) y)) z -> p + &1
+     | _ -> &0`;;
+
+(* the bound for a perturbation that shortens the bar word on the right
+   while the homotopy keeps it: the length of the word plus one (for a
+   generator of another form, OCaml raises Invalid_argument; here 0) *)
+let bar_length_bound = new_definition
+  `bar_length_bound (n:int) t =
+     match t with
+       Tnpr y (Deg q (Abar l)) -> list_length l + &1
+     | _ -> &0`;;
+
+(* the twisting perturbation of (C W (x) C G) (x) Bar C G of the given
+   complex c of such tensors: (w (x) x) (x) [a | v] goes to
+   (-1)^d1 (w (x) x a) (x) [v], d1 the degree of w (x) x (on a generator
+   of another form, OCaml raises Invalid_argument; here the zero
+   combination).  Kenzo: cs-hat-right-perturbation *)
+let bar_twisting_perturbation = new_definition
+  `bar_twisting_perturbation alg c =
+     let mu = algebra_product alg in
+     map_on_generators c c (-- &1) (\n t.
+       match t with
+         Tnpr (Deg d1 (Tnpr (Deg d11 w) (Deg d12 x))) (Deg d2 (Abar l)) ->
+           (match l with
+              [] -> zero_combination (n - &1)
+            | CONS (Deg d21 a) rest ->
+                match apply_map_generator mu (d12 + d21)
+                        (Tnpr (Deg d12 x) (Deg d21 a)) with
+                  Cmbn e terms ->
+                    combination_of_terms (n - &1)
+                      (MAP (\(c,y).
+                              (multiply_int (sign_power d1) c,
+                               Tnpr (Deg (d1 + d21)
+                                       (Tnpr (Deg d11 w)
+                                          (Deg (d12 + d21) y)))
+                                    (Deg (d2 - d21 - &1) (Abar rest))))
+                         terms))
+       | _ -> zero_combination (n - &1))`;;
+
+(* the classifying space of a reduced simplicial group G with the space
+   of G: the effective homology of W-bar G is the equivalence
+     C W-bar G <<= (C W-bar G (x)_t C G) (x)_t Bar C G =>> Bar C G
+   composed with the effective homology of Bar C G.  Kenzo:
+   classifying-space-efhm *)
+let classifying_space = new_definition
+  `classifying_space g sg =
+     match sg with
+       Space xg eg ->
+         let w = classifying_simplicial_set g in
+         let cw = chains w in
+         let cg = efhm_complex eg in
+         let tau = universal_twisting g w in
+         let cwg = tensor_product cw cg in
+         match twisted_eilenberg_zilber tau cwg with
+           (brown,Pert brown_delta bb) ->
+             let cwtg = reduction_bottom brown in
+             let alg = simplicial_group_algebra g cg in
+             let bar_c = bar alg in
+             let uu = tensor_product cwg bar_c in
+             let tu = tensor_product cwtg bar_c in
+             let ut = perturbed_complex uu
+                        (bar_twisting_perturbation alg uu) in
+             let hat = perturbed_complex tu
+                         (bar_twisting_perturbation alg tu) in
+             let e = Gmsm (base_point (group_simplicial_set g)) in
+             let f_a =
+               map_on_generators ut cw (&0) (\n t.
+                 match t with
+                   Tnpr (Deg q (Tnpr (Deg p b) (Deg s y))) (Deg r v) ->
+                     if s = &0 /\ r = &0 then generator_combination n b
+                     else zero_combination n
+                 | _ -> zero_combination n) in
+             let g_a =
+               map_on_generators cw ut (&0) (\n b.
+                 generator_combination n
+                   (Tnpr (Deg n (Tnpr (Deg n b) (Deg (&0) e)))
+                      (Deg (&0) (Abar [])))) in
+             let h_a =
+               map_on_generators ut ut (&1) (\n t.
+                 match t with
+                   Tnpr (Deg q (Tnpr (Deg d11 b) (Deg d12 x)))
+                        (Deg d2 (Abar l)) ->
+                     if d12 > &0 then
+                       combination_of_terms (n + &1)
+                         [(sign_power d11,
+                           Tnpr (Deg d11 (Tnpr (Deg d11 b) (Deg (&0) e)))
+                             (Deg (&1 + d12 + d2)
+                                (Abar (CONS (Deg d12 x) l))))]
+                     else zero_combination (n + &1)
+                 | _ -> zero_combination (n + &1)) in
+             let red_a =
+               special_perturbation_lemma_2 (Rdct ut cw f_a g_a h_a)
+                 (Pert (tensor_maps ut ut brown_delta (identity_map bar_c))
+                    left_left_degree_bound)
+                 hat in
+             let contraction =
+               universal_contraction g (reduction_top brown) in
+             let tensor_contraction =
+               compose_maps_memoized (reduction_f brown)
+                 (compose_maps contraction (reduction_g brown)) in
+             let unit = Tnpr (Deg (&0) (Gmsm (Gbar []))) (Deg (&0) e) in
+             let f_b =
+               map_on_generators tu bar_c (&0) (\n t.
+                 match t with
+                   Tnpr (Deg p z) (Deg q v) ->
+                     if p = &0 then generator_combination n v
+                     else zero_combination n
+                 | _ -> zero_combination n) in
+             let g_b =
+               map_on_generators bar_c tu (&0) (\n v.
+                 generator_combination n (Tnpr (Deg (&0) unit) (Deg n v))) in
+             let h_b =
+               tensor_maps tu tu tensor_contraction (identity_map bar_c) in
+             let red_b =
+               special_perturbation_lemma_2 (Rdct tu bar_c f_b g_b h_b)
+                 (Pert (bar_twisting_perturbation alg tu) bar_length_bound)
+                 hat in
+             match bar_efhm alg bar_c eg with
+               Efhm be bb ->
+                 Space w (Efhm (compose_equivalences (Hmeq red_a red_b) be)
+                            bb)`;;

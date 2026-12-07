@@ -10,6 +10,7 @@ needs "port/cones.ml";;
 needs "port/bicones.ml";;
 needs "port/tensor_products.ml";;
 needs "port/twisted_products.ml";;
+needs "port/eilenberg_maclane_spaces.ml";;
 needs "tests/definitions.ml";;
 
 (* arithmetic on integer and natural number literals *)
@@ -76,13 +77,14 @@ let terzo_match_conv tm =
     | _ -> failwith "terzo_match_conv" in
   PART_MATCH lhs (terzo_library_match_conv g) tm;;
 
-(* equality of values: literals, and the constructors of the data *)
+(* equality of values: literals, and the constructors of the data (and
+   of the actions of linear maps, for map_is_zero) *)
 let terzo_equality_theorems =
   [CONS_11; NOT_CONS_NIL; GSYM NOT_CONS_NIL; PAIR_EQ; option_INJ; option_DISTINCT;
    injectivity "char"] @
   map injectivity ["degeneracy"; "simplex"; "generator"; "combination";
                    "abelian_group"] @
-  map distinctness ["simplex"; "generator"] @
+  map distinctness ["simplex"; "generator"; "action"] @
   [injectivity "abstract_simplex"; injectivity "graded_generator"];;
 
 (* the equality theorems as conversions in a net: an injectivity clause
@@ -131,7 +133,8 @@ let terzo_compset =
   Compute.add_thms
     (filter (fun th -> not (mem th [list_init_num])) terzo_definitions) cs;
   Compute.add_thms [MAP; FILTER; APPEND; REVERSE; ITLIST; LENGTH; HD; TL;
-                    EX; ALL; MEM; FST; SND; LET_DEF; LET_END_DEF] cs;
+                    EX; ALL; MEM; FST; SND; LET_DEF; LET_END_DEF; ZIP;
+                    MAP2] cs;
   List.iter (fun c -> Compute.add_conv c cs) terzo_arith_convs;
   Compute.add_conv (`list_init_num:num->(int->A)->A list`,2,
                     terzo_num_recursion_conv list_init_num) cs;

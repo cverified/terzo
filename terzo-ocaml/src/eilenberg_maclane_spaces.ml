@@ -134,9 +134,10 @@ let circle_reduction (ckz : chain_complex) (circle : chain_complex)
   reduction ckz circle f g h
 
 (* the lists of n nonzero elements of Z/m, m > 0: the (m - 1)^n
-   non-degenerate n-simplices of the nerve.  By recursion on n *)
+   non-degenerate n-simplices of the nerve (for n >= 0; [[]] for
+   n < 0, so that the recursion ends).  By recursion on n *)
 let rec nerve_lists (m : int) (n : int) : int list list =
-  if n = 0 then [[]]
+  if n <= 0 then [[]]
   else
     List.concat_map (fun l -> List.init (m - 1) (fun a -> (a + 1) :: l))
       (nerve_lists m (n - 1))

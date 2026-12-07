@@ -99,4 +99,44 @@ let terzo_expected = [
   (`base_dimension_bound (&3) (Gmsm (Crpr (Absm (Dgop [&2]) (Cell "s2")) (Absm (Dgop [&2; &1; &0]) (Vertices [&0]))))`,
    `&3`);
   (`left_degree_bound (&2) (Tnpr (Deg (-- &1) (Symbol "a")) (Deg (&3) (Symbol "b")))`,
-   `&1`)];;
+   `&1`);
+  (`face (group_simplicial_set (abelian_group_of (nerve_group (&3)))) (&1) (&2) (Nerve [&1; &2])`,
+   `Absm (Dgop [&0]) (Nerve [])`);
+  (`face (group_simplicial_set (abelian_group_of (nerve_group (&0)))) (&1) (&3) (Nerve [&2; -- &2; &5])`,
+   `Absm (Dgop [&0]) (Nerve [&5])`);
+  (`face (group_simplicial_set (abelian_group_of (nerve_group (&0)))) (&3) (&3) (Nerve [&2; -- &2; &5])`,
+   `Absm (Dgop []) (Nerve [&2; -- &2])`);
+  (`simplicial_product (abelian_group_of (nerve_group (&3))) (&2) (Absm (Dgop []) (Nerve [&1; &2])) (Absm (Dgop [&0]) (Nerve [&2]))`,
+   `Absm (Dgop []) (Nerve [&1; &1])`);
+  (`simplicial_inverse (abelian_group_of (nerve_group (&3))) (&2) (Absm (Dgop []) (Nerve [&1; &2]))`,
+   `Absm (Dgop []) (Nerve [&2; &1])`);
+  (`apply_map_generator (reduction_f (circle_reduction (chains (group_simplicial_set (abelian_group_of (nerve_group (&0))))) (space_chains (sphere (&1))))) (&1) (Gmsm (Nerve [&3]))`,
+   `Cmbn (&1) [(&3,Gmsm (Cell "s1"))]`);
+  (`apply_map_generator (reduction_h (circle_reduction (chains (group_simplicial_set (abelian_group_of (nerve_group (&0))))) (space_chains (sphere (&1))))) (&2) (Gmsm (Nerve [&3; &4]))`,
+   `Cmbn (&3) [(-- &1,Gmsm (Nerve [&1; &1; &4])); (-- &1,Gmsm (Nerve [&1; &2; &4]))]`);
+  (`apply_map_generator (reduction_h (circle_reduction (chains (group_simplicial_set (abelian_group_of (nerve_group (&0))))) (space_chains (sphere (&1))))) (&2) (Gmsm (Nerve [-- &2; &1]))`,
+   `Cmbn (&3) [(&1,Gmsm (Nerve [&1; -- &2; &1])); (&1,Gmsm (Nerve [&1; -- &1; &1]))]`);
+  (`nerve_lists (&3) (&2)`,
+   `[[&1; &1]; [&2; &1]; [&1; &2]; [&2; &2]]`);
+  (`apply_map_generator (algebra_product (simplicial_group_algebra (abelian_group_of (nerve_group (&3))) (chains (group_simplicial_set (abelian_group_of (nerve_group (&3))))))) (&2) (Tnpr (Deg (&1) (Gmsm (Nerve [&1]))) (Deg (&1) (Gmsm (Nerve [&2]))))`,
+   `Cmbn (&2) [(&1,Gmsm (Nerve [&1; &2])); (-- &1,Gmsm (Nerve [&2; &1]))]`);
+  (`normalize_gbar (abelian_group_of (nerve_group (&2))) [Absm (Dgop [&1]) (Nerve [&1]); Absm (Dgop [&0]) (Nerve []); Absm (Dgop []) (Nerve [])]`,
+   `Absm (Dgop [&1]) (Gbar [Absm (Dgop []) (Nerve [&1]); Absm (Dgop []) (Nerve [])])`);
+  (`gbar_list (abelian_group_of (nerve_group (&2))) (&3) (Absm (Dgop [&1]) (Gbar [Absm (Dgop []) (Nerve [&1]); Absm (Dgop []) (Nerve [])]))`,
+   `[Absm (Dgop [&1]) (Nerve [&1]); Absm (Dgop [&0]) (Nerve []); Absm (Dgop []) (Nerve [])]`);
+  (`face (classifying_simplicial_set (abelian_group_of (nerve_group (&3)))) (&1) (&3) (Gbar [Absm (Dgop []) (Nerve [&1; &2]); Absm (Dgop []) (Nerve [&2]); Absm (Dgop []) (Nerve [])])`,
+   `Absm (Dgop [&1; &0]) (Gbar [])`);
+  (`face (classifying_simplicial_set (abelian_group_of (nerve_group (&3)))) (&2) (&3) (Gbar [Absm (Dgop []) (Nerve [&1; &2]); Absm (Dgop []) (Nerve [&2]); Absm (Dgop []) (Nerve [])])`,
+   `Absm (Dgop [&1; &0]) (Gbar [])`);
+  (`simplicial_member (classifying_simplicial_set (abelian_group_of (nerve_group (&3)))) (&3) (Gbar [Absm (Dgop []) (Nerve [&1; &2]); Absm (Dgop []) (Nerve [&2]); Absm (Dgop []) (Nerve [])])`,
+   `T`);
+  (`differential (bar (simplicial_group_algebra (abelian_group_of (nerve_group (&3))) (chains (group_simplicial_set (abelian_group_of (nerve_group (&3))))))) (&4) (Abar [Deg (&1) (Gmsm (Nerve [&1])); Deg (&1) (Gmsm (Nerve [&2]))])`,
+   `Cmbn (&3) [(&1,Abar [Deg (&2) (Gmsm (Nerve [&1; &2]))]); (-- &1,Abar [Deg (&2) (Gmsm (Nerve [&2; &1]))])]`);
+  (`bar_words (\n. if n = &1 then [Symbol "a"] else if n = &2 then [Symbol "b"] else []) (&5)`,
+   `[[Deg (&1) (Symbol "a"); Deg (&2) (Symbol "b")]; [Deg (&2) (Symbol "b"); Deg (&1) (Symbol "a")]]`);
+  (`apply_map_generator (bar_map (vertical_bar (chains (group_simplicial_set (abelian_group_of (nerve_group (&0)))))) (vertical_bar (space_chains (sphere (&1)))) (reduction_f (circle_reduction (chains (group_simplicial_set (abelian_group_of (nerve_group (&0))))) (space_chains (sphere (&1)))))) (&4) (Abar [Deg (&1) (Gmsm (Nerve [&3])); Deg (&1) (Gmsm (Nerve [-- &2]))])`,
+   `Cmbn (&4) [(-- &6,Abar [Deg (&1) (Gmsm (Cell "s1")); Deg (&1) (Gmsm (Cell "s1"))])]`);
+  (`apply_map_generator (universal_contraction (abelian_group_of (nerve_group (&2))) (chains (twisted_product (universal_twisting (abelian_group_of (nerve_group (&2))) (classifying_simplicial_set (abelian_group_of (nerve_group (&2)))))))) (&1) (Gmsm (Crpr (Absm (Dgop []) (Gbar [Absm (Dgop []) (Nerve [&1])])) (Absm (Dgop []) (Nerve [&1]))))`,
+   `Cmbn (&2) [(&1,Gmsm (Crpr (Absm (Dgop []) (Gbar [Absm (Dgop []) (Nerve [&1]); Absm (Dgop []) (Nerve [&1])])) (Absm (Dgop [&1; &0]) (Nerve []))))]`);
+  (`apply_map_generator (bar_twisting_perturbation (simplicial_group_algebra (abelian_group_of (nerve_group (&3))) (chains (group_simplicial_set (abelian_group_of (nerve_group (&3)))))) (tensor_product (tensor_product (chains (classifying_simplicial_set (abelian_group_of (nerve_group (&3))))) (chains (group_simplicial_set (abelian_group_of (nerve_group (&3)))))) (bar (simplicial_group_algebra (abelian_group_of (nerve_group (&3))) (chains (group_simplicial_set (abelian_group_of (nerve_group (&3))))))))) (&4) (Tnpr (Deg (&2) (Tnpr (Deg (&1) (Gmsm (Gbar [Absm (Dgop []) (Nerve [&1])]))) (Deg (&1) (Gmsm (Nerve [&1]))))) (Deg (&2) (Abar [Deg (&1) (Gmsm (Nerve [&2]))])))`,
+   `Cmbn (&3) [(&1,Tnpr (Deg (&3) (Tnpr (Deg (&1) (Gmsm (Gbar [Absm (Dgop []) (Nerve [&1])]))) (Deg (&2) (Gmsm (Nerve [&1; &2]))))) (Deg (&0) (Abar []))); (-- &1,Tnpr (Deg (&3) (Tnpr (Deg (&1) (Gmsm (Gbar [Absm (Dgop []) (Nerve [&1])]))) (Deg (&2) (Gmsm (Nerve [&2; &1]))))) (Deg (&0) (Abar [])))]`)];;

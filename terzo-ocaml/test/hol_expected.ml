@@ -19,6 +19,10 @@ open Tensor_products
 open Cartesian_products
 open Simplicial_groups
 open Twisted_products
+open Algebras
+open Bar
+open Classifying_spaces
+open Eilenberg_maclane_spaces
 
 (* printing values as HOL Light terms *)
 let hol_int (n : int) : string =
@@ -241,6 +245,112 @@ let tests : (string * string) list =
         whole construction, and the perturbation series are not
         memoized); test_fibrations.ml tests it in OCaml *)
   )
+  @ (let hg m = "abelian_group_of (nerve_group (" ^ hol_int m ^ "))" in
+     let hx m = "group_simplicial_set (" ^ hg m ^ ")" in
+     let g m = match nerve_group m with Sab g -> g in
+     let x m = group_simplicial_set (g m) in
+     let nv l = Absm (Dgop [], Nerve l) in
+     let ckz = chains (x 0) and circle = space_chains (sphere 1) in
+     let hckz = "chains (" ^ hx 0 ^ ")"
+     and hcircle = "space_chains (sphere (&1))" in
+     let cr = circle_reduction ckz circle in
+     let hcr = "circle_reduction (" ^ hckz ^ ") (" ^ hcircle ^ ")" in
+     let alg = simplicial_group_algebra (g 3) (chains (x 3)) in
+     let halg = "simplicial_group_algebra (" ^ hg 3 ^ ") (chains (" ^ hx 3
+                ^ "))" in
+     let w3 = classifying_simplicial_set (g 3) in
+     let hw3 = "classifying_simplicial_set (" ^ hg 3 ^ ")" in
+     let w2 = classifying_simplicial_set (g 2) in
+     let hw2 = "classifying_simplicial_set (" ^ hg 2 ^ ")" in
+     let total2 = chains (twisted_product (universal_twisting (g 2) w2)) in
+     let htotal2 = "chains (twisted_product (universal_twisting (" ^ hg 2
+                   ^ ") (" ^ hw2 ^ ")))" in
+     let cwgb =
+       tensor_product "t" (tensor_product "t" (chains w3) (chains (x 3)))
+         (bar "b" alg) in
+     let hcwgb = "tensor_product (tensor_product (chains (" ^ hw3
+                 ^ ")) (chains (" ^ hx 3 ^ "))) (bar (" ^ halg ^ "))" in
+     let word = [Deg (1, Gmsm (Nerve [1])); Deg (1, Gmsm (Nerve [2]))] in
+     let zword = [Deg (1, Gmsm (Nerve [3])); Deg (1, Gmsm (Nerve [-2]))] in
+     let l3 = [Absm (Dgop [1], Nerve [1]); Absm (Dgop [0], Nerve []);
+               nv []] in
+     let m3 = [nv [1; 2]; nv [2]; nv []] in
+     let basis_ab n = if n = 1 then [Symbol "a"] else if n = 2
+       then [Symbol "b"] else [] in
+     let tw = Tnpr (Deg (2, Tnpr (Deg (1, Gmsm (Gbar [nv [1]])),
+                                  Deg (1, Gmsm (Nerve [1])))),
+                    Deg (2, Abar [Deg (1, Gmsm (Nerve [2]))])) in
+     [("face (" ^ hx 3 ^ ") (&1) (&2) (Nerve [&1; &2])",
+       hol_abstract_simplex (face (x 3) 1 2 (Nerve [1; 2])));
+      ("face (" ^ hx 0 ^ ") (&1) (&3) (Nerve [&2; -- &2; &5])",
+       hol_abstract_simplex (face (x 0) 1 3 (Nerve [2; -2; 5])));
+      ("face (" ^ hx 0 ^ ") (&3) (&3) (Nerve [&2; -- &2; &5])",
+       hol_abstract_simplex (face (x 0) 3 3 (Nerve [2; -2; 5])));
+      ("simplicial_product (" ^ hg 3 ^ ") (&2) (" ^ hol_abstract_simplex
+         (nv [1; 2]) ^ ") (Absm (Dgop [&0]) (Nerve [&2]))",
+       hol_abstract_simplex
+         (simplicial_product (g 3) 2 (nv [1; 2]) (Absm (Dgop [0], Nerve [2]))));
+      ("simplicial_inverse (" ^ hg 3 ^ ") (&2) (" ^ hol_abstract_simplex
+         (nv [1; 2]) ^ ")",
+       hol_abstract_simplex (simplicial_inverse (g 3) 2 (nv [1; 2])));
+      ("apply_map_generator (reduction_f (" ^ hcr ^ ")) (&1) \
+        (Gmsm (Nerve [&3]))",
+       hol_combination
+         (apply_map_generator (reduction_f cr) 1 (Gmsm (Nerve [3]))));
+      ("apply_map_generator (reduction_h (" ^ hcr ^ ")) (&2) \
+        (Gmsm (Nerve [&3; &4]))",
+       hol_combination
+         (apply_map_generator (reduction_h cr) 2 (Gmsm (Nerve [3; 4]))));
+      ("apply_map_generator (reduction_h (" ^ hcr ^ ")) (&2) \
+        (Gmsm (Nerve [-- &2; &1]))",
+       hol_combination
+         (apply_map_generator (reduction_h cr) 2 (Gmsm (Nerve [-2; 1]))));
+      ("nerve_lists (&3) (&2)",
+       hol_list (hol_list hol_int) (nerve_lists 3 2));
+      ("apply_map_generator (algebra_product (" ^ halg ^ ")) (&2) \
+        (Tnpr (Deg (&1) (Gmsm (Nerve [&1]))) (Deg (&1) (Gmsm (Nerve [&2]))))",
+       hol_combination
+         (apply_map_generator (algebra_product alg) 2
+            (Tnpr (Deg (1, Gmsm (Nerve [1])), Deg (1, Gmsm (Nerve [2]))))));
+      ("normalize_gbar (" ^ hg 2 ^ ") " ^ hol_list hol_abstract_simplex l3,
+       hol_abstract_simplex (normalize_gbar (g 2) l3));
+      ("gbar_list (" ^ hg 2 ^ ") (&3) (" ^ hol_abstract_simplex
+         (normalize_gbar (g 2) l3) ^ ")",
+       hol_list hol_abstract_simplex
+         (gbar_list (g 2) 3 (normalize_gbar (g 2) l3)));
+      ("face (" ^ hw3 ^ ") (&1) (&3) (Gbar " ^ hol_list hol_abstract_simplex
+         m3 ^ ")",
+       hol_abstract_simplex (face w3 1 3 (Gbar m3)));
+      ("face (" ^ hw3 ^ ") (&2) (&3) (Gbar " ^ hol_list hol_abstract_simplex
+         m3 ^ ")",
+       hol_abstract_simplex (face w3 2 3 (Gbar m3)));
+      ("simplicial_member (" ^ hw3 ^ ") (&3) (Gbar "
+       ^ hol_list hol_abstract_simplex m3 ^ ")",
+       if simplicial_member w3 3 (Gbar m3) then "T" else "F");
+      ("differential (bar (" ^ halg ^ ")) (&4) (Abar "
+       ^ hol_list hol_graded_generator word ^ ")",
+       hol_combination (differential (bar "b" alg) 4 (Abar word)));
+      ("bar_words (\\n. if n = &1 then [Symbol \"a\"] else if n = &2 \
+        then [Symbol \"b\"] else []) (&5)",
+       hol_list (hol_list hol_graded_generator) (bar_words basis_ab 5));
+      ("apply_map_generator (bar_map (vertical_bar (" ^ hckz
+       ^ ")) (vertical_bar (" ^ hcircle ^ ")) (reduction_f (" ^ hcr
+       ^ "))) (&4) (Abar " ^ hol_list hol_graded_generator zword ^ ")",
+       hol_combination
+         (apply_map_generator
+            (bar_map (vertical_bar "v" ckz) (vertical_bar "v" circle)
+               (reduction_f cr)) 4 (Abar zword)));
+      ("apply_map_generator (universal_contraction (" ^ hg 2 ^ ") ("
+       ^ htotal2 ^ ")) (&1) (Gmsm (Crpr (" ^ hol_abstract_simplex
+         (Absm (Dgop [], Gbar [nv [1]])) ^ ") (" ^ hol_abstract_simplex
+         (nv [1]) ^ ")))",
+       hol_combination
+         (apply_map_generator (universal_contraction (g 2) total2) 1
+            (Gmsm (Crpr (Absm (Dgop [], Gbar [nv [1]]), nv [1])))));
+      ("apply_map_generator (bar_twisting_perturbation (" ^ halg ^ ") ("
+       ^ hcwgb ^ ")) (&4) (" ^ hol_generator tw ^ ")",
+       hol_combination
+         (apply_map_generator (bar_twisting_perturbation alg cwgb) 4 tw))])
 
 let () =
   print_string
