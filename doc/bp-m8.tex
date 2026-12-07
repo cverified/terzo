@@ -226,9 +226,10 @@ r^{\odot e}\) and \(r^{\odot(-e)}=(r^{-1})^{\odot e}\) for \(e\ge0\).
 
 \begin{lemma}[The group of the reduced words]\label{lem:freegroup}
 \begin{enumerate}[label=(\alph*)]
-\item If \(s\) is a stack, so is \(s\triangleleft(x,e)\). So
-  \oc{reduce_word l} is reduced for every word~\(l\), and it is \(l\)
-  when \(l\) is reduced.
+\item If \(s\) is a stack, so is \(s\triangleleft(x,e)\), and each of
+  its pairs is a pair of \(s\) or has the letter~\(x\). So
+  \oc{reduce_word l} is reduced for every word~\(l\), its letters are
+  letters of~\(l\), and it is \(l\) when \(l\) is reduced.
 \item For a stack \(s\), a letter \(x\) and integers \(e\), \(f\),
   \[
   (s\triangleleft(x,e))\triangleleft(x,f)=s\triangleleft(x,e+f),
@@ -245,7 +246,8 @@ r^{\odot e}\) and \(r^{\odot(-e)}=(r^{-1})^{\odot e}\) for \(e\ge0\).
   \([\,]\) and the inverse \(r^{-1}\): \(r\odot r'\) and \(r^{-1}\) are
   reduced, \(\odot\) is associative, \([\,]\odot r=r\odot[\,]=r\), and
   \(r^{-1}\odot r=[\,]\). Moreover \([(x,1)]^{\odot e}=[(x,e)]\) for
-  \(e\ne0\), and \(r^{\odot e}\odot r^{\odot f}=r^{\odot(e+f)}\).
+  \(e\ne0\), and \(r^{\odot e}\odot r^{\odot f}=r^{\odot(e+f)}\). The
+  reduced words whose letters are in a given set are a subgroup.
 \end{enumerate}
 \end{lemma}
 \begin{pf}{}
@@ -281,7 +283,9 @@ first equation of the display is the definition of \oc{fold_left} with
 (a), and the second is the first claim for the stack \([\,]\triangleleft
 l\).
 
-(d) Closed by~(a). Associativity: by (c), \((r\odot r')\odot r''\) and
+(d) \(r\odot r'\) is reduced, with letters of \(r\) and \(r'\), by~(a);
+and \(r^{-1}\) is reduced, with the letters of~\(r\), by the definition
+of a reduced word. Associativity: by (c), \((r\odot r')\odot r''\) and
 \(r\odot(r'\odot r'')\) are both \oc{reduce_word} of
 \(r\mathbin{@}r'\mathbin{@}r''\). The units by~(a). For the inverse, by
 induction on the length of~\(r\): after \(r^{-1}\) is pushed, the top of
@@ -350,7 +354,9 @@ on that sum.
 For \(n\ge0\), a \emph{letter of dimension~\(n\)} is an abstract member
 \(a\) of \(X\) of dimension \(n+1\) with \(n\notin\deg a\) (not in the
 image of \(s_n\): \oc{last_degenerate n a} is false), and \(L_n\)
-(\hol{loop_words X n}) is the set of the reduced words of such letters.
+(\hol{loop_words X n}) is the set of the reduced words of such letters;
+for \(n<0\), \(L_n\) is empty (\hol{loop_words X n} contains
+\hol{&0 <= n}, as the membership of \oc{loop_group} does).
 For every abstract member \(a\) of \(X\) of dimension \(n+1\), its
 \emph{word} is
 \[
@@ -395,7 +401,7 @@ Let \(X\) be valid, and let all words be in \(L_n\).
 \end{enumerate}
 \end{lemma}
 \begin{pf}{\ref{lem:freegroup}, \ref{lem:wordhom}, \ref{cor:simpid},
-\ref{lem:facedeg}, \ref{lem:simpid2}, \ref{lem:dgop}}
+\ref{lem:facedeg}, \ref{lem:simpid2}}
 (a) The faces of \(a\) are abstract members of dimension~\(n\), and the
 letters that are written do not have \(n-1\) in their degeneracy. For
 \(i<n\), \oc{letter_face} gives \([(d_ia,e)]\), which is
@@ -471,23 +477,25 @@ Let \(X\) be valid and \(\ell\in L_n\).
   N\ell\), then \(\ell=S_k(D_k\ell)\).
 \end{enumerate}
 \end{lemma}
-\begin{pf}{\ref{lem:monotone}, \ref{lem:action}, \ref{lem:dgop},
+\begin{pf}{\ref{lem:monotone}, \ref{lem:action}, \ref{lem:degvertex},
 \ref{lem:simpid2}, \ref{lem:letters}}
 (a) The indices of a letter are below~\(n\) (they are at most \(n\), and
 not \(n\)), so \(C\) is valid in dimension~\(n\). For a letter
 \(\text{\oc{Absm K y}}\) with \(C\subseteq K\), \oc{normalize_loop}
 writes \oc{Absm K' y}, where \(K'\) consists of the \(x-\#\{c\in C:c<x\}\)
 for \(x\in K\setminus C\). This is \(\pi_C\) applied to the elements of
-\(K\setminus C\). The surjection \(\pi_{K'}\circ\pi_C\) repeats at the
-elements of \(C\) and at the \(t\notin C\) with \(\pi_C(t)\in K'\), that
-is, exactly at~\(K\); so it is \(\pi_K\) (Lemma~\ref{lem:monotone}(g)),
-\(K'\) is valid in dimension \(n+1-\abs C\), and \(\text{\oc{Absm K y}}
+\(K\setminus C\), where \(\pi_C\) is strictly increasing, with values
+below \(\pi_C(n)=n-\abs C\); so \(K'\) is valid in dimension
+\(n+1-\abs C\) and does not contain \(n-\abs C\). The surjection
+\(\pi_{K'}\circ\pi_C\) repeats at the elements of \(C\) and at the
+\(t\notin C\) with \(\pi_C(t)\in K'\), that is, exactly at~\(K\); so it
+is \(\pi_K\) (Lemma~\ref{lem:monotone}(g)), and \(\text{\oc{Absm K y}}
 =\text{\oc{degenerate C (Absm K' y)}}\) (Lemma~\ref{lem:action}(c),
-(d)). \(K'\) does not contain \(n-\abs C=\pi_C(n)\); \oc{degenerate C}
-is injective, so the new word is reduced; and an index common to all the
-\(K'\) would be \(\pi_C(t)\) for a \(t\) common to all the~\(K\) outside
-\(C\). So \oc{Loop l'} is a member of dimension \(n-\abs C\). For the
-empty word the definition gives the degenerate base point.
+(d)). \oc{degenerate C} is injective, so the new word is reduced; and an
+index common to all the \(K'\) would be \(\pi_C(t)\) for a \(t\) common
+to all the~\(K\) outside \(C\). So \oc{Loop l'} is a member of dimension
+\(n-\abs C\). For the empty word the definition gives the degenerate
+base point, an abstract member (Lemma~\ref{lem:degvertex}).
 
 (b) The degeneracy of \oc{degenerate J (Absm K' y)} has the \(\pi\)
 \(\pi_{K'}\circ\pi_J\) (Lemma~\ref{lem:monotone}(h)), which repeats at
@@ -522,8 +530,9 @@ For a valid simplicial set \(X\), \oc{loop_group X} is a valid
 simplicial group. For \(\ell,\ell'\in L_n\),
 \[
 d_i(N\ell)=N(D_i\ell),\qquad N\ell\ast N\ell'=N(\ell\odot\ell'),
-\qquad(N\ell)^{-1}=N(\ell^{-1}),\qquad e_n=N[\,].
+\qquad(N\ell)^{-1}=N(\ell^{-1}),\qquad e_n=N[\,],
 \]
+the first for \(n\ge1\) and \(0\le i\le n\).
 \end{theorem}
 \begin{pf}{\ref{lem:present}, \ref{lem:presentgroup},
 \ref{lem:freegroup}, \ref{lem:letters}, \ref{lem:loopnormalize}}
@@ -535,12 +544,16 @@ dimension~0. The conditions: (1) is Lemma~\ref{lem:loopnormalize}(a);
 dimension~\(n\) has \(l\in L_n\) and no common index, so \(Nl\) is
 \oc{Absm (Dgop []) (Loop l)}: for \(l\) not empty by
 Lemma~\ref{lem:loopnormalize}(a), and for \(l=[\,]\) because then
-\(n=0\); (4) is the definition of the face of~\(F\); (5) and (6) are
+\(n=0\); (4) if \(N\ell=\text{\oc{Absm (Dgop []) x}}\) with \(n\ge1\),
+then \(\ell\) is not empty (\(N[\,]\) has \(n\) indices) and \(x\) is
+\oc{Loop l} (Lemma~\ref{lem:loopnormalize}(a) with \(C\) empty), and
+the definition of the face of \(F\) gives \(N(D_i\ell)\); (5) and (6) are
 Lemma~\ref{lem:loopnormalize}(d); (7) and (8) are
 Lemma~\ref{lem:letters}(c). Then Lemma~\ref{lem:presentgroup}, with
 \(U\) (Lemma~\ref{lem:loopnormalize}(c)): the \(L_n\) are groups
 (Lemma~\ref{lem:freegroup}(d)) with the unit \([\,]=U(e_n)\), the
-\(D_i\) and \(S_j\) are homomorphisms (Lemma~\ref{lem:letters}), and the
+\(D_i\) and \(S_j\) are homomorphisms between them
+(Lemma~\ref{lem:letters}), and the
 product and the inverse of \oc{loop_group} are \(N(Ua\odot Ub)\) and
 \(N((Ua)^{-1})\).
 \end{pf}
@@ -550,7 +563,9 @@ Let \(X\) be valid.
 \begin{enumerate}[label=(\alph*)]
 \item \(t=\text{\oc{canonical_twisting X G}}\) is a valid twisting
   operator, and \(\tau_n(a)=N\langle a\rangle\) for every abstract
-  member \(a\) of \(X\) of dimension \(n\ge1\).
+  member \(a\) of \(X\) of dimension \(n\ge1\), with the word
+  \hol{letter_word (n - &1) a} and \(N=\text{\oc{normalize_loop
+  (n-1)}}\).
 \item Every abstract member of \(F\) of dimension~\(n\) is a product of
   elements \(\tau_{n+1}(a)\) and their inverses, for letters \(a\) of
   dimension~\(n\): if its word is not empty, it is
@@ -558,9 +573,9 @@ Let \(X\) be valid.
   is the first letter and the word of \(g'\) is the rest (with the
   exponent of \(a\) one closer to~0).
 \item If \(X\) is reduced and has no members in the dimensions \(1\) to
-  \(m\), for an \(m\ge0\), then \(F\) is reduced and has no members in
-  the dimensions \(1\) to \(m-1\). If \(m\ge1\), \(t\) is trivial on
-  1-simplices.
+  \(m\), for an \(m\ge1\), then \(F\) is reduced and has no members in
+  the dimensions \(1\) to \(m-1\), and \(t\) is trivial on 1-simplices.
+  (For \(m=0\) this fails: \(GS^1\) has the vertices \(s_1^e\).)
 \end{enumerate}
 \end{theorem}
 \begin{pf}{\ref{def:validtwist}, \ref{thm:loopgroup},
@@ -589,9 +604,9 @@ exponents.
 m-1\) is a degeneracy of the base point (Lemma~\ref{lem:reduced}), with
 all the indices \(0\) to~\(n\); so there are no letters of
 dimension~\(n\), and \(L_n\) has the empty word only, which gives a
-member only for \(n=0\): the base point. For \(m\ge1\) every abstract
-member of \(X\) of dimension~1 has the index~0, so \oc{twist} gives the
-unit.
+member only for \(n=0\): the base point (\(n=0\) is in the range, as
+\(m\ge1\)). Every abstract member of \(X\) of dimension~1 has the
+index~0, so \oc{twist} gives the unit.
 \end{pf}
 
 \subsection{Coalgebras}\label{sec:m8coalgebra}
@@ -642,7 +657,8 @@ coproduct of \oc{simplicial_coalgebra X C}.
 \end{enumerate}
 \end{theorem}
 \begin{pf}{\ref{lem:terzoops}, \ref{lem:evalcomp}, \ref{thm:chainops},
-\ref{lem:vanish}, \ref{lem:action}, \ref{thm:chains}, \ref{thm:tensor},
+\ref{lem:vanish}, \ref{lem:action}, \ref{lem:monotone},
+\ref{lem:simpid2}, \ref{thm:chains}, \ref{thm:tensor},
 \ref{lem:reduced}, \ref{lem:maps}}
 (a) For a member \(x\), with \(a\) its abstract simplex, this is the
 definition: element \(n-r\) of \oc{front_faces X n a} is
@@ -650,8 +666,9 @@ definition: element \(n-r\) of \oc{front_faces X n a} is
 \(a\cdot\psi_{n,r}\) (the proof of Lemma~\ref{lem:terzoops}(c)), and the
 terms with a degenerate face are left out, as \hol{tensor_pair_frag}
 does. The terms are distinct members of \(C\otimes C\), so the map is
-valid. For a degenerate \(a=s_jb\) the left side is \(\Delta\,0\), and
-the right side is the evaluation of
+valid. For a degenerate \(a\), which is \(s_jb\) for an abstract member
+\(b\) of dimension \(n-1\) and a \(j<n\) (Lemma~\ref{lem:simpid2}(b)),
+the left side is \(\Delta\,0\), and the right side is the evaluation of
 \((\sigma^j,\sigma^j)\cdot\mathrm{AW}_n\) on \((b,b)\)
 (Lemma~\ref{lem:evalcomp}(a)), whose pairs are all
 \(\otimes\)-degenerate (Lemma~\ref{lem:vanish}(e)).
@@ -682,7 +699,8 @@ Theorem~\ref{thm:tensor}(c),
   \psi_{n-q,r-q})\bigr),
 \end{align*}
 where a face stands for its \hol{abstract_frag}
-(Lemma~\ref{lem:action}(b)). The lists are equal element by element:
+(Lemma~\ref{lem:action}(b)). The lists are equal element by element
+(Lemma~\ref{lem:monotone}(a)):
 \(\varphi_{n,r}\circ\varphi_{r,q}=\varphi_{n,q}\),
 \(\varphi_{n,r}\circ\psi_{r,q}=\psi_{n,q}\circ\varphi_{n-q,r-q}\) (the
 list \(q,\dots,r\)), and \(\psi_{n,r}=\psi_{n,q}\circ\psi_{n-q,r-q}\).
@@ -833,9 +851,12 @@ d_hd_h[x|w]=-\sum[\Delta a|b|w]+\sum[a|\Delta b|w]
 the sums over those terms. The two sums are equal by the
 coassociativity: apply to both sides of it the additive map that sends
 \(a'\otimes(b'\otimes c')\) to \([a'|b'|c'|w]\) when the three degrees
-are at least~1, and to 0 otherwise (a term \(a\otimes b\) of \(\Delta
-x\) with \(\abs a=0\) has no terms of \(\Delta a\) with two degrees of at
-least~1). The rest is 0 by induction.
+are at least~1, and to 0 otherwise. The terms \(a\otimes b\) of
+\(\Delta x\) outside its reduced part contribute nothing on either
+side: if \(\abs b=0\) (on the left) or \(\abs a=0\) (on the right) one
+of the three degrees is~0, and if \(\abs a=0\) (on the left) or
+\(\abs b=0\) (on the right) the terms of \(\Delta a\), or of \(\Delta
+b\), have two degrees with the sum~0. The rest is 0 by induction.
 
 \(d_vd_h+d_hd_v=0\). With \(\abs a=p\), \(\abs b=q\), \(p+q=d\), so
 that \(\epsilon_a\epsilon_b=-\epsilon_x\):
@@ -898,7 +919,7 @@ Let \oc{clgb} be a valid coalgebra whose complex \(a\) has no generators
 of degree~1, and \(q=\text{\oc{Efhm e b}}\) a valid effective homology
 with \(\text{\hol{efhm_complex q}}=a\), whose equivalence has a top
 \(c\) with \hol{degree_one_cycles c}, and whose effective complex has no
-generators of degree~1 and none of negative degrees. Then
+generators of degree~1. Then
 \oc{cobar_efhm clgb (cobar clgb) q} is a valid effective homology of
 \oc{cobar clgb}, and:
 \begin{enumerate}[label=(\alph*)]
@@ -924,7 +945,8 @@ Let \(r\) be the complex of \oc{b}. The complexes \(a\) and \(r\) have
   does not occur, and by induction on \(n\ge0\), \oc{cobar_words (basis
   b) n} lists the words of degree \(n\) whose letters are generators of
   \(r\) of degrees from 2 to \(n+1\), each once (a first letter of
-  degree \(d\) leaves a word of degree \(n-d+1<n\)). These are the
+  degree \(d\) leaves a word of degree \(n-d+1\), from 0 to \(n-1\); the
+  function is not called for a negative degree). These are the
   members: a letter of a member has a degree \(d\ge1\), so \(d\ge2\),
   and then \(d-1\le n\) (Theorem~\ref{thm:cobar},
   Lemmas \ref{lem:cobarwords}(a) and~\ref{lem:complexof}). This is~(a).
@@ -1837,8 +1859,7 @@ and~\ref{thm:canonical}), and Theorem~\ref{thm:brown} applies.
   homology of \(\Omega\) (Theorem~\ref{thm:cobarefhm}): \(C\) has no
   generators of degree~1, the top of the equivalence of \oc{ex} is
   \hol{space_top s}, with \hol{degree_one_cycles}, and the effective
-  complex of \oc{ex} has no generators of degree~1 (as \(m\ge1\)) and
-  none of negative degrees.
+  complex of \oc{ex} has no generators of degree~1 (as \(m\ge1\)).
 \item So \oc{compose_equivalences} gives a valid equivalence from \(A\)
   to the complex of \oc{cb} (Theorem~\ref{thm:bicones}), \oc{cb} has no
   generators of negative degrees (Theorem~\ref{thm:cobarefhm}(a)), and
