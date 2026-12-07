@@ -457,11 +457,14 @@ let cobar_length_filtration = new_definition
                             &(LENGTH l) <= k}`;;
 
 (* running text, bp-m8.tex: the chains of Omega (x) N whose support
-   consists of generators w (x) z with |z| <= k *)
+   consists of generators w (x) z with |z| <= k (the members of N have a
+   degree of at least 0, which is part of the condition here, so that a
+   chain in the filtration with k < 0 is 0) *)
 let right_degree_filtration = new_definition
   `right_degree_filtration k =
      {c | !t. t IN frag_support c
-              ==> ?e w m z. t = Tnpr (Deg e w) (Deg m z) /\ m <= k}`;;
+              ==> ?e w m z. t = Tnpr (Deg e w) (Deg m z) /\
+                            &0 <= m /\ m <= k}`;;
 
 (* running text, bp-m8.tex: cobar_length_filtration has the properties of
    Lemma filtration (a) (as LEFT_FILTRATION_CLOSED), and a chain in it
