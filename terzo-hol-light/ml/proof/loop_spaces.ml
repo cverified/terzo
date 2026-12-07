@@ -4402,6 +4402,236 @@ let reduced_space = new_definition
      (!n. &1 <= n /\ n <= m
           ==> basis (efhm_effective (space_efhm s)) n = [])`;;
 
+(* a cobar word whose letters have degrees of at least m + 1 (m >= 1):
+   if it is not empty, its degree is at least m, and if its degree is at
+   most m, it is a single letter of degree m + 1 (each letter adds its
+   degree minus 1) *)
+let COBAR_WORD_DEGREE_HIGH = prove
+ (`!m l. &1 <= m /\ ALL (\y. match y with Deg d u -> m + &1 <= d) l
+         ==> &0 <= cobar_word_degree l /\
+             (~(l = []) ==> m <= cobar_word_degree l) /\
+             (~(l = []) /\ cobar_word_degree l <= m
+              ==> ?u. l = [Deg (m + &1) u])`,
+  GEN_TAC THEN LIST_INDUCT_TAC THEN
+  REWRITE_TAC[COBAR_WORD_DEGREE_CLAUSES; NOT_CONS_NIL; ALL] THEN
+  REWRITE_TAC[INT_LE_REFL] THEN
+  MP_TAC(ISPEC `h:graded_generator` (CONJUNCT1 (CONJUNCT2 (cases
+    "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `d:int` (X_CHOOSE_THEN `u:generator`
+    SUBST1_TAC)) THEN
+  REWRITE_TAC[COBAR_WORD_DEGREE_CLAUSES] THEN
+  CONV_TAC(TOP_DEPTH_CONV (MATCH_ON_CONSTRUCTOR_CONV [`Deg`])) THEN
+  STRIP_TAC THEN FIRST_X_ASSUM(MP_TAC o check (is_imp o concl)) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  REPEAT CONJ_TAC THENL [ASM_ARITH_TAC; ASM_ARITH_TAC; ALL_TAC] THEN
+  STRIP_TAC THEN ASM_CASES_TAC `t:graded_generator list = []` THENL
+   [EXISTS_TAC `u:generator` THEN ASM_REWRITE_TAC[CONS_11] THEN
+    REWRITE_TAC[injectivity "graded_generator"] THEN
+    UNDISCH_TAC `(d - &1) + cobar_word_degree t <= m` THEN
+    ASM_REWRITE_TAC[COBAR_WORD_DEGREE_CLAUSES] THEN ASM_ARITH_TAC;
+    UNDISCH_TAC `~(t:graded_generator list = [])
+                 ==> m <= cobar_word_degree t` THEN
+    ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC]);;
+
+(* the bicone of two reductions has no differential in degree j when the
+   top b of the first has none there and its map f1 is 0 there, the
+   common bottom c has none in degree j + 1, and the top d of the second
+   has none in degree j and its map f2 is 0 there (the generalization of
+   BICONE_DEGREE_ONE_CYCLES to every degree) *)
+let BICONE_CYCLES = prove
+ (`!b c d f1 g1 h1 c' f2 g2 h2 j.
+     (!y. complex_member b j y
+          ==> chain_of (differential b j y) = frag_0 /\
+              chain_of (apply_map_generator f1 j y) = frag_0) /\
+     (!y. complex_member c (j + &1) y
+          ==> chain_of (differential c (j + &1) y) = frag_0) /\
+     (!y. complex_member d j y
+          ==> chain_of (differential d j y) = frag_0 /\
+              chain_of (apply_map_generator f2 j y) = frag_0)
+     ==> !y. complex_member
+               (bicone (Rdct b c f1 g1 h1) (Rdct d c' f2 g2 h2)) j y
+             ==> chain_of (differential
+                   (bicone (Rdct b c f1 g1 h1) (Rdct d c' f2 g2 h2))
+                   j y) = frag_0`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  REWRITE_TAC[BICONE_MEMBER] THEN GEN_TAC THEN
+  ONCE_REWRITE_TAC[BICONE_MEMBER_CLAUSES] THEN
+  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  REWRITE_TAC[BICONE_DIFFERENTIAL; BICONE_COMBINATION_CHAIN;
+    COMBINATION_ZERO; CHAIN_OF_SCALE_COMBINATION] THEN
+  ASM_SIMP_TAC[FRAG_EXTEND_0; FRAG_MODULE `frag_neg frag_0:generator
+    frag = frag_0`] THEN
+  FIRST [CONV_TAC FRAG_MODULE; ASM_MESON_TAC[]]);;
+
+(* the letters of a cobar word on a complex c without members in the
+   degrees 1 to m have a degree of at least m + 1: for the words of the
+   vertical cobar complex (letters of degree at least 1), and for those
+   of the basis of the effective cobar complex (at least 2) *)
+let ALL_LETTERS_HIGH = prove
+ (`!c m l.
+     (!d u. &1 <= d /\ d <= m ==> ~complex_member c d u)
+     ==> (ALL (\x. match x with Deg d y -> d >= &1
+                                          /\ complex_member c d y) l
+          ==> ALL (\y. match y with Deg d u -> m + &1 <= d) l) /\
+         (!n. ALL (\y. match y with
+                         Deg d u -> &2 <= d /\ d <= n + &1 /\
+                                    complex_member c d u) l
+              ==> ALL (\y. match y with Deg d u -> m + &1 <= d) l)`,
+  GEN_TAC THEN GEN_TAC THEN LIST_INDUCT_TAC THEN REWRITE_TAC[ALL] THEN
+  DISCH_TAC THEN FIRST_X_ASSUM(MP_TAC o check (is_imp o concl)) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(ISPEC `h:graded_generator` (CONJUNCT1 (CONJUNCT2 (cases
+    "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `d:int` (X_CHOOSE_THEN `u:generator`
+    SUBST1_TAC)) THEN
+  CONV_TAC(TOP_DEPTH_CONV (MATCH_ON_CONSTRUCTOR_CONV [`Deg`])) THEN
+  REWRITE_TAC[GE] THEN CONJ_TAC THEN REPEAT STRIP_TAC THEN
+  FIRST
+   [FIRST_X_ASSUM(MP_TAC o SPECL [`d:int`; `u:generator`] o check
+      (fun th -> is_forall(concl th) &&
+                 can (find_term ((=) `m:int`)) (concl th) &&
+                 not (can (find_term ((=)
+                   `ALL:(graded_generator->bool)->
+                    graded_generator list->bool`)) (concl th)))) THEN
+    ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+    ASM_MESON_TAC[]]);;
+
+(* the vertical cobar complex of a complex c without members in the
+   degrees 1 to m (m >= 1) has members of a degree 0 or at least m only,
+   and those of degree m are the single letters of degree m + 1 *)
+let VERTICAL_COBAR_HIGH = prove
+ (`!c m p w.
+     &1 <= m /\ (!d u. &1 <= d /\ d <= m ==> ~complex_member c d u) /\
+     complex_member (vertical_cobar c) p w
+     ==> &0 <= p /\ (p = &0 \/ m <= p) /\
+         (~(p = &0) /\ p <= m
+          ==> ?u. w = Allp [Deg (m + &1) u] /\
+                  complex_member c (m + &1) u)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[VERTICAL_COBAR_MEMBER] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+    (X_CHOOSE_THEN `l:graded_generator list` STRIP_ASSUME_TAC))) THEN
+  MP_TAC(SPECL [`c:chain_complex`; `m:int`; `l:graded_generator list`]
+    ALL_LETTERS_HIGH) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`m:int`; `l:graded_generator list`]
+    COBAR_WORD_DEGREE_HIGH) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  ASM_CASES_TAC `l:graded_generator list = []` THENL
+   [UNDISCH_TAC `cobar_word_degree l = p` THEN
+    ASM_REWRITE_TAC[COBAR_WORD_DEGREE_CLAUSES] THEN
+    DISCH_THEN(SUBST1_TAC o SYM) THEN REWRITE_TAC[INT_LE_REFL];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `m <= p` ASSUME_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  SUBGOAL_THEN `?u. l = [Deg (m + &1) u]`
+    (X_CHOOSE_THEN `u:generator` SUBST_ALL_TAC) THENL
+   [ASM_MESON_TAC[]; ALL_TAC] THEN
+  EXISTS_TAC `u:generator` THEN REWRITE_TAC[] THEN
+  UNDISCH_TAC `ALL (\x. match x with Deg d y -> d >= &1
+                                     /\ complex_member c d y)
+                 [Deg (m + &1) u]` THEN
+  REWRITE_TAC[ALL] THEN
+  CONV_TAC(TOP_DEPTH_CONV (MATCH_ON_CONSTRUCTOR_CONV [`Deg`])) THEN
+  SIMP_TAC[]);;
+
+(* the vertical differential of a cobar word of degree n is 0 when the
+   differential of c is 0 on the generators of the degrees 1 to n + 1,
+   to which the letters belong (proof of Theorem loopspace: by induction
+   on the word, Lemma cobarwords (b)) *)
+let VERTICAL_COBAR_LOW_CYCLES = prove
+ (`!c l n.
+     valid_complex c /\ degree_one_cycles c /\
+     complex_member (vertical_cobar c) n (Allp l) /\
+     (!d u. &1 <= d /\ d <= n + &1 /\ complex_member c d u
+            ==> chain_of (differential c d u) = frag_0)
+     ==> SND (complex_of (vertical_cobar c)) n (frag_of (Allp l)) =
+         frag_0`,
+  GEN_TAC THEN LIST_INDUCT_TAC THEN
+  REWRITE_TAC[VERTICAL_COBAR_MEMBER; injectivity "generator";
+    UNWIND_THM1] THEN
+  REWRITE_TAC[ALL; COBAR_WORD_DEGREE_CLAUSES] THENL
+   [MESON_TAC[COBAR_WORDS_MAPS];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `h:graded_generator` (CONJUNCT1 (CONJUNCT2 (cases
+    "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `d:int` (X_CHOOSE_THEN `u:generator`
+    SUBST1_TAC)) THEN
+  CONV_TAC(TOP_DEPTH_CONV (MATCH_ON_CONSTRUCTOR_CONV [`Deg`])) THEN
+  REWRITE_TAC[COBAR_WORD_DEGREE_CLAUSES] THEN
+  GEN_TAC THEN STRIP_TAC THEN
+  UNDISCH_TAC `d >= &1` THEN REWRITE_TAC[INT_GE] THEN DISCH_TAC THEN
+  FIRST_X_ASSUM(SUBST_ALL_TAC o SYM) THEN
+  MP_TAC(SPECL [`c:chain_complex`; `t:graded_generator list`]
+    COBAR_WORD_DEGREE_LOWER) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `complex_member (vertical_cobar c) (cobar_word_degree t) (Allp t)`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[VERTICAL_COBAR_MEMBER] THEN
+    EXISTS_TAC `t:graded_generator list` THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  REWRITE_TAC[GSYM(CONJUNCT1 COBAR_PREFIX_FRAG_CLAUSES)] THEN
+  MP_TAC(ISPECL [`c:chain_complex`; `d:int`; `cobar_word_degree t`;
+    `frag_of (u:generator)`; `t:graded_generator list`]
+    (CONJUNCT1 COBAR_WORDS_MAPS)) THEN
+  ASM_REWRITE_TAC[FRAG_OF_CARRIER] THEN DISCH_THEN SUBST1_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `cobar_word_degree t` o check
+    (fun th -> is_forall(concl th) &&
+               can (find_term ((=) `valid_complex c`)) (concl th))) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN
+    REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+    ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  SUBGOAL_THEN `SND (complex_of c) d (frag_of u) = frag_0`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[SND_COMPLEX_OF_GENERATOR] THEN
+    FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
+    ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  REWRITE_TAC[COBAR_PREFIX_FRAG_CLAUSES] THEN CONV_TAC FRAG_MODULE);;
+
+(* a word of one letter is the suffix of the empty word by that letter,
+   and cobar_suffix_frag is 0 when either argument is 0 *)
+let COBAR_SUFFIX_SINGLE = prove
+ (`(!d u. frag_of (Allp [Deg d u]) =
+          cobar_suffix_frag d (frag_of u) (frag_of (Allp []))) /\
+   (!d x. cobar_suffix_frag d x frag_0 = frag_0) /\
+   (!d w. cobar_suffix_frag d frag_0 w = frag_0)`,
+  REWRITE_TAC[cobar_suffix_frag; FRAG_EXTEND_OF; FRAG_EXTEND_0] THEN
+  CONV_TAC(TOP_DEPTH_CONV (MATCH_ON_CONSTRUCTOR_CONV [`Allp`])) THEN
+  REWRITE_TAC[APPEND] THEN REPEAT GEN_TAC THEN
+  MATCH_MP_TAC FRAG_EXTEND_EQ_0 THEN REWRITE_TAC[]);;
+
+(* cobar_suffix2_frag z w is 0 when the generators of z are tensors whose
+   factors do not both have a degree of at least 1 *)
+let COBAR_SUFFIX2_ZERO = prove
+ (`!z w. (!t. t IN frag_support z
+              ==> ?p a q b. t = Tnpr (Deg p a) (Deg q b) /\
+                            ~(&1 <= p /\ &1 <= q))
+         ==> cobar_suffix2_frag z w = frag_0`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[cobar_suffix2_frag] THEN
+  MATCH_MP_TAC FRAG_EXTEND_EQ_0 THEN X_GEN_TAC `t:generator` THEN
+  DISCH_THEN(fun th -> FIRST_X_ASSUM(MP_TAC o C MATCH_MP th)) THEN
+  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  CONV_TAC(TOP_DEPTH_CONV (MATCH_ON_CONSTRUCTOR_CONV [`Tnpr`])) THEN
+  ASM_REWRITE_TAC[]);;
+
+(* the coproduct of a valid coalgebra is a valid map of degree 0 from its
+   complex c to c (x) c *)
+let VALID_COALGEBRA_COPRODUCT = prove
+ (`!clgb. valid_coalgebra clgb
+          ==> valid_map (coproduct clgb) /\
+              map_source (coproduct clgb) = coalgebra_complex clgb /\
+              map_target (coproduct clgb) =
+              tensor_product (coalgebra_complex clgb)
+                (coalgebra_complex clgb) /\
+              map_degree (coproduct clgb) = &0`,
+  MATCH_MP_TAC coalgebra_INDUCT THEN
+  SIMP_TAC[valid_coalgebra; valid_chain_map; coproduct;
+    coalgebra_complex]);;
+
 (* Theorem loopspace, bp-m8.tex: loop_space takes an m-reduced space to
    an (m - 1)-reduced one, for m >= 1, with the simplicial set G X *)
 let IS_SPACE_LOOP_SPACE = prove
@@ -4410,7 +4640,425 @@ let IS_SPACE_LOOP_SPACE = prove
              space_simplicial_set (loop_space s) =
              group_simplicial_set (loop_group
                (space_simplicial_set s))`,
-  HOLE_TAC);;
+  GEN_TAC THEN MATCH_MP_TAC space_INDUCT THEN
+  MAP_EVERY X_GEN_TAC [`X:simplicial_set`; `ex:effective_homology`] THEN
+  MP_TAC(ISPEC `ex:effective_homology` (cases
+    "effective_homology")) THEN
+  DISCH_THEN(X_CHOOSE_THEN `e:equivalence` (X_CHOOSE_THEN
+    `b:effective_chain_complex` SUBST1_TAC)) THEN
+  REWRITE_TAC[reduced_space; is_space; space_simplicial_set; space_top;
+    space_efhm; efhm_equivalence; efhm_effective] THEN
+  STRIP_TAC THEN
+  SUBGOAL_THEN `!x. ~simplicial_member X (&1) x` ASSUME_TAC THENL
+   [GEN_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+    ASM_REWRITE_TAC[INT_LE_REFL];
+    ALL_TAC] THEN
+  (* Theorems loopgroup and canonical *)
+  MP_TAC(SPEC `X:simplicial_set` VALID_LOOP_GROUP) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(SPEC `X:simplicial_set` VALID_CANONICAL_TWISTING) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `m:int`] LOOP_GROUP_REDUCED) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  (* Theorem brown *)
+  MP_TAC(SPEC `canonical_twisting X (loop_group X)`
+    VALID_TWISTED_EILENBERG_ZILBER) THEN
+  ASM_REWRITE_TAC[canonical_twisting; twisting_base;
+    twisting_group] THEN
+  REWRITE_TAC[GSYM canonical_twisting] THEN
+  DISCH_THEN(X_CHOOSE_THEN `r:reduction` (X_CHOOSE_THEN
+    `dl:linear_map` STRIP_ASSUME_TAC)) THEN
+  REWRITE_TAC[loop_space] THEN
+  CONV_TAC(TOP_DEPTH_CONV (MATCH_ON_CONSTANTS_CONV ["Space"])) THEN
+  REWRITE_TAC[LET_DEF; LET_END_DEF] THEN
+  ASM_REWRITE_TAC[] THEN
+  CONV_TAC(TOP_DEPTH_CONV (MATCH_ON_CONSTANTS_CONV [","])) THEN
+  REWRITE_TAC[PAIR_EQ; injectivity "perturbation"] THEN
+  CONV_TAC(TOP_DEPTH_CONV UNWIND_CONV) THEN
+  REWRITE_TAC[EXISTS_UNIQUE_REFL; SELECT_REFL] THEN
+  (* Theorem simpcoalgebra and Lemma looplow *)
+  MP_TAC(SPEC `X:simplicial_set` VALID_SIMPLICIAL_COALGEBRA) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+   `coalgebra_complex (simplicial_coalgebra X (chains X)) = chains X`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[simplicial_coalgebra; LET_DEF; LET_END_DEF;
+      coalgebra_complex];
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`X:simplicial_set`; `r:reduction`; `dl:linear_map`;
+    `left_degree_bound`] LOOP_LOW_DEGREES) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[valid_efhm] o check
+    (fun th -> concl th = `valid_efhm (Efhm e b)`)) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I
+    [VALID_EFFECTIVE_ALT] o check (fun th ->
+      concl th = `valid_effective b`)) THEN
+  (* Theorem cobarefhm *)
+  MP_TAC(SPECL [`simplicial_coalgebra X (chains X)`; `e:equivalence`;
+    `b:effective_chain_complex`] VALID_COBAR_EFHM) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[degree_one_cycles] THEN CONJ_TAC THENL
+     [REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+      ASM_REWRITE_TAC[INT_LE_REFL];
+      GEN_TAC THEN FIRST_X_ASSUM(fun th ->
+        REWRITE_TAC[GSYM th]) THEN
+      ASM_SIMP_TAC[INT_LE_REFL; MEM]];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `cobar_efhm (simplicial_coalgebra X (chains X))
+    (cobar (simplicial_coalgebra X (chains X))) (Efhm e b)`
+    (cases "effective_homology")) THEN
+  DISCH_THEN(X_CHOOSE_THEN `ce:equivalence` (X_CHOOSE_THEN
+    `cb:effective_chain_complex` SUBST1_TAC)) THEN
+  REWRITE_TAC[valid_efhm; efhm_complex; efhm_effective;
+    efhm_equivalence] THEN
+  STRIP_TAC THEN
+  CONV_TAC(TOP_DEPTH_CONV (MATCH_ON_CONSTANTS_CONV ["Efhm"])) THEN
+  REWRITE_TAC[EXISTS_UNIQUE_REFL; SELECT_REFL;
+    injectivity "effective_homology"] THEN
+  CONV_TAC(TOP_DEPTH_CONV UNWIND_CONV) THEN
+  REWRITE_TAC[EXISTS_UNIQUE_REFL; SELECT_REFL] THEN
+  (* Lemma loopreda *)
+  MP_TAC(SPECL [`X:simplicial_set`; `group_simplicial_set
+    (loop_group X)`;
+    `chains (group_simplicial_set (loop_group X))`;
+    `tensor_product (chains X)
+       (chains (group_simplicial_set (loop_group X)))`;
+    `r:reduction`; `dl:linear_map`; `left_degree_bound`]
+    LOOP_LEFT_REDUCTION) THEN
+  ASM_REWRITE_TAC[LET_DEF; LET_END_DEF] THEN
+  REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM; FORALL_UNWIND_THM2] THEN
+  DISCH_THEN(ABBREV_REDUCTION_TAC "ra") THEN REPEAT DISCH_TAC THEN
+  (* Lemma loopredb *)
+  MP_TAC(SPECL [`X:simplicial_set`; `group_simplicial_set
+    (loop_group X)`;
+    `tensor_product (chains X)
+       (chains (group_simplicial_set (loop_group X)))`;
+    `r:reduction`; `dl:linear_map`; `left_degree_bound`]
+    LOOP_RIGHT_REDUCTION) THEN
+  ASM_REWRITE_TAC[] THEN
+  REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM; FORALL_UNWIND_THM2] THEN
+  DISCH_THEN(ABBREV_REDUCTION_TAC "rb") THEN REPEAT DISCH_TAC THEN
+  (* the composite equivalence (Theorem bicones) *)
+  MP_TAC(SPECL [`Hmeq ra rb`; `ce:equivalence`]
+    VALID_COMPOSE_EQUIVALENCES) THEN
+  ASM_REWRITE_TAC[valid_equivalence; equivalence_left;
+    equivalence_right] THEN
+  STRIP_TAC THEN
+  ASM_REWRITE_TAC[is_space; space_simplicial_set; space_efhm;
+    space_top; efhm_equivalence; valid_efhm; efhm_complex;
+    efhm_effective; equivalence_left] THEN
+  (* the generators of C and of the effective complex of s in the degrees
+     1 to m: there are none *)
+  SUBGOAL_THEN `!d u. &1 <= d /\ d <= m
+    ==> ~complex_member (chains X) d u`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[CHAINS_MEMBER] THEN
+    MESON_TAC[ASSUME `!n x. &1 <= n /\ n <= m
+      ==> ~simplicial_member X n x`];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!d u. &1 <= d /\ d <= m
+     ==> ~complex_member (effective_complex b) d u`
+  ASSUME_TAC THENL
+   [REPEAT GEN_TAC THEN STRIP_TAC THEN
+    SUBGOAL_THEN `basis b d = []` MP_TAC THENL
+     [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    FIRST_X_ASSUM((fun th -> REWRITE_TAC[GSYM th]) o check (fun th ->
+      can (find_term ((=) `MEM:generator->generator list->bool`))
+        (concl th) &&
+      can (find_term ((=) `basis b`)) (concl th))) THEN
+    DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[MEM];
+    ALL_TAC] THEN
+  REPEAT CONJ_TAC THENL
+   [ASM_SIMP_TAC[VALID_SIMPLICIAL_GROUP_LAWS];
+    REPEAT GEN_TAC THEN
+    FIRST_X_ASSUM((fun th -> REWRITE_TAC[GSYM th]) o CONJUNCT2 o
+      CONJUNCT2 o GEN_REWRITE_RULE I [VALID_EFFECTIVE_ALT] o check
+        (fun th -> concl th = `valid_effective cb`)) THEN
+    ASM_SIMP_TAC[];
+    MESON_TAC[ASSUME `!n x. &1 <= n /\ n <= m - &1
+               ==> ~simplicial_member (group_simplicial_set
+                 (loop_group X))
+                     n x`];
+    ALL_TAC;
+    (* the effective complex: no words of a degree from 1 to m - 1 *)
+    REPEAT STRIP_TAC THEN
+    MATCH_MP_TAC(MESON[list_CASES; MEM]
+      `!l:generator list. (!x. ~MEM x l) ==> l = []`) THEN
+    ASM_REWRITE_TAC[] THEN X_GEN_TAC `w:generator` THEN STRIP_TAC THEN
+    MP_TAC(SPECL [`effective_complex b`; `m:int`;
+      `l:graded_generator list`] ALL_LETTERS_HIGH) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(MP_TAC o SPEC `n:int` o CONJUNCT2) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+    ASM_CASES_TAC `l:graded_generator list = []` THENL
+     [UNDISCH_TAC `cobar_word_degree l = n` THEN
+      ASM_REWRITE_TAC[COBAR_WORD_DEGREE_CLAUSES] THEN
+      UNDISCH_TAC `&1 <= n` THEN INT_ARITH_TAC;
+      ALL_TAC] THEN
+    MP_TAC(SPECL [`m:int`; `l:graded_generator list`]
+      COBAR_WORD_DEGREE_HIGH) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+    UNDISCH_TAC `m <= n` THEN UNDISCH_TAC `n <= m - &1` THEN
+    INT_ARITH_TAC] THEN
+  (* the top complex of the composite equivalence: the bicone of red_b and
+     the left reduction of ce (Theorem bicones) *)
+  SUBGOAL_THEN
+   `valid_complex (equivalence_top e) /\
+    degree_one_cycles (equivalence_top e)`
+  STRIP_ASSUME_TAC THENL
+   [REWRITE_TAC[degree_one_cycles] THEN CONJ_TAC THENL
+     [UNDISCH_TAC `valid_equivalence e` THEN
+      MP_TAC(ISPEC `e:equivalence` (cases "equivalence")) THEN
+      DISCH_THEN(X_CHOOSE_THEN `l:reduction` (X_CHOOSE_THEN
+        `rr:reduction` SUBST1_TAC)) THEN
+      REWRITE_TAC[valid_equivalence; equivalence_top] THEN
+      MESON_TAC[VALID_REDUCTION_COMPLEXES];
+      REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+      ASM_REWRITE_TAC[INT_LE_REFL]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `complex_member (cobar (simplicial_coalgebra X (chains X))) =
+    complex_member (vertical_cobar (chains X))`
+  ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[cobar; cobar_of_vertical; PERTURBED_COMPLEX_PARTS];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `rb:reduction` (cases "reduction")) THEN
+  DISCH_THEN(X_CHOOSE_THEN `b':chain_complex` (X_CHOOSE_THEN
+    `c:chain_complex` (X_CHOOSE_THEN `f2:linear_map` (X_CHOOSE_THEN
+    `g2:linear_map` (X_CHOOSE_THEN `h2:linear_map`
+    SUBST_ALL_TAC))))) THEN
+  MP_TAC(ISPEC `ce:equivalence` (cases "equivalence")) THEN
+  DISCH_THEN(X_CHOOSE_THEN `l2:reduction` (X_CHOOSE_THEN
+    `r2:reduction` SUBST_ALL_TAC)) THEN
+  MP_TAC(ISPEC `l2:reduction` (cases "reduction")) THEN
+  DISCH_THEN(X_CHOOSE_THEN `d:chain_complex` (X_CHOOSE_THEN
+    `c':chain_complex` (X_CHOOSE_THEN `f3:linear_map` (X_CHOOSE_THEN
+    `g3:linear_map` (X_CHOOSE_THEN `h3:linear_map`
+    SUBST_ALL_TAC))))) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[reduction_top; reduction_bottom;
+    reduction_f; equivalence_top; equivalence_left; left_reduction;
+    valid_equivalence]) THEN
+  REWRITE_TAC[COMPOSE_EQUIVALENCES_TOP] THEN
+  REPEAT(FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+    is_eq(concl th) &&
+    mem (lhs(concl th)) [`b':chain_complex`; `c:chain_complex`;
+                         `c':chain_complex`]))) THEN
+  X_GEN_TAC `n:int` THEN REPEAT DISCH_TAC THEN
+  MATCH_MP_TAC BICONE_CYCLES THEN REPEAT CONJ_TAC THENL
+   [(* Bcnb y: hat has no generators of a degree from 1 to m - 1 *)
+    X_GEN_TAC `y:generator` THEN
+      REWRITE_TAC[PERTURBED_COMPLEX_PARTS] THEN
+    MP_TAC(ISPECL [`cobar (simplicial_coalgebra X (chains X))`;
+      `perturbed_complex (tensor_product (chains X)
+         (chains (group_simplicial_set (loop_group X)))) dl`;
+      `vertical_cobar (chains X)`;
+      `tensor_product (chains X)
+         (chains (group_simplicial_set (loop_group X)))`]
+      TENSOR_MEMBER_EXTENSIONAL) THEN
+    ASM_REWRITE_TAC[PERTURBED_COMPLEX_PARTS] THEN
+    DISCH_THEN SUBST1_TAC THEN
+    DISCH_THEN(fun th -> MP_TAC th THEN MP_TAC(MATCH_MP
+      (CONJUNCT1(CONJUNCT2 TENSOR_PRODUCT_CLAUSES)) th)) THEN
+    REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [`p:int`; `q:int`; `w:generator`;
+      `z:generator`] THEN
+    DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[TENSOR_PRODUCT_CLAUSES] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+      (fun th -> MP_TAC th THEN MP_TAC(MATCH_MP
+        (CONJUNCT1(CONJUNCT2 TENSOR_PRODUCT_CLAUSES)) th)))) THEN
+    REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [`a:int`; `a':int`; `x:generator`;
+      `v:generator`] THEN
+    DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[TENSOR_PRODUCT_CLAUSES] THEN
+    STRIP_TAC THEN
+    MP_TAC(SPECL [`chains X`; `m:int`; `p:int`; `w:generator`]
+      VERTICAL_COBAR_HIGH) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(fun th -> MAP_EVERY ASSUME_TAC (CONJUNCTS th)) THEN
+    MP_TAC(SPECL [`X:simplicial_set`; `a:int`; `x:generator`]
+      CHAINS_MEMBER_NONNEG) THEN
+    MP_TAC(SPECL [`group_simplicial_set (loop_group X)`; `a':int`;
+      `v:generator`] CHAINS_MEMBER_NONNEG) THEN
+    ASM_SIMP_TAC[VALID_SIMPLICIAL_GROUP_LAWS] THEN
+    REPEAT DISCH_TAC THEN
+    SUBGOAL_THEN `~(&1 <= a /\ a <= m)` ASSUME_TAC THENL
+     [MESON_TAC[ASSUME `!d u. &1 <= d /\ d <= m
+       ==> ~complex_member (chains X) d u`;
+        ASSUME `complex_member (chains X) a x`];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `~(&1 <= a' /\ a' <= m - &1)` ASSUME_TAC THENL
+     [UNDISCH_TAC `complex_member
+        (chains (group_simplicial_set (loop_group X))) a' v` THEN
+      REWRITE_TAC[CHAINS_MEMBER] THEN
+      MESON_TAC[ASSUME `!n x. &1 <= n /\ n <= m - &1
+               ==> ~simplicial_member (group_simplicial_set
+                 (loop_group X)) n x`];
+      ALL_TAC] THEN
+    MATCH_MP_TAC(TAUT `F ==> p`) THEN ASM_ARITH_TAC;
+    (* Bcnc y: a single letter of degree m + 1 *)
+    X_GEN_TAC `y:generator` THEN ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+    MP_TAC(SPECL [`chains X`; `m:int`; `n + &1`; `y:generator`]
+      VERTICAL_COBAR_HIGH) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(fun th -> MAP_EVERY ASSUME_TAC (CONJUNCTS th)) THEN
+    SUBGOAL_THEN
+     `?u. y = Allp [Deg (m + &1) u] /\
+          complex_member (chains X) (m + &1) u`
+    (X_CHOOSE_THEN `u:generator` STRIP_ASSUME_TAC) THENL
+     [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC; ALL_TAC] THEN
+    SUBGOAL_THEN `n + &1 = &0 + ((m + &1) - &1)` SUBST1_TAC THENL
+     [ASM_ARITH_TAC; ALL_TAC] THEN
+    ASM_REWRITE_TAC[GSYM(CONJUNCT1 SND_COMPLEX_OF_GENERATOR);
+      CONJUNCT1 COBAR_SUFFIX_SINGLE] THEN
+    MP_TAC(SPECL [`X:simplicial_set`;
+      `simplicial_coalgebra X (chains X)`;
+      `cobar (simplicial_coalgebra X (chains X))`]
+      LOOP_COBAR_DIFFERENTIAL) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPECL [`m + &1`; `&0`;
+      `frag_of (u:generator)`;
+      `[]:graded_generator list`] o check (fun th ->
+        can (find_term (fun t -> try fst(dest_const t) =
+          "cobar_suffix2_frag" with Failure _ -> false))
+            (concl th))) THEN
+    ASM_REWRITE_TAC[FRAG_OF_CARRIER] THEN
+    ANTS_TAC THENL [ASM_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
+    SUBGOAL_THEN
+     `SND (complex_of (cobar (simplicial_coalgebra X (chains X)))) (&0)
+        (frag_of (Allp [])) = frag_0`
+    SUBST1_TAC THENL
+     [FIRST_X_ASSUM(MP_TAC o SPECL [`&0`; `frag_of (Allp [])`] o check
+        (fun th -> can (find_term (fun t -> try fst(dest_const t) =
+          "horizontal_cobar_differential" with Failure _ -> false))
+          (concl th))) THEN
+      ASM_REWRITE_TAC[FRAG_OF_CARRIER] THEN DISCH_THEN SUBST1_TAC THEN
+      MP_TAC(ISPEC `simplicial_coalgebra X (chains X)`
+        (CONJUNCT1(CONJUNCT2(CONJUNCT2(CONJUNCT2
+          COBAR_WORDS_MAPS))))) THEN
+      ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+      REWRITE_TAC[COBAR_WORDS_MAPS] THEN CONV_TAC FRAG_MODULE;
+      ALL_TAC] THEN
+    SUBGOAL_THEN `SND (complex_of (chains X)) (m + &1) (frag_of u) =
+                  frag_0`
+    SUBST1_TAC THENL
+     [MATCH_MP_TAC CARRIER_WITHOUT_MEMBERS THEN
+      EXISTS_TAC `chains X` THEN EXISTS_TAC `m:int` THEN
+      CONJ_TAC THENL
+       [GEN_TAC THEN FIRST_X_ASSUM(MATCH_MP_TAC o check (fun th ->
+          concl th = `!d u. &1 <= d /\ d <= m
+                            ==> ~complex_member (chains X) d u`)) THEN
+        ASM_REWRITE_TAC[INT_LE_REFL];
+        ALL_TAC] THEN
+      MP_TAC(ISPECL [`chains X`; `m + &1`; `frag_of (u:generator)`]
+        COMPLEX_OF_CARRIER) THEN
+      ASM_SIMP_TAC[VALID_CHAINS; FRAG_OF_CARRIER;
+        INT_ARITH `(m + &1) - &1 = m`];
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     `cobar_suffix2_frag (map_frag (coproduct (simplicial_coalgebra X
+        (chains X))) (m + &1) (frag_of u)) (frag_of (Allp [])) = frag_0`
+    SUBST1_TAC THENL
+     [MATCH_MP_TAC COBAR_SUFFIX2_ZERO THEN
+      MP_TAC(SPEC `simplicial_coalgebra X (chains X)`
+        VALID_COALGEBRA_COPRODUCT) THEN
+      ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+      MP_TAC(ISPECL [`coproduct (simplicial_coalgebra X (chains X))`;
+        `m + &1`; `frag_of (u:generator)`] MAP_FRAG_CARRIER) THEN
+      ASM_REWRITE_TAC[FRAG_OF_CARRIER; INT_ADD_RID] THEN
+      REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM; SUBSET] THEN
+      DISCH_TAC THEN X_GEN_TAC `t:generator` THEN
+      DISCH_THEN(fun th -> FIRST_X_ASSUM(MP_TAC o C MATCH_MP th)) THEN
+      DISCH_THEN(fun th -> MP_TAC th THEN MP_TAC(MATCH_MP
+        (CONJUNCT1(CONJUNCT2 TENSOR_PRODUCT_CLAUSES)) th)) THEN
+      REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+      MAP_EVERY X_GEN_TAC [`p:int`; `q:int`; `a:generator`;
+        `a':generator`] THEN
+      DISCH_THEN SUBST1_TAC THEN
+        REWRITE_TAC[TENSOR_PRODUCT_CLAUSES] THEN
+      STRIP_TAC THEN MAP_EVERY EXISTS_TAC [`p:int`; `a:generator`;
+        `q:int`; `a':generator`] THEN
+      REWRITE_TAC[] THEN
+      MP_TAC(SPECL [`X:simplicial_set`; `p:int`; `a:generator`]
+        CHAINS_MEMBER_NONNEG) THEN
+      MP_TAC(SPECL [`X:simplicial_set`; `q:int`; `a':generator`]
+        CHAINS_MEMBER_NONNEG) THEN
+      ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
+      SUBGOAL_THEN `~(&1 <= p /\ p <= m) /\ ~(&1 <= q /\ q <= m)`
+      MP_TAC THENL
+       [MESON_TAC[ASSUME `!d u. &1 <= d /\ d <= m
+         ==> ~complex_member (chains X) d u`;
+          ASSUME `complex_member (chains X) p a`;
+          ASSUME `complex_member (chains X) q a'`];
+        ALL_TAC] THEN
+      ASM_ARITH_TAC;
+      ALL_TAC] THEN
+    REWRITE_TAC[COBAR_SUFFIX_SINGLE] THEN CONV_TAC FRAG_MODULE;
+    (* Bcnd y: f_bar y is 0 and the letters of y are cycles *)
+    X_GEN_TAC `y:generator` THEN DISCH_TAC THEN
+    SUBGOAL_THEN
+     `complex_member (vertical_cobar (equivalence_top e)) n y`
+    ASSUME_TAC THENL
+     [UNDISCH_TAC `complex_member d n y` THEN ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     `valid_map f3 /\ map_source f3 = d /\
+      map_target f3 = cobar (simplicial_coalgebra X (chains X)) /\
+      map_degree f3 = &0`
+    STRIP_ASSUME_TAC THENL
+     [FIRST_ASSUM(MP_TAC o CONJUNCT1 o check (fun th ->
+        is_conj(concl th) &&
+        can (find_term ((=) `f3:linear_map`)) (concl th))) THEN
+      REWRITE_TAC[valid_reduction; valid_chain_map] THEN SIMP_TAC[];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `map_frag f3 n (frag_of y) = frag_0` ASSUME_TAC THENL
+     [MATCH_MP_TAC CARRIER_WITHOUT_MEMBERS THEN
+      EXISTS_TAC `cobar (simplicial_coalgebra X (chains X))` THEN
+      EXISTS_TAC `n:int` THEN CONJ_TAC THENL
+       [ASM_REWRITE_TAC[] THEN X_GEN_TAC `w:generator` THEN
+         DISCH_TAC THEN
+        MP_TAC(SPECL [`chains X`; `m:int`; `n:int`; `w:generator`]
+          VERTICAL_COBAR_HIGH) THEN
+        ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+        SUBGOAL_THEN `complex_member (reduction_top r2) n y` ASSUME_TAC
+        THENL
+         [UNDISCH_TAC `complex_member d n y` THEN
+          FIRST_X_ASSUM((fun th ->
+            REWRITE_TAC[CONJUNCT2(CONJUNCT2 th)]) o
+            check (fun th -> is_conj(concl th) &&
+              can (find_term ((=) `f3:linear_map`)) (concl th)));
+          ALL_TAC] THEN
+        MP_TAC(ISPECL [`f3:linear_map`; `n:int`;
+          `frag_of (y:generator)`]
+          MAP_FRAG_CARRIER) THEN
+        ASM_REWRITE_TAC[FRAG_OF_CARRIER; INT_ADD_RID]];
+      ALL_TAC] THEN
+    CONJ_TAC THENL
+      [ALL_TAC; ASM_REWRITE_TAC[GSYM MAP_FRAG_GENERATOR]] THEN
+    REWRITE_TAC[GSYM(CONJUNCT1 SND_COMPLEX_OF_GENERATOR)] THEN
+    FIRST_X_ASSUM(MP_TAC o SPECL [`n:int`; `frag_of (y:generator)`] o
+      check (fun th -> is_forall(concl th) &&
+        can (find_term ((=) `SND (complex_of d)`)) (concl th))) THEN
+    ASM_REWRITE_TAC[FRAG_OF_CARRIER] THEN DISCH_THEN SUBST1_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPECL [`n:int`; `frag_of (y:generator)`] o
+      check (fun th -> is_forall(concl th) &&
+        can (find_term ((=) `map_frag f3`)) (concl th))) THEN
+    ASM_REWRITE_TAC[FRAG_OF_CARRIER] THEN
+    DISCH_THEN(SUBST1_TAC o SYM) THEN
+    REWRITE_TAC[ASSUME `map_frag f3 n (frag_of y) = frag_0`] THEN
+    REWRITE_TAC[map_frag; FRAG_EXTEND_0] THEN
+    REWRITE_TAC[FRAG_MODULE `frag_add x frag_0:generator frag = x`] THEN
+    UNDISCH_TAC `complex_member (vertical_cobar (equivalence_top
+      e)) n y` THEN
+    REWRITE_TAC[VERTICAL_COBAR_MEMBER] THEN
+    DISCH_THEN(X_CHOOSE_THEN `l:graded_generator list`
+      (CONJUNCTS_THEN2 SUBST_ALL_TAC ASSUME_TAC)) THEN
+    MATCH_MP_TAC VERTICAL_COBAR_LOW_CYCLES THEN ASM_REWRITE_TAC[] THEN
+    CONJ_TAC THENL
+     [ASM_REWRITE_TAC[VERTICAL_COBAR_MEMBER] THEN
+      EXISTS_TAC `l:graded_generator list` THEN ASM_REWRITE_TAC[];
+      REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+      ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC]]);;
 
 (* proof of Corollary iterated, bp-m8.tex, the start of the induction:
    the sphere S^n (n >= 1) is (n - 1)-reduced; its simplices are * and
