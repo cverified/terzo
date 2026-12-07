@@ -106,7 +106,9 @@ let REDUCED_WORD_CONS = prove
   REWRITE_TAC[EQUAL_LETTER] THEN
   STRUCT_CASES_TAC(ISPEC `h:abstract_simplex#int` PAIR_SURJECTIVE) THEN
   REWRITE_TAC[FST] THEN CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN
-  MESON_TAC[]);;
+  (* a tautology up to the symmetry of x = x' (MESON took 3.6 s) *)
+  MP_TAC(ISPECL [`x:abstract_simplex`; `x':abstract_simplex`]
+    EQ_SYM_EQ) THEN CONV_TAC TAUT);;
 
 (* reduced_word of a concatenation *)
 let REDUCED_WORD_APPEND = prove
