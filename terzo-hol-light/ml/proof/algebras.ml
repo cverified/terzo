@@ -14,7 +14,9 @@ needs "proof/classifying_sets.ml";;
 (* ------------------------------------------------------------------------- *)
 
 (* the comment of algebra: the product is a chain map of degree 0 from
-   a (x) a to a, and it is associative *)
+   a (x) a to a, and it is associative; the unit of the comment is not
+   part of the predicate (the type has no unit; where one is used it is
+   the base point of the group) *)
 let valid_algebra = new_recursive_definition algebra_RECURSION
   `valid_algebra (Algb a mu) <=>
      valid_complex a /\ valid_chain_map mu /\
