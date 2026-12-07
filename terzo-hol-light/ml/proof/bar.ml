@@ -39,6 +39,212 @@ let bar_letters = new_definition
   `bar_letters j =
      {c | !v. v IN frag_support c ==> ?l. v = Abar l /\ LENGTH l = j}`;;
 
+(* the degree of a bar word, with an accumulator *)
+let BAR_WORD_DEGREE_ACC = prove
+ (`!l acc.
+     list_fold_left (\acc x. match x with Deg d y -> add_int
+       acc (d + &1))
+       acc l = acc + bar_word_degree l`,
+  LIST_INDUCT_TAC THEN
+    REWRITE_TAC[bar_word_degree; list_fold_left] THENL
+   [INT_ARITH_TAC; ALL_TAC] THEN
+  POP_ASSUM(fun th -> REWRITE_TAC[th]) THEN
+  MP_TAC(ISPEC `h:graded_generator` (CONJUNCT1 (CONJUNCT2 (cases
+    "generator")))) THEN
+  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN REWRITE_TAC[add_int] THEN
+  INT_ARITH_TAC);;
+
+(* the degree of a bar word: each letter of degree d adds d + 1 *)
+let BAR_WORD_DEGREE_CLAUSES = prove
+ (`bar_word_degree [] = &0 /\
+   (!d a l. bar_word_degree (CONS (Deg d a) l) =
+            (d + &1) + bar_word_degree l)`,
+  REWRITE_TAC[bar_word_degree; list_fold_left] THEN
+  REWRITE_TAC[BAR_WORD_DEGREE_ACC] THEN
+  CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN REWRITE_TAC[add_int] THEN
+  INT_ARITH_TAC);;
+
+(* the members of the vertical bar complex *)
+let VERTICAL_BAR_MEMBER = prove
+ (`!a n w.
+     complex_member (vertical_bar a) n w <=>
+     ?l. w = Abar l /\
+         ALL (\x. match x with Deg d y -> d >= &1
+           /\ complex_member a d y)
+           l /\
+         bar_word_degree l = n`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[vertical_bar; chain_complex; LET_DEF; LET_END_DEF;
+    complex_member] THEN
+  MP_TAC(ISPEC `w:generator` (CONJUNCT1 (cases "generator"))) THEN
+  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
+  REWRITE_TAC[distinctness "generator"; injectivity "generator"] THEN
+  MESON_TAC[]);;
+
+(* the condition on the letters of a bar word, letter by letter *)
+let ALL_BAR_LETTERS = prove
+ (`(!a. ALL (\x. match x with Deg d y -> d >= &1
+   /\ complex_member a d y)
+          [] <=> T) /\
+   (!a d y t.
+      ALL (\x. match x with Deg d y -> d >= &1 /\ complex_member a d y)
+        (CONS (Deg d y) t) <=>
+      d >= &1 /\ complex_member a d y /\
+      ALL (\x. match x with Deg d y -> d >= &1
+        /\ complex_member a d y) t)`,
+  REWRITE_TAC[ALL; CONJ_ASSOC]);;
+
+(* a word whose letters have degrees at least 1 has a degree at least
+   twice its length *)
+let BAR_WORD_DEGREE_LOWER = prove
+ (`!a l. ALL (\x. match x with Deg d y -> d >= &1
+   /\ complex_member a d y)
+           l
+         ==> &2 * &(LENGTH l) <= bar_word_degree l`,
+  GEN_TAC THEN LIST_INDUCT_TAC THEN
+  REWRITE_TAC[ALL_BAR_LETTERS; LENGTH; BAR_WORD_DEGREE_CLAUSES] THENL
+   [INT_ARITH_TAC; ALL_TAC] THEN
+  MP_TAC(ISPEC `h:graded_generator` (CONJUNCT1 (CONJUNCT2 (cases
+    "generator")))) THEN
+  STRIP_TAC THEN ASM_REWRITE_TAC[BAR_WORD_DEGREE_CLAUSES;
+    ALL_BAR_LETTERS] THEN
+  STRIP_TAC THEN
+  FIRST_X_ASSUM(fun th -> FIRST_ASSUM(MP_TAC o MATCH_MP th)) THEN
+  UNDISCH_TAC `a0 >= &1` THEN
+  REWRITE_TAC[GSYM INT_OF_NUM_SUC] THEN INT_ARITH_TAC);;
+
+(* the functions in bar_prefix and bar_prefix_frag on a word *)
+let BAR_PREFIX_ON_WORD = prove
+ (`(!d c ws. (\v. match v with
+                    Abar ws -> frag_of (Abar (CONS (Deg d c) ws))
+                  | _ -> frag_0) (Abar ws) =
+             frag_of (Abar (CONS (Deg d c) ws))) /\
+   (!d a c b ws. (\(b,w). match w with
+                            Abar ws -> (multiply_int a b,
+                                        Abar (CONS (Deg d c) ws))
+                          | _ -> (&0,w)) (b,Abar ws) =
+                 (multiply_int a b,Abar (CONS (Deg d c) ws)))`,
+  REPEAT STRIP_TAC THEN
+  CONV_TAC(LAND_CONV(GEN_BETA_CONV THENC MATCH_CONV)) THEN
+  REWRITE_TAC[injectivity "generator"] THEN
+  CONV_TAC(TOP_DEPTH_CONV UNWIND_CONV) THEN
+  REWRITE_TAC[EXISTS_UNIQUE_REFL; SELECT_REFL]);;
+
+(* the terms of bar_prefix for one letter c with coefficient a: their
+   chain and their generators, when the generators of k are words *)
+let BAR_PREFIX_ROW = prove
+ (`!d a c k.
+     (!b w. MEM (b,w) k ==> ?ws. w = Abar ws)
+     ==> terms_chain
+           (MAP (\(b,w). match w with
+                           Abar ws -> (multiply_int a b,
+                                       Abar (CONS (Deg d c) ws))
+                         | _ -> (&0,w)) k) =
+         frag_cmul a
+           (frag_extend (\v. match v with
+                               Abar ws -> frag_of (Abar (CONS
+                                 (Deg d c) ws))
+                             | _ -> frag_0) (terms_chain k)) /\
+         (!e g. MEM (e,g)
+                  (MAP (\(b,w). match w with
+                                  Abar ws -> (multiply_int a b,
+                                              Abar (CONS (Deg d c) ws))
+                                | _ -> (&0,w)) k)
+                ==> ?b ws. MEM (b,Abar ws) k /\
+                           g = Abar (CONS (Deg d c) ws))`,
+  GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN LIST_INDUCT_TAC THEN
+  REWRITE_TAC[MAP; terms_chain; MEM; FRAG_EXTEND_0] THEN
+  TRY(CONV_TAC FRAG_MODULE) THEN
+  STRUCT_CASES_TAC(ISPEC `h:int#generator` PAIR_SURJECTIVE) THEN
+  REWRITE_TAC[PAIR_EQ] THEN DISCH_TAC THEN
+  FIRST_ASSUM(MP_TAC o SPECL [`x:int`; `y:generator`]) THEN
+  REWRITE_TAC[] THEN DISCH_THEN(X_CHOOSE_THEN `ws:graded_generator list`
+    SUBST_ALL_TAC) THEN
+  FIRST_X_ASSUM(MP_TAC o check (is_imp o concl)) THEN
+  ANTS_TAC THENL [ASM_MESON_TAC[]; STRIP_TAC] THEN
+  ASM_REWRITE_TAC[terms_chain; FRAG_EXTEND_ADD; FRAG_EXTEND_CMUL;
+    FRAG_EXTEND_OF; PAIR_EQ; BAR_PREFIX_ON_WORD] THEN
+  CONJ_TAC THENL
+   [REWRITE_TAC[multiply_int] THEN CONV_TAC FRAG_MODULE; ALL_TAC] THEN
+  ASM_MESON_TAC[]);;
+
+(* the terms of bar_prefix: their chain and their generators, when the
+   generators of k are words *)
+let BAR_PREFIX_TERMS = prove
+ (`!d l k.
+     (!b w. MEM (b,w) k ==> ?ws. w = Abar ws)
+     ==> terms_chain
+           (list_concat_map (\(a,c).
+              MAP (\(b,w). match w with
+                             Abar ws -> (multiply_int a b,
+                                         Abar (CONS (Deg d c) ws))
+                           | _ -> (&0,w)) k) l) =
+         bar_prefix_frag d (terms_chain l) (terms_chain k) /\
+         (!e g. MEM (e,g)
+                  (list_concat_map (\(a,c).
+                     MAP (\(b,w). match w with
+                                    Abar ws -> (multiply_int a b,
+                                                Abar (CONS
+                                                  (Deg d c) ws))
+                                  | _ -> (&0,w)) k) l)
+                ==> ?a c b ws. MEM (a,c) l /\ MEM (b,Abar ws) k /\
+                               g = Abar (CONS (Deg d c) ws))`,
+  GEN_TAC THEN LIST_INDUCT_TAC THEN GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[list_concat_map; terms_chain; bar_prefix_frag;
+    FRAG_EXTEND_0; MEM] THEN
+  STRUCT_CASES_TAC(ISPEC `h:int#generator` PAIR_SURJECTIVE) THEN
+  CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `k:(int#generator)list`) THEN
+  ASM_REWRITE_TAC[bar_prefix_frag] THEN STRIP_TAC THEN
+  MP_TAC(SPECL [`d:int`; `x:int`; `y:generator`;
+    `k:(int#generator)list`] BAR_PREFIX_ROW) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[TERMS_CHAIN_APPEND; FRAG_EXTEND_ADD; FRAG_EXTEND_CMUL;
+    FRAG_EXTEND_OF; MEM_APPEND; PAIR_EQ] THEN
+  ASM_MESON_TAC[]);;
+
+(* bar_prefix of valid combinations is valid, with the chain [x | y] *)
+let BAR_PREFIX_COMBINATION = prove
+ (`!a d m x y.
+     &1 <= d /\ combination_in (complex_member a) d x /\
+     combination_in (complex_member (vertical_bar a)) m y
+     ==> combination_in (complex_member (vertical_bar a))
+           (d + &1 + m) (bar_prefix x y) /\
+         chain_of (bar_prefix x y) =
+         bar_prefix_frag d (chain_of x) (chain_of y)`,
+  REPEAT GEN_TAC THEN
+  COMBINATION_CASES_TAC `x:combination` `p:int`
+    `l:(int#generator)list` THEN
+  COMBINATION_CASES_TAC `y:combination` `q:int`
+    `k:(int#generator)list` THEN
+  REWRITE_TAC[combination_in] THEN STRIP_TAC THEN
+  REPEAT(FIRST_X_ASSUM SUBST_ALL_TAC) THEN
+  REWRITE_TAC[bar_prefix] THEN
+  CONV_TAC(TOP_DEPTH_CONV(MATCH_ON_CONSTRUCTOR_CONV [`Cmbn`])) THEN
+  SUBGOAL_THEN `!b w. MEM (b,w) (k:(int#generator)list)
+    ==> ?ws. w = Abar ws`
+    ASSUME_TAC THENL
+   [ASM_MESON_TAC[VERTICAL_BAR_MEMBER]; ALL_TAC] THEN
+  MP_TAC(SPECL [`d:int`; `l:(int#generator)list`;
+    `k:(int#generator)list`] BAR_PREFIX_TERMS) THEN
+  ASM_REWRITE_TAC[chain_of] THEN STRIP_TAC THEN
+  W(MP_TAC o PART_MATCH (lhand o rand) COMBINATION_OF_TERMS o
+    lhand o snd) THEN
+  ANTS_TAC THENL
+   [MAP_EVERY X_GEN_TAC [`e:int`; `t:generator`] THEN
+    DISCH_THEN(fun th -> FIRST_X_ASSUM(MP_TAC o C MATCH_MP th)) THEN
+    STRIP_TAC THEN ASM_REWRITE_TAC[VERTICAL_BAR_MEMBER] THEN
+    EXISTS_TAC `CONS (Deg d c) ws` THEN
+    REWRITE_TAC[ALL_BAR_LETTERS; BAR_WORD_DEGREE_CLAUSES] THEN
+    SUBGOAL_THEN `complex_member a d c /\
+                  complex_member (vertical_bar a) m (Abar ws)`
+    MP_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+    REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator"] THEN
+    STRIP_TAC THEN ASM_REWRITE_TAC[GE] THEN ASM_INT_ARITH_TAC;
+    ASM_SIMP_TAC[]]);;
+
 (* ------------------------------------------------------------------------- *)
 (* Lemma "Bar words".                                                        *)
 (* ------------------------------------------------------------------------- *)
@@ -50,7 +256,8 @@ let BAR_WORDS_MEMBERS = prove
  (`!a. valid_complex a /\ degree_one_cycles a
        ==> (!n w. complex_member (vertical_bar a) n w
                   ==> &0 <= n /\ ~(n = &1)) /\
-           (!w. complex_member (vertical_bar a) (&0) w <=> w = Abar []) /\
+           (!w. complex_member (vertical_bar a) (&0) w
+             <=> w = Abar []) /\
            (!d m x y.
               &1 <= d /\ combination_in (complex_member a) d x /\
               combination_in (complex_member (vertical_bar a)) m y
@@ -58,7 +265,32 @@ let BAR_WORDS_MEMBERS = prove
                     (d + &1 + m) (bar_prefix x y) /\
                   chain_of (bar_prefix x y) =
                   bar_prefix_frag d (chain_of x) (chain_of y))`,
-  HOLE_TAC);;
+  GEN_TAC THEN STRIP_TAC THEN
+  REPEAT CONJ_TAC THENL
+   [REWRITE_TAC[VERTICAL_BAR_MEMBER] THEN REPEAT GEN_TAC THEN
+    DISCH_THEN(X_CHOOSE_THEN `l:graded_generator list` STRIP_ASSUME_TAC)
+    THEN FIRST_X_ASSUM(SUBST_ALL_TAC o SYM) THEN
+    FIRST_ASSUM(MP_TAC o MATCH_MP BAR_WORD_DEGREE_LOWER) THEN
+    SPEC_TAC(`l:graded_generator list`,`l:graded_generator list`) THEN
+    LIST_INDUCT_TAC THEN
+      REWRITE_TAC[LENGTH; BAR_WORD_DEGREE_CLAUSES] THEN
+    REWRITE_TAC[GSYM INT_OF_NUM_SUC] THEN
+    MP_TAC(ISPEC `h:graded_generator` (CONJUNCT1 (CONJUNCT2 (cases
+      "generator")))) THEN
+    STRIP_TAC THEN ASM_REWRITE_TAC[BAR_WORD_DEGREE_CLAUSES] THEN
+    INT_ARITH_TAC;
+    REWRITE_TAC[VERTICAL_BAR_MEMBER] THEN GEN_TAC THEN EQ_TAC THENL
+     [DISCH_THEN(X_CHOOSE_THEN `l:graded_generator list`
+        STRIP_ASSUME_TAC) THEN
+      ASM_REWRITE_TAC[injectivity "generator"] THEN
+      FIRST_ASSUM(MP_TAC o MATCH_MP BAR_WORD_DEGREE_LOWER) THEN
+      ASM_REWRITE_TAC[] THEN
+      SPEC_TAC(`l:graded_generator list`,`l:graded_generator list`) THEN
+      LIST_INDUCT_TAC THEN REWRITE_TAC[LENGTH; NOT_CONS_NIL] THEN
+      REWRITE_TAC[GSYM INT_OF_NUM_SUC] THEN INT_ARITH_TAC;
+      DISCH_THEN SUBST1_TAC THEN EXISTS_TAC `[]:graded_generator list`
+      THEN REWRITE_TAC[ALL; BAR_WORD_DEGREE_CLAUSES]];
+    MATCH_ACCEPT_TAC(SPEC `a:chain_complex` BAR_PREFIX_COMBINATION)]);;
 
 (* (b) the vertical differential, the horizontal differential, the bar of
    a map of degree 0 and the bar of a homotopy on [x | w] and on [] *)
@@ -70,7 +302,8 @@ let BAR_WORDS_MAPS = prove
       ==> SND (complex_of (vertical_bar a)) (d + &1 + m)
             (bar_prefix_frag d x w) =
           frag_add
-            (frag_neg (bar_prefix_frag (d - &1) (SND (complex_of a) d x) w))
+            (frag_neg (bar_prefix_frag (d - &1) (SND (complex_of
+              a) d x) w))
             (frag_cmul (sign_power (d + &1))
                (bar_prefix_frag d x
                   (SND (complex_of (vertical_bar a)) m w)))) /\
@@ -102,7 +335,8 @@ let BAR_WORDS_MAPS = prove
       ==> map_frag (bar_map (vertical_bar a) (vertical_bar b) f)
             (d + &1 + m) (bar_prefix_frag d x w) =
           bar_prefix_frag d (map_frag f d x)
-            (map_frag (bar_map (vertical_bar a) (vertical_bar b) f) m w)) /\
+            (map_frag (bar_map (vertical_bar a) (vertical_bar b)
+              f) m w)) /\
    (!s t f. map_frag (bar_map s t f) (&0) (frag_of (Abar [])) =
             frag_of (Abar [])) /\
    (!a h gf d m x w.
@@ -115,13 +349,1020 @@ let BAR_WORDS_MAPS = prove
       w IN group_carrier (FST (complex_of (vertical_bar a)) m)
       ==> map_frag (bar_homotopy (vertical_bar a) h gf) (d + &1 + m)
             (bar_prefix_frag d x w) =
-          frag_add (frag_neg (bar_prefix_frag (d + &1) (map_frag h d x) w))
+          frag_add (frag_neg (bar_prefix_frag (d + &1)
+            (map_frag h d x) w))
             (frag_cmul (sign_power (d + &1))
                (bar_prefix_frag d (map_frag gf d x)
-                  (map_frag (bar_homotopy (vertical_bar a) h gf) m w)))) /\
+                  (map_frag (bar_homotopy (vertical_bar a) h gf) m w))))
+                    /\
    (!v h gf. map_frag (bar_homotopy v h gf) (&0) (frag_of (Abar [])) =
              frag_0)`,
-  HOLE_TAC);;
+  REPEAT CONJ_TAC THENL
+   [REPEAT STRIP_TAC THEN
+     MATCH_MP_TAC VERTICAL_BAR_DIFFERENTIAL_FRAG THEN
+    ASM_REWRITE_TAC[];
+    REWRITE_TAC[SND_COMPLEX_OF; FRAG_EXTEND_OF;
+      VERTICAL_BAR_DIFFERENTIAL_CLAUSES; COMBINATION_ZERO];
+    REPEAT STRIP_TAC THEN MATCH_MP_TAC HORIZONTAL_BAR_FRAG THEN
+    ASM_REWRITE_TAC[];
+    REWRITE_TAC[map_frag; FRAG_EXTEND_OF; HORIZONTAL_BAR_CLAUSES;
+      COMBINATION_ZERO];
+    REPEAT STRIP_TAC THEN MATCH_MP_TAC BAR_MAP_FRAG THEN
+    ASM_REWRITE_TAC[];
+    REWRITE_TAC[map_frag; FRAG_EXTEND_OF; BAR_MAP_CLAUSES;
+      CHAIN_OF_GENERATOR_COMBINATION];
+    REPEAT STRIP_TAC THEN MATCH_MP_TAC BAR_HOMOTOPY_FRAG THEN
+    ASM_REWRITE_TAC[];
+    REWRITE_TAC[map_frag; FRAG_EXTEND_OF; BAR_HOMOTOPY_CLAUSES;
+      COMBINATION_ZERO]]);;
+
+(* bar_prefix_frag on generators, and its linearity in each argument *)
+let BAR_PREFIX_FRAG_CLAUSES = prove
+ (`(!d c ws. bar_prefix_frag d (frag_of c) (frag_of (Abar ws)) =
+             frag_of (Abar (CONS (Deg d c) ws))) /\
+   (!d (f:A->generator frag) u w.
+      bar_prefix_frag d (frag_extend f u) w =
+      frag_extend (\a. bar_prefix_frag d (f a) w) u) /\
+   (!d (g:A->generator frag) x v.
+      bar_prefix_frag d x (frag_extend g v) =
+      frag_extend (\b. bar_prefix_frag d x (g b)) v) /\
+   (!d w. bar_prefix_frag d frag_0 w = frag_0) /\
+   (!d x. bar_prefix_frag d x frag_0 = frag_0) /\
+   (!d x1 x2 w. bar_prefix_frag d (frag_add x1 x2) w =
+                frag_add (bar_prefix_frag d x1 w)
+                  (bar_prefix_frag d x2 w)) /\
+   (!d x1 x2 w. bar_prefix_frag d (frag_sub x1 x2) w =
+                frag_sub (bar_prefix_frag d x1 w)
+                  (bar_prefix_frag d x2 w)) /\
+   (!d x w. bar_prefix_frag d (frag_neg x) w =
+            frag_neg (bar_prefix_frag d x w)) /\
+   (!d k x w. bar_prefix_frag d (frag_cmul k x) w =
+              frag_cmul k (bar_prefix_frag d x w)) /\
+   (!d x w1 w2. bar_prefix_frag d x (frag_add w1 w2) =
+                frag_add (bar_prefix_frag d x w1)
+                  (bar_prefix_frag d x w2)) /\
+   (!d x w1 w2. bar_prefix_frag d x (frag_sub w1 w2) =
+                frag_sub (bar_prefix_frag d x w1)
+                  (bar_prefix_frag d x w2)) /\
+   (!d x w. bar_prefix_frag d x (frag_neg w) =
+            frag_neg (bar_prefix_frag d x w)) /\
+   (!d k x w. bar_prefix_frag d x (frag_cmul k w) =
+              frag_cmul k (bar_prefix_frag d x w))`,
+  REWRITE_TAC[bar_prefix_frag; FRAG_EXTEND_OF; FRAG_EXTEND_FRAG_EXTEND;
+    FRAG_EXTEND_0; FRAG_EXTEND_ADD; FRAG_EXTEND_SUB; FRAG_EXTEND_NEG;
+    FRAG_EXTEND_CMUL; FRAG_EXTEND_POINTWISE; BAR_PREFIX_ON_WORD] THEN
+  REPEAT CONJ_TAC THEN REPEAT GEN_TAC THENL
+   [REWRITE_TAC[FRAG_EXTEND_SWAP];
+    MATCH_MP_TAC FRAG_EXTEND_EQ_0 THEN REWRITE_TAC[]]);;
+
+(* bar_prefix_frag as the linear extension of its values on generators
+   in each argument *)
+let BAR_PREFIX_FRAG_GENERATORS = prove
+ (`(!d x w. bar_prefix_frag d x w =
+            frag_extend (\c. bar_prefix_frag d (frag_of c) w) x) /\
+   (!d x w. bar_prefix_frag d x w =
+            frag_extend (\v. bar_prefix_frag d x (frag_of v)) w)`,
+  CONJ_TAC THEN REPEAT GEN_TAC THENL
+   [GEN_REWRITE_TAC (LAND_CONV o LAND_CONV) [FRAG_EXPANSION];
+    GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [FRAG_EXPANSION]] THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES]);;
+
+(* the chain of bar_prefix x y, when the generators of y are words *)
+let CHAIN_OF_BAR_PREFIX = prove
+ (`!x y. (!b w. MEM (b,w) (combination_terms y) ==> ?ws. w = Abar ws)
+         ==> chain_of (bar_prefix x y) =
+             bar_prefix_frag (combination_degree x) (chain_of x)
+               (chain_of y)`,
+  REPEAT GEN_TAC THEN
+  COMBINATION_CASES_TAC `x:combination` `d:int`
+    `l:(int#generator)list` THEN
+  COMBINATION_CASES_TAC `y:combination` `m:int`
+    `k:(int#generator)list` THEN
+  REWRITE_TAC[combination_terms; combination_degree; bar_prefix] THEN
+  CONV_TAC(TOP_DEPTH_CONV(MATCH_ON_CONSTRUCTOR_CONV [`Cmbn`])) THEN
+  REWRITE_TAC[combination_of_terms; chain_of; NORMALIZE_TERMS] THEN
+  MESON_TAC[BAR_PREFIX_TERMS]);;
+
+(* bar_prefix x y is a valid combination of words, also for a letter
+   chain x of degree 0 that is 0 *)
+let BAR_PREFIX_VALID = prove
+ (`!a d m x y.
+     combination_in (complex_member a) d x /\
+     combination_in (complex_member (vertical_bar a)) m y /\
+     (&1 <= d \/ chain_of x = frag_0)
+     ==> combination_in (complex_member (vertical_bar a)) (d + &1 + m)
+           (bar_prefix x y) /\
+         chain_of (bar_prefix x y) =
+         bar_prefix_frag d (chain_of x) (chain_of y)`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+      DISJ_CASES_TAC)) THENL
+   [ASM_MESON_TAC[BAR_PREFIX_COMBINATION]; ALL_TAC] THEN
+  POP_ASSUM MP_TAC THEN POP_ASSUM MP_TAC THEN POP_ASSUM MP_TAC THEN
+  COMBINATION_CASES_TAC `x:combination` `d':int`
+    `l:(int#generator)list` THEN
+  COMBINATION_CASES_TAC `y:combination` `m':int`
+    `k:(int#generator)list` THEN
+  REWRITE_TAC[combination_in; chain_of] THEN
+  REPEAT(DISCH_THEN STRIP_ASSUME_TAC) THEN
+  REPEAT(FIRST_X_ASSUM(SUBST_ALL_TAC o check
+    (is_var o lhs o concl))) THEN
+  SUBGOAL_THEN `l:(int#generator)list = []` SUBST_ALL_TAC THENL
+   [MATCH_MP_TAC VALID_TERMS_CHAIN_INJECTIVE THEN
+    ASM_REWRITE_TAC[VALID_TERMS_CLAUSES; terms_chain];
+    ALL_TAC] THEN
+  REWRITE_TAC[bar_prefix] THEN
+  CONV_TAC(TOP_DEPTH_CONV(MATCH_ON_CONSTRUCTOR_CONV [`Cmbn`])) THEN
+  REWRITE_TAC[list_concat_map; combination_of_terms; combination_in;
+    chain_of; terms_chain; BAR_PREFIX_FRAG_CLAUSES] THEN
+  MESON_TAC[NORMALIZE_TERMS; MEM; terms_chain]);;
+
+(* the differential of the vertical bar complex on words: 0 on [] and
+   d [a1 | w] = - [d a1 | w] + (-1)^(d1 + 1) [a1 | d w] *)
+let VERTICAL_BAR_DIFFERENTIAL_CLAUSES = prove
+ (`(!a n. differential (vertical_bar a) n (Abar []) =
+          zero_combination (n - &1)) /\
+   (!a n d c ws.
+      differential (vertical_bar a) n (Abar (CONS (Deg d c) ws)) =
+      add_combinations
+        (negate_combination
+           (bar_prefix (differential a d c)
+              (generator_combination (n - (d + &1)) (Abar ws))))
+        (scale_combination (sign_power (d + &1))
+           (bar_prefix (generator_combination d c)
+              (differential (vertical_bar a) (n - (d + &1))
+                 (Abar ws)))))`,
+  REWRITE_TAC[vertical_bar; chain_complex; LET_DEF; LET_END_DEF;
+    differential] THEN
+  CONV_TAC(TOP_DEPTH_CONV(MATCH_ON_CONSTRUCTOR_CONV [`Abar`])) THEN
+  REWRITE_TAC[vertical_bar_word_differential; bar_prefix_letter] THEN
+  CONV_TAC(TOP_DEPTH_CONV(MATCH_ON_CONSTRUCTOR_CONV [`Deg`])) THEN
+  REWRITE_TAC[LET_DEF; LET_END_DEF]);;
+
+(* the differential of a letter of degree d >= 1: a valid combination of
+   degree d - 1 that is 0 for d = 1 *)
+let LETTER_DIFFERENTIAL = prove
+ (`!a d c. valid_complex a /\ degree_one_cycles a /\ d >= &1 /\
+           complex_member a d c
+           ==> combination_in (complex_member a) (d - &1)
+                 (differential a d c) /\
+               (&1 <= d - &1
+                 \/ chain_of (differential a d c) = frag_0)`,
+  REWRITE_TAC[VALID_COMPLEX_DIFFERENTIAL; degree_one_cycles; GE] THEN
+  REPEAT STRIP_TAC THEN ASM_SIMP_TAC[] THEN
+  ASM_CASES_TAC `d = &1` THENL
+   [ASM_MESON_TAC[]; DISJ1_TAC THEN ASM_INT_ARITH_TAC]);;
+
+(* the values of the differential of the vertical bar complex on its
+   members are valid combinations *)
+let VERTICAL_BAR_DIFFERENTIAL_VALID = prove
+ (`!a. valid_complex a /\ degree_one_cycles a
+       ==> !l n. complex_member (vertical_bar a) n (Abar l)
+                 ==> combination_in (complex_member (vertical_bar a))
+                       (n - &1) (differential (vertical_bar a) n
+                         (Abar l))`,
+  GEN_TAC THEN STRIP_TAC THEN LIST_INDUCT_TAC THEN
+  REWRITE_TAC[VERTICAL_BAR_DIFFERENTIAL_CLAUSES; COMBINATION_ZERO] THEN
+  MP_TAC(ISPEC `h:graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `d:int` (X_CHOOSE_THEN `c:generator`
+    SUBST_ALL_TAC)) THEN
+  X_GEN_TAC `n:int` THEN
+  REWRITE_TAC[VERTICAL_BAR_DIFFERENTIAL_CLAUSES] THEN
+  DISCH_TAC THEN
+  FIRST_ASSUM(MP_TAC o REWRITE_RULE[VERTICAL_BAR_MEMBER;
+    injectivity "generator"]) THEN
+  DISCH_THEN(X_CHOOSE_THEN `l':graded_generator list`
+    STRIP_ASSUME_TAC) THEN
+  FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o
+    check (fun th -> rhs(concl th) = `l':graded_generator list`)) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[ALL_BAR_LETTERS; BAR_WORD_DEGREE_CLAUSES])
+  THEN REPEAT(FIRST_X_ASSUM(CONJUNCTS_THEN ASSUME_TAC o
+    check (is_conj o concl))) THEN
+  SUBGOAL_THEN `complex_member (vertical_bar a) (n - (d + &1)) (Abar t)`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator"] THEN
+    EXISTS_TAC `t:graded_generator list` THEN ASM_REWRITE_TAC[] THEN
+    ASM_INT_ARITH_TAC;
+    ALL_TAC] THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `n - (d + &1)`) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`a:chain_complex`; `d:int`; `c:generator`]
+    LETTER_DIFFERENTIAL) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(SPECL [`a:chain_complex`; `d - &1`; `n - (d + &1)`;
+    `differential a d c`;
+    `generator_combination (n - (d + &1)) (Abar t)`]
+    BAR_PREFIX_VALID) THEN
+  ASM_SIMP_TAC[COMBINATION_GENERATOR] THEN
+  REWRITE_TAC[INT_ARITH `(d - &1) + &1 + n - (d + &1) = n - &1`] THEN
+  STRIP_TAC THEN
+  MP_TAC(SPECL [`a:chain_complex`; `d:int`; `(n - (d + &1)) - &1`;
+    `generator_combination d c`;
+    `differential (vertical_bar a) (n - (d + &1)) (Abar t)`]
+    BAR_PREFIX_VALID) THEN
+  ASM_SIMP_TAC[COMBINATION_GENERATOR;
+    INT_ARITH `d >= &1 ==> &1 <= d`] THEN
+  REWRITE_TAC[INT_ARITH `d + &1 + (n - (d + &1)) - &1 = n - &1`] THEN
+  STRIP_TAC THEN
+  ASM_MESON_TAC[COMBINATION_ADD; COMBINATION_NEGATE;
+    COMBINATION_SCALE]);;
+
+(* (b) for d_v, on generators: d [c | w] = - [d c | w] + (-1)^(d + 1)
+   [c | d w] *)
+let VERTICAL_BAR_DIFFERENTIAL_GENERATOR = prove
+ (`!a d m c ws.
+     valid_complex a /\ degree_one_cycles a /\ &1 <= d /\
+     complex_member a d c /\ complex_member (vertical_bar a) m (Abar ws)
+     ==> chain_of (differential (vertical_bar a) (d + &1 + m)
+                     (Abar (CONS (Deg d c) ws))) =
+         frag_add
+           (frag_neg (bar_prefix_frag (d - &1)
+              (chain_of (differential a d c)) (frag_of (Abar ws))))
+           (frag_cmul (sign_power (d + &1))
+              (bar_prefix_frag d (frag_of c)
+                 (chain_of (differential (vertical_bar a) m
+                    (Abar ws)))))`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[VERTICAL_BAR_DIFFERENTIAL_CLAUSES;
+    INT_ARITH `(d + &1 + m) - (d + &1) = m:int`] THEN
+  MP_TAC(SPECL [`a:chain_complex`; `d:int`; `c:generator`]
+    LETTER_DIFFERENTIAL) THEN
+  ASM_REWRITE_TAC[INT_GE] THEN STRIP_TAC THEN
+  MP_TAC(SPECL [`a:chain_complex`; `d - &1`; `m:int`;
+    `differential a d c`; `generator_combination m (Abar ws)`]
+    BAR_PREFIX_VALID) THEN
+  ASM_SIMP_TAC[COMBINATION_GENERATOR;
+    CHAIN_OF_GENERATOR_COMBINATION] THEN
+  REWRITE_TAC[INT_ARITH `(d - &1) + &1 + m = (d + &1 + m) - &1`] THEN
+  STRIP_TAC THEN
+  MP_TAC(SPECL [`a:chain_complex`] VERTICAL_BAR_DIFFERENTIAL_VALID) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(MP_TAC o SPECL [`ws:graded_generator list`; `m:int`]) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`a:chain_complex`; `d:int`; `m - &1`;
+    `generator_combination d c`;
+    `differential (vertical_bar a) m (Abar ws)`]
+    BAR_PREFIX_VALID) THEN
+  ASM_SIMP_TAC[COMBINATION_GENERATOR;
+    CHAIN_OF_GENERATOR_COMBINATION] THEN
+  REWRITE_TAC[INT_ARITH `d + &1 + m - &1 = (d + &1 + m) - &1`] THEN
+  STRIP_TAC THEN
+  MP_TAC(ISPECL [`complex_member (vertical_bar a)`; `(d + &1 + m) - &1`;
+    `bar_prefix (differential a d c) (generator_combination m
+      (Abar ws))`]
+    COMBINATION_NEGATE) THEN
+  MP_TAC(ISPECL [`complex_member (vertical_bar a)`; `(d + &1 + m) - &1`;
+    `sign_power (d + &1)`;
+    `bar_prefix (generator_combination d c)
+       (differential (vertical_bar a) m (Abar ws))`]
+    COMBINATION_SCALE) THEN
+  ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`complex_member (vertical_bar a)`; `(d + &1 + m) - &1`;
+    `negate_combination (bar_prefix (differential a d c)
+       (generator_combination m (Abar ws)))`;
+    `scale_combination (sign_power (d + &1))
+       (bar_prefix (generator_combination d c)
+          (differential (vertical_bar a) m (Abar ws)))`]
+    COMBINATION_ADD) THEN
+  ASM_SIMP_TAC[]);;
+
+(* (b) for d_v, on chains *)
+let VERTICAL_BAR_DIFFERENTIAL_FRAG = prove
+ (`!a d m x w.
+     valid_complex a /\ degree_one_cycles a /\ &1 <= d /\
+     x IN group_carrier (FST (complex_of a) d) /\
+     w IN group_carrier (FST (complex_of (vertical_bar a)) m)
+     ==> SND (complex_of (vertical_bar a)) (d + &1 + m)
+           (bar_prefix_frag d x w) =
+         frag_add
+           (frag_neg (bar_prefix_frag (d - &1) (SND (complex_of
+             a) d x) w))
+           (frag_cmul (sign_power (d + &1))
+              (bar_prefix_frag d x
+                 (SND (complex_of (vertical_bar a)) m w)))`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM] THEN
+  REWRITE_TAC[IMP_CONJ] THEN REPEAT DISCH_TAC THEN
+  POP_ASSUM MP_TAC THEN SPEC_TAC(`w:generator frag`,`w:generator frag`)
+  THEN POP_ASSUM MP_TAC THEN
+  SPEC_TAC(`x:generator frag`,`x:generator frag`) THEN
+  MATCH_MP_TAC FRAG_INDUCTION THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES;
+    COMPLEX_DIFFERENTIAL_ADDITIVE] THEN
+  REPEAT CONJ_TAC THENL
+   [REPEAT STRIP_TAC THEN CONV_TAC FRAG_MODULE;
+    ALL_TAC;
+    REPEAT STRIP_TAC THEN ASM_SIMP_TAC[] THEN CONV_TAC FRAG_MODULE] THEN
+  X_GEN_TAC `c:generator` THEN REWRITE_TAC[IN_ELIM_THM] THEN
+  DISCH_TAC THEN MATCH_MP_TAC FRAG_INDUCTION THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES;
+    COMPLEX_DIFFERENTIAL_ADDITIVE] THEN
+  REPEAT CONJ_TAC THENL
+   [CONV_TAC FRAG_MODULE;
+    ALL_TAC;
+    REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+      CONV_TAC FRAG_MODULE] THEN
+  X_GEN_TAC `v:generator` THEN REWRITE_TAC[IN_ELIM_THM] THEN
+  DISCH_TAC THEN
+  FIRST_ASSUM(MP_TAC o REWRITE_RULE[VERTICAL_BAR_MEMBER]) THEN
+  DISCH_THEN(X_CHOOSE_THEN `ws:graded_generator list`
+    (SUBST_ALL_TAC o CONJUNCT1)) THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES; SND_COMPLEX_OF;
+    FRAG_EXTEND_OF] THEN
+  MATCH_MP_TAC VERTICAL_BAR_DIFFERENTIAL_GENERATOR THEN
+  ASM_REWRITE_TAC[]);;
+
+(* MATCH_CONV, only on the matches whose scrutinee is an application of
+   a constant with one of the given names *)
+let MATCH_ON_CONSTANTS_CONV ns tm =
+  match tm with
+    Comb(Comb(Const("_MATCH",_),e),_)
+      when (match fst(strip_comb e) with
+              Const(n,_) -> mem n ns
+            | _ -> false) -> MATCH_CONV tm
+  | _ -> failwith "MATCH_ON_CONSTANTS_CONV";;
+
+(* the horizontal differential of the bar construction: its ends and
+   degree, and its values on words, 0 on [] and [a1], and
+   (-1)^(d1 + 1) ([a1 | d [a2 | w]] + [a1 a2 | w]) *)
+let HORIZONTAL_BAR_CLAUSES = prove
+ (`(!v alg. map_source (horizontal_bar_differential v alg) = v /\
+            map_target (horizontal_bar_differential v alg) = v /\
+            map_degree (horizontal_bar_differential v alg) = -- &1) /\
+   (!v alg n. apply_map_generator (horizontal_bar_differential v alg) n
+                (Abar []) = zero_combination (n - &1)) /\
+   (!v alg n d c. apply_map_generator
+     (horizontal_bar_differential v alg)
+                    n (Abar [Deg d c]) = zero_combination (n - &1)) /\
+   (!v alg n d c e y ws.
+      apply_map_generator (horizontal_bar_differential v alg) n
+        (Abar (CONS (Deg d c) (CONS (Deg e y) ws))) =
+      scale_combination (sign_power (d + &1))
+        (add_combinations
+           (bar_prefix (generator_combination d c)
+              (apply_map_generator (horizontal_bar_differential v alg)
+                 (n - d - &1) (Abar (CONS (Deg e y) ws))))
+           (bar_prefix
+              (apply_map_generator (algebra_product alg) (d + e)
+                 (Tnpr (Deg d c) (Deg e y)))
+              (generator_combination (bar_word_degree ws)
+                (Abar ws)))))`,
+  REWRITE_TAC[horizontal_bar_differential; LET_DEF; LET_END_DEF;
+    MAP_ON_GENERATORS_PARTS] THEN
+  REWRITE_TAC[map_on_generators; APPLY_MAP_ACTION] THEN
+  CONV_TAC(TOP_DEPTH_CONV(MATCH_ON_CONSTANTS_CONV ["Abar"])) THEN
+  REWRITE_TAC[horizontal_bar_word_differential; bar_prefix_letter] THEN
+  CONV_TAC(TOP_DEPTH_CONV(MATCH_ON_CONSTANTS_CONV
+    ["Deg"; "NIL"; "CONS"])) THEN
+  REWRITE_TAC[LET_DEF; LET_END_DEF]);;
+
+(* the product of two letters is a valid combination of letters *)
+let ALGEBRA_PRODUCT_LETTERS = prove
+ (`!alg d e c y.
+     valid_algebra alg /\ complex_member (algebra_complex alg) d c /\
+     complex_member (algebra_complex alg) e y
+     ==> combination_in (complex_member (algebra_complex alg)) (d + e)
+           (apply_map_generator (algebra_product alg) (d + e)
+              (Tnpr (Deg d c) (Deg e y)))`,
+  GEN_TAC THEN MP_TAC(ISPEC `alg:algebra` (cases "algebra")) THEN
+  DISCH_THEN(X_CHOOSE_THEN `a:chain_complex` (X_CHOOSE_THEN
+    `mu:linear_map` SUBST1_TAC)) THEN
+  REWRITE_TAC[valid_algebra; algebra_complex; algebra_product;
+    valid_chain_map; VALID_MAP_ALT] THEN
+  REPEAT STRIP_TAC THEN
+  FIRST_X_ASSUM(fun th ->
+    MP_TAC(SPECL [`d + e:int`; `Tnpr (Deg d c) (Deg e y)`] th) THEN
+    ASM_REWRITE_TAC[TENSOR_PRODUCT_CLAUSES; INT_ADD_RID] THEN NO_TAC));;
+
+(* the values of the horizontal differential on the members of the
+   vertical bar complex are valid combinations *)
+let HORIZONTAL_BAR_VALID = prove
+ (`!alg. valid_algebra alg /\ degree_one_cycles (algebra_complex alg)
+         ==> !l n. complex_member (vertical_bar (algebra_complex alg)) n
+                     (Abar l)
+                   ==> combination_in
+                         (complex_member
+                            (vertical_bar (algebra_complex
+                              alg))) (n - &1)
+                         (apply_map_generator
+                            (horizontal_bar_differential
+                               (vertical_bar (algebra_complex alg)) alg)
+                            n (Abar l))`,
+  GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `valid_complex (algebra_complex alg)` ASSUME_TAC THENL
+   [UNDISCH_TAC `valid_algebra alg` THEN
+    MP_TAC(ISPEC `alg:algebra` (cases "algebra")) THEN
+    STRIP_TAC THEN ASM_SIMP_TAC[valid_algebra; algebra_complex];
+    ALL_TAC] THEN
+  LIST_INDUCT_TAC THEN
+  REWRITE_TAC[HORIZONTAL_BAR_CLAUSES; COMBINATION_ZERO] THEN
+  MP_TAC(ISPEC `h:graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `d:int` (X_CHOOSE_THEN `c:generator`
+    SUBST_ALL_TAC)) THEN
+  MP_TAC(ISPEC `t:graded_generator list`
+    (CONJUNCT2 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(DISJ_CASES_THEN2 SUBST_ALL_TAC (X_CHOOSE_THEN
+    `h':graded_generator` (X_CHOOSE_THEN `ws:graded_generator list`
+      SUBST_ALL_TAC))) THEN
+  REWRITE_TAC[HORIZONTAL_BAR_CLAUSES; COMBINATION_ZERO] THEN
+  MP_TAC(ISPEC `h':graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `e:int` (X_CHOOSE_THEN `y:generator`
+    SUBST_ALL_TAC)) THEN
+  X_GEN_TAC `n:int` THEN
+  REWRITE_TAC[HORIZONTAL_BAR_CLAUSES; VERTICAL_BAR_MEMBER;
+    injectivity "generator"; LEFT_IMP_EXISTS_THM] THEN
+  X_GEN_TAC `l':graded_generator list` THEN STRIP_TAC THEN
+  FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o
+    check (fun th -> rhs(concl th) = `l':graded_generator list`)) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[ALL_BAR_LETTERS; BAR_WORD_DEGREE_CLAUSES])
+  THEN
+  REPEAT(FIRST_X_ASSUM(CONJUNCTS_THEN ASSUME_TAC o
+    check (is_conj o concl))) THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `n - d - &1`) THEN
+  REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator";
+    ALL_BAR_LETTERS; BAR_WORD_DEGREE_CLAUSES] THEN
+  ANTS_TAC THENL
+   [EXISTS_TAC `CONS (Deg e y) ws` THEN
+    ASM_REWRITE_TAC[ALL_BAR_LETTERS; BAR_WORD_DEGREE_CLAUSES] THEN
+    ASM_INT_ARITH_TAC;
+    DISCH_TAC] THEN
+  SUBGOAL_THEN
+   `complex_member (vertical_bar (algebra_complex alg))
+      (bar_word_degree ws) (Abar ws)`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator"] THEN
+    ASM_MESON_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`algebra_complex alg`; `d:int`; `(n - d - &1) - &1`;
+    `generator_combination d c`;
+    `apply_map_generator (horizontal_bar_differential
+       (vertical_bar (algebra_complex alg)) alg) (n - d - &1)
+       (Abar (CONS (Deg e y) ws))`] BAR_PREFIX_VALID) THEN
+  ASM_SIMP_TAC[COMBINATION_GENERATOR;
+    INT_ARITH `d >= &1 ==> &1 <= d`] THEN
+  REWRITE_TAC[INT_ARITH `d + &1 + (n - d - &1) - &1 = n - &1`] THEN
+  STRIP_TAC THEN
+  MP_TAC(SPECL [`alg:algebra`; `d:int`; `e:int`; `c:generator`;
+    `y:generator`] ALGEBRA_PRODUCT_LETTERS) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`algebra_complex alg`; `d + e:int`;
+    `bar_word_degree ws`;
+    `apply_map_generator (algebra_product alg) (d + e)
+       (Tnpr (Deg d c) (Deg e y))`;
+    `generator_combination (bar_word_degree ws) (Abar ws)`]
+    BAR_PREFIX_VALID) THEN
+  ASM_SIMP_TAC[COMBINATION_GENERATOR] THEN
+  ANTS_TAC THENL [ASM_INT_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `(d + e) + &1 + bar_word_degree ws = n - &1`
+  SUBST1_TAC THENL [ASM_INT_ARITH_TAC; STRIP_TAC] THEN
+  ASM_MESON_TAC[COMBINATION_ADD; COMBINATION_SCALE]);;
+
+(* m(x, w) on words, and its linearity in w *)
+let BAR_MULTIPLY_CLAUSES = prove
+ (`(!mu d x. bar_multiply mu d x (frag_of (Abar [])) = frag_0) /\
+   (!mu d x e y ws.
+      bar_multiply mu d x (frag_of (Abar (CONS (Deg e y) ws))) =
+      bar_prefix_frag (d + e)
+        (map_frag mu (d + e) (tensor_frag d e x (frag_of y)))
+        (frag_of (Abar ws))) /\
+   (!mu d x. bar_multiply mu d x frag_0 = frag_0) /\
+   (!mu d x w1 w2. bar_multiply mu d x (frag_sub w1 w2) =
+                   frag_sub (bar_multiply mu d x w1)
+                     (bar_multiply mu d x w2))`,
+  REWRITE_TAC[bar_multiply; FRAG_EXTEND_OF; FRAG_EXTEND_0;
+    FRAG_EXTEND_SUB] THEN
+  CONV_TAC(TOP_DEPTH_CONV(MATCH_ON_CONSTANTS_CONV
+    ["Abar"; "Deg"; "NIL"; "CONS"])) THEN
+  REWRITE_TAC[]);;
+
+(* (b) for d_h, on generators *)
+let HORIZONTAL_BAR_GENERATOR = prove
+ (`!alg d m c ws.
+     valid_algebra alg /\ degree_one_cycles (algebra_complex alg) /\
+     &1 <= d /\ complex_member (algebra_complex alg) d c /\
+     complex_member (vertical_bar (algebra_complex alg)) m (Abar ws)
+     ==> map_frag (horizontal_bar_differential
+                     (vertical_bar (algebra_complex alg)) alg)
+           (d + &1 + m) (frag_of (Abar (CONS (Deg d c) ws))) =
+         frag_cmul (sign_power (d + &1))
+           (frag_add (bar_multiply (algebra_product alg) d (frag_of c)
+                        (frag_of (Abar ws)))
+              (bar_prefix_frag d (frag_of c)
+                 (map_frag (horizontal_bar_differential
+                              (vertical_bar (algebra_complex alg)) alg)
+                    m (frag_of (Abar ws)))))`,
+  REPEAT GEN_TAC THEN
+  MP_TAC(ISPEC `ws:graded_generator list`
+    (CONJUNCT2 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(DISJ_CASES_THEN2 SUBST1_TAC (X_CHOOSE_THEN
+    `h':graded_generator` (X_CHOOSE_THEN `ws':graded_generator list`
+      SUBST1_TAC))) THEN
+  REWRITE_TAC[map_frag; FRAG_EXTEND_OF; HORIZONTAL_BAR_CLAUSES;
+    BAR_MULTIPLY_CLAUSES; COMBINATION_ZERO;
+      BAR_PREFIX_FRAG_CLAUSES] THENL
+   [STRIP_TAC THEN CONV_TAC FRAG_MODULE; ALL_TAC] THEN
+  MP_TAC(ISPEC `h':graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `e:int` (X_CHOOSE_THEN `y:generator`
+    SUBST1_TAC)) THEN
+  REWRITE_TAC[HORIZONTAL_BAR_CLAUSES; BAR_MULTIPLY_CLAUSES;
+    TENSOR_FRAG_CLAUSES; GSYM map_frag] THEN
+  REWRITE_TAC[map_frag; FRAG_EXTEND_OF;
+    INT_ARITH `(d + &1 + m) - d - &1 = m:int`] THEN
+  STRIP_TAC THEN
+  SUBGOAL_THEN `valid_complex (algebra_complex alg)` ASSUME_TAC THENL
+   [UNDISCH_TAC `valid_algebra alg` THEN
+    MP_TAC(ISPEC `alg:algebra` (cases "algebra")) THEN
+    STRIP_TAC THEN ASM_SIMP_TAC[valid_algebra; algebra_complex];
+    ALL_TAC] THEN
+  MP_TAC(ASSUME `complex_member (vertical_bar (algebra_complex alg)) m
+    (Abar (CONS (Deg e y) ws'))`) THEN
+  REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator";
+    UNWIND_THM1; ALL_BAR_LETTERS; BAR_WORD_DEGREE_CLAUSES] THEN
+  STRIP_TAC THEN
+  SUBGOAL_THEN
+   `complex_member (vertical_bar (algebra_complex alg))
+      (bar_word_degree ws') (Abar ws')`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator"] THEN
+    ASM_MESON_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(SPEC `alg:algebra` HORIZONTAL_BAR_VALID) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(MP_TAC o SPECL [`CONS (Deg e y) ws'`; `m:int`]) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`algebra_complex alg`; `d:int`; `m - &1`;
+    `generator_combination d c`;
+    `apply_map_generator (horizontal_bar_differential
+       (vertical_bar (algebra_complex alg)) alg) m
+       (Abar (CONS (Deg e y) ws'))`] BAR_PREFIX_VALID) THEN
+  ASM_SIMP_TAC[COMBINATION_GENERATOR;
+    CHAIN_OF_GENERATOR_COMBINATION] THEN
+  REWRITE_TAC[INT_ARITH `d + &1 + m - &1 = (d + &1 + m) - &1`] THEN
+  STRIP_TAC THEN
+  MP_TAC(SPECL [`alg:algebra`; `d:int`; `e:int`; `c:generator`;
+    `y:generator`] ALGEBRA_PRODUCT_LETTERS) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(SPECL [`algebra_complex alg`; `d + e:int`;
+    `bar_word_degree ws'`;
+    `apply_map_generator (algebra_product alg) (d + e)
+       (Tnpr (Deg d c) (Deg e y))`;
+    `generator_combination (bar_word_degree ws') (Abar ws')`]
+    BAR_PREFIX_VALID) THEN
+  ASM_SIMP_TAC[COMBINATION_GENERATOR;
+    CHAIN_OF_GENERATOR_COMBINATION] THEN
+  ANTS_TAC THENL [ASM_INT_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `(d + e) + &1 + bar_word_degree ws' = (d + &1 + m) - &1`
+  SUBST1_TAC THENL [ASM_INT_ARITH_TAC; STRIP_TAC] THEN
+  MP_TAC(ISPECL [`complex_member (vertical_bar (algebra_complex alg))`;
+    `(d + &1 + m) - &1`;
+    `bar_prefix (generator_combination d c)
+       (apply_map_generator (horizontal_bar_differential
+          (vertical_bar (algebra_complex alg)) alg) m
+          (Abar (CONS (Deg e y) ws')))`;
+    `bar_prefix (apply_map_generator (algebra_product alg) (d + e)
+       (Tnpr (Deg d c) (Deg e y)))
+       (generator_combination (bar_word_degree ws') (Abar ws'))`]
+    COMBINATION_ADD) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`complex_member (vertical_bar (algebra_complex alg))`;
+    `(d + &1 + m) - &1`; `sign_power (d + &1)`;
+    `add_combinations
+       (bar_prefix (generator_combination d c)
+          (apply_map_generator (horizontal_bar_differential
+             (vertical_bar (algebra_complex alg)) alg) m
+             (Abar (CONS (Deg e y) ws'))))
+       (bar_prefix (apply_map_generator (algebra_product alg) (d + e)
+          (Tnpr (Deg d c) (Deg e y)))
+          (generator_combination (bar_word_degree ws') (Abar ws')))`]
+    COMBINATION_SCALE) THEN
+  ASM_SIMP_TAC[] THEN DISCH_THEN(K ALL_TAC) THEN
+  CONV_TAC FRAG_MODULE);;
+
+(* m(x, w) on a word is linear in x *)
+let BAR_MULTIPLY_WORD_LINEAR = prove
+ (`!mu d ws x1 x2.
+     bar_multiply mu d frag_0 (frag_of (Abar ws)) = frag_0 /\
+     bar_multiply mu d (frag_sub x1 x2) (frag_of (Abar ws)) =
+     frag_sub (bar_multiply mu d x1 (frag_of (Abar ws)))
+       (bar_multiply mu d x2 (frag_of (Abar ws)))`,
+  GEN_TAC THEN GEN_TAC THEN LIST_INDUCT_TAC THEN
+  REWRITE_TAC[BAR_MULTIPLY_CLAUSES] THEN
+  REPEAT GEN_TAC THENL [CONV_TAC FRAG_MODULE; ALL_TAC] THEN
+  MP_TAC(ISPEC `h:graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `e:int` (X_CHOOSE_THEN `y:generator`
+    SUBST1_TAC)) THEN
+  REWRITE_TAC[BAR_MULTIPLY_CLAUSES; TENSOR_FRAG_CLAUSES;
+    MAP_FRAG_ADDITIVE; BAR_PREFIX_FRAG_CLAUSES]);;
+
+(* (b) for d_h, on chains *)
+let HORIZONTAL_BAR_FRAG = prove
+ (`!alg d m x w.
+     valid_algebra alg /\ degree_one_cycles (algebra_complex alg) /\
+     &1 <= d /\
+     x IN group_carrier (FST (complex_of (algebra_complex alg)) d) /\
+     w IN group_carrier
+            (FST (complex_of (vertical_bar (algebra_complex alg))) m)
+     ==> map_frag (horizontal_bar_differential
+                     (vertical_bar (algebra_complex alg)) alg)
+           (d + &1 + m) (bar_prefix_frag d x w) =
+         frag_cmul (sign_power (d + &1))
+           (frag_add (bar_multiply (algebra_product alg) d x w)
+              (bar_prefix_frag d x
+                 (map_frag (horizontal_bar_differential
+                              (vertical_bar (algebra_complex alg)) alg)
+                    m w)))`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM] THEN
+  REWRITE_TAC[IMP_CONJ] THEN REPEAT DISCH_TAC THEN
+  POP_ASSUM MP_TAC THEN SPEC_TAC(`w:generator frag`,`w:generator frag`)
+  THEN MATCH_MP_TAC FRAG_INDUCTION THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES; MAP_FRAG_ADDITIVE;
+    BAR_MULTIPLY_CLAUSES] THEN
+  REPEAT CONJ_TAC THENL
+   [CONV_TAC FRAG_MODULE;
+    ALL_TAC;
+    REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+      CONV_TAC FRAG_MODULE] THEN
+  X_GEN_TAC `v:generator` THEN REWRITE_TAC[IN_ELIM_THM] THEN
+  DISCH_TAC THEN
+  FIRST_ASSUM(MP_TAC o REWRITE_RULE[VERTICAL_BAR_MEMBER]) THEN
+  DISCH_THEN(X_CHOOSE_THEN `ws:graded_generator list`
+    (SUBST_ALL_TAC o CONJUNCT1)) THEN
+  UNDISCH_TAC `frag_support x SUBSET
+    {g | complex_member (algebra_complex alg) d g}` THEN
+  SPEC_TAC(`x:generator frag`,`x:generator frag`) THEN
+  MATCH_MP_TAC FRAG_INDUCTION THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES; MAP_FRAG_ADDITIVE;
+    BAR_MULTIPLY_WORD_LINEAR] THEN
+  REPEAT CONJ_TAC THENL
+   [CONV_TAC FRAG_MODULE;
+    ALL_TAC;
+    REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+      CONV_TAC FRAG_MODULE] THEN
+  X_GEN_TAC `c:generator` THEN REWRITE_TAC[IN_ELIM_THM] THEN
+  DISCH_TAC THEN REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES] THEN
+  MATCH_MP_TAC HORIZONTAL_BAR_GENERATOR THEN ASM_REWRITE_TAC[]);;
+
+(* the bar of a map: its ends and degree, and its values on words, [] on
+   [] and [f a1 | f w] on [a1 | w] *)
+let BAR_MAP_CLAUSES = prove
+ (`(!s t f. map_source (bar_map s t f) = s /\
+            map_target (bar_map s t f) = t /\
+            map_degree (bar_map s t f) = &0) /\
+   (!s t f n. apply_map_generator (bar_map s t f) n (Abar []) =
+              generator_combination (&0) (Abar [])) /\
+   (!s t f n m d c ws.
+      apply_map_generator (bar_map s t f) n (Abar (CONS (Deg d c) ws)) =
+      bar_prefix (apply_map_generator f d c)
+        (apply_map_generator (bar_map s t f) m (Abar ws)))`,
+  REWRITE_TAC[bar_map; MAP_ON_GENERATORS_PARTS] THEN
+  REWRITE_TAC[map_on_generators; APPLY_MAP_ACTION] THEN
+  CONV_TAC(TOP_DEPTH_CONV(MATCH_ON_CONSTANTS_CONV ["Abar"])) THEN
+  REWRITE_TAC[ITLIST] THEN
+  CONV_TAC(TOP_DEPTH_CONV(MATCH_ON_CONSTANTS_CONV ["Deg"])) THEN
+  REWRITE_TAC[]);;
+
+(* the values of the bar of a valid map of degree 0 on the members of
+   the vertical bar complex are valid combinations of the same degree *)
+let BAR_MAP_VALID = prove
+ (`!a b f.
+     valid_map f /\ map_source f = a /\ map_target f = b /\
+     map_degree f = &0
+     ==> !l n. complex_member (vertical_bar a) n (Abar l)
+               ==> combination_in (complex_member (vertical_bar b)) n
+                     (apply_map_generator
+                        (bar_map (vertical_bar a) (vertical_bar b) f) n
+                        (Abar l))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN LIST_INDUCT_TAC THENL
+   [REWRITE_TAC[BAR_MAP_CLAUSES; VERTICAL_BAR_MEMBER;
+      injectivity "generator"; UNWIND_THM1;
+        BAR_WORD_DEGREE_CLAUSES] THEN
+    GEN_TAC THEN DISCH_THEN(SUBST1_TAC o SYM o CONJUNCT2) THEN
+    MP_TAC(ISPECL [`complex_member (vertical_bar b)`; `&0`; `Abar []`]
+      COMBINATION_GENERATOR) THEN
+    REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator";
+      UNWIND_THM1; ALL_BAR_LETTERS; BAR_WORD_DEGREE_CLAUSES] THEN
+    SIMP_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `h:graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `d:int` (X_CHOOSE_THEN `c:generator`
+    SUBST_ALL_TAC)) THEN
+  X_GEN_TAC `n:int` THEN
+  REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator"; UNWIND_THM1;
+    ALL_BAR_LETTERS; BAR_WORD_DEGREE_CLAUSES] THEN
+  STRIP_TAC THEN
+  REWRITE_TAC[SPECL [`vertical_bar a`; `vertical_bar b`; `f:linear_map`;
+    `n:int`; `n - (d + &1)`] (CONJUNCT2(CONJUNCT2
+      BAR_MAP_CLAUSES))] THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `n - (d + &1)`) THEN
+  REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator"; UNWIND_THM1]
+  THEN ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN ASM_INT_ARITH_TAC; DISCH_TAC] THEN
+  SUBGOAL_THEN
+   `combination_in (complex_member b) d (apply_map_generator f d c)`
+  ASSUME_TAC THENL
+   [UNDISCH_TAC `valid_map f` THEN REWRITE_TAC[VALID_MAP_ALT] THEN
+    ASM_SIMP_TAC[INT_ADD_RID];
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`b:chain_complex`; `d:int`; `n - (d + &1)`;
+    `apply_map_generator f d c`;
+    `apply_map_generator (bar_map (vertical_bar a) (vertical_bar b) f)
+       (n - (d + &1)) (Abar t)`] BAR_PREFIX_COMBINATION) THEN
+  ASM_REWRITE_TAC[] THEN
+  ANTS_TAC THENL [ASM_INT_ARITH_TAC; ALL_TAC] THEN
+  REWRITE_TAC[INT_ARITH `d + &1 + n - (d + &1) = n:int`] THEN
+  SIMP_TAC[]);;
+
+(* (b) for the bar of a map, on chains: f [x | w] = [f x | f w] *)
+let BAR_MAP_FRAG = prove
+ (`!a b f d m x w.
+     valid_map f /\ map_source f = a /\ map_target f = b /\
+     map_degree f = &0 /\ &1 <= d /\
+     x IN group_carrier (FST (complex_of a) d) /\
+     w IN group_carrier (FST (complex_of (vertical_bar a)) m)
+     ==> map_frag (bar_map (vertical_bar a) (vertical_bar b) f)
+           (d + &1 + m) (bar_prefix_frag d x w) =
+         bar_prefix_frag d (map_frag f d x)
+           (map_frag (bar_map (vertical_bar a) (vertical_bar
+             b) f) m w)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM] THEN
+  REWRITE_TAC[IMP_CONJ] THEN REPEAT DISCH_TAC THEN
+  POP_ASSUM MP_TAC THEN SPEC_TAC(`w:generator frag`,`w:generator frag`)
+  THEN MATCH_MP_TAC FRAG_INDUCTION THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES; MAP_FRAG_ADDITIVE] THEN
+  CONJ_TAC THENL
+   [ALL_TAC; REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[]] THEN
+  X_GEN_TAC `v:generator` THEN REWRITE_TAC[IN_ELIM_THM] THEN
+  DISCH_TAC THEN
+  FIRST_ASSUM(MP_TAC o REWRITE_RULE[VERTICAL_BAR_MEMBER]) THEN
+  DISCH_THEN(X_CHOOSE_THEN `ws:graded_generator list`
+    (SUBST_ALL_TAC o CONJUNCT1)) THEN
+  UNDISCH_TAC `frag_support x SUBSET {g | complex_member a d g}` THEN
+  SPEC_TAC(`x:generator frag`,`x:generator frag`) THEN
+  MATCH_MP_TAC FRAG_INDUCTION THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES; MAP_FRAG_ADDITIVE] THEN
+  CONJ_TAC THENL
+   [ALL_TAC; REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[]] THEN
+  X_GEN_TAC `c:generator` THEN REWRITE_TAC[IN_ELIM_THM] THEN
+  DISCH_TAC THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES; map_frag; FRAG_EXTEND_OF] THEN
+  REWRITE_TAC[SPECL [`vertical_bar a`; `vertical_bar b`; `f:linear_map`;
+    `d + &1 + m`; `m:int`] (CONJUNCT2(CONJUNCT2 BAR_MAP_CLAUSES))] THEN
+  MP_TAC(SPECL [`a:chain_complex`; `b:chain_complex`; `f:linear_map`]
+    BAR_MAP_VALID) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(MP_TAC o SPECL [`ws:graded_generator list`; `m:int`]) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+   `combination_in (complex_member b) d (apply_map_generator f d c)`
+  ASSUME_TAC THENL
+   [UNDISCH_TAC `valid_map f` THEN REWRITE_TAC[VALID_MAP_ALT] THEN
+    ASM_SIMP_TAC[INT_ADD_RID];
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`b:chain_complex`; `d:int`; `m:int`;
+    `apply_map_generator f d c`;
+    `apply_map_generator (bar_map (vertical_bar a) (vertical_bar b) f)
+       m (Abar ws)`] BAR_PREFIX_COMBINATION) THEN
+  ASM_SIMP_TAC[]);;
+
+(* the bar of a homotopy: its ends and degree, zero when h is Zero, and
+   otherwise its values on words, 0 on [] and - [h a1 | w] + (-1)^(d1 +
+   1) [gf a1 | h w] on [a1 | w] *)
+let BAR_HOMOTOPY_CLAUSES = prove
+ (`(!v h gf. map_source (bar_homotopy v h gf) = v /\
+             map_target (bar_homotopy v h gf) = v /\
+             map_degree (bar_homotopy v h gf) = &1) /\
+   (!v h gf n c. map_is_zero h
+                 ==> map_frag (bar_homotopy v h gf) n c = frag_0) /\
+   (!v h gf n. apply_map_generator (bar_homotopy v h gf) n (Abar []) =
+               zero_combination (n + &1)) /\
+   (!v h gf n d c ws.
+      ~map_is_zero h
+      ==> apply_map_generator (bar_homotopy v h gf) n
+            (Abar (CONS (Deg d c) ws)) =
+          add_combinations
+            (negate_combination
+               (bar_prefix (apply_map_generator h d c)
+                  (generator_combination (n - d - &1) (Abar ws))))
+            (scale_combination (sign_power (d + &1))
+               (bar_prefix (apply_map_generator gf d c)
+                  (apply_map_generator (bar_homotopy v h gf)
+                     (n - d - &1) (Abar ws)))))`,
+  REPEAT CONJ_TAC THEN REPEAT GEN_TAC THEN
+    REWRITE_TAC[bar_homotopy] THEN
+  ASM_CASES_TAC `map_is_zero h` THEN
+  ASM_SIMP_TAC[ZERO_MAP_PARTS; MAP_ON_GENERATORS_PARTS;
+    MAP_FRAG_IS_ZERO] THEN
+  REWRITE_TAC[zero_map; map_on_generators; APPLY_MAP_ACTION] THEN
+  CONV_TAC(TOP_DEPTH_CONV(MATCH_ON_CONSTANTS_CONV ["Abar"])) THEN
+  REWRITE_TAC[bar_word_homotopy] THEN
+  CONV_TAC(TOP_DEPTH_CONV(MATCH_ON_CONSTANTS_CONV ["Deg"])) THEN
+  REWRITE_TAC[LET_DEF; LET_END_DEF]);;
+
+(* the values of the bar of a homotopy on the members of the vertical bar
+   complex are valid combinations *)
+let BAR_HOMOTOPY_VALID = prove
+ (`!a h gf.
+     valid_map h /\ map_source h = a /\ map_target h = a /\
+     map_degree h = &1 /\
+     valid_map gf /\ map_source gf = a /\ map_target gf = a /\
+     map_degree gf = &0
+     ==> !l n. complex_member (vertical_bar a) n (Abar l)
+               ==> combination_in (complex_member (vertical_bar a))
+                     (n + &1)
+                     (apply_map_generator (bar_homotopy
+                       (vertical_bar a) h gf)
+                        n (Abar l))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  ASM_CASES_TAC `map_is_zero h` THENL
+   [ASM_REWRITE_TAC[bar_homotopy; zero_map; APPLY_MAP_ACTION;
+      COMBINATION_ZERO];
+    ALL_TAC] THEN
+  LIST_INDUCT_TAC THEN
+  REWRITE_TAC[BAR_HOMOTOPY_CLAUSES; COMBINATION_ZERO] THEN
+  MP_TAC(ISPEC `h':graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `d:int` (X_CHOOSE_THEN `c:generator`
+    SUBST_ALL_TAC)) THEN
+  X_GEN_TAC `n:int` THEN ASM_SIMP_TAC[BAR_HOMOTOPY_CLAUSES] THEN
+  REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator"; UNWIND_THM1;
+    ALL_BAR_LETTERS; BAR_WORD_DEGREE_CLAUSES] THEN
+  STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `n - d - &1`) THEN
+  REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator"; UNWIND_THM1]
+  THEN ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN ASM_INT_ARITH_TAC; DISCH_TAC] THEN
+  SUBGOAL_THEN
+   `combination_in (complex_member a) (d + &1)
+      (apply_map_generator h d c) /\
+    combination_in (complex_member a) d (apply_map_generator gf d c)`
+  STRIP_ASSUME_TAC THENL
+   [UNDISCH_TAC `valid_map gf` THEN UNDISCH_TAC `valid_map h` THEN
+    REWRITE_TAC[VALID_MAP_ALT] THEN ASM_SIMP_TAC[INT_ADD_RID];
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`a:chain_complex`; `d + &1`; `n - d - &1`;
+    `apply_map_generator h d c`;
+    `generator_combination (n - d - &1) (Abar t)`]
+    BAR_PREFIX_COMBINATION) THEN
+  ASM_REWRITE_TAC[] THEN
+  ANTS_TAC THENL
+   [CONJ_TAC THENL [ASM_INT_ARITH_TAC; ALL_TAC] THEN
+    MATCH_MP_TAC(MESON[COMBINATION_GENERATOR]
+      `m n g ==> combination_in m n (generator_combination n g)`) THEN
+    REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator";
+      UNWIND_THM1] THEN
+    ASM_REWRITE_TAC[] THEN ASM_INT_ARITH_TAC;
+    ALL_TAC] THEN
+  REWRITE_TAC[INT_ARITH `(d + &1) + &1 + n - d - &1 = n + &1:int`] THEN
+  STRIP_TAC THEN
+  MP_TAC(SPECL [`a:chain_complex`; `d:int`; `(n - d - &1) + &1`;
+    `apply_map_generator gf d c`;
+    `apply_map_generator (bar_homotopy (vertical_bar a) h gf)
+       (n - d - &1) (Abar t)`] BAR_PREFIX_COMBINATION) THEN
+  ASM_REWRITE_TAC[] THEN
+  ANTS_TAC THENL [ASM_INT_ARITH_TAC; ALL_TAC] THEN
+  REWRITE_TAC[INT_ARITH `d + &1 + (n - d - &1) + &1 = n + &1:int`] THEN
+  STRIP_TAC THEN
+  ASM_MESON_TAC[COMBINATION_ADD; COMBINATION_NEGATE;
+    COMBINATION_SCALE]);;
+
+(* (b) for the bar of a homotopy, on chains: h [x | w] = - [h x | w] +
+   (-1)^(d + 1) [gf x | h w] *)
+let BAR_HOMOTOPY_FRAG = prove
+ (`!a h gf d m x w.
+     valid_map h /\ map_source h = a /\ map_target h = a /\
+     map_degree h = &1 /\
+     valid_map gf /\ map_source gf = a /\ map_target gf = a /\
+     map_degree gf = &0 /\
+     &1 <= d /\ x IN group_carrier (FST (complex_of a) d) /\
+     w IN group_carrier (FST (complex_of (vertical_bar a)) m)
+     ==> map_frag (bar_homotopy (vertical_bar a) h gf) (d + &1 + m)
+           (bar_prefix_frag d x w) =
+         frag_add (frag_neg (bar_prefix_frag (d + &1)
+           (map_frag h d x) w))
+           (frag_cmul (sign_power (d + &1))
+              (bar_prefix_frag d (map_frag gf d x)
+                 (map_frag (bar_homotopy (vertical_bar a) h gf) m w)))`,
+  REPEAT GEN_TAC THEN ASM_CASES_TAC `map_is_zero h` THENL
+   [ASM_SIMP_TAC[BAR_HOMOTOPY_CLAUSES; MAP_FRAG_IS_ZERO;
+      BAR_PREFIX_FRAG_CLAUSES] THEN
+    CONV_TAC FRAG_MODULE;
+    ALL_TAC] THEN
+  REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM] THEN
+  REWRITE_TAC[IMP_CONJ] THEN REPEAT DISCH_TAC THEN
+  POP_ASSUM MP_TAC THEN SPEC_TAC(`w:generator frag`,`w:generator frag`)
+  THEN MATCH_MP_TAC FRAG_INDUCTION THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES; MAP_FRAG_ADDITIVE] THEN
+  REPEAT CONJ_TAC THENL
+   [CONV_TAC FRAG_MODULE;
+    ALL_TAC;
+    REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+      CONV_TAC FRAG_MODULE] THEN
+  X_GEN_TAC `v:generator` THEN REWRITE_TAC[IN_ELIM_THM] THEN
+  DISCH_TAC THEN
+  FIRST_ASSUM(MP_TAC o REWRITE_RULE[VERTICAL_BAR_MEMBER]) THEN
+  DISCH_THEN(X_CHOOSE_THEN `ws:graded_generator list`
+    (SUBST_ALL_TAC o CONJUNCT1)) THEN
+  UNDISCH_TAC `frag_support x SUBSET {g | complex_member a d g}` THEN
+  SPEC_TAC(`x:generator frag`,`x:generator frag`) THEN
+  MATCH_MP_TAC FRAG_INDUCTION THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES; MAP_FRAG_ADDITIVE] THEN
+  REPEAT CONJ_TAC THENL
+   [CONV_TAC FRAG_MODULE;
+    ALL_TAC;
+    REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+      CONV_TAC FRAG_MODULE] THEN
+  X_GEN_TAC `c:generator` THEN REWRITE_TAC[IN_ELIM_THM] THEN
+  DISCH_TAC THEN
+  REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES] THEN
+  REWRITE_TAC[map_frag; FRAG_EXTEND_OF] THEN
+  ASM_SIMP_TAC[BAR_HOMOTOPY_CLAUSES;
+    INT_ARITH `(d + &1 + m) - d - &1 = m:int`] THEN
+  MP_TAC(SPECL [`a:chain_complex`; `h:linear_map`; `gf:linear_map`]
+    BAR_HOMOTOPY_VALID) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(MP_TAC o SPECL [`ws:graded_generator list`; `m:int`]) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+   `combination_in (complex_member a) (d + &1)
+      (apply_map_generator h d c) /\
+    combination_in (complex_member a) d (apply_map_generator gf d c)`
+  STRIP_ASSUME_TAC THENL
+   [UNDISCH_TAC `valid_map gf` THEN UNDISCH_TAC `valid_map h` THEN
+    REWRITE_TAC[VALID_MAP_ALT] THEN ASM_SIMP_TAC[INT_ADD_RID];
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`a:chain_complex`; `d + &1`; `m:int`;
+    `apply_map_generator h d c`;
+    `generator_combination m (Abar ws)`] BAR_PREFIX_COMBINATION) THEN
+  ASM_SIMP_TAC[COMBINATION_GENERATOR; CHAIN_OF_GENERATOR_COMBINATION;
+    INT_ARITH `&1 <= d ==> &1 <= d + &1`] THEN
+  REWRITE_TAC[INT_ARITH `(d + &1) + &1 + m = (d + &1 + m) +
+    &1:int`] THEN
+  STRIP_TAC THEN
+  MP_TAC(SPECL [`a:chain_complex`; `d:int`; `m + &1`;
+    `apply_map_generator gf d c`;
+    `apply_map_generator (bar_homotopy (vertical_bar a) h gf) m
+       (Abar ws)`] BAR_PREFIX_COMBINATION) THEN
+  ASM_REWRITE_TAC[INT_ARITH `d + &1 + m + &1 = (d + &1 + m) + &1:int`]
+  THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`complex_member (vertical_bar a)`; `(d + &1 + m) + &1`;
+    `bar_prefix (apply_map_generator h d c)
+       (generator_combination m (Abar ws))`] COMBINATION_NEGATE) THEN
+  MP_TAC(ISPECL [`complex_member (vertical_bar a)`; `(d + &1 + m) + &1`;
+    `sign_power (d + &1)`;
+    `bar_prefix (apply_map_generator gf d c)
+       (apply_map_generator (bar_homotopy (vertical_bar a) h gf) m
+          (Abar ws))`] COMBINATION_SCALE) THEN
+  ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`complex_member (vertical_bar a)`; `(d + &1 + m) + &1`;
+    `negate_combination (bar_prefix (apply_map_generator h d c)
+       (generator_combination m (Abar ws)))`;
+    `scale_combination (sign_power (d + &1))
+       (bar_prefix (apply_map_generator gf d c)
+          (apply_map_generator (bar_homotopy (vertical_bar a) h gf) m
+             (Abar ws)))`] COMBINATION_ADD) THEN
+  ASM_SIMP_TAC[]);;
+
+(* the chains of words of j letters are closed under the operations on
+   chains, and putting a letter before them adds one letter *)
+let BAR_LETTERS_CLOSED = prove
+ (`(!j. frag_0 IN bar_letters j) /\
+   (!j x y. x IN bar_letters j /\ y IN bar_letters j
+            ==> frag_add x y IN bar_letters j) /\
+   (!j x y. x IN bar_letters j /\ y IN bar_letters j
+            ==> frag_sub x y IN bar_letters j) /\
+   (!j x. x IN bar_letters j ==> frag_neg x IN bar_letters j) /\
+   (!j k x. x IN bar_letters j ==> frag_cmul k x IN bar_letters j) /\
+   (!j ws. LENGTH ws = j ==> frag_of (Abar ws) IN bar_letters j) /\
+   (!j d x w. w IN bar_letters j
+              ==> bar_prefix_frag d x w IN bar_letters (j + 1))`,
+  SUBGOAL_THEN
+   `!j c. c IN bar_letters j <=>
+          frag_support c SUBSET {v | ?l. v = Abar l /\ LENGTH l = j}`
+  (fun th -> REWRITE_TAC[th])
+  THENL [REWRITE_TAC[bar_letters; IN_ELIM_THM; SUBSET]; ALL_TAC] THEN
+  REWRITE_TAC[FRAG_SUPPORT_0; EMPTY_SUBSET; FRAG_SUPPORT_NEG;
+    FRAG_SUPPORT_OF; SING_SUBSET; IN_ELIM_THM] THEN
+  REPEAT CONJ_TAC THENL
+   [MESON_TAC[FRAG_SUPPORT_ADD; SUBSET_TRANS; UNION_SUBSET];
+    MESON_TAC[FRAG_SUPPORT_SUB; SUBSET_TRANS; UNION_SUBSET];
+    MESON_TAC[FRAG_SUPPORT_CMUL; SUBSET_TRANS];
+    MESON_TAC[];
+    ALL_TAC] THEN
+  REPEAT STRIP_TAC THEN REWRITE_TAC[bar_prefix_frag] THEN
+  MATCH_MP_TAC FRAG_SUPPORT_FRAG_EXTEND_SUBSET THEN
+  EXISTS_TAC `(:generator)` THEN REWRITE_TAC[SUBSET_UNIV] THEN
+  REPEAT STRIP_TAC THEN
+  MATCH_MP_TAC FRAG_SUPPORT_FRAG_EXTEND_SUBSET THEN
+  EXISTS_TAC `{v | ?l. v = Abar l /\ LENGTH l = j}` THEN
+  ASM_REWRITE_TAC[IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
+  ASM_REWRITE_TAC[BAR_PREFIX_ON_WORD; FRAG_SUPPORT_OF; SING_SUBSET;
+    IN_ELIM_THM; injectivity "generator"; LENGTH; UNWIND_THM1] THEN
+  ARITH_TAC);;
 
 (* (c) d_v, the bar of a map and the bar of a homotopy keep the number of
    letters of a word, and d_h lowers it by one and is 0 on the words of
@@ -146,9 +1387,119 @@ let BAR_WORDS_LETTERS = prove
          map_frag (horizontal_bar_differential (vertical_bar a) alg) n
            (frag_of (Abar l)) IN bar_letters (LENGTH l - 1) /\
          (LENGTH l <= 1
-          ==> map_frag (horizontal_bar_differential (vertical_bar a) alg) n
+          ==> map_frag (horizontal_bar_differential
+            (vertical_bar a) alg) n
                 (frag_of (Abar l)) = frag_0)`,
-  HOLE_TAC);;
+  REPEAT GEN_TAC THEN REWRITE_TAC[IMP_CONJ] THEN
+  REPLICATE_TAC 3 DISCH_TAC THEN
+  DISCH_THEN(SUBST_ALL_TAC o SYM) THEN REPEAT DISCH_TAC THEN
+  POP_ASSUM MP_TAC THEN SPEC_TAC(`n:int`,`n:int`) THEN
+  SPEC_TAC(`l:graded_generator list`,`l:graded_generator list`) THEN
+  REWRITE_TAC[SND_COMPLEX_OF; map_frag; FRAG_EXTEND_OF] THEN
+  LIST_INDUCT_TAC THENL
+   [REWRITE_TAC[VERTICAL_BAR_DIFFERENTIAL_CLAUSES;
+     HORIZONTAL_BAR_CLAUSES;
+      BAR_MAP_CLAUSES; BAR_HOMOTOPY_CLAUSES; COMBINATION_ZERO;
+      CHAIN_OF_GENERATOR_COMBINATION; BAR_LETTERS_CLOSED] THEN
+    SIMP_TAC[BAR_LETTERS_CLOSED];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `h':graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `d:int` (X_CHOOSE_THEN `c:generator`
+    SUBST_ALL_TAC)) THEN
+  X_GEN_TAC `n:int` THEN DISCH_TAC THEN
+  FIRST_ASSUM(MP_TAC o REWRITE_RULE[VERTICAL_BAR_MEMBER;
+    injectivity "generator"; UNWIND_THM1; ALL_BAR_LETTERS;
+    BAR_WORD_DEGREE_CLAUSES] o check (is_comb o concl)) THEN
+  STRIP_TAC THEN
+  SUBGOAL_THEN
+   `complex_member (vertical_bar (algebra_complex alg))
+      (bar_word_degree t) (Abar t)`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[VERTICAL_BAR_MEMBER; injectivity "generator"] THEN
+    ASM_MESON_TAC[];
+    ALL_TAC] THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `bar_word_degree t`) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  SUBGOAL_THEN `n = d + &1 + bar_word_degree t` SUBST_ALL_TAC THENL
+   [ASM_INT_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `&1 <= d` ASSUME_TAC THENL
+   [ASM_INT_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `frag_of (c:generator) IN group_carrier
+      (FST (complex_of (algebra_complex alg)) d) /\
+    frag_of (Abar t) IN group_carrier
+      (FST (complex_of (vertical_bar (algebra_complex alg)))
+         (bar_word_degree t))`
+  STRIP_ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[CARRIER_COMPLEX_OF; IN_ELIM_THM; FRAG_SUPPORT_OF;
+      SING_SUBSET];
+    ALL_TAC] THEN
+  REWRITE_TAC[LENGTH; ARITH_RULE `SUC n - 1 = n /\ SUC n = n + 1`] THEN
+  REPEAT CONJ_TAC THENL
+   [MP_TAC(SPECL [`algebra_complex alg`; `d:int`; `bar_word_degree t`;
+      `c:generator`; `t:graded_generator list`]
+      VERTICAL_BAR_DIFFERENTIAL_GENERATOR) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+    ASM_MESON_TAC[BAR_LETTERS_CLOSED];
+    MP_TAC(SPECL [`algebra_complex alg`; `b:chain_complex`;
+      `f:linear_map`;
+      `d:int`; `bar_word_degree t`; `frag_of (c:generator)`;
+        `frag_of (Abar t)`]
+      BAR_MAP_FRAG) THEN
+    ASM_REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES; map_frag;
+      FRAG_EXTEND_OF] THEN
+    DISCH_THEN SUBST1_TAC THEN ASM_MESON_TAC[BAR_LETTERS_CLOSED];
+    MP_TAC(SPECL [`algebra_complex alg`; `h:linear_map`;
+      `gf:linear_map`;
+      `d:int`; `bar_word_degree t`; `frag_of (c:generator)`;
+        `frag_of (Abar t)`]
+      BAR_HOMOTOPY_FRAG) THEN
+    ASM_REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES; map_frag;
+      FRAG_EXTEND_OF] THEN
+    DISCH_THEN SUBST1_TAC THEN
+    ASM_MESON_TAC[BAR_LETTERS_CLOSED];
+    ALL_TAC;
+    REWRITE_TAC[ARITH_RULE `n + 1 <= 1 <=> n = 0`; LENGTH_EQ_NIL] THEN
+    DISCH_THEN SUBST_ALL_TAC THEN
+    REWRITE_TAC[HORIZONTAL_BAR_CLAUSES; COMBINATION_ZERO]] THEN
+  MP_TAC(ISPEC `t:graded_generator list`
+    (CONJUNCT2 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(DISJ_CASES_THEN2 SUBST_ALL_TAC (X_CHOOSE_THEN
+    `h'':graded_generator` (X_CHOOSE_THEN `ws:graded_generator list`
+      SUBST_ALL_TAC))) THENL
+   [REWRITE_TAC[HORIZONTAL_BAR_CLAUSES; COMBINATION_ZERO;
+      BAR_LETTERS_CLOSED];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `h'':graded_generator`
+    (CONJUNCT1 (CONJUNCT2 (cases "generator")))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `e:int` (X_CHOOSE_THEN `y:generator`
+    SUBST_ALL_TAC)) THEN
+  MP_TAC(SPECL [`alg:algebra`; `d:int`;
+    `bar_word_degree (CONS (Deg e y) ws)`; `frag_of (c:generator)`;
+    `frag_of (Abar (CONS (Deg e y) ws))`] HORIZONTAL_BAR_FRAG) THEN
+  ASM_REWRITE_TAC[BAR_PREFIX_FRAG_CLAUSES; map_frag;
+    FRAG_EXTEND_OF] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  MATCH_MP_TAC(el 4 (CONJUNCTS BAR_LETTERS_CLOSED)) THEN
+  MATCH_MP_TAC(MESON[BAR_LETTERS_CLOSED]
+   `x IN bar_letters j /\ y IN bar_letters j
+    ==> frag_add x y IN bar_letters j`) THEN
+  REWRITE_TAC[BAR_MULTIPLY_CLAUSES] THEN
+  SUBGOAL_THEN `LENGTH (CONS (Deg e y) ws) = LENGTH ws + 1` SUBST1_TAC
+  THENL [REWRITE_TAC[LENGTH; ADD1]; ALL_TAC] THEN
+  UNDISCH_TAC
+   `chain_of
+      (apply_map_generator
+         (horizontal_bar_differential (vertical_bar
+           (algebra_complex alg))
+            alg)
+         (bar_word_degree (CONS (Deg e y) ws))
+         (Abar (CONS (Deg e y) ws))) IN
+    bar_letters (LENGTH (CONS (Deg e y) ws) - 1)` THEN
+  REWRITE_TAC[LENGTH; ARITH_RULE `SUC n - 1 = n`] THEN
+  REWRITE_TAC[ARITH_RULE `(n + 1) - 1 = n`] THEN
+  MESON_TAC[BAR_LETTERS_CLOSED]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Theorem "VALID_BAR".                                                      *)
