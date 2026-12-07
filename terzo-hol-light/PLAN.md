@@ -6,7 +6,7 @@ work shows a better one, and then change this file in the same commit, so
 that it always says what is being done.  `CLAUDE.md` in this directory
 says how to work, and `../CLAUDE.md` has the design of Terzo.
 
-For M0 to M6 there is a blueprint, `../doc/blueprint.pdf` (built from
+For M0 to M7 there is a blueprint, `../doc/blueprint.pdf` (built from
 `../doc/blueprint.tex` and `../doc/bp-*.tex` with `pdflatex`): every
 definition and statement, with proofs detailed enough to formalize
 from, and the HOL Light names.  Follow it, and correct it in the same
@@ -317,6 +317,38 @@ abelian simplicial group, with `circle_reduction`; `W-bar G` is one
 when `G` is abelian; `universal_contraction` is a contraction of the
 total space; the bar construction with `bar_bound`;
 `IS_SPACE_CLASSIFYING_SPACE`, `IS_SPACE_EILENBERG_MACLANE_SPACE`.
+
+The blueprint is `doc/bp-m7.tex` (2026-12-07).  What it settles:
+
+- **Two hypotheses** of `IS_SPACE_CLASSIFYING_SPACE`, both also in
+  its conclusion, so that the tower goes up by induction: the group is
+  reduced (`reduced_simplicial_set`), and the differential of the top
+  complex of the equivalence of its space vanishes in degree 1
+  (`degree_one_cycles (space_top sg)`), without which the vertical bar
+  complex of that top is not a complex.
+- **The proof files**, in this order: `proof/presentations.ml` (the
+  simplicial identities with degeneracies; a simplicial set, or group,
+  that is presented by lists with classical faces and degeneracies is
+  valid), `proof/nerves.ml` (`VALID_NERVE_GROUP`, the circle
+  reduction, the space of the nerve), `proof/classifying_sets.ml`
+  (`gbar_lists`, `gbar_face`, `gbar_degeneracy`, `gbar_positions`, the
+  invariants of `normalize_gbar_loop` and `gbar_list_loop`,
+  `VALID_CLASSIFYING_SET`, `VALID_CLASSIFYING_GROUP`, the universal
+  twisting, the cone `gbar_cons`), `proof/algebras.ml`
+  (`valid_algebra`; the product and the actions as shuffle products;
+  the Eilenberg-Zilber maps, and so the maps of Brown, are linear over
+  the algebra, by the naturality of the perturbation lemma; the
+  associativity is a corollary), `proof/bar.ml` (`VALID_BAR`,
+  `VALID_BAR_EFHM`), `proof/classifying_spaces.ml` (the contraction,
+  the twisting by the bar construction, the two reductions,
+  `IS_SPACE_CLASSIFYING_SPACE`) and
+  `proof/eilenberg_maclane_spaces.ml`.  The first three are
+  independent of the next two, so they can be proved in parallel.
+- **No function of Terzo changes** for this milestone, beyond what
+  commit 8e5404c did with measurements (rule 8): `normalize_gbar` is
+  proved as the loop with three accumulators that it is.
+- `classifying_space` is not evaluated in the logic; the tests stop
+  at its parts (the list is at the end of the chapter).
 
 ### M8. Loop spaces
 

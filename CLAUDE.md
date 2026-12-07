@@ -733,7 +733,7 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
 - **Finite simplicial complexes** are added to Terzo for the second
   goal: `complex_set facets`, a subcomplex of `Delta` with `Vertices`
   simplices, and `complex_space facets`, its space.
-- **The blueprint** for milestones M0 to M6 is `doc/blueprint.pdf`
+- **The blueprint** for milestones M0 to M7 is `doc/blueprint.pdf`
   (from `doc/blueprint.tex` and `doc/bp-*.tex`): the definitions,
   statements and proofs that the port formalizes.  It found that
   `standard_simplex_set` accepts `Vertices []` in dimension -1 (a bug
@@ -744,7 +744,22 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   the proof that `left_degree_bound` is a bound fails, although no
   example is known where the bound itself fails.  The hypothesis holds
   for a group with one vertex, for a base without non-degenerate
-  1-simplices, and for `whitehead_twisting`.
+  1-simplices, and for `whitehead_twisting`.  The chapter for M7
+  (2026-12-07) found that `classifying_space g sg` is a space under
+  two hypotheses that its comment only hints at: the group is reduced
+  (one vertex), and the differential of the top complex of the
+  equivalence of `sg` vanishes in degree 1 (otherwise the vertical
+  bar complex of that top, whose words have letters of degree at
+  least 1, is not a complex).  The spaces of `nerve_space` satisfy
+  both, and `classifying_space` gives both back, so the tower of the
+  `K(pi, n)` is covered.  The proofs of that chapter: `W-bar G` and
+  the nerve are valid because they are presented by lists with the
+  classical faces and degeneracies (one lemma for both); the
+  twisted differential is a derivation for the action of `C(G)`
+  because the three Eilenberg-Zilber maps and the twisting
+  perturbation are linear over `C(G)` and the perturbation lemma is
+  natural; the associativity of the algebra `C(G)` is a corollary.
+  No function of Terzo was changed for it.
 - **The setup** is the kit in `~/claude/hol-light/kit` (the `hol`
   commands; `kit/LAYER.md` is the text for the agent), with the sessions
   running in `terzo-hol-light/ml`.
