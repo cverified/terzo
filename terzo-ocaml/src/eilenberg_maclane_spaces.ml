@@ -40,22 +40,34 @@ let nerve_simplex (l : int list) : abstract_simplex =
       (List.mapi (fun j a -> (j, a)) l) in
   Absm (Dgop (List.rev zeros), Nerve (List.filter (fun a -> a <> 0) l))
 
+(* the loop of nerve_list over the positions j, j + 1, ..., n - 1: a
+   zero at the positions in k, and otherwise the next element of l.  By
+   recursion on n - j *)
+let rec nerve_list_loop (n : int) (k : int list) (j : int) (l : int list)
+  : int list =
+  if j >= n then []
+  else if List.mem j k then 0 :: nerve_list_loop n k (j + 1) l
+  else
+    match l with
+    | a :: l' -> a :: nerve_list_loop n k (j + 1) l'
+    | [] -> invalid_arg "nerve_list: too short"
+
 (* the list of elements of an abstract n-simplex of the nerve.  Kenzo:
    z-absm-bar *)
 let nerve_list (n : int) (Absm (Dgop k, x)) : int list =
   match x with
-  | Nerve l ->
-    (* by recursion on the positions j = 0, ..., n - 1 *)
-    let rec go j l =
-      if j >= n then []
-      else if List.mem j k then 0 :: go (j + 1) l
-      else
-        match l with
-        | a :: l' -> a :: go (j + 1) l'
-        | [] -> invalid_arg "nerve_list: too short" in
-    go 0 l
+  | Nerve l -> nerve_list_loop n k 0 l
   | Cell _ | Vertices _ | Crpr _ | Loop _ | Gbar _ ->
     invalid_arg "nerve_list: not a nerve simplex"
+
+(* the list l, which starts at position j, with the elements of the
+   positions i - 1 and i added modulo m.  By recursion on l *)
+let rec nerve_merge (m : int) (i : int) (j : int) (l : int list)
+  : int list =
+  match l with
+  | a :: b :: l' when j = i - 1 -> reduce_modulo m (a + b) :: l'
+  | a :: l' -> a :: nerve_merge m i (j + 1) l'
+  | [] -> []
 
 (* the nerve K(pi, 1) of the cyclic group pi = Z/m (Z for m = 0), as an
    abelian simplicial group.  Kenzo: k-z-1, k-z2-1 *)
@@ -72,14 +84,7 @@ let nerve_group (m : int) : abelian_simplicial_group =
       if i = 0 then nerve_simplex (List.tl l)
       else if i = n then
         nerve_simplex (List.filteri (fun j _ -> j < n - 1) l)
-      else
-        (* positions i - 1 and i are added *)
-        let rec merge j l =
-          match l with
-          | a :: b :: l' when j = i - 1 -> reduce_modulo m (a + b) :: l'
-          | a :: l' -> a :: merge (j + 1) l'
-          | [] -> [] in
-        nerve_simplex (merge 0 l)
+      else nerve_simplex (nerve_merge m i 0 l)
     | Cell _ | Vertices _ | Crpr _ | Loop _ | Gbar _ ->
       invalid_arg "nerve_group: not a nerve simplex" in
   let name = if m = 0 then "K(Z,1)" else "K(Z/" ^ string_of_int m ^ ",1)" in
@@ -128,6 +133,14 @@ let circle_reduction (ckz : chain_complex) (circle : chain_complex)
         | _ -> zero_combination (n + 1)) in
   reduction ckz circle f g h
 
+(* the lists of n nonzero elements of Z/m, m > 0: the (m - 1)^n
+   non-degenerate n-simplices of the nerve.  By recursion on n *)
+let rec nerve_lists (m : int) (n : int) : int list list =
+  if n = 0 then [[]]
+  else
+    List.concat_map (fun l -> List.init (m - 1) (fun a -> (a + 1) :: l))
+      (nerve_lists m (n - 1))
+
 (* the space K(Z/m, 1) (K(Z, 1) for m = 0) and its group: for m = 0 with
    the effective homology of the circle, for m > 0 effective, with the
    (m - 1)^n lists of nonzero elements as basis in dimension n.
@@ -143,16 +156,10 @@ let nerve_space (m : int) : abelian_simplicial_group * space =
      Space (x, Efhm (equivalence_of_reduction (circle_reduction ckz circle),
                      ecircle)))
   else
-    let rec lists n =
-      if n = 0 then [[]]
-      else
-        List.concat_map (fun l ->
-            List.init (m - 1) (fun a -> (a + 1) :: l))
-          (lists (n - 1)) in
     (ag,
      effective_space x (fun n ->
          if n < 0 then []
-         else sort_simplices (List.map (fun l -> Nerve l) (lists n))))
+         else sort_simplices (List.map (fun l -> Nerve l) (nerve_lists m n))))
 
 (* the Eilenberg-MacLane spaces K(Z/m, 1), ..., K(Z/m, n) (K(Z, i) for
    m = 0), n >= 1, with their abelian simplicial groups: iterated

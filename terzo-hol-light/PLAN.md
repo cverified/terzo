@@ -122,8 +122,11 @@ What differs between the texts, and nothing else may:
    `dune test`).
 8. **Where a definition is awkward to verify, change Terzo**, not only
    the port: a simpler recursion, a formula in a form that the proof
-   wants.  The OCaml tests and the timings in `../CLAUDE.md` say whether
-   the change is acceptable.  Record it there.
+   wants.  But never at the cost of speed: the change is made only when
+   the OCaml tests pass and the benchmarks, run against the code before
+   the change, show that nothing is slower (`../CLAUDE.md`, "The
+   formalization never makes Terzo slower"); otherwise the definition
+   stays and is proved as it is.  Record the change there.
 
 Guards of the correspondence, both part of M0:
 

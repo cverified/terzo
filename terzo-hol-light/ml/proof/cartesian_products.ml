@@ -1440,6 +1440,19 @@ let SHUFFLE_PAIR_DISJOINT = prove
     INT_ARITH_TAC;
     ASM_MESON_TAC[]]);;
 
+(* a map over the terms of an operator of surjections with their
+   degeneracies is a map over the terms of the operator *)
+let MAP_OPERATOR_DEGENERACIES = prove
+ (`!(f:int->degeneracy->degeneracy->A) theta.
+     MAP (\(c,(d1,d2)). f c d1 d2) (operator_degeneracies theta) =
+     MAP (\(c,(mu,nu)). f c (Dgop (monotone_repeats (&0) mu))
+                            (Dgop (monotone_repeats (&0) nu)))
+       theta`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[operator_degeneracies; GSYM MAP_o] THEN
+  AP_THM_TAC THEN AP_TERM_TAC THEN
+  REWRITE_TAC[FUN_EQ_THM; FORALL_PAIR_THM; o_THM] THEN
+  CONV_TAC(DEPTH_CONV GEN_BETA_CONV) THEN REWRITE_TAC[]);;
+
 (* (d) eilenberg_maclane is E_(p,q) *)
 let EILENBERG_MACLANE_EVAL = prove
  (`!X Y p q u v.
@@ -1478,7 +1491,9 @@ let EILENBERG_MACLANE_EVAL = prove
       INT_SUB_RZERO]) THEN ASM_MESON_TAC[];
     ALL_TAC] THEN
   ASM_REWRITE_TAC[GSYM(CONJUNCT2 GENERATORS_AS_PAIRS)] THEN
-  REWRITE_TAC[map_frag; FRAG_EXTEND_OF; eilenberg_maclane;
+  REWRITE_TAC[eilenberg_maclane] THEN
+  REWRITE_TAC[LET_DEF; LET_END_DEF; MAP_OPERATOR_DEGENERACIES] THEN
+  REWRITE_TAC[map_frag; FRAG_EXTEND_OF;
     map_on_generators; APPLY_MAP_ACTION] THEN
   W(fun (_,w) -> MP_TAC(ISPECL [`\n:int g:generator. T`; `p + q:int`;
     rand(rand(lhs w))] COMBINATION_OF_TERMS)) THEN
@@ -1931,7 +1946,7 @@ let SHUFFLE_TOP_REPEAT = prove
   SUBGOAL_THEN `~repeats_at mu s` (fun th -> ASM_MESON_TAC[th]) THEN
   ASM_REWRITE_TAC[repeats_at] THEN INT_ARITH_TAC);;
 
-(* the claim of the proof of (e): the condition of shih_block_terms
+(* the claim of the proof of (e): the condition of shih_block_vanishes
    holds exactly when pi_d1 o mu' and pi_d2 o nu' repeat at a common
    position, for a term (mu', nu') of E^(k)_(p,q) *)
 let SHIH_BLOCK_CONDITION = prove
@@ -2051,7 +2066,7 @@ let ACTION_SURJECTION_DEGENERATE = prove
   ASM_REWRITE_TAC[degeneracy_length] THEN INT_ARITH_TAC);;
 
 (* a term (mu', nu') of E^(k)_(p,q) on (left, right) = (Absm d1 x1,
-   Absm d2 x2): zero when the condition of shih_block_terms holds, and
+   Absm d2 x2): zero when the condition of shih_block_vanishes holds, and
    otherwise the generator that shih_block_terms writes, a member of
    X x Y *)
 let SHIH_BLOCK_TERM = prove
@@ -2214,8 +2229,9 @@ let SHIH_BLOCK_TERM = prove
     Absm (Dgop (monotone_repeats (&0) (compose_monotone pi2 nu'))) x2`])
   THEN ASM_MESON_TAC[absm_degeneracy]);;
 
-(* the claim of the proof of (e): shih_block_terms k left right gives
-   (-1)^k times the evaluation of E^(k)_(p,q) on (left, right), and its
+(* the claim of the proof of (e): the terms of a block, none when it
+   vanishes and otherwise shih_block_terms k left right, give (-1)^k
+   times the evaluation of E^(k)_(p,q) on (left, right), and their
    generators are members of C(X x Y) *)
 let SHIH_BLOCK_EVAL = prove
  (`!X Y k p q left right.
@@ -2223,16 +2239,23 @@ let SHIH_BLOCK_EVAL = prove
      &0 <= p /\ &0 <= q /\
      abstract_member X (&k + p) left /\ abstract_member Y (&k + q) right
      ==> terms_chain
-           (shih_block_terms (&k) left right
-              (iterated_derivative (&k) (shuffle_operator p q))) =
+           (if shih_block_vanishes (&k) left right then []
+            else
+              shih_block_terms (&k) left right
+                (operator_degeneracies
+                   (iterated_derivative (&k) (shuffle_operator p q)))) =
          frag_cmul (sign_power (&k))
            (product_eval X Y (&k + p) (&k + q)
               (operator_frag
                  (iterated_derivative (&k) (shuffle_operator p q)))
               left right) /\
          (!c g. MEM (c,g)
-                  (shih_block_terms (&k) left right
-                     (iterated_derivative (&k) (shuffle_operator p q)))
+                  (if shih_block_vanishes (&k) left right then []
+                   else
+                     shih_block_terms (&k) left right
+                       (operator_degeneracies
+                          (iterated_derivative (&k)
+                             (shuffle_operator p q))))
                 ==> complex_member (chains (product_set X Y))
                       ((&k + p) + q) g)`,
   REPEAT GEN_TAC THEN
@@ -2241,7 +2264,8 @@ let SHIH_BLOCK_EVAL = prove
   MAP_EVERY (fun t -> STRUCT_CASES_TAC(SPEC t DGOP_CASES))
     [`d:degeneracy`; `d':degeneracy`] THEN
   STRIP_TAC THEN
-  REWRITE_TAC[shih_block_terms] THEN
+  REWRITE_TAC[shih_block_vanishes; shih_block_terms;
+    MAP_OPERATOR_DEGENERACIES] THEN
   CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
   REWRITE_TAC[product_eval; FRAG_EXTEND_OPERATOR_FRAG] THEN
   COND_CASES_TAC THENL
@@ -2760,7 +2784,8 @@ let VALID_EILENBERG_ZILBER_MAPS = prove
   REWRITE_TAC[LET_DEF; LET_END_DEF; alexander_whitney;
     eilenberg_maclane;
     shih_homotopy] THEN
-  REWRITE_TAC[LET_DEF; LET_END_DEF; MAP_ON_GENERATORS_PARTS] THEN
+  REWRITE_TAC[LET_DEF; LET_END_DEF; MAP_ON_GENERATORS_PARTS;
+    MAP_OPERATOR_DEGENERACIES] THEN
   REPEAT CONJ_TAC THEN MATCH_MP_TAC VALID_MAP_ON_GENERATORS THEN
   REPEAT GEN_TAC THENL
    [REWRITE_TAC[CHAINS_MEMBER; PRODUCT_SET_PARTS; INT_ADD_RID] THEN

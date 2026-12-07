@@ -265,15 +265,6 @@ let simplicial_chain_map = new_definition
                     Gmsm x -> abstract_chain n (f n x)
                   | _ -> zero_combination n)`;;
 
-(* the shuffle sign of a set S of degeneracy indices against its
-   complement T in [0, top]: (-1) to the number of pairs s in S, t in T
-   with s > t.  Kenzo: shuffle-sign *)
-let shuffle_sign = new_definition
-  `shuffle_sign s t =
-     sign_power
-       (list_fold_left
-          (\acc x. acc + list_length (FILTER (\y. y < x) t)) (&0) s)`;;
-
 (* the subsets of [0, n - 1] with k elements, as decreasing lists; by
    recursion on n *)
 let subsets_of_size = measured_definition ["subsets_of_size"]
@@ -285,12 +276,6 @@ let subsets_of_size = measured_definition ["subsets_of_size"]
      else APPEND (MAP (\l. CONS (n - &1) l)
                       (subsets_of_size (n - &1) (k - &1)))
                  (subsets_of_size (n - &1) k)`;;
-
-(* the complement of a subset (a decreasing list) of [0, n - 1], as a
-   decreasing list *)
-let complement_indices = new_definition
-  `complement_indices n s =
-     FILTER (\x. ~MEM x s) (list_init n (\k. n - &1 - k))`;;
 
 (* the simplices sorted in the canonical order, without repetitions *)
 let sort_simplices = new_definition

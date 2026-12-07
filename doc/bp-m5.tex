@@ -954,13 +954,17 @@ induction and Lemma~\ref{lem:action}(b), (c)); and \oc{iterated_derivative
 k (shuffle_operator p q)} gives \(E^{(k)}_{p,q}\)
 (Lemma~\ref{lem:calculus}(b)).
 
-\oc{shih_block_terms} is then right by the following claim. Let
+The block is then right (it is empty when \oc{shih_block_vanishes}
+holds, and otherwise what \oc{shih_block_terms} writes from the
+degeneracies of the terms, \oc{operator_degeneracies}) by the following
+claim. Let
 \(\text{left}=\text{\oc{Absm d1 x}}\) (of dimension \(k+p\), so the
 indices of \(d_1\) are at most \(k+p-1\)), \(\text{right}=\text{\oc{Absm
 d2 y}}\) (of dimension \(q+k\), the indices of \(d_2\) at most
 \(q+k-1\)), and \((\mu,\nu)\) a term of \(E^{(k)}_{p,q}\). If \(d_1\) or
 \(d_2\) has an index \(\ge k\), or \(d_1\) and \(d_2\) have an index in
-common, the pair \((\pi_{d_1}\circ\mu,\pi_{d_2}\circ\nu)\) repeats at a
+common (the condition of \oc{shih_block_vanishes}), the pair
+\((\pi_{d_1}\circ\mu,\pi_{d_2}\circ\nu)\) repeats at a
 common position, so the evaluation of the term is 0
 (Lemma~\ref{lem:action}(e), Lemma~\ref{lem:prodsimplex}(d)). Otherwise
 \(\text{left}\cdot\mu = \text{\oc{degenerate (Dgop (monotone_repeats 0

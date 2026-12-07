@@ -37,31 +37,59 @@ let is_group_unit (g : simplicial_group) (i : int) (a : abstract_simplex)
   : bool =
   equal_abstract_simplex a (simplicial_unit g i)
 
+(* the abstract simplex a without the degeneracy index i: the index i
+   is removed from its degeneracy and the indices above it go down by
+   one (the inverse of s_i on the image of s_i) *)
+let remove_degeneracy_index (i : int) (Absm (Dgop e, x))
+  : abstract_simplex =
+  Absm (Dgop (List.filter_map (fun y ->
+      if y = i then None else if y > i then Some (y - 1) else Some y)
+      e), x)
+
+(* the loop of normalize_gbar: rest the elements of positions
+   i, i-1, ..., 0, common the indices common to the degeneracies of the
+   elements above position i, found the degeneracy indices found so far
+   (decreasing), above the normalized elements above (reversed).  By
+   recursion on rest *)
+let rec normalize_gbar_loop (g : simplicial_group) (i : int)
+    (rest : abstract_simplex list) (common : int list) (found : int list)
+    (above : abstract_simplex list) : abstract_simplex =
+  match rest with
+  | [] -> Absm (Dgop (List.rev found), Gbar (List.rev above))
+  | (Absm (Dgop d, _) as a) :: rest' ->
+    let common' = List.filter (fun x -> List.mem x d) common in
+    if List.mem i common && is_group_unit g i a then
+      normalize_gbar_loop g (i - 1) rest' common' (i :: found)
+        (List.map (remove_degeneracy_index i) above)
+    else normalize_gbar_loop g (i - 1) rest' common' found (a :: above)
+
 (* the abstract simplex of W-bar G of a list [g(n-1); ...; g0], not
    necessarily normalized: the degeneracy indices i are found from the
    top, where gi = e_i and all the elements above have the degeneracy
    index i (in their original form); they are removed from the elements
-   above.  By recursion on the list.  Kenzo: normalize-gbar *)
+   above.  Kenzo: normalize-gbar *)
 let normalize_gbar (g : simplicial_group) (l : abstract_simplex list)
   : abstract_simplex =
   let n = List.length l in
-  (* go i rest common found above: rest the elements of positions
-     i, i-1, ..., 0, common the indices common to the degeneracies of the
-     elements above position i, found the degeneracy indices found so far
-     (decreasing), above the normalized elements above (reversed) *)
-  let rec go i rest common found above =
-    match rest with
-    | [] -> Absm (Dgop (List.rev found), Gbar (List.rev above))
-    | (Absm (Dgop d, _) as a) :: rest' ->
-      let common' = List.filter (fun x -> List.mem x d) common in
-      if List.mem i common && is_group_unit g i a then
-        let remove (Absm (Dgop e, x)) =
-          Absm (Dgop (List.filter_map (fun y ->
-              if y = i then None else if y > i then Some (y - 1) else Some y)
-              e), x) in
-        go (i - 1) rest' common' (i :: found) (List.map remove above)
-      else go (i - 1) rest' common' found (a :: above) in
-  go (n - 1) l (List.init n (fun k -> n - 1 - k)) [] []
+  normalize_gbar_loop g (n - 1) l (List.init n (fun k -> n - 1 - k)) [] []
+
+(* the loop of gbar_list, over the positions j, j + 1, ..., n - 1: k the
+   degeneracy indices, elements the elements of the non-degenerate list
+   that are left, from the bottom, acc the positions below j (the
+   highest first).  By recursion on n - j *)
+let rec gbar_list_loop (g : simplicial_group) (n : int) (k : int list)
+    (j : int) (elements : abstract_simplex list)
+    (acc : abstract_simplex list) : abstract_simplex list =
+  if j >= n then acc
+  else if List.mem j k then
+    gbar_list_loop g n k (j + 1) elements (simplicial_unit g j :: acc)
+  else
+    match elements with
+    | a :: elements' ->
+      let below = List.filter (fun i -> i < j) k in
+      gbar_list_loop g n k (j + 1) elements'
+        (degenerate (Dgop below) a :: acc)
+    | [] -> invalid_arg "gbar_list: too short"
 
 (* the list [g(n-1); ...; g0] of an abstract n-simplex of W-bar G: the
    degeneracy s_K applied to the non-degenerate list, position j being
@@ -70,20 +98,30 @@ let normalize_gbar (g : simplicial_group) (l : abstract_simplex list)
 let gbar_list (g : simplicial_group) (n : int) (Absm (Dgop k, x))
   : abstract_simplex list =
   match x with
-  | Gbar l ->
-    (* positions from 0 upwards, with the elements of l from g0 *)
-    let rec go j elements acc =
-      if j >= n then acc
-      else if List.mem j k then go (j + 1) elements (simplicial_unit g j :: acc)
-      else
-        match elements with
-        | a :: elements' ->
-          let below = List.filter (fun i -> i < j) k in
-          go (j + 1) elements' (degenerate (Dgop below) a :: acc)
-        | [] -> invalid_arg "gbar_list: too short" in
-    go 0 (List.rev l) []
+  | Gbar l -> gbar_list_loop g n k 0 (List.rev l) []
   | Cell _ | Vertices _ | Nerve _ | Crpr _ | Loop _ ->
     invalid_arg "gbar_list: not a bar simplex"
+
+(* the face d_i, 0 <= i < n, of a list of W-bar G, for rest the elements
+   of positions j, j - 1, ..., 0: the elements of the positions above i
+   get d_i, and position i is multiplied into position i - 1.  By
+   recursion on rest *)
+let rec gbar_face_list (g : simplicial_group) (i : int) (j : int)
+    (rest : abstract_simplex list) : abstract_simplex list =
+  match rest with
+  | a :: rest' ->
+    if j > i then
+      abstract_face (group_simplicial_set g) i j a
+      :: gbar_face_list g i (j - 1) rest'
+    else if i = 0 then []
+    else
+      (match rest' with
+       | b :: rest'' ->
+         simplicial_product g (i - 1) b
+           (abstract_face (group_simplicial_set g) i i a)
+         :: rest''
+       | [] -> invalid_arg "gbar_face_list: too short")
+  | [] -> []
 
 (* the classifying space W-bar G of a reduced simplicial group.
    Kenzo: classifying-space *)
@@ -103,21 +141,7 @@ let classifying_simplicial_set (g : simplicial_group) : simplicial_set =
     match s with
     | Gbar l ->
       if i = n then normalize_gbar g (List.tl l)
-      else
-        (* the elements of positions n - 1, ..., i + 1 get d_i; position
-           i is multiplied into position i - 1 *)
-        let rec go j rest =
-          match rest with
-          | a :: rest' ->
-            if j > i then abstract_face x i j a :: go (j - 1) rest'
-            else if i = 0 then []
-            else
-              (match rest' with
-               | b :: rest'' ->
-                 simplicial_product g (i - 1) b (abstract_face x i i a) :: rest''
-               | [] -> invalid_arg "classifying_space: face")
-          | [] -> [] in
-        normalize_gbar g (go (n - 1) l)
+      else normalize_gbar g (gbar_face_list g i (n - 1) l)
     | Cell _ | Vertices _ | Nerve _ | Crpr _ | Loop _ ->
       invalid_arg "classifying_space: not a bar simplex" in
   simplicial_set ("W" ^ simplicial_set_name x) member (Gbar []) face

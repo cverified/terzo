@@ -243,14 +243,6 @@ let simplicial_chain_map (source : chain_complex) (target : chain_complex)
       | Symbol _ | Tnpr _ | Con0 _ | Con1 _ | Bcnb _ | Bcnc _ | Bcnd _
       | Abar _ | Allp _ -> invalid_arg "simplicial_chain_map: not a simplex")
 
-(* the shuffle sign of a set S of degeneracy indices against its
-   complement T in [0, top]: (-1) to the number of pairs s in S, t in T
-   with s > t.  Kenzo: shuffle-sign *)
-let shuffle_sign (s : int list) (t : int list) : int =
-  sign_power
-    (List.fold_left (fun acc x ->
-         acc + List.length (List.filter (fun y -> y < x) t)) 0 s)
-
 (* the subsets of [0, n - 1] with k elements, as decreasing lists *)
 let rec subsets_of_size (n : int) (k : int) : int list list =
   (* by recursion on n *)
@@ -259,11 +251,6 @@ let rec subsets_of_size (n : int) (k : int) : int list list =
   else
     List.map (fun l -> (n - 1) :: l) (subsets_of_size (n - 1) (k - 1))
     @ subsets_of_size (n - 1) k
-
-(* the complement of a subset (a decreasing list) of [0, n - 1], as a
-   decreasing list *)
-let complement_indices (n : int) (s : int list) : int list =
-  List.filter (fun x -> not (List.mem x s)) (List.init n (fun k -> n - 1 - k))
 
 (* the canonical comparison of simplices, re-exported for the
    constructions that sort simplices *)

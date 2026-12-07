@@ -36,7 +36,8 @@ let differential_matrix (e : effective_chain_complex) (n : int) : matrix =
 (* the n-th homology group of an effective chain complex: the rank is
    dim C_n - rank d_n - rank d_(n+1), and the torsion is given by the
    diagonal of the Smith normal form of d_(n+1).  Kenzo: homology *)
-let smith_homology_group (e : effective_chain_complex) (n : int) : abelian_group =
+let smith_homology_group (e : effective_chain_complex) (n : int)
+  : abelian_group =
   let dimension = List.length (basis e n) in
   let rank_in = matrix_rank (differential_matrix e n) in
   let diagonal = diagonal_entries (differential_matrix e (n + 1)) in

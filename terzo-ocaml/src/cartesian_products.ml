@@ -146,20 +146,29 @@ let rec shuffle_operator (p : int) (q : int)
       [(sign_power p, (degeneracy_monotone p 0, identity_monotone q))]
       (derivative_operator (shuffle_operator p (q - 1)))
 
+(* the terms of an operator of surjections with their degeneracies: a
+   surjection mu acts on a simplex as the degeneracy of its repeats *)
+let operator_degeneracies (theta : (int * (int list * int list)) list)
+  : (int * (degeneracy * degeneracy)) list =
+  List.map (fun (c, (mu, nu)) ->
+      (c, (Dgop (monotone_repeats 0 mu), Dgop (monotone_repeats 0 nu))))
+    theta
+
 (* the Eilenberg-MacLane (shuffle) map C(X) (x) C(Y) -> C(X x Y):
    u (x) v -> sum over the terms (c, (mu, nu)) of the shuffle operator
    of c (u . mu, v . nu), where u . mu is the degeneracy of the repeats
    of mu applied to u.  Kenzo: eml *)
 let eilenberg_maclane (t : chain_complex) (cxy : chain_complex)
   : linear_map =
-  let shuffles = memo_int_int shuffle_operator in
+  let shuffles =
+    memo_int_int (fun p q -> operator_degeneracies (shuffle_operator p q))
+  in
   map_on_generators t cxy 0 (fun n g ->
       match g with
       | Tnpr (Deg (p, Gmsm u), Deg (q, Gmsm v)) ->
         combination_of_terms n
-          (List.map (fun (c, (mu, nu)) ->
-               (c, Gmsm (Crpr (Absm (Dgop (monotone_repeats 0 mu), u),
-                               Absm (Dgop (monotone_repeats 0 nu), v)))))
+          (List.map (fun (c, (d1, d2)) ->
+               (c, Gmsm (Crpr (Absm (d1, u), Absm (d2, v)))))
               (shuffles p q))
       | _ -> invalid_arg "eilenberg_maclane: not a tensor of simplices")
 
@@ -174,31 +183,36 @@ let degeneracy_top (Dgop l) : int = match l with [] -> -1 | a :: _ -> a
    with p = 0 are degenerate.  This is Rubio's formula, which Kenzo
    computes; it is evaluated here by blocks (k, p), as Kenzo does. *)
 
-(* the terms of the block (k, p) of the Shih homotopy, for
-   left = a . phi and right = b . psi and the k-th derivative of the
-   shuffle operator: none when left and right have a common degeneracy
-   or one of index at least k, which makes every term degenerate *)
+(* whether the block (k, p) of the Shih homotopy vanishes, for
+   left = a . phi and right = b . psi: when left and right have a common
+   degeneracy or one of index at least k, which makes every term
+   degenerate *)
+let shih_block_vanishes (k : int) (Absm (d1, _)) (Absm (d2, _)) : bool =
+  degeneracy_top d1 >= k || degeneracy_top d2 >= k
+  || not (disjoint_degeneracies d1 d2)
+
+(* the terms of a block (k, p) of the Shih homotopy that does not
+   vanish, for left = a . phi and right = b . psi and the degeneracies of
+   the k-th derivative of the shuffle operator *)
 let shih_block_terms (k : int) (left : abstract_simplex)
     (right : abstract_simplex)
-    (shuffles : (int * (int list * int list)) list)
+    (shuffles : (int * (degeneracy * degeneracy)) list)
   : (int * generator) list =
-  let (Absm (d1, _)) = left and (Absm (d2, _)) = right in
-  if degeneracy_top d1 >= k || degeneracy_top d2 >= k
-     || not (disjoint_degeneracies d1 d2) then []
-  else
-    List.map (fun (c, (mu, nu)) ->
-        (multiply_int (sign_power k) c,
-         Gmsm (Crpr (degenerate (Dgop (monotone_repeats 0 mu)) left,
-                     degenerate (Dgop (monotone_repeats 0 nu)) right))))
-      shuffles
+  List.map (fun (c, (e1, e2)) ->
+      (multiply_int (sign_power k) c,
+       Gmsm (Crpr (degenerate e1 left, degenerate e2 right))))
+    shuffles
 
 (* the Shih homotopy C(X x Y) -> C(X x Y) of degree 1: the blocks (k, p)
    for 1 <= k <= n and 1 <= p <= n + 1 - k, with the front faces of a
-   and the faces d_k^(p-1) b.  Kenzo: phi *)
+   and the faces d_k^(p-1) b.  The table of the shuffles is only
+   consulted for the blocks that do not vanish.  Kenzo: phi *)
 let shih_homotopy (x : simplicial_set) (y : simplicial_set)
     (cxy : chain_complex) : linear_map =
   let shuffles = memo_int (fun k ->
-      memo_int_int (fun p q -> iterated_derivative k (shuffle_operator p q)))
+      memo_int_int (fun p q ->
+          operator_degeneracies
+            (iterated_derivative k (shuffle_operator p q))))
   in
   map_on_generators cxy cxy 1 (fun n g ->
       match g with
@@ -208,11 +222,14 @@ let shih_homotopy (x : simplicial_set) (y : simplicial_set)
           (List.concat_map (fun k ->
                let rights = iterated_faces y k n (n - k) b in
                List.concat_map (fun p ->
-                   shih_block_terms k
-                     (degenerate_once (k - 1)
-                        (List.nth fronts (n - (k + p - 1))))
-                     (List.nth rights (p - 1))
-                     (shuffles k p (n + 1 - k - p)))
+                   let left =
+                     degenerate_once (k - 1)
+                       (List.nth fronts (n - (k + p - 1)))
+                   and right = List.nth rights (p - 1) in
+                   if shih_block_vanishes k left right then []
+                   else
+                     shih_block_terms k left right
+                       (shuffles k p (n + 1 - k - p)))
                  (List.init (n + 1 - k) (fun i -> i + 1)))
               (List.init n (fun i -> i + 1)))
       | _ -> invalid_arg "shih_homotopy: not a product simplex")

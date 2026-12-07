@@ -37,11 +37,26 @@ let bar_prefix_letter (first : graded_generator) (y : combination)
   let (Deg (d, a)) = first in
   bar_prefix (generator_combination d a) y
 
-(* the vertical bar complex of A: the bar words with the differential
-   induced by the differential of A,
+(* the differential of the vertical bar complex of A on the word l of
+   degree n, induced by the differential of A:
      d [a1 | w] = - [d a1 | w] + (-1)^(d1 + 1) [a1 | d w];
-   by recursion on the word.  Kenzo: vrtc-bar of a chain complex,
-   bar-intr-vrtc-dffr *)
+   by recursion on the word.  Kenzo: bar-intr-vrtc-dffr *)
+let rec vertical_bar_word_differential (a : chain_complex) (n : int)
+    (l : graded_generator list) : combination =
+  match l with
+  | [] -> zero_combination (n - 1)
+  | (Deg (d1, a1) as first) :: rest ->
+    let m = n - (d1 + 1) in
+    add_combinations
+      (negate_combination
+         (bar_prefix (differential a d1 a1)
+            (generator_combination m (Abar rest))))
+      (scale_combination (sign_power (d1 + 1))
+         (bar_prefix_letter first (vertical_bar_word_differential a m rest)))
+
+(* the vertical bar complex of A: the bar words with the differential
+   induced by the differential of A.  Kenzo: vrtc-bar of a chain
+   complex *)
 let vertical_bar (name : string) (a : chain_complex) : chain_complex =
   let member n g =
     match g with
@@ -50,46 +65,39 @@ let vertical_bar (name : string) (a : chain_complex) : chain_complex =
       && bar_word_degree l = n
     | Symbol _ | Gmsm _ | Tnpr _ | Con0 _ | Con1 _ | Bcnb _ | Bcnc _ | Bcnd _
     | Allp _ -> false in
-  let rec dif n l =
-    match l with
-    | [] -> zero_combination (n - 1)
-    | (Deg (d1, a1) as first) :: rest ->
-      let m = n - (d1 + 1) in
-      add_combinations
-        (negate_combination
-           (bar_prefix (differential a d1 a1)
-              (generator_combination m (Abar rest))))
-        (scale_combination (sign_power (d1 + 1))
-           (bar_prefix_letter first (dif m rest))) in
   chain_complex name member (fun n g ->
       match g with
-      | Abar l -> dif n l
+      | Abar l -> vertical_bar_word_differential a n l
       | _ -> invalid_arg "vertical_bar: not a bar word")
 
-(* the horizontal differential of the bar construction of an algebra, on
-   the given vertical bar complex v:
+(* the horizontal differential of the bar construction of an algebra
+   with the product mu on the word l of degree n:
      d [a1 | a2 | w] = (-1)^(d1 + 1) ([a1 a2 | w] + [a1 | d [a2 | w]]),
    d [a1] = 0; by recursion on the word.  Kenzo: bar-intr-hrzn-dffr *)
+let rec horizontal_bar_word_differential (mu : linear_map) (n : int)
+    (l : graded_generator list) : combination =
+  match l with
+  | [] | [_] -> zero_combination (n - 1)
+  | (Deg (d1, a1) as first) :: (Deg (d2, a2) :: rest2 as rest1) ->
+    let sign = sign_power (d1 + 1) in
+    let product =
+      apply_map_generator mu (d1 + d2) (Tnpr (Deg (d1, a1), Deg (d2, a2)))
+    in
+    scale_combination sign
+      (add_combinations
+         (bar_prefix_letter first
+            (horizontal_bar_word_differential mu (n - d1 - 1) rest1))
+         (bar_prefix product
+            (generator_combination (bar_word_degree rest2) (Abar rest2))))
+
+(* the horizontal differential of the bar construction of an algebra, on
+   the given vertical bar complex v *)
 let horizontal_bar_differential (v : chain_complex) (alg : algebra)
   : linear_map =
   let mu = algebra_product alg in
-  let rec dif n l =
-    match l with
-    | [] | [_] -> zero_combination (n - 1)
-    | (Deg (d1, a1) as first) :: (Deg (d2, a2) :: rest2 as rest1) ->
-      let sign = sign_power (d1 + 1) in
-      let product =
-        apply_map_generator mu (d1 + d2) (Tnpr (Deg (d1, a1), Deg (d2, a2)))
-      in
-      scale_combination sign
-        (add_combinations
-           (bar_prefix_letter first (dif (n - d1 - 1) rest1))
-           (bar_prefix product
-              (generator_combination (bar_word_degree rest2) (Abar rest2))))
-  in
   map_on_generators v v (-1) (fun n g ->
       match g with
-      | Abar l -> dif n l
+      | Abar l -> horizontal_bar_word_differential mu n l
       | _ -> invalid_arg "horizontal_bar_differential: not a bar word")
 
 (* the bar construction of an algebra, with the given vertical bar
@@ -116,28 +124,32 @@ let bar_map (source : chain_complex) (target : chain_complex)
           l (generator_combination 0 (Abar []))
       | _ -> invalid_arg "bar_map: not a bar word")
 
-(* the vertical bar of a homotopy h with g f, on the given vertical bar
-   complex:
+(* the vertical bar of a homotopy h with g f on the word l of degree n:
      h [a1 | w] = - [h a1 | w] + (-1)^(d1 + 1) [gf a1 | h w];
    by recursion on the word.  Kenzo: hmtp-vrtc-bar *)
+let rec bar_word_homotopy (h : linear_map) (gf : linear_map) (n : int)
+    (l : graded_generator list) : combination =
+  match l with
+  | [] -> zero_combination (n + 1)
+  | Deg (d1, a1) :: rest ->
+    let m = n - d1 - 1 in
+    add_combinations
+      (negate_combination
+         (bar_prefix (apply_map_generator h d1 a1)
+            (generator_combination m (Abar rest))))
+      (scale_combination (sign_power (d1 + 1))
+         (bar_prefix (apply_map_generator gf d1 a1)
+            (bar_word_homotopy h gf m rest)))
+
+(* the vertical bar of a homotopy h with g f, on the given vertical bar
+   complex *)
 let bar_homotopy (v : chain_complex) (h : linear_map) (gf : linear_map)
   : linear_map =
   if map_is_zero h then zero_map v v 1
   else
-    let rec hom n l =
-      match l with
-      | [] -> zero_combination (n + 1)
-      | Deg (d1, a1) :: rest ->
-        let m = n - d1 - 1 in
-        add_combinations
-          (negate_combination
-             (bar_prefix (apply_map_generator h d1 a1)
-                (generator_combination m (Abar rest))))
-          (scale_combination (sign_power (d1 + 1))
-             (bar_prefix (apply_map_generator gf d1 a1) (hom m rest))) in
     map_on_generators v v 1 (fun n g ->
         match g with
-        | Abar l -> hom n l
+        | Abar l -> bar_word_homotopy h gf n l
         | _ -> invalid_arg "bar_homotopy: not a bar word")
 
 (* the vertical bar of a reduction, between the given vertical bar

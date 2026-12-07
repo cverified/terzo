@@ -712,6 +712,14 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   There is no translator: the correspondence is checked by reading the
   pairs of definitions, and by evaluating small cases in the logic and
   comparing them with OCaml.
+- **The formalization never makes Terzo slower** (Freek, 2026-12-07).
+  A change of the OCaml text for the sake of the proofs (rule 8 of the
+  plan) is made only when the benchmarks, run against the code before
+  the change (a `git worktree` of the old commit, both executables one
+  after the other, three times), show that nothing is slower; a
+  difference of a few hundredths of a second on a small computation is
+  not noise until a longer run of the same computation says so.
+  Otherwise the definition stays and is proved as it is.
 - **Names are unique against HOL Light too**, which has one name space
   of constants.  Four names of Terzo are constants of the files that the
   port loads, and get new names as the first step of the port:
@@ -812,9 +820,23 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   rejected: with the faces shared between terms, `pi_6(S^3)` took
   0.82 s and `H_0..6(Omega^2 S^3)` 1.68 s (against 0.49 s and
   0.16 s), and without sharing `H_0..8(Omega^2 S^3)` 347 s.  The block
-  evaluation keeps the old times: `pi_6(S^3)` 0.50 s, `pi_6(S^2)`
-  2.1 s, `H_0..6(Omega^2 S^3)` 0.15 s, `H_0..8(Omega^2 S^3)` 14.9 s
-  and 890 MB, `H_0..9(K(Z/2, 3))` 0.19 s, `H_0..10(K(Z, 3))` 0.07 s.
+  evaluation was recorded as keeping the old times, but it did not: on
+  `K(pi, n)` it was 10 to 15% slower than the code before it (found on
+  2026-12-07 by building the old commits: `H_0..12(K(Z, 3))` 1.14 s
+  against 1.01 s, `H_0..11(K(Z/2, 4))` 8.85 s against 7.95 s), because
+  the table of the shuffles was consulted, and the degeneracies of its
+  terms computed again, for every block, also for the blocks that
+  vanish.  Repaired the same day: the test is a function of its own
+  (`shih_block_vanishes`) that is asked before the table, and the
+  tables hold the degeneracies of the terms (`operator_degeneracies`),
+  for the shuffle map and the product of `simplicial_group_algebra`
+  too (so `shuffle_sign` and `complement_indices` are gone).  Now,
+  against the code from before the operators: `H_0..12(K(Z, 3))`
+  0.97 s (1.01 s), `H_0..11(K(Z, 4))` 1.06 s (1.08 s),
+  `H_0..10(K(Z/2, 3))` 1.09 s (1.13 s), `H_0..11(K(Z/2, 4))` 7.8 s
+  (7.95 s), `pi_6(S^3)` 0.51 s (0.51 s), `pi_6(S^2)` 2.15 s (2.17 s),
+  `H_0..7(Omega^2 S^3)` 0.21 s (0.22 s), `H_0..8(Omega^2 S^3)` 14.1 s
+  and 765 MB (15.4 s and 880 MB).
   The operator identity behind the homotopy is exact:
   `h_n d + d h_(n-1) = 1 - (EML AW)_n - (s_(n-1) d_n, s_(n-1) d_n)` for
   `n >= 1`, whose last term is degenerate (checked for `n <= 7`).

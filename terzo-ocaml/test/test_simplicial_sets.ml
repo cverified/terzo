@@ -78,7 +78,6 @@ let degeneracy_tests = [
                    equal_degeneracy c (Dgop [1])
                    && equal_degeneracy r1 (Dgop [2])
                    && equal_degeneracy r2 (Dgop [0]));
-  check "shuffle sign" (shuffle_sign [1] [0] = -1 && shuffle_sign [0] [1] = 1);
   check "subsets" (List.length (subsets_of_size 5 2) = 10);
 ]
 

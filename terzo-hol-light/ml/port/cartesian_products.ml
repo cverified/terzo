@@ -170,6 +170,15 @@ let shuffle_operator = measured_definition ["shuffle_operator"]
               identity_monotone q))]
             (derivative_operator (shuffle_operator p (q - &1))))`;;
 
+(* the terms of an operator of surjections with their degeneracies: a
+   surjection mu acts on a simplex as the degeneracy of its repeats *)
+let operator_degeneracies = new_definition
+  `operator_degeneracies (theta:(int#(int list#int list))list) =
+     MAP (\(c,(mu,nu)).
+            (c,(Dgop (monotone_repeats (&0) mu),
+                Dgop (monotone_repeats (&0) nu))))
+       theta`;;
+
 (* the Eilenberg-MacLane (shuffle) map C(X) (x) C(Y) -> C(X x Y):
    u (x) v -> sum over the terms (c, (mu, nu)) of the shuffle operator
    of c (u . mu, v . nu), where u . mu is the degeneracy of the repeats
@@ -178,17 +187,15 @@ let shuffle_operator = measured_definition ["shuffle_operator"]
    eml *)
 let eilenberg_maclane = new_definition
   `eilenberg_maclane t cxy =
+     let shuffles = \p q. operator_degeneracies
+       (shuffle_operator p q) in
      map_on_generators t cxy (&0) (\n g.
        match g with
          Tnpr (Deg p (Gmsm u)) (Deg q (Gmsm v)) ->
            combination_of_terms n
-             (MAP (\(c,(mu,nu)).
-                     (c,Gmsm (Crpr
-                                (Absm (Dgop (monotone_repeats
-                                  (&0) mu)) u)
-                                (Absm (Dgop (monotone_repeats (&0) nu))
-                                   v))))
-                (shuffle_operator p q))
+             (MAP (\(c,(d1,d2)).
+                     (c,Gmsm (Crpr (Absm d1 u) (Absm d2 v))))
+                (shuffles p q))
        | _ -> zero_combination n)`;;
 
 (* the largest index of a degeneracy, or -1 *)
@@ -206,40 +213,40 @@ let degeneracy_top = new_recursive_definition degeneracy_RECURSION
    with p = 0 are degenerate.  This is Rubio's formula, which Kenzo
    computes; it is evaluated here by blocks (k, p), as Kenzo does. *)
 
-(* the terms of the block (k, p) of the Shih homotopy, for
-   left = a . phi and right = b . psi and the k-th derivative of the
-   shuffle operator: none when left and right have a common degeneracy
-   or one of index at least k, which makes every term degenerate *)
-let shih_block_terms = new_definition
-  `shih_block_terms k left right
-     (shuffles:(int#(int list#int list))list) =
+(* whether the block (k, p) of the Shih homotopy vanishes, for
+   left = a . phi and right = b . psi: when left and right have a common
+   degeneracy or one of index at least k, which makes every term
+   degenerate *)
+let shih_block_vanishes = new_definition
+  `shih_block_vanishes k left right <=>
      match left with
        Absm d1 x1 ->
          match right with
            Absm d2 x2 ->
-             if degeneracy_top d1 >= k \/ degeneracy_top d2 >= k \/
-                ~disjoint_degeneracies d1 d2 then []
-             else
-               MAP (\(c,(mu,nu)).
-                      (multiply_int (sign_power k) c,
-                       Gmsm (Crpr
-                               (degenerate (Dgop
-                                 (monotone_repeats (&0) mu))
-                                  left)
-                               (degenerate (Dgop
-                                 (monotone_repeats (&0) nu))
-                                  right))))
-                 shuffles`;;
+             degeneracy_top d1 >= k \/ degeneracy_top d2 >= k \/
+             ~disjoint_degeneracies d1 d2`;;
+
+(* the terms of a block (k, p) of the Shih homotopy that does not
+   vanish, for left = a . phi and right = b . psi and the degeneracies of
+   the k-th derivative of the shuffle operator *)
+let shih_block_terms = new_definition
+  `shih_block_terms k left right
+     (shuffles:(int#(degeneracy#degeneracy))list) =
+     MAP (\(c,(e1,e2)).
+            (multiply_int (sign_power k) c,
+             Gmsm (Crpr (degenerate e1 left) (degenerate e2 right))))
+       shuffles`;;
 
 (* the Shih homotopy C(X x Y) -> C(X x Y) of degree 1: the blocks (k, p)
    for 1 <= k <= n and 1 <= p <= n + 1 - k, with the front faces of a
-   and the faces d_k^(p-1) b.  On a generator that is not a product
-   simplex (OCaml raises Invalid_argument) it is the zero combination.
-   Kenzo: phi *)
+   and the faces d_k^(p-1) b.  The table of the shuffles is only
+   consulted for the blocks that do not vanish.  On a generator that is
+   not a product simplex (OCaml raises Invalid_argument) it is the zero
+   combination.  Kenzo: phi *)
 let shih_homotopy = new_definition
   `shih_homotopy x y cxy =
-     let shuffles = \k p q. iterated_derivative k
-       (shuffle_operator p q) in
+     let shuffles = \k p q. operator_degeneracies
+       (iterated_derivative k (shuffle_operator p q)) in
      map_on_generators cxy cxy (&1) (\n g.
        match g with
          Gmsm (Crpr a b) ->
@@ -248,11 +255,14 @@ let shih_homotopy = new_definition
              (list_concat_map (\k.
                  let rights = iterated_faces y k n (n - k) b in
                  list_concat_map (\p.
-                     shih_block_terms k
-                       (degenerate_once (k - &1)
-                          (list_nth fronts (n - ((k + p) - &1))))
-                       (list_nth rights (p - &1))
-                       (shuffles k p ((n + &1) - k - p)))
+                     let left =
+                       degenerate_once (k - &1)
+                         (list_nth fronts (n - ((k + p) - &1)))
+                     and right = list_nth rights (p - &1) in
+                     if shih_block_vanishes k left right then []
+                     else
+                       shih_block_terms k left right
+                         (shuffles k p ((n + &1) - k - p)))
                    (list_init ((n + &1) - k) (\i. i + &1)))
                 (list_init n (\i. i + &1)))
        | _ -> zero_combination (n + &1))`;;
