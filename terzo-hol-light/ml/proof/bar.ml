@@ -292,90 +292,6 @@ let BAR_WORDS_MEMBERS = prove
       THEN REWRITE_TAC[ALL; BAR_WORD_DEGREE_CLAUSES]];
     MATCH_ACCEPT_TAC(SPEC `a:chain_complex` BAR_PREFIX_COMBINATION)]);;
 
-(* (b) the vertical differential, the horizontal differential, the bar of
-   a map of degree 0 and the bar of a homotopy on [x | w] and on [] *)
-let BAR_WORDS_MAPS = prove
- (`(!a d m x w.
-      valid_complex a /\ degree_one_cycles a /\ &1 <= d /\
-      x IN group_carrier (FST (complex_of a) d) /\
-      w IN group_carrier (FST (complex_of (vertical_bar a)) m)
-      ==> SND (complex_of (vertical_bar a)) (d + &1 + m)
-            (bar_prefix_frag d x w) =
-          frag_add
-            (frag_neg (bar_prefix_frag (d - &1) (SND (complex_of
-              a) d x) w))
-            (frag_cmul (sign_power (d + &1))
-               (bar_prefix_frag d x
-                  (SND (complex_of (vertical_bar a)) m w)))) /\
-   (!a. SND (complex_of (vertical_bar a)) (&0) (frag_of (Abar [])) =
-        frag_0) /\
-   (!alg d m x w.
-      valid_algebra alg /\ degree_one_cycles (algebra_complex alg) /\
-      &1 <= d /\
-      x IN group_carrier (FST (complex_of (algebra_complex alg)) d) /\
-      w IN group_carrier
-             (FST (complex_of (vertical_bar (algebra_complex alg))) m)
-      ==> map_frag (horizontal_bar_differential
-                      (vertical_bar (algebra_complex alg)) alg)
-            (d + &1 + m) (bar_prefix_frag d x w) =
-          frag_cmul (sign_power (d + &1))
-            (frag_add (bar_multiply (algebra_product alg) d x w)
-               (bar_prefix_frag d x
-                  (map_frag (horizontal_bar_differential
-                               (vertical_bar (algebra_complex alg)) alg)
-                     m w)))) /\
-   (!alg. map_frag (horizontal_bar_differential
-                      (vertical_bar (algebra_complex alg)) alg)
-            (&0) (frag_of (Abar [])) = frag_0) /\
-   (!a b f d m x w.
-      valid_complex a /\ degree_one_cycles a /\ valid_map f /\
-      map_source f = a /\ map_target f = b /\ map_degree f = &0 /\
-      &1 <= d /\ x IN group_carrier (FST (complex_of a) d) /\
-      w IN group_carrier (FST (complex_of (vertical_bar a)) m)
-      ==> map_frag (bar_map (vertical_bar a) (vertical_bar b) f)
-            (d + &1 + m) (bar_prefix_frag d x w) =
-          bar_prefix_frag d (map_frag f d x)
-            (map_frag (bar_map (vertical_bar a) (vertical_bar b)
-              f) m w)) /\
-   (!s t f. map_frag (bar_map s t f) (&0) (frag_of (Abar [])) =
-            frag_of (Abar [])) /\
-   (!a h gf d m x w.
-      valid_complex a /\ degree_one_cycles a /\
-      valid_map h /\ map_source h = a /\ map_target h = a /\
-      map_degree h = &1 /\
-      valid_map gf /\ map_source gf = a /\ map_target gf = a /\
-      map_degree gf = &0 /\
-      &1 <= d /\ x IN group_carrier (FST (complex_of a) d) /\
-      w IN group_carrier (FST (complex_of (vertical_bar a)) m)
-      ==> map_frag (bar_homotopy (vertical_bar a) h gf) (d + &1 + m)
-            (bar_prefix_frag d x w) =
-          frag_add (frag_neg (bar_prefix_frag (d + &1)
-            (map_frag h d x) w))
-            (frag_cmul (sign_power (d + &1))
-               (bar_prefix_frag d (map_frag gf d x)
-                  (map_frag (bar_homotopy (vertical_bar a) h gf) m w))))
-                    /\
-   (!v h gf. map_frag (bar_homotopy v h gf) (&0) (frag_of (Abar [])) =
-             frag_0)`,
-  REPEAT CONJ_TAC THENL
-   [REPEAT STRIP_TAC THEN
-     MATCH_MP_TAC VERTICAL_BAR_DIFFERENTIAL_FRAG THEN
-    ASM_REWRITE_TAC[];
-    REWRITE_TAC[SND_COMPLEX_OF; FRAG_EXTEND_OF;
-      VERTICAL_BAR_DIFFERENTIAL_CLAUSES; COMBINATION_ZERO];
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC HORIZONTAL_BAR_FRAG THEN
-    ASM_REWRITE_TAC[];
-    REWRITE_TAC[map_frag; FRAG_EXTEND_OF; HORIZONTAL_BAR_CLAUSES;
-      COMBINATION_ZERO];
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC BAR_MAP_FRAG THEN
-    ASM_REWRITE_TAC[];
-    REWRITE_TAC[map_frag; FRAG_EXTEND_OF; BAR_MAP_CLAUSES;
-      CHAIN_OF_GENERATOR_COMBINATION];
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC BAR_HOMOTOPY_FRAG THEN
-    ASM_REWRITE_TAC[];
-    REWRITE_TAC[map_frag; FRAG_EXTEND_OF; BAR_HOMOTOPY_CLAUSES;
-      COMBINATION_ZERO]]);;
-
 (* bar_prefix_frag on generators, and its linearity in each argument *)
 let BAR_PREFIX_FRAG_CLAUSES = prove
  (`(!d c ws. bar_prefix_frag d (frag_of c) (frag_of (Abar ws)) =
@@ -1363,6 +1279,90 @@ let BAR_LETTERS_CLOSED = prove
   ASM_REWRITE_TAC[BAR_PREFIX_ON_WORD; FRAG_SUPPORT_OF; SING_SUBSET;
     IN_ELIM_THM; injectivity "generator"; LENGTH; UNWIND_THM1] THEN
   ARITH_TAC);;
+
+(* (b) the vertical differential, the horizontal differential, the bar of
+   a map of degree 0 and the bar of a homotopy on [x | w] and on [] *)
+let BAR_WORDS_MAPS = prove
+ (`(!a d m x w.
+      valid_complex a /\ degree_one_cycles a /\ &1 <= d /\
+      x IN group_carrier (FST (complex_of a) d) /\
+      w IN group_carrier (FST (complex_of (vertical_bar a)) m)
+      ==> SND (complex_of (vertical_bar a)) (d + &1 + m)
+            (bar_prefix_frag d x w) =
+          frag_add
+            (frag_neg (bar_prefix_frag (d - &1) (SND (complex_of
+              a) d x) w))
+            (frag_cmul (sign_power (d + &1))
+               (bar_prefix_frag d x
+                  (SND (complex_of (vertical_bar a)) m w)))) /\
+   (!a. SND (complex_of (vertical_bar a)) (&0) (frag_of (Abar [])) =
+        frag_0) /\
+   (!alg d m x w.
+      valid_algebra alg /\ degree_one_cycles (algebra_complex alg) /\
+      &1 <= d /\
+      x IN group_carrier (FST (complex_of (algebra_complex alg)) d) /\
+      w IN group_carrier
+             (FST (complex_of (vertical_bar (algebra_complex alg))) m)
+      ==> map_frag (horizontal_bar_differential
+                      (vertical_bar (algebra_complex alg)) alg)
+            (d + &1 + m) (bar_prefix_frag d x w) =
+          frag_cmul (sign_power (d + &1))
+            (frag_add (bar_multiply (algebra_product alg) d x w)
+               (bar_prefix_frag d x
+                  (map_frag (horizontal_bar_differential
+                               (vertical_bar (algebra_complex alg)) alg)
+                     m w)))) /\
+   (!alg. map_frag (horizontal_bar_differential
+                      (vertical_bar (algebra_complex alg)) alg)
+            (&0) (frag_of (Abar [])) = frag_0) /\
+   (!a b f d m x w.
+      valid_complex a /\ degree_one_cycles a /\ valid_map f /\
+      map_source f = a /\ map_target f = b /\ map_degree f = &0 /\
+      &1 <= d /\ x IN group_carrier (FST (complex_of a) d) /\
+      w IN group_carrier (FST (complex_of (vertical_bar a)) m)
+      ==> map_frag (bar_map (vertical_bar a) (vertical_bar b) f)
+            (d + &1 + m) (bar_prefix_frag d x w) =
+          bar_prefix_frag d (map_frag f d x)
+            (map_frag (bar_map (vertical_bar a) (vertical_bar b)
+              f) m w)) /\
+   (!s t f. map_frag (bar_map s t f) (&0) (frag_of (Abar [])) =
+            frag_of (Abar [])) /\
+   (!a h gf d m x w.
+      valid_complex a /\ degree_one_cycles a /\
+      valid_map h /\ map_source h = a /\ map_target h = a /\
+      map_degree h = &1 /\
+      valid_map gf /\ map_source gf = a /\ map_target gf = a /\
+      map_degree gf = &0 /\
+      &1 <= d /\ x IN group_carrier (FST (complex_of a) d) /\
+      w IN group_carrier (FST (complex_of (vertical_bar a)) m)
+      ==> map_frag (bar_homotopy (vertical_bar a) h gf) (d + &1 + m)
+            (bar_prefix_frag d x w) =
+          frag_add (frag_neg (bar_prefix_frag (d + &1)
+            (map_frag h d x) w))
+            (frag_cmul (sign_power (d + &1))
+               (bar_prefix_frag d (map_frag gf d x)
+                  (map_frag (bar_homotopy (vertical_bar a) h gf) m w))))
+                    /\
+   (!v h gf. map_frag (bar_homotopy v h gf) (&0) (frag_of (Abar [])) =
+             frag_0)`,
+  REPEAT CONJ_TAC THENL
+   [REPEAT STRIP_TAC THEN
+     MATCH_MP_TAC VERTICAL_BAR_DIFFERENTIAL_FRAG THEN
+    ASM_REWRITE_TAC[];
+    REWRITE_TAC[SND_COMPLEX_OF; FRAG_EXTEND_OF;
+      VERTICAL_BAR_DIFFERENTIAL_CLAUSES; COMBINATION_ZERO];
+    REPEAT STRIP_TAC THEN MATCH_MP_TAC HORIZONTAL_BAR_FRAG THEN
+    ASM_REWRITE_TAC[];
+    REWRITE_TAC[map_frag; FRAG_EXTEND_OF; HORIZONTAL_BAR_CLAUSES;
+      COMBINATION_ZERO];
+    REPEAT STRIP_TAC THEN MATCH_MP_TAC BAR_MAP_FRAG THEN
+    ASM_REWRITE_TAC[];
+    REWRITE_TAC[map_frag; FRAG_EXTEND_OF; BAR_MAP_CLAUSES;
+      CHAIN_OF_GENERATOR_COMBINATION];
+    REPEAT STRIP_TAC THEN MATCH_MP_TAC BAR_HOMOTOPY_FRAG THEN
+    ASM_REWRITE_TAC[];
+    REWRITE_TAC[map_frag; FRAG_EXTEND_OF; BAR_HOMOTOPY_CLAUSES;
+      COMBINATION_ZERO]]);;
 
 (* (c) d_v, the bar of a map and the bar of a homotopy keep the number of
    letters of a word, and d_h lowers it by one and is 0 on the words of
