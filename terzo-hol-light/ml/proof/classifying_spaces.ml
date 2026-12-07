@@ -5390,8 +5390,7 @@ let CLASSIFYING_RIGHT_REDUCTION = prove
     ASM_SIMP_TAC[CLASSIFYING_RIGHT_F_TENSOR] THEN CONV_TAC FRAG_MODULE;
     STRIP_TAC THEN
     ASM_REWRITE_TAC[SPECIAL_PERTURBATION_LEMMA_2_F;
-      APPLY_MAP_GENERATOR_RETARGET]] THEN
-  (fun (asl,w) -> print_term w; print_newline(); failwith "dbg"));;
+      APPLY_MAP_GENERATOR_RETARGET]]);;
 
 (* the bicone of two reductions has no differential in degree 1 when
    the top of the first has none there and its map f is 0 there, the
