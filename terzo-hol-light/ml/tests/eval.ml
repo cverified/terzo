@@ -11,6 +11,7 @@ needs "port/bicones.ml";;
 needs "port/tensor_products.ml";;
 needs "port/twisted_products.ml";;
 needs "port/eilenberg_maclane_spaces.ml";;
+needs "port/loop_spaces.ml";;
 needs "tests/definitions.ml";;
 
 (* arithmetic on integer and natural number literals *)

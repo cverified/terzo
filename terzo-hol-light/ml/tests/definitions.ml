@@ -88,4 +88,17 @@ let terzo_definitions = [
   reduce_modulo; nerve_simplex; nerve_list_loop; nerve_list;
   nerve_merge; nerve_group; circle_reduction; nerve_lists; nerve_space;
   eilenberg_maclane_tower; eilenberg_maclane_group_space;
-  eilenberg_maclane_space];;
+  eilenberg_maclane_space; equal_letter; push_letter; reduce_word;
+  normalize_loop; loop_word; last_degenerate; letter_face;
+  letter_last_face; word_is_reduced; loop_group; canonical_twisting;
+  coalgebra_complex; coproduct; simplicial_coalgebra; cobar_word_degree;
+  cobar_prefix; prefix_letters; vertical_cobar_word_differential;
+  vertical_cobar; horizontal_cobar_word_differential;
+  horizontal_cobar_differential; cobar_of_vertical; cobar; cobar_map;
+  cobar_homotopy_terms; cobar_homotopy; cobar_reduction;
+  cobar_equivalence; cobar_words; effective_vertical_cobar; cobar_bound;
+  cobar_efhm; disjoint_indices; pop_first_letter; loop_letters;
+  contraction_tilde_loop; contraction_tilde;
+  twisted_product_contraction; cobar_twisting_perturbation;
+  cobar_length_bound; right_degree_bound; loop_space; contraction_pair;
+  contraction_hat];;

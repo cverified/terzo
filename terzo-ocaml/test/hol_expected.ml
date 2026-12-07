@@ -23,6 +23,10 @@ open Algebras
 open Bar
 open Classifying_spaces
 open Eilenberg_maclane_spaces
+open Loop_groups
+open Coalgebras
+open Cobar
+open Loop_spaces
 
 (* printing values as HOL Light terms *)
 let hol_int (n : int) : string =
@@ -351,6 +355,125 @@ let tests : (string * string) list =
        ^ hcwgb ^ ")) (&4) (" ^ hol_generator tw ^ ")",
        hol_combination
          (apply_map_generator (bar_twisting_perturbation alg cwgb) 4 tw))])
+  @ (let hm = "space_simplicial_set (moore (&2) (&2))" in
+     let m = space_simplicial_set (moore 2 2) in
+     let hg = "loop_group (" ^ hm ^ ")" in
+     let g = loop_group m in
+     let hgm = "group_simplicial_set (" ^ hg ^ ")" in
+     let gm = group_simplicial_set g in
+     let cell c = Absm (Dgop [], Cell c) in
+     let a = cell "a" and b = cell "b" in
+     let word = [(a, 2); (b, 1); (b, -1); (a, -2); (a, 1); (b, 3)] in
+     let dl = [(Absm (Dgop [2; 0], Cell "m2"), 1);
+               (Absm (Dgop [2; 1], Cell "m2"), -1)] in
+     let n3 = cell "n3" and m2 = cell "m2" in
+     let l2 = [(n3, 2); (Absm (Dgop [1], Cell "m2"), -1)] in
+     let hclgb = "simplicial_coalgebra (" ^ hm ^ ") (chains (" ^ hm ^ "))" in
+     let clgb = simplicial_coalgebra m (chains m) in
+     let hd2 = "delta_set (&2)" in
+     let d2 = delta_set 2 in
+     let hcob = "cobar (" ^ hclgb ^ ")" in
+     let cob = cobar "c" clgb in
+     let ckz = chains (group_simplicial_set
+                         (match nerve_group 0 with
+                          | Sab g -> g)) in
+     let hckz = "chains (group_simplicial_set (abelian_group_of \
+                 (nerve_group (&0))))" in
+     let circle = space_chains (sphere 1) in
+     let hcircle = "space_chains (sphere (&1))" in
+     let cr = circle_reduction ckz circle in
+     let hcr = "circle_reduction (" ^ hckz ^ ") (" ^ hcircle ^ ")" in
+     let zword = [Deg (1, Gmsm (Nerve [3])); Deg (2, Gmsm (Nerve [3; 4]))] in
+     let zword1 = [Deg (1, Gmsm (Nerve [3])); Deg (1, Gmsm (Nerve [-2]))] in
+     let tau = canonical_twisting m g in
+     let htau = "canonical_twisting (" ^ hm ^ ") (" ^ hg ^ ")" in
+     let total = chains (twisted_product tau) in
+     let htotal = "chains (twisted_product (" ^ htau ^ "))" in
+     let base1 = Absm (Dgop [0], Cell "*") in
+     let pair x y = Gmsm (Crpr (x, y)) in
+     let lp l = Absm (Dgop [], Loop l) in
+     let contraction_tests =
+       [(1, pair base1 (lp [(m2, 1)]));
+        (1, pair base1 (lp [(m2, -1)]));
+        (1, pair base1 (lp [(m2, 2)]));
+        (2, pair m2 (Absm (Dgop [1; 0], Loop [])));
+        (2, pair (Absm (Dgop [1; 0], Cell "*")) (lp [(n3, 1)]));
+        (2, pair (Absm (Dgop [1; 0], Cell "*")) (lp l2))] in
+     let cxg = tensor_product "t" (chains m) (chains gm) in
+     let hcxg = "tensor_product (chains (" ^ hm ^ ")) (chains (" ^ hgm
+                ^ "))" in
+     let uu = tensor_product "u" cob cxg in
+     let huu = "tensor_product (" ^ hcob ^ ") (" ^ hcxg ^ ")" in
+     let tu = Tnpr (Deg (1, Allp [Deg (2, Gmsm (Cell "m2"))]),
+                    Deg (3, Tnpr (Deg (3, Gmsm (Cell "n3")),
+                                  Deg (0, Gmsm (Loop []))))) in
+     [("reduce_word " ^ hol_list (fun (x, e) ->
+          "(" ^ hol_abstract_simplex x ^ "," ^ hol_int e ^ ")") word,
+       hol_list (fun (x, e) ->
+           "(" ^ hol_abstract_simplex x ^ "," ^ hol_int e ^ ")")
+         (reduce_word word));
+      ("normalize_loop (&3) " ^ hol_list (fun (x, e) ->
+          "(" ^ hol_abstract_simplex x ^ "," ^ hol_int e ^ ")") dl,
+       hol_abstract_simplex (normalize_loop 3 dl));
+      ("face (" ^ hgm ^ ") (&2) (&2) (Loop " ^ hol_list (fun (x, e) ->
+          "(" ^ hol_abstract_simplex x ^ "," ^ hol_int e ^ ")") l2 ^ ")",
+       hol_abstract_simplex (face gm 2 2 (Loop l2)));
+      ("face (" ^ hgm ^ ") (&0) (&2) (Loop " ^ hol_list (fun (x, e) ->
+          "(" ^ hol_abstract_simplex x ^ "," ^ hol_int e ^ ")") l2 ^ ")",
+       hol_abstract_simplex (face gm 0 2 (Loop l2)));
+      ("simplicial_member (" ^ hgm ^ ") (&2) (Loop " ^ hol_list
+         (fun (x, e) -> "(" ^ hol_abstract_simplex x ^ "," ^ hol_int e
+                        ^ ")") l2 ^ ")",
+       if simplicial_member gm 2 (Loop l2) then "T" else "F");
+      ("simplicial_product (" ^ hg ^ ") (&2) (" ^ hol_abstract_simplex
+         (lp l2) ^ ") (" ^ hol_abstract_simplex (lp [(n3, -1)]) ^ ")",
+       hol_abstract_simplex (simplicial_product g 2 (lp l2) (lp [(n3, -1)])));
+      ("simplicial_inverse (" ^ hg ^ ") (&2) (" ^ hol_abstract_simplex
+         (lp l2) ^ ")",
+       hol_abstract_simplex (simplicial_inverse g 2 (lp l2)));
+      ("apply_map_generator (coproduct (simplicial_coalgebra (" ^ hd2
+       ^ ") (chains (" ^ hd2 ^ ")))) (&2) (Gmsm (Vertices [&0; &1; &2]))",
+       hol_combination
+         (apply_map_generator
+            (coproduct (simplicial_coalgebra d2 (chains d2))) 2
+            (Gmsm (Vertices [0; 1; 2]))));
+      ("differential (" ^ hcob ^ ") (&3) (Allp [Deg (&3) (Gmsm (Cell \
+        \"n3\")); Deg (&2) (Gmsm (Cell \"m2\"))])",
+       hol_combination
+         (differential cob 3
+            (Allp [Deg (3, Gmsm (Cell "n3")); Deg (2, Gmsm (Cell "m2"))])));
+      ("cobar_words (\\n. if n = &2 then [Symbol \"a\"] else if n = &3 \
+        then [Symbol \"b\"] else []) (&3)",
+       hol_list (hol_list hol_graded_generator)
+         (cobar_words (fun n -> if n = 2 then [Symbol "a"] else if n = 3
+                        then [Symbol "b"] else []) 3));
+      ("apply_map_generator (cobar_homotopy (vertical_cobar (" ^ hckz
+       ^ ")) (reduction_h (" ^ hcr ^ ")) (compose_maps (reduction_g ("
+       ^ hcr ^ ")) (reduction_f (" ^ hcr ^ ")))) (&1) (Allp "
+       ^ hol_list hol_graded_generator zword ^ ")",
+       hol_combination
+         (apply_map_generator
+            (cobar_homotopy (vertical_cobar "v" ckz) (reduction_h cr)
+               (compose_maps (reduction_g cr) (reduction_f cr)))
+            1 (Allp zword)));
+      ("apply_map_generator (cobar_map (vertical_cobar (" ^ hckz
+       ^ ")) (vertical_cobar (" ^ hcircle ^ ")) (reduction_f (" ^ hcr
+       ^ "))) (&0) (Allp " ^ hol_list hol_graded_generator zword1 ^ ")",
+       hol_combination
+         (apply_map_generator
+            (cobar_map (vertical_cobar "v" ckz) (vertical_cobar "v" circle)
+               (reduction_f cr)) 0 (Allp zword1)));
+      ("apply_map_generator (cobar_twisting_perturbation (" ^ hclgb ^ ") ("
+       ^ huu ^ ")) (&4) (" ^ hol_generator tu ^ ")",
+       hol_combination
+         (apply_map_generator (cobar_twisting_perturbation clgb uu) 4 tu))]
+     @ List.map (fun (n, t) ->
+         ("apply_map_generator (twisted_product_contraction (" ^ hm
+          ^ ") (" ^ htotal ^ ")) (" ^ hol_int n ^ ") (" ^ hol_generator t
+          ^ ")",
+          hol_combination
+            (apply_map_generator (twisted_product_contraction m total) n t)))
+         contraction_tests)
 
 let () =
   print_string
