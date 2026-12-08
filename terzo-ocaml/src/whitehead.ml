@@ -22,12 +22,12 @@ open Classifying_spaces
 open Eilenberg_maclane_spaces
 open Cohomology
 
-(* the fundamental n-simplex of K(Z/m, n) with the value v (v <> 0):
-   [v] for n = 1, and otherwise the list of the fundamental
-   (n-1)-simplex followed by the units.  Kenzo: z-fundamental-gmsm,
-   z2-fundamental-gmsm *)
+(* the fundamental n-simplex of K(Z/m, n) (n >= 1) with the value v
+   (v <> 0): [v] for n = 1, and otherwise the list of the fundamental
+   (n-1)-simplex followed by the units.  By recursion on n.  Kenzo:
+   z-fundamental-gmsm, z2-fundamental-gmsm *)
 let rec fundamental_simplex (n : int) (v : int) : simplex =
-  if n = 1 then Nerve [v]
+  if n <= 1 then Nerve [v]
   else
     let base = if n = 2 then Nerve [] else Gbar [] in
     Gbar (Absm (Dgop [], fundamental_simplex (n - 1) v)
@@ -45,13 +45,15 @@ let head_cocycle (m : int) (d : int) (c : int list -> int) (s : int list)
   if List.mem (d - 1) s then up
   else reduce_modulo m (subtract_int up (c (s @ [d - 1])))
 
-(* the d-simplex of K(Z/m, n) (d >= n) of the n-cocycle c on Delta^d,
-   given on the faces whose first two vertices are consecutive; group i
-   is the simplicial group K(Z/m, i).  By recursion on d.  Kenzo:
-   z-cocycle-gbar, z2-cocycle-gbar *)
+(* the d-simplex of K(Z/m, n) (1 <= n <= d; Invalid_argument
+   otherwise) of the n-cocycle c on Delta^d, given on the faces whose
+   first two vertices are consecutive; group i is the simplicial group
+   K(Z/m, i).  By recursion on d.  Kenzo: z-cocycle-gbar,
+   z2-cocycle-gbar *)
 let rec cocycle_simplex (group : int -> simplicial_group) (m : int) (n : int)
     (d : int) (c : int list -> int) : abstract_simplex =
-  if n = 1 then
+  if n < 1 || d < n then invalid_arg "cocycle_simplex: n < 1 or d < n"
+  else if n = 1 then
     nerve_simplex (List.init d (fun j -> reduce_modulo m (c [j; j + 1])))
   else if n = d then
     let v = reduce_modulo m (c (List.init (d + 1) (fun i -> i))) in

@@ -60,13 +60,13 @@ let kernel_with_coordinates (rows : (int * int) list list)
     let kernel = List.map (fun (u, w, _) -> (u, w)) zero @ kernel in
     match nonzero with
     | [] -> kernel
-    | _ :: _ ->
-      (* the smallest column with a nonzero entry, and in it the entry
-         of smallest absolute value *)
+    | (_, _, first) :: _ ->
+      (* the smallest column with a nonzero entry (the rows are not
+         empty), and in it the entry of smallest absolute value *)
       let j =
         List.fold_left (fun j (_, _, r) ->
             match r with (k, _) :: _ -> min j k | [] -> j)
-          max_int nonzero in
+          (match first with (k, _) :: _ -> k | [] -> 0) nonzero in
       (* the position of the item with the entry of smallest absolute
          value in column j *)
       let best =
