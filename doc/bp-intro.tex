@@ -6,7 +6,7 @@ groups by the method of effective homology (the design is
 \texttt{doc/design.tex}). The HOL Light port defines the functions of Terzo
 in the logic and proves that they compute what they claim to compute. Its
 outline is \texttt{terzo-hol-light/PLAN.md}; this document is the
-mathematical part of the first nine milestones of that outline:
+mathematical part of the ten milestones of that outline:
 \begin{description}[font=\normalfont\bfseries,leftmargin=2.6em,
   style=nextline]
 \item[M0] the preparation: changes to the OCaml text, the datatypes and a
@@ -26,13 +26,15 @@ mathematical part of the first nine milestones of that outline:
 \item[M7] nerves, classifying spaces, the bar construction and the
   Eilenberg-MacLane spaces (Section~\ref{sec:m7});
 \item[M8] the loop group of Kan, the cobar construction and loop spaces
-  (Section~\ref{sec:m8}).
+  (Section~\ref{sec:m8});
+\item[M9] cohomology classes, the fibrations of the Whitehead tower and
+  the groups that \oc{homotopy_group} returns (Section~\ref{sec:m9}).
 \end{description}
 Section~\ref{sec:data} fixes the representation that all of them use, and
 Section~\ref{sec:library} lists what is taken from the libraries, with the
 dependencies between the items. The milestones are done in the order M0
-to M8; M3 and M4 do not depend on each other. M0 to M7 have been
-formalized, and their sections follow the formal proofs; M8 has not.
+to M9; M3 and M4 do not depend on each other. M0 to M8 have been
+formalized, and their sections follow the formal proofs; M9 has not.
 
 Like the blueprint of the horned sphere (\texttt{\~{}/claude/hol-light/%
 horned}), this document lists every definition and every statement that
