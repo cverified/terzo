@@ -168,7 +168,8 @@ let whitehead_climb = tail_recursive_definition ["whitehead_climb"]
    with effective homology: the Whitehead tower is climbed, killing the
    homology in degrees 2, ..., k - 1 one cyclic summand at a time, and
    then pi_k(X) = H_k of the stage reached (Hurewicz).  That X is simply
-   connected is a hypothesis; the necessary condition H_1(X) = 0 is
+   connected is a hypothesis; the necessary conditions H_0(X) = Z (X is
+   connected: otherwise the climb need not end) and H_1(X) = 0 are
    checked (OCaml raises Invalid_argument otherwise, and for k < 2; here
    the group is then Ab 0 []).  Termination: in each degree j, every
    stage lowers (rank of H_j, order of the torsion of H_j)
@@ -177,5 +178,7 @@ let whitehead_climb = tail_recursive_definition ["whitehead_climb"]
 let homotopy_group = new_definition
   `homotopy_group sx k =
      if k < &2 then Ab (&0) []
+     else if ~equal_abelian_group (space_homology sx (&0)) (Ab (&1) [])
+     then Ab (&0) []
      else if ~is_zero_group (space_homology sx (&1)) then Ab (&0) []
      else space_homology (whitehead_climb k sx (&2)) k`;;

@@ -7,6 +7,7 @@
 
 needs "proof/smith_homology.ml";;
 needs "port/cohomology.ml";;
+needs "proof/nerves.ml";;
 
 (* ------------------------------------------------------------------------- *)
 (* Definition "Cochains".                                                    *)
@@ -3679,6 +3680,17 @@ let ADD_SCALED_ROWS_OVER = prove
   MP_TAC(ISPECL [`c:int`; `row_frag b`] FRAG_SUPPORT_CMUL) THEN
   SET_TAC[]);;
 
+(* reduce_modulo 0 is the identity *)
+let REDUCE_MODULO_ZERO = prove
+ (`!a. reduce_modulo (&0) a = a`,
+  REWRITE_TAC[reduce_modulo]);;
+
+(* add_scaled_row_modulo 0 is add_scaled_row; by induction on the two
+   rows, as the recursion goes *)
+let ADD_SCALED_ROW_MODULO_ZERO = prove
+ (`!a c b. add_scaled_row_modulo (&0) a c b = add_scaled_row a c b`,
+  HOLE_TAC);;
+
 (* one step of the fold of column_reduce that builds t': the column kk
    becomes t_kk - q t_j (if kk <> j and q <> 0), and Theta changes by
    (x . t_j) (-q) e_kk *)
@@ -3690,31 +3702,30 @@ let TRANSFORM_COLUMN_STEP = prove
               ==> rows_over Q [transform_column
                     (if kk = j then t
                      else
-                       let q = quotient_int c a in
+                       let q = reduce_modulo (&0)
+                                 (negate_int (quotient_int c a)) in
                        if q = &0 then t
-                       else
-                         CONS (kk,add_scaled_row (transform_column t kk)
-                                    (negate_int q)
-                                    (transform_column t j))
+                       else CONS (kk,add_scaled_row_modulo (&0)
+                              (transform_column t kk) q (transform_column t j))
                            (list_remove_assoc kk t)) i]) /\
          transform_column
            (if kk = j then t
             else
-              let q = quotient_int c a in
+              let q = reduce_modulo (&0)
+                        (negate_int (quotient_int c a)) in
               if q = &0 then t
-              else
-                CONS (kk,add_scaled_row (transform_column t kk)
-                           (negate_int q) (transform_column t j))
+              else CONS (kk,add_scaled_row_modulo (&0)
+                     (transform_column t kk) q (transform_column t j))
                   (list_remove_assoc kk t)) j =
          transform_column t j /\
          !x. column_transform k (transform_column
                (if kk = j then t
                 else
-                  let q = quotient_int c a in
+                  let q = reduce_modulo (&0)
+                            (negate_int (quotient_int c a)) in
                   if q = &0 then t
-                  else
-                    CONS (kk,add_scaled_row (transform_column t kk)
-                               (negate_int q) (transform_column t j))
+                  else CONS (kk,add_scaled_row_modulo (&0)
+                         (transform_column t kk) q (transform_column t j))
                       (list_remove_assoc kk t))) x =
              frag_add (column_transform k (transform_column t) x)
                (frag_cmul (frag_dot x (row_frag (transform_column t j)))
@@ -3725,6 +3736,8 @@ let TRANSFORM_COLUMN_STEP = prove
   FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th -> is_eq(concl th) &&
     lhs(concl th) = `Q:int->bool`)) THEN
   REWRITE_TAC[LET_DEF; LET_END_DEF] THEN
+  REWRITE_TAC[REDUCE_MODULO_ZERO; ADD_SCALED_ROW_MODULO_ZERO; negate_int;
+    INT_NEG_EQ_0] THEN
   ASM_CASES_TAC `kk:int = j` THENL
    [ASM_REWRITE_TAC[FRAG_MODULE `frag_cmul (&0) (x:int frag) = frag_0`;
       FRAG_MODULE `frag_cmul c (frag_0:int frag) = frag_0`;
@@ -3772,15 +3785,11 @@ let TRANSFORM_COLUMN_FOLD = prove
                       (\t (k,c).
                            if k = j
                            then t
-                           else let q = quotient_int c a in
-                                if q = &0
-                                then t
-                                else CONS
-                                     (k,
-                                      add_scaled_row
-                                      (transform_column t k)
-                                      (negate_int q)
-                                      (transform_column t j))
+                           else let q = reduce_modulo (&0)
+                                          (negate_int (quotient_int c a)) in
+                                if q = &0 then t
+                                else CONS (k,add_scaled_row_modulo (&0)
+                                       (transform_column t k) q (transform_column t j))
                                      (list_remove_assoc k t))
                       t
                      P)
@@ -3790,14 +3799,11 @@ let TRANSFORM_COLUMN_FOLD = prove
             (\t (k,c).
                  if k = j
                  then t
-                 else let q = quotient_int c a in
-                      if q = &0
-                      then t
-                      else CONS
-                           (k,
-                            add_scaled_row (transform_column t k)
-                            (negate_int q)
-                            (transform_column t j))
+                 else let q = reduce_modulo (&0)
+                                (negate_int (quotient_int c a)) in
+                      if q = &0 then t
+                      else CONS (k,add_scaled_row_modulo (&0)
+                             (transform_column t k) q (transform_column t j))
                            (list_remove_assoc k t))
             t
            P)
@@ -3810,14 +3816,11 @@ let TRANSFORM_COLUMN_FOLD = prove
                  (\t (k,c).
                       if k = j
                       then t
-                      else let q = quotient_int c a in
-                           if q = &0
-                           then t
-                           else CONS
-                                (k,
-                                 add_scaled_row (transform_column t k)
-                                 (negate_int q)
-                                 (transform_column t j))
+                      else let q = reduce_modulo (&0)
+                                     (negate_int (quotient_int c a)) in
+                           if q = &0 then t
+                           else CONS (k,add_scaled_row_modulo (&0)
+                                  (transform_column t k) q (transform_column t j))
                                 (list_remove_assoc k t))
                  t
                 P))
@@ -3855,10 +3858,11 @@ let TRANSFORM_COLUMN_FOLD = prove
     TRANSFORM_COLUMN_STEP) THEN
   ASM_REWRITE_TAC[] THEN
   ABBREV_TAC `t1 = if kk = j then t:(int#(int#int)list)list
-    else let q = quotient_int c a in
+    else let q = reduce_modulo (&0)
+                   (negate_int (quotient_int c a)) in
          if q = &0 then t
-         else CONS (kk,add_scaled_row (transform_column t kk)
-                         (negate_int q) (transform_column t j))
+         else CONS (kk,add_scaled_row_modulo (&0)
+                (transform_column t kk) q (transform_column t j))
                 (list_remove_assoc kk t)` THEN
   STRIP_TAC THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `t1:(int#(int#int)list)list` o
@@ -3934,7 +3938,7 @@ let COLUMN_REDUCE_GOOD = prove
      PAIRWISE (\x y. ~(FST x = FST y)) pivots /\
      rows_over (Q DIFF {FST p | MEM p pivots}) rows
      ==> ?pf tf.
-           column_reduce rows pivots t = REVERSE pf,tf /\
+           column_reduce (&0) rows pivots t = REVERSE pf,tf /\
            (!j. j IN Q ==> rows_over Q [transform_column tf j]) /\
            group_isomorphism (free_abelian_group Q,free_abelian_group Q)
              (column_transform k (transform_column tf)) /\
@@ -3967,7 +3971,7 @@ let COLUMN_REDUCE_GOOD = prove
      (ALL (\r. r = []) rows \/
       ?r k b. MEM r rows /\ MEM (k,b) r /\ abs b <= &m)
      ==> ?pf tf.
-           column_reduce (rows:((int#int)list)list)
+           column_reduce (&0) (rows:((int#int)list)list)
              (pivots:(int#int)list) (t:(int#(int#int)list)list) =
              REVERSE pf,tf /\
            (!j. j IN {j | &0 <= j /\ j < k} ==> rows_over {j | &0 <= j
@@ -4362,7 +4366,7 @@ let COLUMN_REDUCE_GOOD = prove
 let DIAGONALIZE_WITH_COLUMNS = prove
  (`!k rows pivots t Q.
      &0 <= k /\ Q = {j | &0 <= j /\ j < k} /\ rows_over Q rows /\
-     diagonalize_with_columns (Mtrx k rows) = pivots,t
+     diagonalize_with_columns (&0) (Mtrx k rows) = pivots,t
      ==> (!j. j IN Q ==> rows_over Q [t j]) /\
          group_isomorphism (free_abelian_group Q,free_abelian_group Q)
            (column_transform k t) /\
@@ -4384,7 +4388,7 @@ let DIAGONALIZE_WITH_COLUMNS = prove
   ASM_REWRITE_TAC[ALL; PAIRWISE] THEN
   DISCH_THEN(X_CHOOSE_THEN `pf:(int#int)list` (X_CHOOSE_THEN
     `tf:(int#(int#int)list)list` STRIP_ASSUME_TAC)) THEN
-  UNDISCH_TAC `diagonalize_with_columns (Mtrx k rows) = pivots,t` THEN
+  UNDISCH_TAC `diagonalize_with_columns (&0) (Mtrx k rows) = pivots,t` THEN
   ASM_REWRITE_TAC[diagonalize_with_columns; LET_DEF; LET_END_DEF] THEN
   CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN
   REWRITE_TAC[PAIR_EQ] THEN
@@ -4396,6 +4400,171 @@ let DIAGONALIZE_WITH_COLUMNS = prove
     ASM_SIMP_TAC[LIST_PERMUTATION_REVERSE] THEN MESON_TAC[];
     ASM_SIMP_TAC[] THEN MATCH_MP_TAC ROW_SPACE_MEM_EQ THEN
     REWRITE_TAC[MEM_MAP; MEM_REVERSE]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Lemma "The diagonalization modulo m".                                     *)
+(* ------------------------------------------------------------------------- *)
+
+(* the columns of t2 are congruent modulo md to those of t, entry by
+   entry *)
+let columns_congruent = new_definition
+  `columns_congruent md (t:(int#(int#int)list)list) t2 <=>
+     !j i. (dest_frag (row_frag (transform_column t2 j)) i ==
+            dest_frag (row_frag (transform_column t j)) i) (mod md)`;;
+
+(* the remainder of a nonnegative x by m > 0 is nonnegative and congruent
+   to x modulo m *)
+let REMAINDER_INT_NONNEG = prove
+ (`!m x. &0 < m /\ &0 <= x
+         ==> &0 <= remainder_int x m /\ (remainder_int x m == x) (mod m)`,
+  HOLE_TAC);;
+
+(* the product modulo m by halving: nonnegative, and congruent to a b
+   for b >= 0; by induction on b *)
+let MULTIPLY_MODULO = prove
+ (`!m a b. &0 < m /\ &0 <= a
+           ==> &0 <= multiply_modulo m a b /\
+               (&0 <= b ==> (multiply_modulo m a b == a * b) (mod m))`,
+  HOLE_TAC);;
+
+(* the entry x + c y modulo m, exactly for m = 0 *)
+let ADD_SCALED_MODULO = prove
+ (`!m x c y.
+     &0 <= m /\ (&0 < m ==> &0 <= x /\ &0 <= c /\ &0 <= y)
+     ==> (&0 < m ==> &0 <= add_scaled_modulo m x c y) /\
+         (add_scaled_modulo m x c y == x + c * y) (mod m)`,
+  HOLE_TAC);;
+
+(* the row a + c b modulo m: a valid row, with nonnegative entries for
+   m > 0 when a, b and c have them, whose vector is congruent to
+   a + c b modulo m, and whose columns are among those of a and b; by
+   induction on the two rows, as for add_scaled_row *)
+let ADD_SCALED_ROW_MODULO = prove
+ (`!m a c b.
+     &0 <= m /\ valid_row a /\ valid_row b /\
+     (&0 < m ==> &0 <= c /\ ALL (\e. &0 <= SND e) a /\
+                 ALL (\e. &0 <= SND e) b)
+     ==> valid_row (add_scaled_row_modulo m a c b) /\
+         (&0 < m ==> ALL (\e. &0 <= SND e)
+                       (add_scaled_row_modulo m a c b)) /\
+         (!i. (dest_frag (row_frag (add_scaled_row_modulo m a c b)) i ==
+               dest_frag (row_frag a) i + c * dest_frag (row_frag b) i)
+              (mod m)) /\
+         (!P. ALL (\e. P (FST e)) a /\ ALL (\e. P (FST e)) b
+              ==> ALL (\e. P (FST e)) (add_scaled_row_modulo m a c b))`,
+  HOLE_TAC);;
+
+(* the fold of column_reduce that builds t', modulo md and exactly: the
+   results are congruent modulo md if the arguments are, and the one
+   modulo md keeps valid rows over Q with nonnegative entries for
+   md > 0; by induction on the pivot row *)
+let TRANSFORM_COLUMN_FOLD_MODULO = prove
+ (`!k Q j a P md t t2.
+     &0 <= k /\ Q = {j | &0 <= j /\ j < k} /\ &0 <= md /\ j IN Q /\
+     (!i. i IN Q ==> rows_over Q [transform_column t i]) /\
+     (!i. i IN Q ==> rows_over Q [transform_column t2 i]) /\
+     (&0 < md ==> !i. ALL (\e. &0 <= SND e) (transform_column t2 i)) /\
+     columns_congruent md t t2 /\ ALL (\e. FST e IN Q) P
+     ==> (!i. i IN Q
+              ==> rows_over Q
+                    [transform_column
+                      (list_fold_left
+                        (\t (k,c).
+                           if k = j then t
+                           else
+                             let q = reduce_modulo md
+                                       (negate_int (quotient_int c a)) in
+                             if q = &0 then t
+                             else CONS (k,add_scaled_row_modulo md
+                                            (transform_column t k) q
+                                            (transform_column t j))
+                                    (list_remove_assoc k t))
+                        t2 P) i]) /\
+         (&0 < md
+          ==> !i. ALL (\e. &0 <= SND e)
+                    (transform_column
+                      (list_fold_left
+                        (\t (k,c).
+                           if k = j then t
+                           else
+                             let q = reduce_modulo md
+                                       (negate_int (quotient_int c a)) in
+                             if q = &0 then t
+                             else CONS (k,add_scaled_row_modulo md
+                                            (transform_column t k) q
+                                            (transform_column t j))
+                                    (list_remove_assoc k t))
+                        t2 P) i)) /\
+         columns_congruent md
+           (list_fold_left
+              (\t (k,c).
+                 if k = j then t
+                 else
+                   let q = reduce_modulo (&0)
+                             (negate_int (quotient_int c a)) in
+                   if q = &0 then t
+                   else CONS (k,add_scaled_row_modulo (&0)
+                                  (transform_column t k) q
+                                  (transform_column t j))
+                          (list_remove_assoc k t))
+              t P)
+           (list_fold_left
+              (\t (k,c).
+                 if k = j then t
+                 else
+                   let q = reduce_modulo md
+                             (negate_int (quotient_int c a)) in
+                   if q = &0 then t
+                   else CONS (k,add_scaled_row_modulo md
+                                  (transform_column t k) q
+                                  (transform_column t j))
+                          (list_remove_assoc k t))
+              t2 P)`,
+  HOLE_TAC);;
+
+(* the induction of Lemma "The diagonalization modulo m": column_reduce
+   modulo md finds the pivots that it finds exactly, with columns
+   congruent modulo md, from congruent columns; the induction is that
+   of COLUMN_REDUCE_GOOD *)
+let COLUMN_REDUCE_MODULO = prove
+ (`!k Q rows pivots md t t2.
+     &0 <= k /\ Q = {j | &0 <= j /\ j < k} /\ &0 <= md /\
+     (!j. j IN Q ==> rows_over Q [transform_column t j]) /\
+     (!j. j IN Q ==> rows_over Q [transform_column t2 j]) /\
+     (&0 < md ==> !j. ALL (\e. &0 <= SND e) (transform_column t2 j)) /\
+     columns_congruent md t t2 /\
+     ALL (\(j,a). j IN Q /\ ~(a = &0)) pivots /\
+     PAIRWISE (\x y. ~(FST x = FST y)) pivots /\
+     rows_over (Q DIFF {FST p | MEM p pivots}) rows
+     ==> FST (column_reduce md rows pivots t2) =
+         FST (column_reduce (&0) rows pivots t) /\
+         (!j. j IN Q
+              ==> rows_over Q
+                    [transform_column (SND (column_reduce md rows pivots
+                       t2)) j]) /\
+         columns_congruent md (SND (column_reduce (&0) rows pivots t))
+           (SND (column_reduce md rows pivots t2))`,
+  HOLE_TAC);;
+
+(* the diagonalization modulo md has the pivots of the exact one, and
+   columns that are valid rows over Q, congruent modulo md to the exact
+   ones *)
+let DIAGONALIZE_WITH_COLUMNS_MODULO = prove
+ (`!k rows md Q.
+     &0 <= k /\ &0 <= md /\ Q = {j | &0 <= j /\ j < k} /\
+     rows_over Q rows
+     ==> FST (diagonalize_with_columns md (Mtrx k rows)) =
+         FST (diagonalize_with_columns (&0) (Mtrx k rows)) /\
+         (!j. j IN Q
+              ==> rows_over Q
+                    [SND (diagonalize_with_columns md (Mtrx k rows)) j]) /\
+         (!j i. (dest_frag (row_frag
+                   (SND (diagonalize_with_columns md (Mtrx k rows)) j)) i
+                 ==
+                 dest_frag (row_frag
+                   (SND (diagonalize_with_columns (&0) (Mtrx k rows)) j))
+                   i) (mod md))`,
+  HOLE_TAC);;
 
 (* ------------------------------------------------------------------------- *)
 (* Theorem COHOMOLOGY_CLASS.                                                 *)
@@ -5128,189 +5297,57 @@ let PIVOT_ROWS_UNIT = prove
     SUBST1_TAC THENL
      [CONV_TAC FRAG_MODULE; ASM_SIMP_TAC[ROW_SPACE_GROUP]]]);;
 
-(* Theorem COHOMOLOGY_CLASS, step 4, the choice: unless D is all of F_Q,
-   the function returns a column j in Q and an m that is 0 or at least
-   2, with Theta(y)_j in mZ for y in D, m e_j in D, and D = F_J for the
-   columns J of the pivots if m = 0 *)
-let CLASS_CHOICE = prove
- (`!k pivots j m.
+(* Theorem COHOMOLOGY_CLASS, the torsion case, the choice: the head
+   (j, m) of the sorted list of the (j, |a|) for the pivots (j, a) with
+   |a| > 1 has j in Q, m >= 2, Theta(y)_j in mZ for y in D, and
+   m e_j in D *)
+let CLASS_TORSION_CHOICE = prove
+ (`!k pivots j m rest.
      &0 <= k /\
      ALL (\(j,a). j IN {j | &0 <= j /\ j < k} /\ ~(a = &0)) pivots /\
      PAIRWISE (\x y. ~(FST x = FST y)) pivots /\
-     (match list_stable_sort (\(j1:int,a:int) (j2:int,
-       b:int). compare_int a b) (list_filter_map (\(j:int,
-       a:int). if absolute_int a > &1 then SOME (j,
-       absolute_int a) else NONE) (pivots:(int#int)list)) with CONS (j,
-       a) rest -> j,a | [] -> (match FILTER (\j. ~list_mem_assoc j
-       pivots) (list_init k (\j:int. j)) with CONS j rest -> j,
-       &0 | [] -> &0,&0)) = j,m /\
-     ~(row_space (MAP (\(j:int,a:int). [j,
-       a]) pivots) = group_carrier (free_abelian_group {j | &0 <= j
-       /\ j < k}))
-     ==> (&0 <= j /\ j < k) /\ (m = &0 \/ &2 <= m) /\
+     list_stable_sort (\(j1:int,a:int) (j2:int,b:int). compare_int a b)
+       (list_filter_map (\(j:int,a:int).
+          if absolute_int a > &1 then SOME (j,absolute_int a) else NONE)
+          (pivots:(int#int)list)) = CONS (j,m) rest
+     ==> (&0 <= j /\ j < k) /\ &2 <= m /\
          (!y. y IN row_space (MAP (\(j:int,a:int). [j,a]) pivots)
-           ==> (dest_frag y j == &0) (mod m)) /\
-         frag_cmul m (frag_of j) IN row_space (MAP (\(j:int,a:int). [j,
-           a]) pivots) /\
-         (m = &0
+              ==> (dest_frag y j == &0) (mod m)) /\
+         frag_cmul m (frag_of j) IN
+         row_space (MAP (\(j:int,a:int). [j,a]) pivots)`,
+  HOLE_TAC);;
+
+(* Theorem COHOMOLOGY_CLASS, the free case: if no pivot has |a| > 1, all
+   pivots are 1 or -1 *)
+let CLASS_UNITS = prove
+ (`!pivots.
+     ALL (\(j:int,a:int). ~(a = &0)) pivots /\
+     list_stable_sort (\(j1:int,a:int) (j2:int,b:int). compare_int a b)
+       (list_filter_map (\(j:int,a:int).
+          if absolute_int a > &1 then SOME (j,absolute_int a) else NONE)
+          (pivots:(int#int)list)) = []
+     ==> ALL (\(j:int,a:int). a = &1 \/ a = -- &1) pivots`,
+  HOLE_TAC);;
+
+(* Theorem COHOMOLOGY_CLASS, the free case, the choice: if all pivots
+   are 1 or -1, then D is F_Q when every column is the column of a
+   pivot, and otherwise the first column j that is not has
+   Theta(y)_j = 0 for y in D *)
+let CLASS_FREE_CHOICE = prove
+ (`!k pivots.
+     &0 <= k /\
+     ALL (\(j,a). j IN {j | &0 <= j /\ j < k} /\ ~(a = &0)) pivots /\
+     ALL (\(j:int,a:int). a = &1 \/ a = -- &1) pivots
+     ==> (FILTER (\j. ~list_mem_assoc j pivots) (list_init k (\j. j)) = []
           ==> row_space (MAP (\(j:int,a:int). [j,a]) pivots) =
-              group_carrier (free_abelian_group
-                               {j | ?a. MEM (j,a) pivots}))`,
-  REPEAT GEN_TAC THEN
-  ABBREV_TAC `trs = list_stable_sort (\(j1:int,a:int) (j2:int,
-    b:int). compare_int a b) (list_filter_map (\(j:int,
-    a:int). if absolute_int a > &1 then SOME (j,
-    absolute_int a) else NONE) (pivots:(int#int)list))` THEN
-    ABBREV_TAC `frs = FILTER (\j. ~list_mem_assoc j
-    (pivots:(int#int)list)) (list_init k (\j:int. j))` THEN
-  STRIP_TAC THEN
-  SUBGOAL_THEN `!i a. MEM (i,a) pivots ==> (&0 <= i /\ i < k)
-    /\ ~(a = &0)`
-  (LABEL_TAC "pv") THENL
-   [UNDISCH_TAC `ALL (\(j,a). j IN {j | &0 <= j /\ j < k} /\ ~(a = &0))
-      (pivots:(int#int)list)` THEN
-    REWRITE_TAC[GSYM ALL_MEM; FORALL_PAIR_THM] THEN
-    CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN
-    REWRITE_TAC[IN_ELIM_THM];
-    ALL_TAC] THEN
-  (* the elements of torsion *)
-  SUBGOAL_THEN
-   `!i:int a:int. MEM (i,a) (trs:(int#int)list) <=>
-          ?a0. MEM (i,a0) (pivots:(int#
-            int)list) /\ absolute_int a0 > &1 /\
-               a = absolute_int a0`
-  (LABEL_TAC "mt") THENL
-   [EXPAND_TAC "trs" THEN REPEAT GEN_TAC THEN
-    W(fun (_,w) -> let l = rand(rand(lhand w)) in
-      MP_TAC(ISPECL [rator(rand(lhand w)) |> rand;
-        l] LIST_STABLE_SORT)) THEN
-    DISCH_THEN(MP_TAC o CONJUNCT2 o MATCH_MP LIST_PERMUTATION_SYM_MEM o
-      CONJUNCT1) THEN
-    DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
-    REWRITE_TAC[MEM_LIST_FILTER_MAP; EXISTS_PAIR_THM] THEN
-    CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN
-    REWRITE_TAC[prove(`!b x y:A. (if b then SOME x else NONE) = SOME y
-      <=>
-                                 b /\ x = y`,
-      REPEAT GEN_TAC THEN COND_CASES_TAC THEN
-      REWRITE_TAC[distinctness "option"; injectivity "option"])] THEN
-    REWRITE_TAC[PAIR_EQ] THEN MESON_TAC[];
-    ALL_TAC] THEN
-  (* if there is no torsion, all pivots are 1 or -1 *)
-  SUBGOAL_THEN
-   `(trs:(int#
-     int)list) = [] ==> ALL (\(j:int,a:int). a = &1
-       \/ a = -- &1) pivots`
-  (LABEL_TAC "units") THENL
-   [DISCH_TAC THEN REWRITE_TAC[GSYM ALL_MEM; FORALL_PAIR_THM] THEN
-    CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN
-    MAP_EVERY X_GEN_TAC [`i:int`; `a0:int`] THEN DISCH_TAC THEN
-    USE_THEN "mt" (MP_TAC o SPECL [`i:int`; `absolute_int a0`]) THEN
-    REWRITE_TAC[ASSUME `trs:(int#
-      int)list = []`; MEM; NOT_EXISTS_THM] THEN
-    DISCH_THEN(MP_TAC o SPEC `a0:int`) THEN
-    SUBGOAL_THEN `~(a0 = &0)` MP_TAC THENL
-     [ASM_MESON_TAC[]; ALL_TAC] THEN
-    ASM_REWRITE_TAC[absolute_int; negate_int] THEN INT_ARITH_TAC;
-    ALL_TAC] THEN
-  DISJ_CASES_TAC(ISPEC `trs:(int#int)list` list_CASES) THENL
-   [USE_THEN "units" (MP_TAC o C MP (ASSUME `trs:(int#
-     int)list = []`)) THEN
-    DISCH_THEN(fun th -> let dj = MATCH_MP PIVOT_ROWS_UNIT th in
-    UNDISCH_TAC `(match trs with CONS (j,a) rest -> j,a
-      | [] -> (match frs with CONS j rest -> j,&0 | [] -> &0,&0)) =
-      (j:int),(m:int)` THEN ASM_REWRITE_TAC[] THEN
-    CONV_TAC(ONCE_DEPTH_CONV MATCH_CONV) THEN
-    DISJ_CASES_TAC(ISPEC `frs:int list` list_CASES) THENL
-     [(* no free column either: then D = F_Q *)
-      DISCH_THEN(K ALL_TAC) THEN
-      UNDISCH_TAC `~(row_space (MAP (\(j:int,a:int). [j,
-        a]) (pivots:(int#int)list)) = group_carrier (free_abelian_group
-        {j | &0 <= j /\ j < k}))` THEN
-      REWRITE_TAC[dj] THEN MATCH_MP_TAC(TAUT `p ==> ~p ==> q`) THEN
-      AP_TERM_TAC THEN AP_TERM_TAC THEN
-      REWRITE_TAC[EXTENSION; IN_ELIM_THM] THEN X_GEN_TAC `i:int` THEN
-      EQ_TAC THENL
-       [STRIP_TAC THEN USE_THEN "pv" (MP_TAC o SPECL [`i:int`;
-         `a:int`]) THEN
-        ASM_SIMP_TAC[];
-        DISCH_TAC THEN
-        UNDISCH_TAC `FILTER (\j. ~list_mem_assoc j (pivots:(int#
-          int)list)) (list_init k (\j:int. j)) = frs` THEN
-            ASM_REWRITE_TAC[] THEN
-        DISCH_THEN(MP_TAC o AP_TERM `MEM (i:int)`) THEN
-        ASM_REWRITE_TAC[MEM_FILTER; MEM; MEM_LIST_INIT_ID;
-          list_mem_assoc; GSYM EX_MEM; EXISTS_PAIR_THM] THEN
-        MESON_TAC[]];
-      FIRST_X_ASSUM(X_CHOOSE_THEN `j0:int` (X_CHOOSE_THEN
-        `rest:int list`
-        SUBST_ALL_TAC)) THEN
-      ASM_REWRITE_TAC[] THEN CONV_TAC(ONCE_DEPTH_CONV MATCH_CONV) THEN
-      REWRITE_TAC[CONS_11; PAIR_EQ] THEN
-      CONV_TAC(TOP_DEPTH_CONV UNWIND_CONV) THEN REWRITE_TAC[] THEN
-      REWRITE_TAC[PAIR_EQ] THEN
-      DISCH_THEN(CONJUNCTS_THEN2 SUBST_ALL_TAC
-        (SUBST_ALL_TAC o SYM)) THEN
-      UNDISCH_TAC `FILTER (\j. ~list_mem_assoc j (pivots:(int#
-        int)list)) (list_init k (\j:int. j)) = CONS j rest` THEN
-      DISCH_THEN(MP_TAC o AP_TERM `MEM (j:int)`) THEN
-      REWRITE_TAC[MEM_FILTER; MEM; MEM_LIST_INIT_ID;
-        list_mem_assoc; GSYM EX_MEM; EXISTS_PAIR_THM;
-          NOT_EXISTS_THM] THEN
-      STRIP_TAC THEN ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
-       [MATCH_MP_TAC PIVOT_ROWS_COLUMN THEN ASM_MESON_TAC[FST];
-        REWRITE_TAC[prove(`frag_cmul (&0) (x:int frag) = frag_0`,
-          CONV_TAC FRAG_MODULE); ROW_SPACE_GROUP];
-        ACCEPT_TAC dj]]);
-    FIRST_X_ASSUM(X_CHOOSE_THEN `h:int#int` (X_CHOOSE_THEN
-      `rest:(int#int)list` ASSUME_TAC)) THEN
-    MP_TAC(ISPEC `h:int#int` PAIR_SURJECTIVE) THEN
-    REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
-    MAP_EVERY X_GEN_TAC [`j0:int`; `a0:int`] THEN DISCH_TAC THEN
-    UNDISCH_TAC `(match trs with CONS (j,a) rest -> j,a
-      | [] -> (match frs with CONS j rest -> j,&0 | [] -> &0,&0)) =
-      (j:int),(m:int)` THEN ASM_REWRITE_TAC[] THEN
-    CONV_TAC(ONCE_DEPTH_CONV MATCH_CONV) THEN
-      REWRITE_TAC[CONS_11; PAIR_EQ] THEN
-      CONV_TAC(TOP_DEPTH_CONV UNWIND_CONV) THEN REWRITE_TAC[] THEN
-    REWRITE_TAC[PAIR_EQ] THEN
-    DISCH_THEN(CONJUNCTS_THEN SUBST_ALL_TAC) THEN
-    USE_THEN "mt" (MP_TAC o SPECL [`j:int`; `m:int`]) THEN
-    REWRITE_TAC[ASSUME `trs = CONS (h:int#int) rest`;
-      ASSUME `h = (j:int),(m:int)`; MEM] THEN
-    DISCH_THEN(X_CHOOSE_THEN `a:int` STRIP_ASSUME_TAC) THEN
-    USE_THEN "pv" (MP_TAC o SPECL [`j:int`; `a:int`]) THEN
-    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-    UNDISCH_TAC `absolute_int a > &1` THEN
-    FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th -> lhs(concl th) =
-      `m:int`)) THEN
-    REWRITE_TAC[absolute_int; negate_int] THEN DISCH_TAC THEN
-    REPEAT CONJ_TAC THENL
-     [ASM_MESON_TAC[];
-      ASM_MESON_TAC[];
-      ASM_ARITH_TAC;
-      MATCH_MP_TAC PIVOT_ROWS_COLUMN THEN X_GEN_TAC `a':int` THEN
-      DISCH_TAC THEN
-      MP_TAC(ISPECL [`pivots:(int#int)list`; `(j,a):int#int`;
-        `(j,a'):int#int`] PAIRWISE_DISTINCT_FST) THEN
-      ASM_REWRITE_TAC[PAIR_EQ] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-      REWRITE_TAC[int_divides] THEN
-      MESON_TAC[INT_ARITH `!a:int. a = --a * -- &1 /\ a = a * &1`];
-      SUBGOAL_THEN `row_frag [j,a] IN row_space (MAP (\(j:int,
-        a:int). [j,
-        a]) (pivots:(int#int)list))` MP_TAC THENL
-       [MATCH_MP_TAC(el 3 (CONJUNCTS (SPEC_ALL ROW_SPACE_GROUP))) THEN
-        REWRITE_TAC[MEM_MAP; EXISTS_PAIR_THM] THEN
-        CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN ASM_MESON_TAC[];
-        ALL_TAC] THEN
-      REWRITE_TAC[row_frag] THEN COND_CASES_TAC THENL
-       [DISCH_THEN(MP_TAC o MATCH_MP
-          (el 1 (CONJUNCTS (SPEC_ALL ROW_SPACE_GROUP)))) THEN
-        MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
-        CONV_TAC FRAG_MODULE;
-        MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
-        CONV_TAC FRAG_MODULE];
-      ASM_ARITH_TAC]]);;
+              group_carrier (free_abelian_group {j | &0 <= j /\ j < k})) /\
+         (!j rest.
+            FILTER (\j. ~list_mem_assoc j pivots) (list_init k (\j. j)) =
+            CONS j rest
+            ==> (&0 <= j /\ j < k) /\
+                !y. y IN row_space (MAP (\(j:int,a:int). [j,a]) pivots)
+                    ==> dest_frag y j = &0)`,
+  HOLE_TAC);;
 
 (* Theorem COHOMOLOGY_CLASS, step 5: the fold of cohomology_class adds
    the rows w_i with the coefficients of a row l, so it makes a valid row
@@ -5381,29 +5418,49 @@ let ROWS_MAP_DOT = prove
     list_length; INT_POS] THEN
   MATCH_ACCEPT_TAC FRAG_DOT_SYM);;
 
-(* Theorem COHOMOLOGY_CLASS, step 5: gamma_v(x) = c . pi_n x
-   = Theta(kappa(x))_j modulo m, for the row c of the fold over t j *)
+(* the cochain whose value at an element g of the basis of degree n is
+   the entry of a valid row r at the position of g: gamma_v(x) is
+   r . pi_n x on C_n *)
+let COCHAIN_ROW = prove
+ (`!c b n r v.
+     valid_effective (Eff c b) /\ valid_row r /\
+     (!g. MEM g ((b:int->generator list) n)
+          ==> v g = row_entry r (generator_position g (b n)))
+     ==> !x. x IN group_carrier (FST (complex_of c) n)
+             ==> cochain_frag v x =
+                 frag_dot (row_frag r)
+                   (frag_extend (\g. frag_of (generator_position g
+                      (b n))) x)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP
+    EFFECTIVE_COMPLEX_GROUP th; FREE_ABELIAN_GROUP; IN_ELIM_THM]) THEN
+  MATCH_MP_TAC FRAG_INDUCTION THEN
+  REWRITE_TAC[COCHAIN_FRAG_CLAUSES; FRAG_EXTEND_0; FRAG_EXTEND_OF;
+    FRAG_EXTEND_SUB; FRAG_DOT_CLAUSES; IN_SET_OF_LIST] THEN
+  ASM_SIMP_TAC[ROW_ENTRY]);;
+
+(* Theorem COHOMOLOGY_CLASS, the free case, step 5: gamma_v(x) = c . pi_n x
+   = Theta(kappa(x))_j, for the row c of the fold over t j *)
 let CLASS_COCHAIN = prove
- (`!c b n kernel t j m v.
+ (`!c b n kernel t j v.
      valid_effective (Eff c b) /\ kernel = kernel_with_coordinates (MAP
        (\g. terms_row (combination_terms (differential c n g)) (b
        (n - &1)) (&0)) ((b:int->generator list) n)) /\
-     &0 <= m /\ &0 <= j /\ j < list_length (kernel:((int#int)list#(int#
+     &0 <= j /\ j < list_length (kernel:((int#int)list#(int#
        int)list)list) /\ rows_over ({a | &0 <= a
          /\ a < list_length kernel}) [t j] /\
      (!g. MEM g (b n)
-          ==> v g = reduce_modulo m
-                      (row_entry (list_fold_left (\acc (i:int,
+          ==> v g = row_entry (list_fold_left (\acc (i:int,
                         x:int). let (z:(int#int)list),
                         (w:(int#int)list) = list_nth kernel i in
                         add_scaled_row acc x w) [] (t j))
-                         (generator_position g (b n))))
+                         (generator_position g (b n)))
      ==> !x. x IN group_carrier (FST (complex_of c) n)
-             ==> (cochain_frag v x ==
+             ==> (cochain_frag v x =
                   dest_frag (column_transform (list_length kernel) t
                     (column_transform (list_length kernel) (\a. SND
                       (list_nth kernel a)) (frag_extend (\g. frag_of
-                      (generator_position g (b n))) x))) j) (mod m)`,
+                      (generator_position g (b n))) x))) j)`,
   REPEAT GEN_TAC THEN
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 (fun hk ->
   MP_TAC(ISPECL [`MAP (\g. terms_row (combination_terms (differential c
@@ -5449,29 +5506,13 @@ let CLASS_COCHAIN = prove
   REWRITE_TAC[row_frag; prove(`!x:int frag. frag_add frag_0 x = x`,
     CONV_TAC FRAG_MODULE)] THEN
   STRIP_TAC THEN
-  (* gamma_v(x) = c . pi_n x modulo m *)
-  SUBGOAL_THEN
-   `!x. x IN group_carrier (FST (complex_of c) n)
-        ==> (cochain_frag v x == frag_dot (row_frag ch) (frag_extend
-          (\g. frag_of (generator_position g ((b:int->generator list)
-          n))) x)) (mod m)`
-  ASSUME_TAC THENL
-   [FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP
-     EFFECTIVE_COMPLEX_GROUP th;
-      FREE_ABELIAN_GROUP; IN_ELIM_THM]) THEN
-    MATCH_MP_TAC FRAG_INDUCTION THEN
-    REWRITE_TAC[COCHAIN_FRAG_CLAUSES; FRAG_EXTEND_0; FRAG_EXTEND_OF;
-      FRAG_EXTEND_SUB; FRAG_DOT_CLAUSES; IN_SET_OF_LIST] THEN
-    REPEAT CONJ_TAC THENL
-     [CONV_TAC INTEGER_RULE;
-      REPEAT STRIP_TAC THEN ASM_SIMP_TAC[] THEN
-      ASM_SIMP_TAC[ROW_ENTRY; REDUCE_MODULO_CONG];
-      REPEAT GEN_TAC THEN CONV_TAC INTEGER_RULE];
-    ALL_TAC] THEN
+  (* gamma_v(x) = c . pi_n x *)
+  MP_TAC(SPECL [`c:chain_complex`; `b:int->generator list`; `n:int`;
+    `ch:(int#int)list`; `v:generator->int`] COCHAIN_ROW) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
   X_GEN_TAC `x:generator frag` THEN DISCH_TAC THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `x:generator frag`) THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN
-  AP_TERM_TAC THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
   W(fun (_,w) -> MP_TAC(ISPECL [`(kernel:((int#int)list#(int#
     int)list)list)`; `row_frag ((t:int->(int#int)list) j)`;
     rand(lhand w)] ROWS_MAP_DOT)) THEN
@@ -5560,12 +5601,99 @@ let MATCH_COMBINATION_TERMS = prove
   REWRITE_TAC[injectivity "combination"] THEN
   CONV_TAC(TOP_DEPTH_CONV UNWIND_CONV) THEN REWRITE_TAC[]);;
 
+(* the Smith homology group is Ab 0 [] only when H_n is trivial *)
+let EQUAL_ZERO_GROUP_TRIVIAL = prove
+ (`!e n.
+     valid_effective e /\
+     equal_abelian_group (smith_homology_group e n) (Ab (&0) [])
+     ==> trivial_group
+           (complex_homology (complex_of (effective_complex e)) n)`,
+  HOLE_TAC);;
+
+(* dot products with vectors that are congruent modulo m are congruent
+   modulo m *)
+let FRAG_DOT_CONGRUENT = prove
+ (`!m x r s.
+     (!i. (dest_frag r i == dest_frag s i) (mod m))
+     ==> (frag_dot x r == frag_dot x s) (mod m)`,
+  HOLE_TAC);;
+
+(* Theorem COHOMOLOGY_CLASS, the torsion case: for a pivot (j, a) of the
+   exact diagonalization of the matrix of d_(n+1) with |a| = m >= 2, the
+   cochain v of the column j of the diagonalization modulo m is a
+   cocycle modulo m that is 1 on a cycle z with m z a boundary *)
+let TORSION_CLASS = prove
+ (`!c b n m j a v.
+     valid_effective (Eff c b) /\ &2 <= m /\
+     MEM (j,a) (FST (diagonalize_with_columns (&0)
+                       (differential_matrix (Eff c b) (n + &1)))) /\
+     abs a = m /\
+     (!g. MEM g ((b:int->generator list) n)
+          ==> v g =
+              row_entry (SND (diagonalize_with_columns m
+                               (differential_matrix (Eff c b) (n + &1)))
+                           j)
+                (generator_position g (b n)))
+     ==> cocycle_modulo c m n v /\ unit_class c m n v`,
+  HOLE_TAC);;
+
+(* Theorem COHOMOLOGY_CLASS (d): if all pivots of the exact
+   diagonalization of the matrix of d_(n+1) are 1 or -1, H_n is torsion
+   free *)
+let PIVOTS_TORSION_FREE = prove
+ (`!c b n.
+     valid_effective (Eff c b) /\
+     ALL (\(j:int,a:int). a = &1 \/ a = -- &1)
+       (FST (diagonalize_with_columns (&0)
+               (differential_matrix (Eff c b) (n + &1))))
+     ==> !r x.
+           ~(r = &0) /\
+           x IN group_kernel (FST (complex_of c) n,
+                              FST (complex_of c) (n - &1))
+                  (SND (complex_of c) n) /\
+           frag_cmul r x IN
+           group_image (FST (complex_of c) (n + &1),FST (complex_of c) n)
+             (SND (complex_of c) (n + &1))
+           ==> x IN
+               group_image (FST (complex_of c) (n + &1),
+                            FST (complex_of c) n)
+                 (SND (complex_of c) (n + &1))`,
+  HOLE_TAC);;
+
+(* Theorem COHOMOLOGY_CLASS, the free case: if H_n is torsion free and
+   not trivial, the cochain v of free_cocycle is a cocycle that is 1 on
+   a cycle; the kernel with coordinates, the boundaries in them, and the
+   diagonalization (steps 1 to 5 of the proof) *)
+let FREE_CLASS = prove
+ (`!c b n v.
+     valid_effective (Eff c b) /\
+     ~trivial_group (complex_homology (complex_of c) n) /\
+     (!r x.
+        ~(r = &0) /\
+        x IN group_kernel (FST (complex_of c) n,
+                           FST (complex_of c) (n - &1))
+               (SND (complex_of c) n) /\
+        frag_cmul r x IN
+        group_image (FST (complex_of c) (n + &1),FST (complex_of c) n)
+          (SND (complex_of c) (n + &1))
+        ==> x IN
+            group_image (FST (complex_of c) (n + &1),FST (complex_of c) n)
+              (SND (complex_of c) (n + &1))) /\
+     (!g. MEM g ((b:int->generator list) n)
+          ==> v g =
+              row_entry (free_cocycle (Eff c b) n
+                           (matrix_rows (differential_matrix (Eff c b)
+                              (n + &1))))
+                (generator_position g (b n)))
+     ==> cocycle_modulo c (&0) n v /\ unit_class c (&0) n v`,
+  HOLE_TAC);;
+
 (* the cohomology class of a valid effective complex with H_n not
    trivial: an order m that is 0 or at least 2, a cocycle modulo m that
    is 1 on a cycle z with m z a boundary, and H_n torsion free when
    m = 0; the direct summand of the OCaml comment follows from these
    (Remark "The direct summand"), and that it has the smallest order
-   among the torsion summands is not stated (nothing uses it) *)
+   among the pivots is not stated (nothing uses it) *)
 let COHOMOLOGY_CLASS = prove
  (`!e n m c q v.
      valid_effective e /\
@@ -5593,303 +5721,4 @@ let COHOMOLOGY_CLASS = prove
                        FST (complex_of (effective_complex e)) n)
                       (SND (complex_of (effective_complex e))
                         (n + &1)))`,
-  MATCH_MP_TAC effective_chain_complex_INDUCT THEN
-  MAP_EVERY X_GEN_TAC [`c:chain_complex`; `b:int->generator list`;
-    `n:int`; `m:int`; `c':chain_complex`; `q:int`;
-      `v:generator->int`] THEN
-  REWRITE_TAC[effective_complex] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-    MP_TAC)) THEN
-  REWRITE_TAC[cohomology_class; effective_complex; basis;
-    differential_matrix] THEN
-  CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
-  CONV_TAC(ONCE_DEPTH_CONV MATCH_CONV) THEN
-  CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
-  REWRITE_TAC[MATCH_COMBINATION_TERMS] THEN
-  ABBREV_TAC `kernel = kernel_with_coordinates (MAP (\g. terms_row
-    (combination_terms (differential c n g)) (b (n - &1)) (&0))
-    ((b:int->generator list) n))` THEN
-  ABBREV_TAC (mk_eq(`brows:((int#int)list)list`,
-    rhs(concl(TOP_DEPTH_CONV let_CONV `MAP (\g.
-      list_filter_map (\(i:int,
-      (z:(int#int)list,w:(int#int)list)). let x = dot_product w
-      (terms_row (combination_terms (differential c (n + &1) g))
-      ((b:int->generator list) n) (&0)) in if x = &0 then NONE else SOME
-      (i,x)) (list_mapi (\i z. (i,
-      z)) (kernel:((int#int)list#(int#int)list)list))) (b
-      (n + &1))`)))) THEN
-  (* the diagonalization and the choice *)
-  W(fun (_,w) -> let d = find_term (fun t -> is_comb t &&
-      rator t = `diagonalize_with_columns`) w in
-    MP_TAC(ISPEC d PAIR_SURJECTIVE)) THEN
-  REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
-  MAP_EVERY X_GEN_TAC [`pivots:(int#int)list`; `t:int->(int#
-    int)list`] THEN
-  DISCH_THEN(fun th -> ASSUME_TAC th THEN REWRITE_TAC[th]) THEN
-  CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
-  W(fun (_,w) -> let d = find_term (fun t -> type_of t = `:int#int` &&
-      (try fst(dest_const(fst(strip_comb t))) = "_MATCH"
-       with Failure _ -> false)) w in
-    MP_TAC(ISPEC d PAIR_SURJECTIVE)) THEN
-  REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
-  MAP_EVERY X_GEN_TAC [`jj:int`; `mm:int`] THEN
-  DISCH_THEN(fun th -> ASSUME_TAC th THEN REWRITE_TAC[th]) THEN
-  CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
-  REWRITE_TAC[PAIR_EQ; injectivity "cochain"] THEN
-  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
-  FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
-    lhs(concl th) = `mm:int`)) THEN
-  FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o check (fun th ->
-    rhs(concl th) = `c':chain_complex`)) THEN
-  FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o check (fun th ->
-    rhs(concl th) = `q:int`)) THEN
-  FIRST_X_ASSUM(LABEL_TAC "vdef" o BETA_RULE o
-    GEN_REWRITE_RULE I [FUN_EQ_THM] o SYM o check (fun th ->
-    rhs(concl th) = `v:generator->int`)) THEN
-  REWRITE_TAC[] THEN
-  SUBGOAL_THEN `valid_complex c /\
-                (!k. strictly_increasing ((b:int->generator list) k))`
-  STRIP_ASSUME_TAC THENL
-   [MP_TAC(ASSUME `valid_effective (Eff c b)`) THEN
-    SIMP_TAC[valid_effective];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `&0 <= list_length (kernel:((int#int)list#(int#
-    int)list)list)` ASSUME_TAC THENL
-   [REWRITE_TAC[list_length; INT_POS]; ALL_TAC] THEN
-  (* steps 1 and 2 *)
-  MP_TAC(SPECL [`c:chain_complex`; `b:int->generator list`; `n:int`;
-    `(kernel:((int#int)list#(int#int)list)list)`] CLASS_KERNEL) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 (K ALL_TAC) (CONJUNCTS_THEN2
-    (LABEL_TAC "kinj") (LABEL_TAC "ksurj"))) THEN
-  MP_TAC(CONV_RULE(TOP_DEPTH_CONV let_CONV) (SPECL [`c:chain_complex`;
-    `b:int->generator list`; `n:int`; `(kernel:((int#int)list#(int#
-      int)list)list)`] CLASS_BOUNDARIES)) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 (K ALL_TAC) (CONJUNCTS_THEN2 ASSUME_TAC
-    (LABEL_TAC "rsp"))) THEN
-  (* step 3 *)
-  MP_TAC(ISPECL [`list_length (kernel:((int#int)list#(int#
-    int)list)list)`; `brows:((int#int)list)list`;
-    `pivots:(int#int)list`; `t:int->(int#
-      int)list`; `{a | &0 <= a /\ a < list_length (kernel:((int#
-        int)list#(int#int)list)list)}`]
-    DIAGONALIZE_WITH_COLUMNS) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(fun th -> MAP_EVERY (fun (s,t) -> LABEL_TAC s t)
-    (zip ["d1"; "d2"; "d3"; "d4"; "d5"] (CONJUNCTS th))) THEN
-  SUBGOAL_THEN
-   `(!x. x IN group_kernel (FST (complex_of c) n,
-     FST (complex_of c) (n - &1)) (SND (complex_of c) n)
-     ==> x IN group_carrier (FST (complex_of c) n)) /\
-    (!x. x IN group_image (FST (complex_of c) (n + &1),
-      FST (complex_of c) n) (SND (complex_of c) (n + &1))
-      ==> x IN group_kernel (FST (complex_of c) n,
-      FST (complex_of c) (n - &1)) (SND (complex_of c) n))`
-  (CONJUNCTS_THEN2 (LABEL_TAC "zc") (LABEL_TAC "bz")) THENL
-   [MP_TAC(SPECL [`c:chain_complex`;
-     `n:int`] CLASS_HOMOLOGY_TRIVIAL) THEN
-    ASM_REWRITE_TAC[group_kernel] THEN SET_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `!r z. z IN group_kernel (FST (complex_of c) n,
-    FST (complex_of c) (n - &1)) (SND (complex_of c) n)
-    ==> frag_cmul r z IN group_kernel (FST (complex_of c) n,
-    FST (complex_of c) (n - &1)) (SND (complex_of c) n)`
-  (LABEL_TAC "zcmul") THENL
-   [FIRST_ASSUM(fun th -> REWRITE_TAC[group_kernel; IN_ELIM_THM;
-      MATCH_MP EFFECTIVE_COMPLEX_GROUP th; FREE_ABELIAN_GROUP;
-      SND_COMPLEX_OF; FRAG_EXTEND_CMUL]) THEN
-    REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-      CONJ_TAC THENL
-     [MATCH_MP_TAC SUBSET_TRANS THEN
-      EXISTS_TAC `frag_support (z:generator frag)` THEN
-      ASM_REWRITE_TAC[FRAG_SUPPORT_CMUL];
-      CONV_TAC FRAG_MODULE];
-    ALL_TAC] THEN
-  (* a cycle z with Theta(kappa(z)) in D is a boundary (as in (c)) *)
-  SUBGOAL_THEN
-   `!z. z IN group_kernel (FST (complex_of c) n,
-     FST (complex_of c) (n - &1)) (SND (complex_of c) n) /\
-        column_transform (list_length (kernel:((int#int)list#(int#
-          int)list)list)) t (column_transform (list_length kernel) (\a.
-            SND (list_nth kernel a)) (frag_extend (\g. frag_of
-            (generator_position g ((b:int->generator list) n))) z)) IN
-        row_space (MAP (\(j:int,a:int). [j,a]) (pivots:(int#int)list))
-        ==> z IN group_image (FST (complex_of c) (n + &1),
-          FST (complex_of c) n) (SND (complex_of c) (n + &1))`
-  (LABEL_TAC "back") THENL
-   [X_GEN_TAC `z:generator frag` THEN
-    USE_THEN "d5" (fun th -> REWRITE_TAC[GSYM th]) THEN
-    REWRITE_TAC[IN_IMAGE] THEN
-    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (X_CHOOSE_THEN `w:int frag`
-      (CONJUNCTS_THEN2 ASSUME_TAC (X_CHOOSE_THEN `bb:generator frag`
-      STRIP_ASSUME_TAC)))) THEN
-    FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
-      lhs(concl th) = `w:int frag`)) THEN
-    SUBGOAL_THEN `column_transform (list_length (kernel:((int#int)list#
-      (int#
-        int)list)list)) (\a. SND (list_nth kernel a)) (frag_extend (\g.
-          frag_of (generator_position g ((b:int->generator
-          list) n))) bb) =
-                  column_transform (list_length kernel) (\a. SND
-                    (list_nth kernel a)) (frag_extend (\g. frag_of
-                    (generator_position g (b n))) z)` ASSUME_TAC THENL
-     [USE_THEN "d2" (MP_TAC o CONJUNCT2 o CONJUNCT2 o
-        GEN_REWRITE_RULE I [GROUP_ISOMORPHISM]) THEN
-      DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
-      ASM_SIMP_TAC[COLUMN_TRANSFORM_LINEAR];
-      ALL_TAC] THEN
-    SUBGOAL_THEN `bb:generator frag = z`
-      (fun th -> SUBST1_TAC(SYM th) THEN FIRST_ASSUM ACCEPT_TAC) THEN
-    USE_THEN "kinj" MATCH_MP_TAC THEN
-    USE_THEN "bz" (fun th -> ASM_SIMP_TAC[th]);
-    ALL_TAC] THEN
-  (* step 4 *)
-  MP_TAC(SPECL [`list_length (kernel:((int#int)list#(int#
-    int)list)list)`; `pivots:(int#int)list`; `jj:int`; `m:int`]
-    CLASS_CHOICE) THEN
-  ANTS_TAC THENL
-   [ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-    UNDISCH_TAC `~trivial_group (complex_homology (complex_of
-      c) n)` THEN
-    REWRITE_TAC[] THEN
-    MP_TAC(SPECL [`c:chain_complex`;
-      `n:int`] CLASS_HOMOLOGY_TRIVIAL) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(MATCH_MP_TAC o CONJUNCT2) THEN
-    REWRITE_TAC[SUBSET] THEN X_GEN_TAC `z:generator frag` THEN
-      DISCH_TAC THEN
-    USE_THEN "back" MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
-    USE_THEN "d2" (MP_TAC o MATCH_MP
-      GROUP_ISOMORPHISM_IMP_HOMOMORPHISM) THEN
-    REWRITE_TAC[group_homomorphism; SUBSET; FORALL_IN_IMAGE] THEN
-    DISCH_THEN(MATCH_MP_TAC o CONJUNCT1) THEN
-    ASM_SIMP_TAC[COLUMN_TRANSFORM_LINEAR];
-    ALL_TAC] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 STRIP_ASSUME_TAC (CONJUNCTS_THEN2
-    ASSUME_TAC (CONJUNCTS_THEN2 (LABEL_TAC "k1") (CONJUNCTS_THEN2
-    (LABEL_TAC "k2") (LABEL_TAC "dfj"))))) THEN
-  SUBGOAL_THEN `&0 <= m` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-  (* step 5 *)
-  MP_TAC(SPECL [`c:chain_complex`; `b:int->generator list`; `n:int`;
-    `(kernel:((int#int)list#(int#int)list)list)`; `t:int->(int#
-      int)list`; `jj:int`; `m:int`; `v:generator->int`]
-    CLASS_COCHAIN) THEN
-  ANTS_TAC THENL
-   [ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
-     [USE_THEN "d1" MATCH_MP_TAC THEN ASM_REWRITE_TAC[IN_ELIM_THM];
-      ALL_TAC] THEN
-    X_GEN_TAC `g:generator` THEN DISCH_TAC THEN
-    USE_THEN "vdef" (fun th -> REWRITE_TAC[th]) THEN
-    MP_TAC(SPECL [`(b:int->generator list) n`; `g:generator`]
-      GENERATOR_POSITION_MEM) THEN
-    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-    MP_TAC(SPECL [`(b:int->generator list) n`; `g:generator`]
-      BASIS_POSITION) THEN
-    ASM_REWRITE_TAC[] THEN
-    DISCH_THEN(MP_TAC o SPEC `generator_position g
-      ((b:int->generator list) n)`) THEN
-    ASM_REWRITE_TAC[list_nth] THEN DISCH_THEN SUBST1_TAC THEN
-    CONV_TAC(ONCE_DEPTH_CONV MATCH_CONV) THEN
-    REWRITE_TAC[injectivity "option"; distinctness "option"] THEN
-    CONV_TAC(TOP_DEPTH_CONV UNWIND_CONV) THEN
-    REWRITE_TAC[reduce_modulo] THEN
-      CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
-    REWRITE_TAC[];
-    DISCH_THEN(LABEL_TAC "coch")] THEN
-  ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
-   [(* (b) *)
-    REWRITE_TAC[cocycle_modulo] THEN X_GEN_TAC `g:generator` THEN
-    DISCH_TAC THEN
-    SUBGOAL_THEN `chain_of (differential c (n + &1) g) IN group_image
-      (FST (complex_of c) (n + &1),
-      FST (complex_of c) n) (SND (complex_of c) (n + &1))`
-    ASSUME_TAC THENL
-     [REWRITE_TAC[group_image; IN_IMAGE] THEN
-      EXISTS_TAC `frag_of (g:generator)` THEN
-      FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP EFFECTIVE_COMPLEX_GROUP
-        th]) THEN
-      REWRITE_TAC[SND_COMPLEX_OF; FRAG_EXTEND_OF;
-        FRAG_OF_IN_FREE_ABELIAN_GROUP; IN_SET_OF_LIST] THEN
-      MP_TAC(ASSUME `complex_member c (n + &1) g`) THEN
-      MP_TAC(ASSUME `valid_effective (Eff c b)`) THEN
-      REWRITE_TAC[valid_effective] THEN MESON_TAC[];
-      ALL_TAC] THEN
-    MATCH_MP_TAC(INTEGER_RULE `!y. (x == y) (mod m) /\ (y == &0) (mod m)
-      ==> (x == &0) (mod m)`) THEN
-    EXISTS_TAC `dest_frag (column_transform (list_length (kernel:((int#
-      int)list#(int#
-        int)list)list)) t (column_transform (list_length kernel)
-      (\a. SND (list_nth kernel a)) (frag_extend (\g. frag_of
-        (generator_position g ((b:int->generator list) n))) (chain_of
-        (differential c (n + &1) g))))) jj` THEN
-    CONJ_TAC THENL
-     [USE_THEN "coch" MATCH_MP_TAC THEN USE_THEN "zc" MATCH_MP_TAC THEN
-      USE_THEN "bz" MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
-      ALL_TAC] THEN
-    USE_THEN "k1" MATCH_MP_TAC THEN
-    USE_THEN "d5" (fun th -> REWRITE_TAC[GSYM th]) THEN
-    MATCH_MP_TAC FUN_IN_IMAGE THEN REWRITE_TAC[IN_IMAGE] THEN
-    EXISTS_TAC `chain_of (differential c (n + &1) g)` THEN
-    ASM_REWRITE_TAC[];
-    (* (c) *)
-    REWRITE_TAC[unit_class] THEN
-    SUBGOAL_THEN
-     `?y. y IN group_carrier (free_abelian_group ({a | &0 <= a
-       /\ a < list_length (kernel:((int#int)list#(int#int)list)list)}))
-       /\
-          column_transform (list_length kernel) t y = frag_of jj`
-    STRIP_ASSUME_TAC THENL
-     [USE_THEN "d2" (MP_TAC o CONJUNCT1 o CONJUNCT2 o
-        GEN_REWRITE_RULE I [GROUP_ISOMORPHISM]) THEN
-      REWRITE_TAC[EXTENSION; IN_IMAGE] THEN
-      DISCH_THEN(MP_TAC o SPEC `frag_of (jj:int)`) THEN
-      ASM_REWRITE_TAC[FRAG_OF_IN_FREE_ABELIAN_GROUP; IN_ELIM_THM] THEN
-      MESON_TAC[];
-      ALL_TAC] THEN
-    FIRST_ASSUM(fun th -> USE_THEN "ksurj" (fun k ->
-      MP_TAC(MATCH_MP k th))) THEN
-    DISCH_THEN(X_CHOOSE_THEN `z:generator frag` STRIP_ASSUME_TAC) THEN
-    EXISTS_TAC `z:generator frag` THEN ASM_REWRITE_TAC[] THEN
-      CONJ_TAC THENL
-     [MATCH_MP_TAC(INTEGER_RULE `!y. (x == y) (mod m) /\ y = &1
-        ==> (x == &1) (mod m)`) THEN
-      EXISTS_TAC `dest_frag (column_transform (list_length
-        (kernel:((int#int)list#(int#int)list)list)) t (column_transform
-        (list_length kernel) (\a. SND (list_nth kernel a)) (frag_extend
-          (\g. frag_of (generator_position g ((b:int->generator list)
-          n))) z))) jj` THEN
-      CONJ_TAC THENL
-       [USE_THEN "coch" MATCH_MP_TAC THEN
-         USE_THEN "zc" MATCH_MP_TAC THEN
-        ASM_REWRITE_TAC[];
-        ASM_REWRITE_TAC[DEST_FRAG_OF]];
-      USE_THEN "back" MATCH_MP_TAC THEN
-      USE_THEN "zcmul" (fun th -> ASM_SIMP_TAC[th]) THEN
-      REWRITE_TAC[FRAG_EXTEND_CMUL] THEN
-      ASM_SIMP_TAC[COLUMN_TRANSFORM_LINEAR]];
-    (* (d) *)
-    DISCH_TAC THEN
-      MAP_EVERY X_GEN_TAC [`r:int`; `x:generator frag`] THEN
-    STRIP_TAC THEN
-    SUBGOAL_THEN
-     `column_transform (list_length (kernel:((int#int)list#(int#
-       int)list)list)) t (column_transform (list_length kernel) (\a. SND
-         (list_nth kernel a))
-        (frag_extend (\g. frag_of (generator_position g
-          ((b:int->generator list) n))) (frag_cmul r x))) IN row_space
-          (MAP (\(j:int,a:int). [j,a]) (pivots:(int#int)list))`
-    MP_TAC THENL
-     [USE_THEN "d5" (fun th -> REWRITE_TAC[GSYM th]) THEN
-      MATCH_MP_TAC FUN_IN_IMAGE THEN REWRITE_TAC[IN_IMAGE] THEN
-      EXISTS_TAC `frag_cmul r x:generator frag` THEN ASM_REWRITE_TAC[];
-      ALL_TAC] THEN
-    DISCH_THEN(fun th2 -> USE_THEN "back" MATCH_MP_TAC THEN
-      ASM_REWRITE_TAC[] THEN MP_TAC th2) THEN
-    USE_THEN "dfj" (fun th -> REWRITE_TAC[MP th (ASSUME `m = &0`)]) THEN
-    REWRITE_TAC[FRAG_EXTEND_CMUL] THEN
-    ASM_SIMP_TAC[COLUMN_TRANSFORM_LINEAR] THEN
-    REWRITE_TAC[FREE_ABELIAN_GROUP; IN_ELIM_THM] THEN
-    MATCH_MP_TAC(SET_RULE
-     `s = t ==> s SUBSET (J:int->bool) ==> t SUBSET J`) THEN
-    REWRITE_TAC[frag_support; DEST_FRAG_CMUL; INT_ENTIRE] THEN
-    ASM_REWRITE_TAC[]]);;
+  HOLE_TAC);;

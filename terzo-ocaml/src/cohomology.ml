@@ -109,16 +109,6 @@ let kernel_with_coordinates (rows : (int * int) list list)
   kernel_reduce
     (List.mapi (fun i r -> (unit_vector i, unit_vector i, r)) rows) []
 
-(* the sparse vector v modulo m: its entries reduced to [0, m) and the
-   zero entries left out (m > 0), or v itself (m = 0) *)
-let reduce_vector_modulo (m : int) (v : (int * int) list)
-  : (int * int) list =
-  if m = 0 then v
-  else
-    List.filter_map (fun (i, x) ->
-        let r = reduce_modulo m x in if r = 0 then None else Some (i, r))
-      v
-
 (* the product a b modulo m (m > 0, a and b in [0, m)), in [0, m); by
    recursion on b, which is halved, so that no intermediate value
    exceeds 2 m (no overflow for m <= max_int / 2) *)
@@ -218,14 +208,15 @@ let rec column_reduce (m : int) (rows : (int * int) list list)
    modulo m (the column j of T as a sparse vector), such that R M T is
    zero except for the pivots, for some invertible R and some T that is
    congruent to the one returned modulo m (column_reduce, from the
-   identity transformation).  For m = 0 the transformation is exact; for
-   m = 1 only the pivots are computed.  The pivots do not depend on m *)
+   identity transformation).  For m = 0 the transformation is exact,
+   and for m > 1 its entries are in [0, m); for m = 1 no column
+   operation is done, so only the pivots are computed.  The pivots do
+   not depend on m *)
 let diagonalize_with_columns (m : int) (Mtrx (columns, rows) : matrix)
   : (int * int) list * (int -> (int * int) list) =
   let (pivots, t) =
-    column_reduce m rows []
-      (List.init columns (fun j ->
-           (j, reduce_vector_modulo m (unit_vector j)))) in
+    column_reduce m rows [] (List.init columns (fun j -> (j, unit_vector j)))
+  in
   (pivots, transform_column t)
 
 (* the position of a generator in the list l, counted from k, if it is
@@ -289,9 +280,10 @@ let free_cocycle (e : effective_chain_complex) (n : int)
    the transformation for them, and finds the pivots of
    diagonal_entries), and then the transformation is computed modulo m,
    with entries in [0, m): so a torsion class overflows only where
-   smith_homology_group does (or for m > max_int / 2).  A free class
-   is computed exactly, and can overflow on matrices with large
-   entries.  Returns (m, c), with the values of c in [0, m) for m > 0;
+   smith_homology_group does (or for m > max_int / 2).  Without torsion,
+   that H_n(E) is not zero is checked first, with smith_homology_group;
+   a free class is computed exactly, and can overflow on matrices with
+   large entries.  Returns (m, c), with the values of c in [0, m) for m > 0;
    raises Invalid_argument when H_n(E) = 0.  Kenzo: chml-clss *)
 let cohomology_class (e : effective_chain_complex) (n : int)
   : int * cochain =
@@ -310,10 +302,8 @@ let cohomology_class (e : effective_chain_complex) (n : int)
     | (j, m) :: _ ->
       let (_, t) = diagonalize_with_columns m boundaries in (m, t j)
     | [] ->
-      (* the rank of H_n(E), as in smith_homology_group *)
-      if List.length bn - matrix_rank (differential_matrix e n)
-         - List.length pivots = 0
-      then invalid_arg "cohomology_class: the homology is zero"
+      if equal_abelian_group (smith_homology_group e n) (Ab (0, [])) then
+        invalid_arg "cohomology_class: the homology is zero"
       else (0, free_cocycle e n boundary_rows) in
   (m, Coch (c, n, fun g ->
        match basis_position bn g with
