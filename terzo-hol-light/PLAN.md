@@ -6,7 +6,7 @@ work shows a better one, and then change this file in the same commit, so
 that it always says what is being done.  `CLAUDE.md` in this directory
 says how to work, and `../CLAUDE.md` has the design of Terzo.
 
-For M0 to M8 there is a blueprint, `../doc/blueprint.pdf` (built from
+For M0 to M9 there is a blueprint, `../doc/blueprint.pdf` (built from
 `../doc/blueprint.tex` and `../doc/bp-*.tex` with `pdflatex`): every
 definition and statement, with proofs detailed enough to formalize
 from, and the HOL Light names.  Follow it, and correct it in the same
@@ -359,12 +359,54 @@ evaluated in the logic, the tests stop at its parts.
 
 ### M9. The Whitehead tower
 
-Port: `cohomology`, `whitehead`.  `cohomology_class` returns a cocycle
-of the effective complex whose order is as stated; `cocycle_simplex`
-turns a cocycle into simplices of `K(Z/m, n)`, and `whitehead_twisting`
-is a valid twisting operator because the cochain is a cocycle;
-`IS_SPACE_WHITEHEAD_STAGE`; `homotopy_group sx k` is the homology in
-degree `k` of the stage it has built.
+Port: `cohomology`, `whitehead`.  The blueprint is `doc/bp-m9.tex`.
+The goals, in the files `ml/proof/cohomology.ml`, `cocycles.ml` and
+`whitehead.ml`:
+
+- `COHOMOLOGY_CLASS`: for a valid effective complex with `H_n` not
+  trivial, `cohomology_class e n` is `(m, Coch E n v)` with `m = 0` or
+  `m >= 2`, `v` a cocycle modulo `m`, a cycle on which it is 1 and
+  whose multiple by `m` is a boundary, and `H_n` torsion free when
+  `m = 0`.  By the invariants of the two recursions
+  (`kernel_with_coordinates`: dual bases, and the rows set aside in
+  echelon form; `diagonalize_with_columns`: the invariant of
+  `diagonal_entries` with the automorphism of the column operations).
+- `COCYCLE_ELEMENT`: `cocycle_simplex` (extended by the degenerate
+  base point below the dimension `n`) is additive and commutes with the
+  degeneracies for every cochain, and with the faces for cocycles; by
+  induction on `n` and `d` with the cone of M7 (`gbar_cone`).
+- `VALID_WHITEHEAD_TWISTING`: for a cocycle of `X` modulo `m` and the
+  groups `cyclic_tower m i` below `n`, the operator is the universal
+  twisting after a simplicial map `X -> K(Z/m, n)`, so it is valid, and
+  trivial on 1-simplices.
+- `WHITEHEAD_COCYCLE` and `IS_SPACE_WHITEHEAD_STAGE`: the cochain of
+  the effective complex, carried to `X` along the reductions, is a
+  cocycle of `X`; the stage is a space for every space, `n >= 2` and
+  `H_n` not zero (no hypothesis of connectivity).
+- `TERZO_HOMOTOPY_GROUP`: if the climb reaches a stage `r`
+  (`whitehead_climbs`, the graph of the recursion), then `r` is a space
+  and `homotopy_group s k` is `space_homology r k`.  Not proved, and
+  not planned: that the climb ends (the exact sequence of Serre in low
+  degrees), and that the group is `pi_k`.
+
+For the port: `fundamental_simplex`, `cocycle_simplex` and
+`kernel_with_coordinates` were changed in the OCaml text so that their
+recursions end on all arguments and no `max_int` is used (measured, see
+`../CLAUDE.md`); the local functions to lift are `kernel_reduce`,
+`transform_column`, `column_reduce`, `basis_position_loop` and
+`whitehead_climb`; `kernel_reduce` and `column_reduce` are defined
+with `tail_recursive_definition`, as `diagonal_reduce` is (`define`
+fails on them), and `whitehead_climb` with `define`; the prelude needs
+`List.partition`, `List.assoc_opt`, `List.remove_assoc` and
+`List.mem_assoc`.  The two matrix lemmas are
+`KERNEL_WITH_COORDINATES` and `DIAGONALIZE_WITH_COLUMNS`, stated with
+`rows_map` and `column_transform` (type-checked).  Three facts that
+the proofs of M1 have inside them become lemmas of their own: that a
+column operation maps a row space onto the row space of the images
+(inside `COLUMN_OPERATION`), that row `i` of `differential_matrix` is
+the differential of the `i`-th generator (inside
+`DIFFERENTIAL_MATRIX`), and the minimality of the fold `best` of
+`kernel_reduce`.
 
 M6 to M9 have no machine checked precedent that Claude knows of, and the
 published proofs are sketches (the Kenzo documentation, the notes of

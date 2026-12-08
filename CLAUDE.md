@@ -735,7 +735,7 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
 - **Finite simplicial complexes** are added to Terzo for the second
   goal: `complex_set facets`, a subcomplex of `Delta` with `Vertices`
   simplices, and `complex_space facets`, its space.
-- **The blueprint** for milestones M0 to M7 is `doc/blueprint.pdf`
+- **The blueprint** for milestones M0 to M9 is `doc/blueprint.pdf`
   (from `doc/blueprint.tex` and `doc/bp-*.tex`): the definitions,
   statements and proofs that the port formalizes.  It found that
   `standard_simplex_set` accepts `Vertices []` in dimension -1 (a bug
@@ -808,6 +808,48 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   where `X` has simplices of odd dimension with a non-degenerate back
   face (on `Delta^2` and `Delta^3` the identities hold with the sign
   and fail without it; on `S^2`, `S^3` and `M(Z/2, 2)` both pass).
+  The chapter for M9 (2026-12-08) found no wrong result of Terzo.
+  Three definitions were changed for the port (rule 8), because their
+  recursions, read in HOL Light, did not end outside their domain or
+  used `max_int`: `fundamental_simplex` (first case `n <= 1`),
+  `cocycle_simplex` (`Invalid_argument` for `n < 1` or `d < n`) and
+  the smallest column in `kernel_with_coordinates` (`pi_6(S^3)` 0.51,
+  0.50 and 0.51 s before and 0.50, 0.51 and 0.51 s after; `pi_6(S^2)`
+  2.14, 2.13 and 2.16 s before and 2.13, 2.15 and 2.16 s after).  The
+  hypotheses of `whitehead_stage sx n`: `sx` is a space, `n >= 2` and
+  `H_n` is not zero; no connectivity is needed for the stage to be a
+  space, and the twisting is trivial on 1-simplices because
+  `K(pi, n - 1)` has one vertex.  The proofs: the cohomology class by
+  the invariants of the two recursions (dual bases and an echelon form
+  for `kernel_with_coordinates`; the invariant of `diagonal_entries`
+  with the automorphism of the column operations for
+  `diagonalize_with_columns`); `cocycle_simplex` is the bijection
+  between the `n`-cocycles on `Delta^d` and the `d`-simplices of
+  `K(pi, n)`, additive and compatible with the degeneracies for every
+  cochain and with the faces for cocycles (the cocycle condition is
+  used in one place, on the triangles `[i-1, i, i+1]` in the nerve),
+  by induction on `n` and `d` with the cone of M7; the twisting of
+  `whitehead_twisting` is the universal twisting after the simplicial
+  map `X -> K(pi, n)` of the cocycle, so it is valid; and the cochain
+  of the effective complex, carried to `X` along the reductions, is a
+  cocycle of `X`.  The theorem about `homotopy_group sx k` is partial
+  correctness: if the climb reaches a stage (`whitehead_climbs`, the
+  graph of the recursion), that stage is a space and the group
+  returned is its `H_k`.  That the climb ends (the exact sequence of
+  Serre in low degrees) and that the group is `pi_k` are not proved.
+  Two referees (one for each half, with programs of their own) found
+  two false statements, neither in a theorem: the remark on the
+  termination needs `X` connected (for the boundary of a tetrahedron
+  with an isolated fifth vertex, which has `H_1 = 0`, the stage in
+  degree 2 has `H_1 = Z` and the climb does not seem to end;
+  `homotopy_group` does not check connectedness), and `define` does
+  not accept the lifted `kernel_reduce` and `column_reduce`, which
+  need `tail_recursive_definition`; and about twenty smaller points
+  (gaps in proofs, citations, definitions).  All are repaired.  One of them found
+  that `cohomology_class` can raise `Overflow` where
+  `smith_homology_group` does not (the kept columns and coordinates
+  are never reduced); this and the missing check of connectedness are
+  questions in `REMARKS.md`.
 - **The setup** is the kit in `~/claude/hol-light/kit` (the `hol`
   commands; `kit/LAYER.md` is the text for the agent), with the sessions
   running in `terzo-hol-light/ml`.
