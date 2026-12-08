@@ -6,6 +6,8 @@ Only questions that are not yet settled are kept here; decisions are in
 
 ## Overflow in the cohomology class (Claude, 2026-12-08)
 
+Left open by Freek on 2026-12-08: to be decided later.
+
 Found by a referee of the blueprint of M9 (`doc/bp-m9.tex`, Remark
 "Overflow").  `cohomology_class` can raise `Overflow` where
 `smith_homology_group` does not: `diagonalize_with_columns` keeps the
@@ -30,6 +32,8 @@ result, so nothing is wrong; the question is whether to do something:
   present recursions).
 
 ## Termination of `homotopy_group` (Claude, 2026-12-08)
+
+Left open by Freek on 2026-12-08: to be decided later.
 
 Also from the blueprint of M9.  `homotopy_group sx k` checks that
 `H_1 = 0`, but not that `X` is connected, and its comment asks for a
