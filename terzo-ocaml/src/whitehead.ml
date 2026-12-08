@@ -138,6 +138,18 @@ let whitehead_stage (sx : space) (n : int) : space =
 let is_zero_group (Ab (r, t)) : bool =
   r = 0 && (match t with [] -> true | _ :: _ -> false)
 
+(* the climb of homotopy_group up to degree k: from the given stage, in
+   degree j, the stage is replaced by its next stage in degree j as long
+   as H_j is not zero, and then j goes up, until j = k.  Termination (for
+   a simply connected stage): in each degree j, every stage lowers (rank
+   of H_j, order of the torsion of H_j) lexicographically; the recursion
+   is a tail call *)
+let rec whitehead_climb (k : int) (stage : space) (j : int) : space =
+  if j >= k then stage
+  else if is_zero_group (space_homology stage j) then
+    whitehead_climb k stage (j + 1)
+  else whitehead_climb k (whitehead_stage stage j) j
+
 (* the homotopy group pi_k(X) (k >= 2) of a simply connected space X
    with effective homology: the Whitehead tower is climbed, killing the
    homology in degrees 2, ..., k - 1 one cyclic summand at a time, and
@@ -148,11 +160,7 @@ let is_zero_group (Ab (r, t)) : bool =
    lexicographically.  Kenzo: the procedure of the handbook, chapter
    "Homotopy groups" *)
 let homotopy_group (sx : space) (k : int) : abelian_group =
-  let rec climb stage j =
-    if j >= k then stage
-    else if is_zero_group (space_homology stage j) then climb stage (j + 1)
-    else climb (whitehead_stage stage j) j in
   if k < 2 then invalid_arg "homotopy_group: k < 2"
   else if not (is_zero_group (space_homology sx 1)) then
     invalid_arg "homotopy_group: H_1 is not zero"
-  else space_homology (climb sx 2) k
+  else space_homology (whitehead_climb k sx 2) k

@@ -38,131 +38,154 @@ let rec dot_product (a : (int * int) list) (b : (int * int) list) : int =
 (* the unit vector e_i *)
 let unit_vector (i : int) : (int * int) list = [(i, 1)]
 
+(* the recursion of kernel_with_coordinates: items are the triples
+   (u, w, u A) still to be treated, kernel the pairs (u, w) found with a
+   zero row.  A row operation u_b += c u_a changes the coordinate w_a
+   into w_a - c w_b.  Termination: by lexicographic induction on (the
+   number of items with a nonzero row, the smallest absolute value of an
+   entry in the column treated); the recursion is a tail call *)
+let rec kernel_reduce
+    (items : ((int * int) list * (int * int) list * (int * int) list) list)
+    (kernel : ((int * int) list * (int * int) list) list)
+  : ((int * int) list * (int * int) list) list =
+  let (zero, nonzero) =
+    List.partition (fun (_, _, r) ->
+        match r with [] -> true | _ :: _ -> false) items in
+  let kernel = List.map (fun (u, w, _) -> (u, w)) zero @ kernel in
+  match nonzero with
+  | [] -> kernel
+  | (_, _, first) :: _ ->
+    (* the smallest column with a nonzero entry (the rows are not
+       empty), and in it the entry of smallest absolute value *)
+    let j =
+      List.fold_left (fun j (_, _, r) ->
+          match r with (k, _) :: _ -> min j k | [] -> j)
+        (match first with (k, _) :: _ -> k | [] -> 0) nonzero in
+    (* the position of the item with the entry of smallest absolute
+       value in column j *)
+    let best =
+      List.fold_left (fun best (q, (_, _, r)) ->
+          let x = absolute_int (row_entry r j) in
+          if x = 0 then best
+          else
+            match best with
+            | Some (_, y) when y <= x -> best
+            | _ -> Some (q, x))
+        None (List.mapi (fun q item -> (q, item)) nonzero) in
+    (match best with
+     | None -> kernel
+     | Some (p, _) ->
+       let (ua, wa, ra) = List.nth nonzero p in
+       let a = row_entry ra j in
+       let others = List.filteri (fun q _ -> q <> p) nonzero in
+       (* u_b += c u_a with c = - (b_j div a) for the other items; the
+          coordinate w_a accumulates - c w_b *)
+       let (others', wa') =
+         List.fold_right (fun (ub, wb, rb) (acc, wa) ->
+             let b = row_entry rb j in
+             if b = 0 then ((ub, wb, rb) :: acc, wa)
+             else
+               let c = negate_int (quotient_int b a) in
+               ((add_scaled_row ub c ua, wb, add_scaled_row rb c ra) :: acc,
+                add_scaled_row wa (negate_int c) wb))
+           others ([], wa) in
+       if List.exists (fun (_, _, r) -> row_entry r j <> 0) others' then
+         kernel_reduce ((ua, wa', ra) :: others') kernel
+       else
+         (* the item a is a pivot for column j: it is not in the
+            kernel, and is set aside *)
+         kernel_reduce others' kernel)
+
 (* a basis of the kernel of the linear map x -> x A from Z^p to Z^q, for
    A given by its p sparse rows, with dual coordinates: a list of pairs
    (z, w) with z A = 0, the z part of a basis (u_1, ..., u_p) of Z^p,
    and w the coordinate along z with respect to that basis (so
    w . z = 1, w . z' = 0 for the other z', and w . u = 0 for the other
    u).  By integer row reduction, keeping the inverse of the change of
-   basis: a row operation u_b += c u_a changes the coordinate w_a into
-   w_a - c w_b.  Each item is (u, w, u A).  Termination: by
-   lexicographic induction on (the number of items with a nonzero row,
-   the smallest absolute value of an entry in the column treated). *)
+   basis (kernel_reduce), from the items (e_i, e_i, A_i). *)
 let kernel_with_coordinates (rows : (int * int) list list)
   : ((int * int) list * (int * int) list) list =
-  let items = List.mapi (fun i r -> (unit_vector i, unit_vector i, r)) rows in
-  (* reduce: the items with a nonzero row; kernel: the items found with
-     a zero row *)
-  let rec reduce items kernel =
-    let (zero, nonzero) =
-      List.partition (fun (_, _, r) ->
-          match r with [] -> true | _ :: _ -> false) items in
-    let kernel = List.map (fun (u, w, _) -> (u, w)) zero @ kernel in
-    match nonzero with
-    | [] -> kernel
-    | (_, _, first) :: _ ->
-      (* the smallest column with a nonzero entry (the rows are not
-         empty), and in it the entry of smallest absolute value *)
-      let j =
-        List.fold_left (fun j (_, _, r) ->
-            match r with (k, _) :: _ -> min j k | [] -> j)
-          (match first with (k, _) :: _ -> k | [] -> 0) nonzero in
-      (* the position of the item with the entry of smallest absolute
-         value in column j *)
-      let best =
-        List.fold_left (fun best (q, (_, _, r)) ->
-            let x = absolute_int (row_entry r j) in
-            if x = 0 then best
+  kernel_reduce
+    (List.mapi (fun i r -> (unit_vector i, unit_vector i, r)) rows) []
+
+(* the column j of a column transformation given as an association list
+   of the columns: the empty row when j has none *)
+let transform_column (t : (int * (int * int) list) list) (j : int)
+  : (int * int) list =
+  match List.assoc_opt j t with Some v -> v | None -> []
+
+(* the recursion of diagonalize_with_columns: the rows still to be
+   treated, the pivots (column, value) found so far in reverse order,
+   and the columns t of the transformation.  As diagonal_reduce in
+   Matrices, whose termination argument applies; the recursion is a tail
+   call *)
+let rec column_reduce (rows : (int * int) list list)
+    (pivots : (int * int) list) (t : (int * (int * int) list) list)
+  : (int * int) list * (int * (int * int) list) list =
+  let rows =
+    List.filter (fun r -> match r with [] -> false | _ :: _ -> true) rows in
+  match smallest_entry rows with
+  | None -> (List.rev pivots, t)
+  | Some (_, _, p, j, a) ->
+    let pivot_row = List.nth rows p in
+    let others = List.filteri (fun q _ -> q <> p) rows in
+    let others' =
+      List.map (fun r ->
+          let b = row_entry r j in
+          if b = 0 then r
+          else add_scaled_row r (negate_int (quotient_int b a)) pivot_row)
+        others in
+    if List.exists (fun r -> row_entry r j <> 0) others' then
+      column_reduce (pivot_row :: others') pivots t
+    else
+      (* the column operations col_k -= (c div a) col_j only change the
+         pivot row, and T accordingly *)
+      let t' =
+        List.fold_left (fun t (k, c) ->
+            if k = j then t
             else
-              match best with
-              | Some (_, y) when y <= x -> best
-              | _ -> Some (q, x))
-          None (List.mapi (fun q item -> (q, item)) nonzero) in
-      (match best with
-       | None -> kernel
-       | Some (p, _) ->
-         let (ua, wa, ra) = List.nth nonzero p in
-         let a = row_entry ra j in
-         let others = List.filteri (fun q _ -> q <> p) nonzero in
-         (* u_b += c u_a with c = - (b_j div a) for the other items; the
-            coordinate w_a accumulates - c w_b *)
-         let (others', wa') =
-           List.fold_right (fun (ub, wb, rb) (acc, wa) ->
-               let b = row_entry rb j in
-               if b = 0 then ((ub, wb, rb) :: acc, wa)
-               else
-                 let c = negate_int (quotient_int b a) in
-                 ((add_scaled_row ub c ua, wb, add_scaled_row rb c ra) :: acc,
-                  add_scaled_row wa (negate_int c) wb))
-             others ([], wa) in
-         if List.exists (fun (_, _, r) -> row_entry r j <> 0) others' then
-           reduce ((ua, wa', ra) :: others') kernel
-         else
-           (* the item a is a pivot for column j: it is not in the
-              kernel, and is set aside *)
-           reduce others' kernel) in
-  reduce items []
+              let q = quotient_int c a in
+              if q = 0 then t
+              else
+                (k, add_scaled_row (transform_column t k) (negate_int q)
+                     (transform_column t j))
+                :: List.remove_assoc k t)
+          t pivot_row in
+      let reduced_row =
+        List.filter_map (fun (k, c) ->
+            if k = j then Some (k, c)
+            else
+              let r = remainder_int c a in
+              if r = 0 then None else Some (k, r))
+          pivot_row in
+      match reduced_row with
+      | [_] -> column_reduce others' ((j, a) :: pivots) t'
+      | _ -> column_reduce (reduced_row :: others') pivots t'
 
 (* a diagonalization of a matrix given by its rows, by row operations and
    column operations, with the column operations kept: the pivots
    (column, value) and the columns of the column transformation T (the
    column j of T as a sparse vector), such that R M T is zero except for
-   the pivots, for some invertible R.  As diagonal_entries in Matrices,
-   whose termination argument applies. *)
+   the pivots, for some invertible R (column_reduce, from the identity
+   transformation) *)
 let diagonalize_with_columns (Mtrx (columns, rows) : matrix)
   : (int * int) list * (int -> (int * int) list) =
-  (* t: the columns of T, as an association list *)
-  let column t j = match List.assoc_opt j t with Some v -> v | None -> [] in
-  let rec reduce rows pivots t =
-    let rows =
-      List.filter (fun r -> match r with [] -> false | _ :: _ -> true) rows in
-    match smallest_entry rows with
-    | None -> (List.rev pivots, t)
-    | Some (_, _, p, j, a) ->
-      let pivot_row = List.nth rows p in
-      let others = List.filteri (fun q _ -> q <> p) rows in
-      let others' =
-        List.map (fun r ->
-            let b = row_entry r j in
-            if b = 0 then r
-            else add_scaled_row r (negate_int (quotient_int b a)) pivot_row)
-          others in
-      if List.exists (fun r -> row_entry r j <> 0) others' then
-        reduce (pivot_row :: others') pivots t
-      else
-        (* the column operations col_k -= (c div a) col_j only change the
-           pivot row, and T accordingly *)
-        let t' =
-          List.fold_left (fun t (k, c) ->
-              if k = j then t
-              else
-                let q = quotient_int c a in
-                if q = 0 then t
-                else
-                  (k, add_scaled_row (column t k) (negate_int q) (column t j))
-                  :: List.remove_assoc k t)
-            t pivot_row in
-        let reduced_row =
-          List.filter_map (fun (k, c) ->
-              if k = j then Some (k, c)
-              else
-                let r = remainder_int c a in
-                if r = 0 then None else Some (k, r))
-            pivot_row in
-        match reduced_row with
-        | [_] -> reduce others' ((j, a) :: pivots) t'
-        | _ -> reduce (reduced_row :: others') pivots t' in
   let (pivots, t) =
-    reduce rows [] (List.init columns (fun j -> (j, unit_vector j))) in
-  (pivots, column t)
+    column_reduce rows [] (List.init columns (fun j -> (j, unit_vector j))) in
+  (pivots, transform_column t)
+
+(* the position of a generator in the list l, counted from k, if it is
+   there; by recursion on l *)
+let rec basis_position_loop (g : generator) (l : generator list) (k : int)
+  : int option =
+  match l with
+  | [] -> None
+  | h :: l' ->
+    if equal_generator g h then Some k else basis_position_loop g l' (k + 1)
 
 (* the position of a generator in a sorted basis, if it is there *)
 let basis_position (basis : generator list) (g : generator) : int option =
-  let rec find l k =
-    match l with
-    | [] -> None
-    | h :: l' -> if equal_generator g h then Some k else find l' (k + 1) in
-  find basis 0
+  basis_position_loop g basis 0
 
 (* a cohomology class of an effective complex E in degree n with
    coefficients in a cyclic group Z/m (m = 0 for Z), given by an integer
