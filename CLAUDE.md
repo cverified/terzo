@@ -463,8 +463,7 @@ Further points:
   2.08 and 2.27 s after).  The simplices of `K(Z/m, n)` given by
   cocycles and the Whitehead twisting are written for every `m` (Kenzo
   has separate `Z` and `Z/2` versions), so the tower already goes
-  through any cyclic
-  group.
+  through any cyclic group.
 - **No inheritance**: explicit functions such as `chains` (the normalized
   chain complex of a simplicial set) and the coalgebra structure
   (Alexander-Whitney).  An abelian simplicial group is a separate type
