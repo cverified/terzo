@@ -14,6 +14,8 @@ open Simplicial_sets
 open Simplicial_groups
 open Spaces
 open Finite_simplicial_sets
+open Elementary_complexes
+open Simplicial_complexes
 open Cartesian_products
 open Eilenberg_maclane_spaces
 open Cohomology
@@ -82,6 +84,59 @@ let class_correct (e : effective_chain_complex) (n : int) : bool =
   let g = List.fold_left gcd_int m values in
   on_boundaries && absolute_int g = 1
 
+(* the complex with generators x0, ..., x(q-1) in degree 1 (cycles) and
+   y0, ..., y(p-1) in degree 2, with d y_i the row i of the given rows
+   (p, q <= 10): H_1 is the cokernel of the matrix *)
+let matrix_complex (q : int) (rows : (int * int) list list)
+  : effective_chain_complex =
+  let x j = "x" ^ string_of_int j and y i = "y" ^ string_of_int i in
+  symbolic_complex "matrix"
+    (List.init q (fun j -> (1, x j)) @ List.mapi (fun i _ -> (2, y i)) rows)
+    (List.mapi (fun i r -> (2, y i, List.map (fun (j, a) -> (a, x j)) r))
+       rows)
+
+(* a 6 x 6 matrix with entries of absolute value at most 20 whose
+   diagonalization has the pivots 1, 1, 1, 1, -1, 48995630: the exact
+   column transformation overflows, so the class has to be computed
+   modulo the pivot *)
+let overflow_rows =
+  [[(0, -10); (1, 16); (2, -14); (3, -8); (4, -6); (5, -20)];
+   [(0, -20); (1, -10); (2, -6); (3, -2); (4, 11); (5, 8)];
+   [(0, -3); (1, -2); (2, -14); (4, -19); (5, 18)];
+   [(0, -10); (1, 18); (2, 6); (3, 17); (4, 19); (5, 1)];
+   [(0, -20); (1, 16); (2, -12); (3, 15); (4, 19); (5, 18)];
+   [(0, 16); (1, -11); (2, 17); (3, 10); (4, 12); (5, -3)]]
+
+(* pseudo-random matrices: p rows of q entries in [-b, b], from a linear
+   congruential generator with the given seed *)
+let random_rows (seed : int) (p : int) (q : int) (b : int)
+  : (int * int) list list =
+  let next s = (s * 1103515245 + 12345) land 0x7fffffff in
+  let rec entries s k =
+    if k = 0 then []
+    else
+      let s' = next s in
+      ((s' lsr 8) mod (2 * b + 1) - b) :: entries s' (k - 1) in
+  let values = entries (next seed) (p * q) in
+  List.init p (fun i ->
+      List.filter (fun (_, a) -> a <> 0)
+        (List.init q (fun j -> (j, List.nth values (i * q + j)))))
+
+(* the class of a matrix complex in degree 1 is correct and has the
+   order of a torsion summand of H_1, if H_1 has torsion, or is free;
+   matrices whose homology overflows already are passed over *)
+let matrix_class_correct (q : int) (rows : (int * int) list list) : bool =
+  let e = matrix_complex q rows in
+  match smith_homology_group e 1 with
+  | exception Overflow -> true
+  | Ab (0, []) -> true
+  | Ab (_, torsion) ->
+    let (m, _) = cohomology_class e 1 in
+    class_correct e 1
+    && (match torsion with
+        | [] -> m = 0
+        | _ -> m > 1 && List.exists (fun t -> t mod m = 0) torsion)
+
 let cohomology_tests =
   [ check "kernel with coordinates"
       (kernel_correct [[(0, 1); (1, 2)]; [(0, 2); (1, 4)]; []; [(1, 3)];
@@ -102,6 +157,17 @@ let cohomology_tests =
        class_correct e 4 && fst (cohomology_class e 4) = 2);
     check_raises "no cohomology class in degree 2 of S3" (fun () ->
         cohomology_class (efhm_effective (space_efhm (sphere 3))) 2);
+    check "H_1 of the overflow matrix"
+      (smith_homology_group (matrix_complex 6 overflow_rows) 1
+       = Ab (0, [48995630]));
+    check "cohomology class of the overflow matrix"
+      (let e = matrix_complex 6 overflow_rows in
+       class_correct e 1 && fst (cohomology_class e 1) = 48995630);
+    check "cohomology classes of 300 pseudo-random matrices"
+      (List.for_all (fun seed ->
+           let p = 1 + seed mod 7 and q = 1 + (seed / 7) mod 7 in
+           matrix_class_correct q (random_rows seed p q 20))
+          (List.init 300 (fun seed -> seed)));
   ]
 
 (* a deterministic integer-valued (n-1)-cochain on Delta^d, depending on
@@ -284,7 +350,17 @@ let homotopy_tests =
   @ [check_raises "pi_1 is not computed" (fun () ->
       homotopy_group (sphere 3) 1);
      check_raises "S1 is not simply connected" (fun () ->
-         homotopy_group (sphere 1) 3)]
+         homotopy_group (sphere 1) 3);
+     (* the boundary of a tetrahedron with an isolated fifth vertex:
+        H_1 = 0, but the climb would not end *)
+     check "a space that is not connected"
+       (match
+          homotopy_group
+            (complex_space [[0; 1; 2]; [0; 1; 3]; [0; 2; 3]; [1; 2; 3]; [4]])
+            3
+        with
+        | _ -> false
+        | exception Invalid_argument _ -> true)]
 
 (* sharing: S3 with a face operator that counts its evaluations.  The
    tower up to pi_5 evaluates the faces of S3 118 times (they are

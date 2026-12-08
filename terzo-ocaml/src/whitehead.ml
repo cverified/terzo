@@ -11,6 +11,7 @@
 
 open Integers
 open Datatypes
+open Order
 open Memo
 open Chain_complexes
 open Reductions
@@ -154,13 +155,16 @@ let rec whitehead_climb (k : int) (stage : space) (j : int) : space =
    with effective homology: the Whitehead tower is climbed, killing the
    homology in degrees 2, ..., k - 1 one cyclic summand at a time, and
    then pi_k(X) = H_k of the stage reached (Hurewicz).  That X is simply
-   connected is a hypothesis; the necessary condition H_1(X) = 0 is
+   connected is a hypothesis; the necessary conditions H_0(X) = Z (X is
+   connected: otherwise the climb need not end) and H_1(X) = 0 are
    checked (Invalid_argument otherwise).  Termination: in each degree j,
    every stage lowers (rank of H_j, order of the torsion of H_j)
    lexicographically.  Kenzo: the procedure of the handbook, chapter
    "Homotopy groups" *)
 let homotopy_group (sx : space) (k : int) : abelian_group =
   if k < 2 then invalid_arg "homotopy_group: k < 2"
+  else if not (equal_abelian_group (space_homology sx 0) (Ab (1, []))) then
+    invalid_arg "homotopy_group: X is not connected"
   else if not (is_zero_group (space_homology sx 1)) then
     invalid_arg "homotopy_group: H_1 is not zero"
   else space_homology (whitehead_climb k sx 2) k

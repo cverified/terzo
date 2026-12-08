@@ -436,12 +436,31 @@ Further points:
   takes the first diagonal entry of the Smith normal form of `d_(n+1)`
   that is not 1, which gives a cocycle that kills a summand of `H_n`
   only when `E_(n-1)` does not interfere.  Here the class is computed
-  properly: a basis of the cycles `Z_n` with dual coordinates (row
-  reduction of `d_n` keeping the inverse change of basis), the
-  boundaries written in those coordinates, and a diagonalization of that
-  matrix keeping the column operations.  The summand killed is the
-  torsion one of smallest order if there is torsion, and a free one
-  otherwise.  The simplices of `K(Z/m, n)` given by cocycles and the
+  properly.  If `H_n` has torsion, the summand killed is a torsion one,
+  of the smallest order among the pivots of a diagonalization of
+  `d_(n+1)`: the torsion of `H_n` is that of `E_n / B_n`, so the column
+  of that pivot in the column transformation is the cocycle, and it is
+  computed modulo the pivot.  Otherwise a free summand is killed, with
+  a basis of the cycles `Z_n` with dual coordinates (row reduction of
+  `d_n` keeping the inverse change of basis), the boundaries written in
+  those coordinates, and a diagonalization of that matrix keeping the
+  column operations exactly.  Decided on 2026-12-08 (Freek): the
+  torsion classes used to be computed through the dual coordinates
+  too, with nothing reduced, and on random dense matrices
+  `cohomology_class` raised `Overflow` where `smith_homology_group` did
+  not (a 6 by 6 matrix with entries of absolute value at most 20 and
+  `H_1 = Z/48995630` is now a test).  Now a torsion class overflows
+  only where `smith_homology_group` does (the pivots are those of
+  `diagonal_entries`, and the products modulo `m` are taken by
+  halving, `multiply_modulo`, for `m <= max_int / 2`), and
+  `cohomology_class` raises `Invalid_argument` when `H_n = 0` before it
+  computes anything exactly.  A free class has to be exact: on 4000
+  random matrices with up to 9 rows and columns and entries of absolute
+  value at most 30 it overflowed 127 times where the homology did not.
+  The classes of the tests and the benchmarks are unchanged, and so is
+  the time (`pi_6(S^3)` 0.51, 0.52 and 0.49 s before and 0.52, 0.50 and
+  0.49 s after; `pi_6(S^2)` 2.17, 2.07 and 2.08 s before and 2.10,
+  2.08 and 2.27 s after).  The simplices of `K(Z/m, n)` given by cocycles and the
   Whitehead twisting are written for every `m` (Kenzo has separate `Z`
   and `Z/2` versions), so the tower already goes through any cyclic
   group.
@@ -462,7 +481,9 @@ Further points:
   comments, and are hypotheses in Rocq and HOL Light.  In OCaml they are
   checked at run time (raising `Invalid_argument`) where that is cheap:
   `E_1 = 0` for the effective cobar complex of a loop space, and
-  `H_1 = 0` in `homotopy_group`; the others (one vertex, the differential
+  `H_0 = Z` and `H_1 = 0` in `homotopy_group` (connectedness was added
+  on 2026-12-08, by Freek's decision: for a space that is not connected
+  the climb need not end); the others (one vertex, the differential
   of the top complex vanishing in degree 1) are not checked.
 - **Homology groups** are values of `abelian_group`: `Ab (1, [2; 12])` is
   `Z + Z/2 + Z/12`.
@@ -837,10 +858,13 @@ stated in the comments of both texts and in the theorems:
   vertex.  The termination of the climb needs `X` connected (for the
   boundary of a tetrahedron with an isolated fifth vertex, which has
   `H_1 = 0`, the stage in degree 2 has `H_1 = Z` and the climb does not
-  seem to end), and `homotopy_group` does not check connectedness; that
-  `cohomology_class` can raise `Overflow` where `smith_homology_group`
-  does not (the kept columns and coordinates are never reduced) is the
-  other question in `REMARKS.md`.
+  seem to end), which `homotopy_group` now checks (`H_0 = Z`).  That
+  check, and the torsion classes computed modulo their order (see
+  "Cohomology classes"), are in the OCaml text since 2026-12-08, but
+  not yet in the HOL Light port, its proofs and the blueprint, which
+  follow the text before (the tests by evaluation of
+  `diagonalize_with_columns` in `expected.ml` have the new modulus
+  argument).
 - `is_space` also says that the effective complex has no generators in
   negative degrees (the effective tensor product needs it).
 

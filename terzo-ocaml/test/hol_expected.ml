@@ -172,12 +172,18 @@ let whitehead_tests : (string * string) list =
     hpairs (kernel_with_coordinates rows));
    ("kernel_with_coordinates " ^ hol_rows rows2,
     hpairs (kernel_with_coordinates rows2));
-   ("FST (diagonalize_with_columns (Mtrx (&3) " ^ hol_rows rows2 ^ "))",
-    hrow (fst (diagonalize_with_columns (Mtrx (3, rows2)))));
-   ("MAP (SND (diagonalize_with_columns (Mtrx (&3) " ^ hol_rows rows2
+   ("FST (diagonalize_with_columns (&0) (Mtrx (&3) " ^ hol_rows rows2
+    ^ "))",
+    hrow (fst (diagonalize_with_columns 0 (Mtrx (3, rows2)))));
+   ("MAP (SND (diagonalize_with_columns (&0) (Mtrx (&3) " ^ hol_rows rows2
     ^ "))) [&0; &1; &2]",
     hol_list hrow
-      (List.map (snd (diagonalize_with_columns (Mtrx (3, rows2))))
+      (List.map (snd (diagonalize_with_columns 0 (Mtrx (3, rows2))))
+         [0; 1; 2]));
+   ("MAP (SND (diagonalize_with_columns (&2) (Mtrx (&3) " ^ hol_rows rows2
+    ^ "))) [&0; &1; &2]",
+    hol_list hrow
+      (List.map (snd (diagonalize_with_columns 2 (Mtrx (3, rows2))))
          [0; 1; 2]));
    ("basis_position [Symbol \"a\"; Symbol \"b\"; Symbol \"c\"] "
     ^ "(Symbol \"b\")",

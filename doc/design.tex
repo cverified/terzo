@@ -695,12 +695,17 @@ maps a cyclic summand of $H_n(X)$ onto $\Z/m$ (or $\Z$).  Kenzo's
 \code{chml-clss} takes the first diagonal entry of the Smith normal form
 of $d_{n+1}$ that is not 1, which can give the wrong class when
 $E_{n-1}$ interferes.  Here the class is computed properly on the
-effective complex $E$: a basis of the cycles $Z_n$ with dual
-coordinates, by row reduction of $d_n$ keeping the inverse change of
-basis; the boundaries written in those coordinates; and a
-diagonalization of that matrix keeping the column operations.  The
-summand killed is the torsion summand of smallest order if there is
-torsion, and a free one otherwise.  The cocycle on $X$ is obtained
+effective complex $E$.  If $H_n$ has torsion, a torsion summand is
+killed, of the smallest order $m$ among the pivots of a diagonalization
+of $d_{n+1}$: the torsion of $H_n$ is that of $E_n / B_n$, because
+$Z_n$ is a direct summand of $E_n$, so the column of that pivot in the
+column transformation is a cocycle modulo $m$ that is onto $\Z/m$ on
+the summand; it is computed modulo $m$, so that it cannot overflow
+where the homology does not.  Otherwise a free summand is killed, from
+a basis of the cycles $Z_n$ with dual coordinates (row reduction of
+$d_n$ keeping the inverse change of basis), the boundaries written in
+those coordinates, and a diagonalization of that matrix keeping the
+column operations exactly.  The cocycle on $X$ is obtained
 through the maps of the equivalence, $c \circ f_r \circ g_l$.
 
 \paragraph{Simplices from cocycles.}  A $d$-simplex of $K(\Z/m, n)$
@@ -725,8 +730,9 @@ climbs the tower degree by degree, killing one cyclic summand at a time,
 until the stage is $(k-1)$-connected, and returns $H_k$ of that stage
 (Hurewicz).  Each stage lowers the rank and then the torsion order of
 the current homology group, which gives termination.  Simple
-connectivity of the input is a hypothesis; the necessary condition
-$H_1 = 0$ is checked.
+connectivity of the input is a hypothesis; the necessary conditions
+$H_0 = \Z$ (without which the climb need not end) and $H_1 = 0$ are
+checked.
 
 \section{Testing}
 \label{sec:testing}
