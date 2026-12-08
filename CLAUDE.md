@@ -823,12 +823,13 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   the invariants of the two recursions (dual bases and an echelon form
   for `kernel_with_coordinates`; the invariant of `diagonal_entries`
   with the automorphism of the column operations for
-  `diagonalize_with_columns`); `cocycle_simplex` is the bijection
-  between the `n`-cocycles on `Delta^d` and the `d`-simplices of
-  `K(pi, n)`, additive and compatible with the degeneracies for every
-  cochain and with the faces for cocycles (the cocycle condition is
-  used in one place, on the triangles `[i-1, i, i+1]` in the nerve),
-  by induction on `n` and `d` with the cone of M7; the twisting of
+  `diagonalize_with_columns`); `cocycle_simplex` takes the
+  `n`-cocycles on `Delta^d` to `d`-simplices of `K(pi, n)` (that it
+  is a bijection is not needed and not proved), depends only on the
+  class modulo `m`, is additive and compatible with the degeneracies
+  for every cochain and with the faces for cocycles (the cocycle
+  condition is used in one place, on the triangles `[i-1, i, i+1]` in
+  the nerve), by induction on `n` and `d` with the cone of M7; the twisting of
   `whitehead_twisting` is the universal twisting after the simplicial
   map `X -> K(pi, n)` of the cocycle, so it is valid; and the cochain
   of the effective complex, carried to `X` along the reductions, is a
@@ -845,8 +846,8 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
   `homotopy_group` does not check connectedness), and `define` does
   not accept the lifted `kernel_reduce` and `column_reduce`, which
   need `tail_recursive_definition`; and about twenty smaller points
-  (gaps in proofs, citations, definitions).  All are repaired.  One of them found
-  that `cohomology_class` can raise `Overflow` where
+  (gaps in proofs, citations, definitions).  All are repaired.  One
+  of them found that `cohomology_class` can raise `Overflow` where
   `smith_homology_group` does not (the kept columns and coordinates
   are never reduced); this and the missing check of connectedness are
   questions in `REMARKS.md`.
@@ -1094,6 +1095,54 @@ The outline of the work is `terzo-hol-light/PLAN.md`.
     over: the case `n - p = 0` of the Shih terms, a pigeonhole on
     monotone lists (`MONOTONE_LONG_REPEATS`), and an induction on the
     size of the word; the formal statements follow the blueprint.
+- **M9 is done** (2026-12-08): `COHOMOLOGY_CLASS`,
+  `KERNEL_WITH_COORDINATES`, `DIAGONALIZE_WITH_COLUMNS`,
+  `COCYCLE_ELEMENT`, `VALID_WHITEHEAD_TWISTING`, `WHITEHEAD_COCYCLE`,
+  `IS_SPACE_WHITEHEAD_STAGE` and `TERZO_HOMOTOPY_GROUP` (partial
+  correctness), in 10,500 lines of proof; `ml/terzo.ml` now loads in
+  366 s.  No function of Terzo was changed.  What was learned:
+  - The formalization found a wrong step in the blueprint: in the
+    proof of Lemma kernel_with_coordinates (c), the entry of the sum
+    in the column `j_1` of the latest pivot is not `c_1` times that of
+    `r_(s_1)`, because the older rows can have entries there (`A_0 =
+    [(0,1); (1,1)]`, `A_1 = [(1,1)]`).  The statement holds: the
+    induction adds the latest row to `y`, which keeps `y` without
+    entries in the older pivot columns, and takes its coefficient from
+    its pivot column afterwards (`ECHELON_INDEPENDENT`).  The blueprint
+    is not changed yet (it awaits Freek's decision).
+  - The review of the statements found two conclusions weaker than
+    the blueprint, both repaired: `VALID_WHITEHEAD_TWISTING` now says
+    that the base is `X` and the group `Gamma_(n-1)` (part (c)), and
+    `IS_SPACE_WHITEHEAD_STAGE` that `m` is the order of the cohomology
+    class.  What the OCaml comments of `cohomology_class` and
+    `kernel_with_coordinates` say beyond the blueprint (the summand of
+    smallest order, the extension to a basis of `Z^p`) is not stated,
+    and the comments of the theorems say so.
+  - Proofs were tested in forks of a kept session with the skeletons
+    loaded (`m9base`), on a small frozen prefix of the helpers they
+    need: a part then loads in seconds, where a whole file with its
+    helpers took a minute.  A prefix that an agent is still changing
+    is copied first.
+  - `ASM_REWRITE_TAC` rewrites the instance of a lemma that `MP_TAC`
+    puts in the goal with the labelled assumptions too, so that a
+    statement can come out changed (a nested `IMAGE`);
+    `DISCH_THEN(ASSUME_TAC o REWRITE_RULE[...])` keeps the goal as it
+    is.  Unfolding a definition with `let`s and then `let_CONV` also
+    removes the inner `let`s, so lemmas about the parts are stated, or
+    passed through `CONV_RULE(TOP_DEPTH_CONV let_CONV)`, in that form;
+    `find_term` names the components of a paired `let`.
+  - `INTEGER_TAC` does not prove `--a divides a`; `int_divides` with a
+    witness does.  `ASM_MESON_TAC` among 30 assumptions took 5.9 s
+    where three explicit steps take no time.
+  - `hol-land` again put helpers before the section headers of the
+    blueprint; a script moved each header in front of the helpers of
+    its section, and a check that the files differ from the landed
+    ones only in comments and white space showed that nothing else
+    moved.
+  - Two agents (the matrix lemmas, and the cocycles) and the main
+    thread (the Whitehead tower and `COHOMOLOGY_CLASS`) took about
+    four and a half hours from the skeleton; the three files load in
+    16, 8 and 5 s.
 
 ## Reference material
 

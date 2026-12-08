@@ -92,6 +92,14 @@ let REDUCE_MODULO_PROPERTIES = prove
   MP_TAC(SPECL [`b:int`; `m:int`] INT_REM_MOD_SELF) THEN
   CONV_TAC INTEGER_RULE);;
 
+(* reduce_modulo m a is congruent to a modulo m *)
+let REDUCE_MODULO_CONG = prove
+ (`!m a. &0 <= m ==> (reduce_modulo m a == a) (mod m)`,
+  REPEAT STRIP_TAC THEN ASM_CASES_TAC `m:int = &0` THENL
+   [ASM_REWRITE_TAC[reduce_modulo] THEN INTEGER_TAC;
+    ASM_SIMP_TAC[REDUCE_MODULO_REM; INT_REM_MOD_SELF;
+      INT_ARITH `&0 <= m /\ ~(m = &0) ==> &0 < m`]]);;
+
 (* ------------------------------------------------------------------------- *)
 (* The lists of the nerve, element by element.                               *)
 (* ------------------------------------------------------------------------- *)

@@ -72,3 +72,14 @@ The four were done together, from 2026-12-03 17:50 to 22:35, by Claude
   `tests/run.ml`, 99 tests, all pass), `proof/free_groups.ml` to
   `proof/loop_spaces.ml`, 25,600 lines; `ml/terzo.ml` (everything)
   loads in 316 s.
+- **M9** (2026-12-08 17:00, from 10:40): `COHOMOLOGY_CLASS`,
+  `COCYCLE_ELEMENT`, `VALID_WHITEHEAD_TWISTING`, `WHITEHEAD_COCYCLE`,
+  `IS_SPACE_WHITEHEAD_STAGE` and `TERZO_HOMOTOPY_GROUP` (partial
+  correctness: if the climb reaches a stage, it is a space and the
+  group is its `H_k`), by the invariants of the row and column
+  reductions, the head cochain and the recursion of `cocycle_simplex`
+  through the cone of M7, and the universal twisting (`doc/bp-m9.tex`,
+  refereed); `port/cohomology.ml` and `port/whitehead.ml` (450 lines,
+  with evaluation tests; `tests/run.ml`, 123 tests, all pass),
+  `proof/cohomology.ml` to `proof/whitehead.ml`, 10,500 lines;
+  `ml/terzo.ml` (everything) loads in 366 s.

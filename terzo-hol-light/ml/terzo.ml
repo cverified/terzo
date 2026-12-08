@@ -1,6 +1,6 @@
 (* ========================================================================= *)
 (* Terzo in HOL Light: loads the definitions (port/) and the theorems       *)
-(* (proof/) of milestones M0 to M8, and prints the number of axioms (3:     *)
+(* (proof/) of milestones M0 to M9, and prints the number of axioms (3:     *)
 (* extensionality, choice and infinity).  The tests by evaluation are       *)
 (* tests/run.ml and the examples tests/examples.ml; they take minutes and   *)
 (* are not loaded here.                                                      *)
@@ -76,6 +76,14 @@ needs "proof/coalgebras.ml";;
 needs "proof/cobar.ml";;
 needs "proof/contractions.ml";;
 needs "proof/loop_spaces.ml";;
+
+(* M9: the cohomology class of an effective complex, the cocycles of
+   K(Z/m, n) and the Whitehead tower; COHOMOLOGY_CLASS,
+   COCYCLE_ELEMENT, WHITEHEAD_COCYCLE, IS_SPACE_WHITEHEAD_STAGE and
+   TERZO_HOMOTOPY_GROUP *)
+needs "proof/cohomology.ml";;
+needs "proof/cocycles.ml";;
+needs "proof/whitehead.ml";;
 
 (* the number of axioms *)
 Format.print_string

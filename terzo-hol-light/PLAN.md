@@ -377,7 +377,8 @@ The goals, in the files `ml/proof/cohomology.ml`, `cocycles.ml` and
   induction on `n` and `d` with the cone of M7 (`gbar_cone`).
 - `VALID_WHITEHEAD_TWISTING`: for a cocycle of `X` modulo `m` and the
   groups `cyclic_tower m i` below `n`, the operator is the universal
-  twisting after a simplicial map `X -> K(Z/m, n)`, so it is valid, and
+  twisting after a simplicial map `X -> K(Z/m, n)`, so it is valid,
+  with the base `X` and the group `cyclic_tower m (n - 1)`, and
   trivial on 1-simplices.
 - `WHITEHEAD_COCYCLE` and `IS_SPACE_WHITEHEAD_STAGE`: the cochain of
   the effective complex, carried to `X` along the reductions, is a
@@ -394,9 +395,11 @@ For the port: `fundamental_simplex`, `cocycle_simplex` and
 recursions end on all arguments and no `max_int` is used (measured, see
 `../CLAUDE.md`); the local functions to lift are `kernel_reduce`,
 `transform_column`, `column_reduce`, `basis_position_loop` and
-`whitehead_climb`; `kernel_reduce` and `column_reduce` are defined
-with `tail_recursive_definition`, as `diagonal_reduce` is (`define`
-fails on them), and `whitehead_climb` with `define`; the prelude needs
+`whitehead_climb`; `kernel_reduce`, `column_reduce` and
+`whitehead_climb` are defined with `tail_recursive_definition`, as
+`diagonal_reduce` is (`define` fails on the first two, and the third
+has no termination proof), the first with a generic tactic for the side
+goal (`TAIL_CASES_TAC` in the prelude); the prelude needs
 `List.partition`, `List.assoc_opt`, `List.remove_assoc` and
 `List.mem_assoc`.  The two matrix lemmas are
 `KERNEL_WITH_COORDINATES` and `DIAGONALIZE_WITH_COLUMNS`, stated with
