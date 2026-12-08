@@ -1,8 +1,9 @@
 (* ========================================================================= *)
-(* The bar construction (blueprint, section "M7", subsection "The bar       *)
-(* construction"): bar words, the vertical bar complex and the bar          *)
-(* construction of an algebra are valid, the bar of a reduction and of an   *)
-(* equivalence, and the effective homology of the bar construction.         *)
+(* The bar construction (blueprint, section "Classifying spaces and          *)
+(* Eilenberg-MacLane spaces", subsection "The bar construction"): bar words, *)
+(* the vertical bar complex and the bar construction of an algebra are       *)
+(* valid, the bar of a reduction and of an equivalence, and the effective    *)
+(* homology of the bar construction.                                         *)
 (* ========================================================================= *)
 
 needs "proof/algebras.ml";;

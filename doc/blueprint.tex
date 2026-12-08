@@ -30,6 +30,8 @@
 % Names of the two texts: HOL Light and OCaml.
 \DeclareUrlCommand\hol{\urlstyle{tt}}
 \DeclareUrlCommand\oc{\urlstyle{tt}}
+% File names.
+\DeclareUrlCommand\file{\urlstyle{tt}}
 % A HOL Light term with mathematics in it.
 \newcommand{\holm}[1]{\texttt{#1}}
 \renewcommand{\UrlBreaks}{\do\_\do\.\do\,\do\(\do\)\do\/}
@@ -49,7 +51,6 @@
 \newtheorem{corollary}[theorem]{Corollary}
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
-\newtheorem{task}[theorem]{Task}
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
 
@@ -59,8 +60,8 @@
    \else\begin{proof}[Proof {\normalfont\small(uses #1)}]\fi}%
   {\end{proof}}
 
-\title{Terzo in HOL Light, milestones M0 to M9\\[4pt]
-  \large a blueprint for the formalization}
+\title{Terzo in HOL Light\\[4pt]
+  \large a blueprint of the formalization}
 \author{}
 \date{8 December 2026}
 
@@ -69,17 +70,17 @@
 
 \input{bp-intro}
 \input{bp-data}
-\input{bp-m0}
-\input{bp-m1}
+\input{bp-texts}
+\input{bp-complexes}
 \input{bp-smith}
-\input{bp-m2}
-\input{bp-m3}
-\input{bp-m4}
-\input{bp-m5}
-\input{bp-m6}
-\input{bp-m7}
-\input{bp-m8}
-\input{bp-m9}
+\input{bp-simplicial}
+\input{bp-singular}
+\input{bp-reductions}
+\input{bp-products}
+\input{bp-fibrations}
+\input{bp-classifying}
+\input{bp-loops}
+\input{bp-whitehead}
 \input{bp-library}
 
 \end{document}

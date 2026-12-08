@@ -27,8 +27,9 @@ let combination_is_zero = new_recursive_definition combination_RECURSION
   `combination_is_zero (Cmbn n l) <=> l = []`;;
 
 (* the sum of two sorted term lists, again sorted, without zero
-   coefficients, with the terms collected in reverse order in an
-   accumulator; by recursion on the total length *)
+   coefficients.  The terms are collected in reverse order in an
+   accumulator, so that the recursion is a loop: combinations can have
+   hundreds of thousands of terms.  By recursion on the total length *)
 let add_terms_loop = define
   `(add_terms_loop [] m acc = list_rev_append acc m) /\
    (add_terms_loop (CONS p l) [] acc = list_rev_append acc (CONS p l))
@@ -48,7 +49,8 @@ let add_terms = new_definition
   `add_terms l m = add_terms_loop l m []`;;
 
 (* the sum of two elements of C_n; the degrees must agree (OCaml raises
-   Invalid_argument otherwise; here the degree is the first one) *)
+   Invalid_argument otherwise; here the degree is the first one).
+   Kenzo: 2cmbn-add *)
 let add_combinations = new_recursive_definition combination_RECURSION
   `add_combinations (Cmbn m l) y =
      match y with Cmbn n k -> Cmbn m (add_terms l k)`;;

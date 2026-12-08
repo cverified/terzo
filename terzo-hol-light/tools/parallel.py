@@ -4,7 +4,7 @@
 For every file ml/port/NAME.ml with a counterpart terzo-ocaml/src/NAME.ml,
 list the names that only one of the two defines, and say whether the names
 the two have in common come in the same order.  The differences that
-section 2 of PLAN.md allows are listed below with their reason; anything
+section 2 of README.md allows are listed below with their reason; anything
 else is reported.  Exit status 1 when something is reported.
 
 Usage: tools/parallel.py   (from terzo-hol-light, or with any working
@@ -32,7 +32,6 @@ ONLY_OCAML = {
     "simplicial_set_name": "names of objects are dropped (rule 1)",
     "complex_name": "names of objects are dropped (rule 1)",
     "abelian_group_string": "only prints, not ported",
-    "group_and_generators": "not used by M0-M3",
 }
 
 # names that only the HOL Light text has, with the reason

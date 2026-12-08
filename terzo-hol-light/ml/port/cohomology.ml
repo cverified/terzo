@@ -46,8 +46,8 @@ let unit_vector = new_definition
    into w_a - c w_b.  Termination: by lexicographic induction on (the
    number of items with a nonzero row, the smallest absolute value of an
    entry in the column treated); the recursion is a tail call, so the
-   function exists without that proof (the proof is Lemma "kernel" of
-   the blueprint) *)
+   function exists without that proof, which is part of
+   KERNEL_WITH_COORDINATES in proof/cohomology.ml *)
 let kernel_reduce = tail_recursive_definition ["kernel_reduce"]
   `?kernel_reduce.
    !items (kernel:((int#int)list#(int#int)list)list).
@@ -123,9 +123,9 @@ let transform_column = new_definition
 (* the recursion of diagonalize_with_columns: the rows still to be
    treated, the pivots (column, value) found so far in reverse order,
    and the columns t of the transformation.  As diagonal_reduce in
-   Matrices, whose termination argument applies; the recursion is a tail
-   call, so the function exists without that proof (the proof is Lemma
-   "columns" of the blueprint) *)
+   matrices.ml, whose termination argument applies; the recursion is a
+   tail call, so the function exists without that proof, which is part
+   of DIAGONALIZE_WITH_COLUMNS in proof/cohomology.ml *)
 let column_reduce = tail_recursive_definition ["column_reduce"]
   `?column_reduce.
    !rows (pivots:(int#int)list) (t:(int#(int#int)list)list).

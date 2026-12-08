@@ -4,7 +4,8 @@
 (* then the arguments lexicographically, with integers by value, strings as  *)
 (* by String.compare, and lists lexicographically with a proper prefix       *)
 (* first.  A comparison returns a negative number, zero or a positive        *)
-(* number.                                                                   *)
+(* number.  These orders are total, and equality of data is "compares to     *)
+(* zero".                                                                    *)
 (*                                                                           *)
 (* The recursion of compare_simplex and compare_generator goes through       *)
 (* compare_list, a higher-order function, which new_recursive_definition    *)
@@ -35,6 +36,7 @@ let compare_list_def = new_recursive_definition list_RECURSION
        else let c = cmp x (HD m) in
             if ~(c = &0) then c else compare_list cmp l (TL m)))`;;
 
+(* the clauses of compare_list as in the OCaml text *)
 let COMPARE_LIST = prove
  (`(!cmp:A->A->int. compare_list cmp [] [] = &0) /\
    (!cmp y m:A list. compare_list cmp [] (CONS y m) = -- &1) /\
@@ -66,14 +68,15 @@ let simplex_constructor_index = new_recursive_definition
    (simplex_constructor_index (Loop w) = &4) /\
    (simplex_constructor_index (Gbar g) = &5)`;;
 
+(* the cases of a simplex *)
+let simplex_CASES = prove_cases_thm simplex_INDUCT;;
+
 (* the canonical order of simplices and of abstract simplices (degeneracy
    first), with the auxiliary functions on the lists of abstract
    simplices (compare_list compare_abstract_simplex), on the letters of a
    loop (compare_pair compare_abstract_simplex compare_int) and on their
    lists.  simplex_RECURSION instantiated by hand; the clauses are
    compare_simplex_def below *)
-(* the cases of a simplex *)
-let simplex_CASES = prove_cases_thm simplex_INDUCT;;
 
 let compare_simplex_spec = new_specification
   ["compare_abstract_simplex"; "compare_abstract_simplex_list";
@@ -133,12 +136,16 @@ let COMPARE_LETTER = prove
   REWRITE_TAC[FUN_EQ_THM; FORALL_PAIR_THM; compare_simplex_spec;
               compare_pair]);;
 
+(* the auxiliary function on lists of abstract simplices is
+   compare_list compare_abstract_simplex *)
 let COMPARE_ABSTRACT_SIMPLEX_LIST = prove
  (`compare_abstract_simplex_list = compare_list
    compare_abstract_simplex`,
   REWRITE_TAC[FUN_EQ_THM] THEN LIST_INDUCT_TAC THEN
   ASM_REWRITE_TAC[compare_simplex_spec; compare_list_def]);;
 
+(* the auxiliary function on the words of a loop is compare_list of
+   compare_letter *)
 let COMPARE_LETTER_LIST = prove
  (`compare_letter_list =
    compare_list (compare_pair compare_abstract_simplex compare_int)`,
@@ -263,6 +270,8 @@ let compare_generator_spec = new_specification
        else let c = r (HD l') in if ~(c = &0) then c else s (TL l')`]
    generator_RECURSION));;
 
+(* the auxiliary function on lists of graded generators is
+   compare_list compare_graded_generator *)
 let COMPARE_GRADED_GENERATOR_LIST = prove
  (`compare_graded_generator_list =
    compare_list compare_graded_generator`,

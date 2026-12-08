@@ -11,7 +11,8 @@ needs "port/homology.ml";;
    that the series sum (-h delta)^i x of the perturbation lemma has at
    most bound n x nonzero terms on a generator x of degree n:
    (h delta)^(bound n x) x = 0, for the homotopy h of the reduction it
-   is used with *)
+   is used with.  It comes from a filtration that delta lowers and that h
+   preserves.  Kenzo has no bound, and iterates until zero. *)
 let perturbation_INDUCT,perturbation_RECURSION = define_type
   "perturbation = Pert linear_map (int->generator->int)";;
 
@@ -159,9 +160,12 @@ let basic_perturbation_lemma_with_top = new_definition
 
 (* the basic perturbation lemma: a reduction from C to D and a
    perturbation delta of the differential of C give a reduction from
-   (C, d + delta) to (D, d + delta'), with sigma = sum (-h delta)^i,
-   f' = f (1 - delta sigma h), g' = sigma g, h' = sigma h,
-   delta' = f delta sigma g.  Kenzo: basic-perturbation-lemma *)
+   (C, d + delta) to (D, d + delta'), with
+     sigma = sum (-h delta)^i, f' = f (1 - delta sigma h),
+     g' = sigma g, h' = sigma h, delta' = f delta sigma g.
+   The bound of delta bounds the series; bottom_bound is the bound
+   attached to the perturbation delta' of D.  Returns the new reduction
+   and delta'.  Kenzo: basic-perturbation-lemma *)
 let basic_perturbation_lemma = new_definition
   `basic_perturbation_lemma r p bottom_bound =
      let new_c = perturbed_complex (reduction_top r)
@@ -171,7 +175,8 @@ let basic_perturbation_lemma = new_definition
 (* the easy perturbation lemma: a reduction from C to D and a
    perturbation delta of the differential of the bottom D give a
    reduction from (C, d + g delta f) to (D, d + delta), with the same
-   f, g, h.  Returns the new reduction and g delta f.  Kenzo:
+   f, g, h.  top_bound is the bound attached to the perturbation
+   g delta f of C.  Returns the new reduction and g delta f.  Kenzo:
    easy-perturbation-lemma *)
 let easy_perturbation_lemma_with_bottom = new_definition
   `easy_perturbation_lemma_with_bottom r p new_d top_bound =
@@ -199,9 +204,11 @@ let easy_perturbation_lemma = new_definition
        perturbed_complex (reduction_bottom r) (perturbation_map p) in
      easy_perturbation_lemma_with_bottom r p new_d top_bound`;;
 
-(* the special perturbation lemma: when delta g = 0, a reduction from the
-   given complex (C, d + delta) to the same D, with
-   f' = f (1 - delta sigma h) and h' = sigma h.  Kenzo: special-bpl *)
+(* the special perturbation lemma: when the perturbation delta of the top
+   satisfies delta g = 0, the basic perturbation lemma gives
+   delta' = 0, g' = g, and so a reduction from the given complex
+   (C, d + delta) to the same D, with f' = f (1 - delta sigma h) and
+   h' = sigma h.  Kenzo: special-bpl *)
 let special_perturbation_lemma = new_definition
   `special_perturbation_lemma r p new_c =
      match r with
@@ -230,9 +237,11 @@ let special_perturbation_lemma = new_definition
                Rdct new_c d new_f (retarget_map g d new_c)
                  (retarget_map new_h new_c new_c)`;;
 
-(* the second special perturbation lemma: when f delta = 0, a reduction
-   from the given complex (C, d + delta) to the same D, with
-   g' = sigma g and h' = sigma h.  Kenzo: special-bpl-2 *)
+(* the second special perturbation lemma: when the perturbation delta of
+   the top satisfies f delta = 0, the basic perturbation lemma gives
+   delta' = 0 and f' = f, and so a reduction from the given complex
+   (C, d + delta) to the same D, with g' = sigma g and h' = sigma h.
+   Kenzo: special-bpl-2 *)
 let special_perturbation_lemma_2 = new_definition
   `special_perturbation_lemma_2 r p new_c =
      match r with
@@ -292,7 +301,9 @@ let equivalence_of_reduction = new_definition
 (* a perturbation delta of the left bottom C of C <<= D =>> E gives an
    equivalence (C, d + delta) <<= D' =>> E', by the easy perturbation
    lemma on the left reduction and the basic perturbation lemma on the
-   right one.  Kenzo: add of an equivalence and a morphism *)
+   right one.  top_bound is the bound for the perturbation of D (it is
+   the one used in the series), right_bound the one attached to the
+   perturbation of E.  Kenzo: add of an equivalence and a morphism *)
 let perturb_equivalence_with_left = new_definition
   `perturb_equivalence_with_left e p new_left top_bound right_bound =
      match e with

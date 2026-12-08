@@ -1,15 +1,13 @@
 (* ========================================================================= *)
-(* The cobar construction (blueprint, section "M8", subsection "The cobar   *)
-(* construction"): cobar words, the vertical cobar complex and the cobar    *)
-(* construction of a coalgebra are valid (VALID_COBAR), the cobar of a      *)
-(* reduction and of an equivalence, and the effective homology of the       *)
-(* cobar construction (VALID_COBAR_EFHM).                                    *)
-(*                                                                           *)
-(* Notation: a word is a generator Allp l; for a chain x of degree d >= 1   *)
-(* and a chain w of words, [x | w] is cobar_prefix_frag d x w and [w | x]   *)
-(* is cobar_suffix_frag d x w.  eta_w = (-1)^(k+1) for a word of k          *)
-(* letters is sign_power (&(LENGTH l) + &1), and eps_x = (-1)^(d+1) for a   *)
-(* letter of degree d is sign_power (d + &1).                                *)
+(* The cobar construction (blueprint, section "Loop spaces", subsection "The *)
+(* cobar construction"): cobar words, the vertical cobar complex and the     *)
+(* cobar construction of a coalgebra are valid (VALID_COBAR), the cobar of a *)
+(* reduction and of an equivalence, and the effective homology of the cobar  *)
+(* construction (VALID_COBAR_EFHM).  Notation: a word is a generator Allp l; *)
+(* for a chain x of degree d >= 1 and a chain w of words, [x | w] is         *)
+(* cobar_prefix_frag d x w and [w | x] is cobar_suffix_frag d x w.  eta_w =  *)
+(* (-1)^(k+1) for a word of k letters is sign_power (&(LENGTH l) + &1), and  *)
+(* eps_x = (-1)^(d+1) for a letter of degree d is sign_power (d + &1).       *)
 (* ========================================================================= *)
 
 needs "proof/coalgebras.ml";;
@@ -22,7 +20,7 @@ prioritize_int ();;
 (* Definitions.                                                              *)
 (* ------------------------------------------------------------------------- *)
 
-(* running text before Lemma cobarwords, bp-m8.tex: [x | w], the
+(* running text before Lemma cobarwords: [x | w], the
    chain of words that puts the letters of the chain x (of
    degree d) before the words of the chain w, bilinear in x and w *)
 let cobar_prefix_frag = new_definition
@@ -32,7 +30,7 @@ let cobar_prefix_frag = new_definition
                           Allp ws -> frag_of (Allp (CONS (Deg d c) ws))
                         | _ -> frag_0) w) x`;;
 
-(* running text before Lemma cobarwords, bp-m8.tex: [w | x], the
+(* running text before Lemma cobarwords: [w | x], the
    chain of words that puts the letters of the chain x (of
    degree d) after the words of the chain w, bilinear in x and w *)
 let cobar_suffix_frag = new_definition
@@ -43,7 +41,7 @@ let cobar_suffix_frag = new_definition
                             frag_of (Allp (APPEND ws [Deg d c]))
                         | _ -> frag_0) w) x`;;
 
-(* running text before Lemma cobarwords, bp-m8.tex: [z | w], for a
+(* running text before Lemma cobarwords: [z | w], for a
    chain z of c (x) c: the sum of the k [a | b | w] over
    the terms k a (x) b of z in which a and b both have a degree that is
    at least 1 (the reduced part of z) *)
@@ -58,7 +56,7 @@ let cobar_prefix2_frag = new_definition
            else frag_0
        | _ -> frag_0) z`;;
 
-(* running text before Lemma cobarwords, bp-m8.tex: [w | z], for a
+(* running text before Lemma cobarwords: [w | z], for a
    chain z of c (x) c: the sum of the k [w | a | b] over
    the terms k a (x) b of the reduced part of z *)
 let cobar_suffix2_frag = new_definition
@@ -78,7 +76,7 @@ let cobar_letters = new_definition
   `cobar_letters j =
      {c | !v. v IN frag_support c ==> ?l. v = Allp l /\ LENGTH l = j}`;;
 
-(* proof of Theorem cobarefhm, bp-m8.tex: the k-long chains, every word
+(* proof of Theorem cobarefhm: the k-long chains, every word
    in the support has at least k letters, all of a degree of at least 2
    *)
 let cobar_long_filtration = new_definition
@@ -88,7 +86,7 @@ let cobar_long_filtration = new_definition
                       ALL (\y. match y with Deg d u -> &2 <= d) l}`;;
 
 (* ------------------------------------------------------------------------- *)
-(* Proofs of the lemmas of proof/cobar.ml (agent pB).                       *)
+(* The proofs, each after the helper lemmas it needs.                        *)
 (* ------------------------------------------------------------------------- *)
 
 (* the degree of a cobar word, with an accumulator *)
@@ -1688,7 +1686,7 @@ let COBAR_HOMOTOPY_FRAG = prove
 (* Lemma "Cobar words".                                                      *)
 (* ------------------------------------------------------------------------- *)
 
-(* Lemma cobarwords (a), bp-m8.tex: the members of vertical_cobar c have
+(* Lemma cobarwords (a): the members of vertical_cobar c have
    a degree that is not negative; a member of degree n whose letters all
    have a degree of at least 2 has at most n letters; cobar_prefix x y is
    a valid combination of words with the chain [x | y]; and prefix_letters
@@ -1723,7 +1721,7 @@ let COBAR_WORDS_MEMBERS = prove
     ASM_MESON_TAC[COBAR_PREFIX_COMBINATION];
     REWRITE_TAC[PREFIX_LETTERS_SINGLE]]);;
 
-(* Lemma cobarwords (b), bp-m8.tex: on a chain x of degree d >= 1 and a
+(* Lemma cobarwords (b): on a chain x of degree d >= 1 and a
    word w, d_v [x | w] = eta_w [d x | w] + eps_x [x | d_v w], d_h [x |
    w] = eta_w [Delta x | w] + [x | d_h w] (for a coproduct Delta, made
    precise as the coproduct of a valid coalgebra on c), f [x | w] = [f x
@@ -2136,7 +2134,7 @@ let COBAR_HOMOTOPY_LETTERS = prove
       (strip_comb(concl th)))) = "ALL" with Failure _ -> false)) THEN
     MATCH_MP_TAC MONO_ALL THEN REWRITE_TAC[] THEN MESON_TAC[]]);;
 
-(* Lemma cobarwords (c), bp-m8.tex: d_v, the cobar of a map of degree 0
+(* Lemma cobarwords (c): d_v, the cobar of a map of degree 0
    and the cobar of a homotopy keep the number of letters of a word, and
    d_h raises it by one; the letters of the words of f w are terms of f
    of the letters of w (letter by letter), and those of h w are letters
@@ -2631,7 +2629,7 @@ let COBAR_SIGN_STEPS = prove
   REWRITE_TAC[GSYM SIGN_POWER_ADD; SIGN_POWER_MINUS_PLUS] THEN
   REWRITE_TAC[SIGN_POWER_ADD; SIGN_POWER_VALUES] THEN INT_ARITH_TAC);;
 
-(* Lemma cobarwords (d), bp-m8.tex: for a word w of degree e and a chain
+(* Lemma cobarwords (d): for a word w of degree e and a chain
    x of degree d >= 1, d_v [w | x] = - [d_v w | x] - (-1)^e [w | d x]
    and d_h [w | x] = - [d_h w | x] - [w | Delta x] *)
 let COBAR_WORDS_SUFFIX = prove
@@ -2839,7 +2837,7 @@ let VERTICAL_COBAR_DIFFERENTIAL_SQUARE = prove
 (* Theorem "VALID_COBAR".                                                    *)
 (* ------------------------------------------------------------------------- *)
 
-(* Theorem cobar, bp-m8.tex (first part): the vertical cobar complex of
+(* Theorem cobar (first part): the vertical cobar complex of
    a valid complex without differential in degree 1 is valid *)
 let VALID_VERTICAL_COBAR = prove
  (`!c. valid_complex c /\ degree_one_cycles c
@@ -3486,7 +3484,7 @@ let COBAR_DIFFERENTIALS_ANTICOMMUTE = prove
   SUBST1_TAC(SPEC `d:int` SIGN_POWER_PREDECESSOR) THEN
   CONV_TAC FRAG_MODULE);;
 
-(* Theorem cobar, bp-m8.tex: the cobar construction of a valid
+(* Theorem cobar: the cobar construction of a valid
    coalgebra whose complex has no differential in degree 1 is valid *)
 let VALID_COBAR = prove
  (`!clgb. valid_coalgebra clgb /\
@@ -4249,7 +4247,7 @@ let COBAR_HOMOTOPY_SQUARE_WORDS = prove
 (* Lemma "The cobar of a reduction".                                         *)
 (* ------------------------------------------------------------------------- *)
 
-(* Lemma cobarreduction, bp-m8.tex: the bottom of a valid reduction from
+(* Lemma cobarreduction: the bottom of a valid reduction from
    a complex without differential in degree 1 has none either, and the
    cobar of the reduction is a valid reduction between the vertical cobar
    complexes; so is the cobar of a valid equivalence whose top has no
@@ -4906,7 +4904,7 @@ let PERTURB_EQUIVALENCE_WITH_LEFT_LEFT = prove
 (* Theorem "VALID_COBAR_EFHM".                                               *)
 (* ------------------------------------------------------------------------- *)
 
-(* Theorem cobarefhm, bp-m8.tex: for a valid coalgebra whose complex has
+(* Theorem cobarefhm: for a valid coalgebra whose complex has
    no generators of degree 1, and a valid effective homology Efhm e b of
    that complex whose top has no differential in degree 1 and whose
    effective complex has no generators of degree 1, cobar_efhm is a valid

@@ -42,7 +42,7 @@
   \large The design of a functional port of a system for
   constructive algebraic topology}
 \author{}
-\date{2 December 2026}
+\date{2 December 2026, revised 8 December 2026}
 
 \begin{document}
 
@@ -64,7 +64,8 @@
   recursion, and how caching, which Kenzo needs to be practical, is
   kept separate from the mathematics.  The implementation computes
   $\pi_6(S^3) = \Z/12$ in about half a second, faster than the classic
-  Kenzo.
+  Kenzo.  Its HOL Light version, with the proofs that it computes the
+  homology of the spaces it builds, is summarized at the end.
 \end{abstract}
 
 \setcounter{tocdepth}{1}
@@ -126,8 +127,8 @@ data, the structures, termination, integers and caching.
 Section~\ref{sec:constructions} goes through the constructions stage by
 stage, Section~\ref{sec:testing} describes the testing,
 Section~\ref{sec:performance} compares running time and memory with
-Kenzo, and Section~\ref{sec:proofs} looks ahead to the proof
-assistants.
+Kenzo, and Section~\ref{sec:proofs} describes the passage to the proof
+assistants and the HOL Light version.
 
 \section{Effective homology in brief}
 \label{sec:background}
@@ -202,7 +203,7 @@ type degeneracy = Dgop of int list
 
 type simplex =                          (* non-degenerate *)
   | Cell of string                      (* finite simplicial sets *)
-  | Vertices of int list                (* Delta *)
+  | Vertices of int list                (* Delta, finite complexes *)
   | Nerve of int list                   (* nerves of Z and Z/m *)
   | Crpr of abstract_simplex * abstract_simplex  (* products *)
   | Loop of (abstract_simplex * int) list        (* Kan's G X *)
@@ -221,6 +222,7 @@ and graded_generator = Deg of int * generator
 
 type combination = Cmbn of int * (int * generator) list
 type abelian_group = Ab of int * int list
+type matrix = Mtrx of int * (int * int) list list
 \end{lstlisting}
 
 Every simplex of a simplicial set is uniquely $s_{i_1} \cdots s_{i_k} x$
@@ -229,7 +231,9 @@ A combination \code{Cmbn (n, terms)} is an element of $C_n$, with
 nonzero coefficients and generators strictly increasing in the
 canonical order (below).  \code{Ab (r, [t1; ...; tk])} is
 $\Z^r \oplus \Z/t_1 \oplus \cdots \oplus \Z/t_k$ with
-$1 < t_1 \mid \cdots \mid t_k$.  Values print as they are written; for
+$1 < t_1 \mid \cdots \mid t_k$.  A matrix is its number of columns and
+its rows, each the list of its nonzero entries (column, value).  Values
+print as they are written; for
 example, a generator of the complex
 $\mathrm{Cobar}(C X) \otimes (C X \otimes C(G X))$ that computes the
 homology of the loop space of $S^3$ looks like this:
@@ -469,8 +473,9 @@ assistant the bound becomes a lemma: $(h\delta)^{b(n,x)} x = 0$.
     twisted Eilenberg--Zilber & dimension of the base part
       & non-degenerate base dimension $+ 1$ \\
     Serre (tensor product) & left degree $p$, lowered by $\ge 2$
-      & $p + 1$ \\
-    cobar construction & length of the cobar word & degree $-$ length $+ 1$ \\
+      & $\max(0, p) + 1$ \\
+    cobar construction & length of the cobar word
+      & $\max(1, \text{degree} - \text{length} + 1)$ \\
     bar construction & length of the bar word & length $+ 1$ \\
     loop space reductions & cobar length, right degree
       & as for cobar and tensor \\
@@ -544,7 +549,7 @@ the canonical equality, and a table that reaches $10^6$ entries is
 cleared (Kenzo discards cheap results when it has more than $10^5$).
 Mutable state is allowed in this one file only, because the interface is
 still extensionally the identity.  With it, $H_8(\Omega^2 S^3)$ takes
-0.9\,GB and $\pi_6(S^3)$ 34\,MB.  The build file chooses between the two
+0.9\,GB and $\pi_6(S^3)$ 33\,MB.  The build file chooses between the two
 implementations, and both pass the tests.
 
 \paragraph{Guarding the sharing.}  A lost cache shows up as an
@@ -593,13 +598,24 @@ A simplicial set~\cite{may} is given by its non-degenerate simplices
 and their faces; the faces of degenerate simplices follow from the simplicial
 identities.  Finite simplicial sets are given by tables (spheres, with
 cells \code{"*"} and \code{"s3"}; Moore spaces); the standard simplex
-$\Delta^k$ has the simplices \code{Vertices}.  A simplex of $X \times Y$
+$\Delta^k$ has the simplices \code{Vertices}, and so has a finite
+simplicial complex given by its facets, a subcomplex of $\Delta^k$.  A
+simplex of $X \times Y$
 is a pair of abstract simplices of the same dimension whose degeneracies
 have no index in common; building it extracts the common degeneracy.
 The Eilenberg--Zilber reduction
 $C(X \times Y) \rred C(X) \otimes C(Y)$ consists of the
 Alexander--Whitney map, the Eilenberg--MacLane (shuffle) map and Shih's
-homotopy, and gives the effective homology of products.
+homotopy, and gives the effective homology of products.  The shuffle map
+and the homotopy are computed from \emph{bivariate operators}, lists of
+terms $(c, (\alpha, \beta))$ with $\alpha$, $\beta$ monotone maps given
+by their lists of values: the shuffle operator by the recursion
+$\mathrm{EML}_{p,q} = (1, s_0)\,\mathrm{EML}'_{p-1,q}
++ (-1)^p (s_0, 1)\,\mathrm{EML}'_{p,q-1}$, and Shih's homotopy by
+blocks that apply derivatives of shuffle operators to faces, the
+blocks that vanish being recognized first.  This form was chosen for
+the HOL Light proofs, where the identities of the reduction become
+identities of operators, and is as fast as the direct formulas.
 
 \subsection{Fibrations and loop spaces}
 
@@ -616,8 +632,9 @@ the non-degenerate part of the base component, which gives the bound
 for the basic perturbation lemma, and so the twisted Eilenberg--Zilber
 reduction.  When the base and the fibre have effective homology, the
 tensor product of their equivalences is perturbed by the induced
-perturbation (bounded by the left degree, since a reduced fibre makes
-it lower that degree by at least two), and composed with the twisted
+perturbation (bounded by the left degree, which it lowers by at least
+two when the twisting is trivial on 1-simplices, as it is for a group
+with one vertex), and composed with the twisted
 Eilenberg--Zilber reduction: \code{fibration\_total\_space} is the
 effective Serre spectral sequence.
 
@@ -626,8 +643,12 @@ $n$-simplices the reduced words in the $(n+1)$-simplices of $X$ that
 are not last degeneracies, with
 $d_n \bar x = (\overline{d_{n+1} x})^{-1} \, \overline{d_n x}$; the
 canonical twisting sends $x$ to the one-letter word.  For a 1-reduced
-space $X$, the effective homology of $GX$ follows Kenzo's
-\code{lp-space-efhm}.  The complex
+space $X$ (one vertex, no non-degenerate 1-simplex, no generator of
+degree 1 in the effective complex, and a top complex of the equivalence
+whose differential vanishes in degree 1), the effective homology of $GX$
+follows Kenzo's \code{lp-space-efhm}.  The result is again of this
+kind when $X$ satisfies the same conditions in degree 2 as well, so the
+construction can be iterated $n - 1$ times on $S^n$.  The complex
 $\mathrm{Cobar}(CX) \otimes_t CX \otimes_t C(GX)$ reduces on the one
 side to $C(GX)$, by a special perturbation lemma applied to the
 contraction of the acyclic twisted product $X \times_\tau GX$, and on
@@ -644,7 +665,9 @@ Section~\ref{sec:data}.  Iterating gives $\Omega^2 S^3$ and beyond.
 
 \subsection{Classifying spaces and Eilenberg--MacLane spaces}
 
-For a reduced simplicial group $G$, an $n$-simplex of $\Wbar G$ is a
+For a reduced simplicial group $G$ (one vertex) whose space has a top
+complex with a differential that vanishes in degree 1 (which the nerves
+have, and $\Wbar$ gives back), an $n$-simplex of $\Wbar G$ is a
 list $[g_{n-1}; \ldots; g_0]$ with $g_i$ an $i$-simplex of $G$; the
 constructor \code{Gbar} holds the normalized list, and the faces are
 \[
@@ -684,9 +707,10 @@ through the maps of the equivalence, $c \circ f_r \circ g_l$.
 corresponds to a normalized $n$-cocycle on $\Delta^d$.  Following
 Kenzo's \code{z-cocycle-gbar}, the simplex is built by recursion on
 $d$: its head, an element of $K(\Z/m, n-1)$, comes from the
-$(n-1)$-cocycle on $\Delta^{d-1}$ obtained by restricting to the faces
-that contain the last vertex, and its tail from the restriction to
-$\Delta^{d-1}$; the result is normalized.  The Whitehead twisting
+$(n-1)$-cocycle $c'$ on $\Delta^{d-1}$ with $c'(s) = c(s \cup \{d\})$
+when $d - 1 \in s$ and $c'(s) = c(s \cup \{d\}) - c(s \cup \{d-1\})$
+otherwise, and its tail from the restriction of $c$ to $\Delta^{d-1}$;
+the result is normalized.  The Whitehead twisting
 $X \to K(\Z/m, n-1)$ sends a simplex $x$ of dimension $d \ge n$ to the
 head of the simplex of the cocycle that $c$ induces on the faces of
 $x$, and lower simplices to the unit.  Kenzo has separate versions for
@@ -707,8 +731,10 @@ $H_1 = 0$ is checked.
 \section{Testing}
 \label{sec:testing}
 
-There are 263 tests in six suites, one per stage, run with
-\code{dune test} in about five seconds.
+There are 272 tests in six suites, one per stage, run with
+\code{dune test} in a few seconds; a seventh program writes the
+expected values of the tests by evaluation of the HOL Light port
+(Section~\ref{sec:proofs}).
 
 \begin{itemize}
 \item \emph{Invariant tests on samples}: $d \circ d = 0$, that the
@@ -722,7 +748,10 @@ There are 263 tests in six suites, one per stage, run with
   maps, that cocycles vanish on boundaries, and that the faces of the
   simplex of a cocycle are the simplices of the restricted cocycles.
 \item \emph{Results with their sources}: $H_*$ of spheres, Moore spaces,
-  products, $\Omega S^2$, $\Omega S^3$, $\Omega^2 S^3$, $K(\Z, n)$ for
+  finite simplicial complexes (the boundary of the tetrahedron, the
+  torus with seven vertices, the projective plane with six, and a
+  disconnected complex), products, $\Omega S^2$, $\Omega S^3$,
+  $\Omega^2 S^3$, $K(\Z, n)$ for
   $n \le 4$, $K(\Z/2, n)$ for $n \le 3$ and $K(\Z/3, 1)$, checked with
   Lisp Kenzo; and the homotopy groups
   $\pi_3(S^2) = \Z$, $\pi_4(S^2) = \pi_5(S^2) = \Z/2$,
@@ -809,7 +838,7 @@ $H_8(\Omega^2 S^3)$).  And the Smith normal form does not need arrays,
 since the effective complexes stay small: all the time goes into
 computing their differentials through the perturbation series.
 
-\section{Towards Rocq and HOL Light}
+\section{Rocq and HOL Light}
 \label{sec:proofs}
 
 The OCaml code is written so that each part has a counterpart in the
@@ -828,6 +857,36 @@ from the proofs; the termination arguments in the comments become
 measures.  Conversions to the abstractions of the large libraries
 (Mathlib's homological complexes and simplicial sets) are possible, but
 the Rocq version is meant to be mostly self-contained.
+
+\paragraph{The HOL Light port.}  The HOL Light version exists, with its
+proofs, in the directory \code{terzo-hol-light} (the mathematics is in
+a separate blueprint).  Each OCaml file has a HOL Light file with the same
+names and the same equations, written by hand; what may differ (no
+names of objects, no memoization, a fixed value where OCaml raises
+\code{Invalid\_argument}, the integers of the logic) is fixed by a
+short list of rules, and the correspondence is checked by reading the
+pairs of definitions and by evaluating small cases in the logic and
+comparing them with OCaml.  The theorems say that the group that
+\code{space\_homology} returns is isomorphic to the homology of the
+normalized chain complex of the simplicial set, for every space that
+the program builds: spheres, Moore spaces, simplices and finite
+simplicial complexes, products, total spaces of fibrations, classifying
+spaces and $K(\Z/m, n)$, iterated loop spaces and the stages of the
+Whitehead tower; that for a finite simplicial complex this is the
+singular homology of its polyhedron; and that if the climb of
+\code{homotopy\_group} reaches a stage, the group returned is $H_k$ of
+that stage (that the climb ends, and that the group is $\pi_k$, are not
+proved).  The proofs are about 98{,}000 lines, and use only the three
+axioms of HOL Light.  Where a definition was awkward to verify, the
+OCaml text was changed with it, and only when the benchmarks showed
+that nothing became slower; the Eilenberg--Zilber operators of
+Section~\ref{sec:constructions} are the main case.  The formalization
+found three bugs (a simplex of dimension $-1$ in $\Delta^k$, a
+membership predicate of the vertical cobar complex that was not closed
+under the differential, and a test for degeneracies of the base point
+that went by the name of the simplex), and the hypotheses that some
+constructions need without checking them: those stated above for
+fibrations, loop spaces and classifying spaces.
 
 \section{Differences from Kenzo}
 
@@ -879,8 +938,9 @@ formulas, its signs and its choice of reductions, transliterated
 function by function, with the Kenzo name in each comment.  The result
 is a program in which the data prints as Kenzo's does, the structure of
 the code follows the structure of the theory, and every computation is
-a composition of total functions on finite data, ready to be stated and
-proved in a proof assistant.
+a composition of functions on finite data, partial only where a
+membership predicate says so, ready to be stated and proved in a proof
+assistant.
 
 \begin{thebibliography}{9}
 

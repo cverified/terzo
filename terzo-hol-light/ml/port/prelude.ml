@@ -1,12 +1,13 @@
 (* ========================================================================= *)
 (* The functions of OCaml's library that the OCaml text of Terzo uses, with  *)
 (* their OCaml meanings and indices in :int (rule 6 of section 2 of          *)
-(* PLAN.md).  Where HOL Light has the function under another name, the HOL  *)
+(* README.md).  Where HOL Light has the function under another name, the HOL *)
 (* Light text uses that name directly:                                       *)
 (*                                                                           *)
 (*   List.map MAP, List.filter FILTER, List.exists EX, List.for_all ALL,     *)
 (*   List.mem MEM, List.rev REVERSE, List.fold_right ITLIST, (@) APPEND,     *)
-(*   (^) APPEND, snd SND, not ~, max int_max, min int_min, List.tl TL,       *)
+(*   (^) APPEND, snd SND, not ~, max int_max (also written max, the integer  *)
+(*   instance of HOL Light's overloaded max), min int_min, List.tl TL,       *)
 (*   List.combine ZIP, List.map2 MAP2, List.sort list_stable_sort (in OCaml  *)
 (*   the two are the same function).                                         *)
 (*                                                                           *)
@@ -19,12 +20,12 @@ type_invention_error := true;;
 prioritize_int ();;
 
 (* ------------------------------------------------------------------------- *)
-(* A tool: a recursive definition whose termination comes from a measure.   *)
-(* measured_definition names meas tm proves the equations tm of a function  *)
-(* (an existential statement ?f. ...) with prove_general_recursive_function_  *)
-(* exists, discharges its termination condition with the measure meas (a   *)
-(* function to :num of the tuple of the arguments), and introduces the       *)
-(* constants names.                                                          *)
+(* A tool: a recursive definition whose termination comes from a measure.    *)
+(* measured_definition names meas tm proves the equations tm of a function   *)
+(* (an existential statement ?f. ...) with                                   *)
+(* prove_general_recursive_function_exists, discharges its termination       *)
+(* condition with the measure meas (a function to :num of the tuple of the   *)
+(* arguments), and introduces the constants names.                           *)
 (* ------------------------------------------------------------------------- *)
 
 (* num_of_int is strictly increasing on the nonnegative integers, for
@@ -339,8 +340,8 @@ let list_stable_sort = new_definition
   `list_stable_sort (cmp:A->A->int) l =
      list_fold_left (\s x. insert_sorted cmp x s) [] l`;;
 
-(* the list without an element that compares equal to the one before
-   it *)
+(* the list without the elements that compare equal to the one after
+   them *)
 let remove_adjacent = new_recursive_definition list_RECURSION
   `(remove_adjacent (cmp:A->A->int) [] = []) /\
    (remove_adjacent cmp (CONS x l) =

@@ -1,9 +1,9 @@
 (* ========================================================================= *)
-(* Cocycles are simplices (blueprint, section "M9", subsections "Cochains  *)
-(* on a simplex" and "Cocycles are simplices"): the simplex Psi^n_d(c) of   *)
-(* K(Z/m, n) of a cochain c on Delta^d, which for a cocycle is compatible   *)
-(* with the faces, the degeneracies, the group law and the universal        *)
-(* twisting.                                                                 *)
+(* Cocycles are simplices (blueprint, section "The Whitehead tower",         *)
+(* subsections "Cochains on a simplex" and "Cocycles are simplices"): the    *)
+(* simplex Psi^n_d(c) of K(Z/m, n) of a cochain c on Delta^d, which for a    *)
+(* cocycle is compatible with the faces, the degeneracies, the group law and *)
+(* the universal twisting.                                                   *)
 (* ========================================================================= *)
 
 needs "proof/eilenberg_maclane_spaces.ml";;
@@ -49,8 +49,7 @@ let degeneracy_pull = new_definition
      else c (MAP (\v. if v > j then v - &1 else v) V)`;;
 
 (* ========================================================================= *)
-(* Proofs of the lemmas of proof/cocycles.ml, each after the helper         *)
-(* lemmas it needs.                                                          *)
+(* The proofs, each after the helper lemmas it needs.                        *)
 (* ========================================================================= *)
 
 (* ------------------------------------------------------------------------- *)

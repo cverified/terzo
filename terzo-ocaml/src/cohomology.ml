@@ -117,8 +117,8 @@ let transform_column (t : (int * (int * int) list) list) (j : int)
 (* the recursion of diagonalize_with_columns: the rows still to be
    treated, the pivots (column, value) found so far in reverse order,
    and the columns t of the transformation.  As diagonal_reduce in
-   Matrices, whose termination argument applies; the recursion is a tail
-   call *)
+   matrices.ml, whose termination argument applies; the recursion is a
+   tail call *)
 let rec column_reduce (rows : (int * int) list list)
     (pivots : (int * int) list) (t : (int * (int * int) list) list)
   : (int * int) list * (int * (int * int) list) list =

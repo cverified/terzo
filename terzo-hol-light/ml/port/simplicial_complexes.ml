@@ -1,8 +1,8 @@
 (* ========================================================================= *)
-(* Finite simplicial complexes, given by their facets: subcomplexes of      *)
-(* Delta with Vertices simplices (terzo-ocaml/src/simplicial_complexes.ml). *)
-(* For the second goal of the port (simplicial homology is singular          *)
-(* homology); Kenzo has no such file.                                        *)
+(* Finite simplicial complexes, given by their facets: subcomplexes of       *)
+(* Delta with Vertices simplices (terzo-ocaml/src/simplicial_complexes.ml),  *)
+(* so that simplicial homology can be compared with the singular homology   *)
+(* of the polyhedron; Kenzo has no such file.                                *)
 (* ========================================================================= *)
 
 needs "port/finite_simplicial_sets.ml";;

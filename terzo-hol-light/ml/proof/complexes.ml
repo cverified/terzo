@@ -74,7 +74,7 @@ let valid_effective = new_recursive_definition
      (!n g. MEM g (b n) <=> complex_member c n g)`;;
 
 (* ========================================================================= *)
-(* Proofs of the lemmas of proof/complexes.ml, each after its helpers.       *)
+(* The proofs, each after the helper lemmas it needs.                        *)
 (* ========================================================================= *)
 
 (* a linear map of chains, zero on frag_0 and preserving differences,

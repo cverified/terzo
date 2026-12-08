@@ -58,7 +58,8 @@ and abstract_simplex = Absm of degeneracy * simplex
      B -> C <- D;
    - Abar [Deg (d1, a1); ...; Deg (dk, ak)]: the bar word
      [a1 | ... | ak], di >= 1, n = (d1 + 1) + ... + (dk + 1);
-   - Allp [Deg (d1, c1); ...; Deg (dk, ck)]: the cobar word, di >= 2,
+   - Allp [Deg (d1, c1); ...; Deg (dk, ck)]: the cobar word, di >= 1
+     (di >= 2 for the chains of a simplicial set without 1-simplices),
      n = (d1 - 1) + ... + (dk - 1). *)
 type generator =
   | Symbol of string

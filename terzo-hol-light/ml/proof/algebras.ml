@@ -1,10 +1,10 @@
 (* ========================================================================= *)
-(* The algebra of a simplicial group (blueprint, section "M7", subsection   *)
-(* "The algebra of a simplicial group"): valid algebras, shuffle products,  *)
-(* the product and the two actions, the linearity of the Alexander-Whitney  *)
-(* map and of the Eilenberg-Zilber reduction, the algebra C(G), the         *)
-(* naturality of the perturbation lemma and the linearity of the reduction  *)
-(* of Brown.                                                                 *)
+(* The algebra of a simplicial group (blueprint, section "Classifying spaces *)
+(* and Eilenberg-MacLane spaces", subsection "The algebra of a simplicial    *)
+(* group"): valid algebras, shuffle products, the product and the two        *)
+(* actions, the linearity of the Alexander-Whitney map and of the            *)
+(* Eilenberg-Zilber reduction, the algebra C(G), the naturality of the       *)
+(* perturbation lemma and the linearity of the reduction of Brown.           *)
 (* ========================================================================= *)
 
 needs "proof/classifying_sets.ml";;

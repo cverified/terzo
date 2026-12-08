@@ -1,8 +1,9 @@
 (* ========================================================================= *)
-(* The nerve of a cyclic group (blueprint, section "M7", subsection "The    *)
-(* nerve of a cyclic group"): the lists of the nerve, the nerve as a valid  *)
-(* abelian simplicial group, reduced simplicial sets, the reduction of      *)
-(* C(K(Z, 1)) to the chains of the circle, and the space of the nerve.      *)
+(* The nerve of a cyclic group (blueprint, section "Classifying spaces and   *)
+(* Eilenberg-MacLane spaces", subsection "The nerve of a cyclic group"): the *)
+(* lists of the nerve, the nerve as a valid abelian simplicial group,        *)
+(* reduced simplicial sets, the reduction of C(K(Z, 1)) to the chains of the *)
+(* circle, and the space of the nerve.                                       *)
 (* ========================================================================= *)
 
 needs "proof/presentations.ml";;
@@ -196,7 +197,7 @@ let NERVE_MERGE_EL = prove
                  then reduce_modulo m (list_nth l p + list_nth
                    l (p + &1))
                  else list_nth l (p + &1)`,
-  LIST_INDUCT_TAC THEN REWRITE_TAC[nerve_merge] THENL
+  LIST_INDUCT_TAC THEN REWRITE_TAC[nerve_merge; add_int] THENL
    [REWRITE_TAC[list_length; LENGTH] THEN INT_ARITH_TAC; ALL_TAC] THEN
   REPEAT GEN_TAC THEN
   MP_TAC(ISPEC `t:int list` list_CASES) THEN STRIP_TAC THEN

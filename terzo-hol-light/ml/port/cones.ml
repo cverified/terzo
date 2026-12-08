@@ -35,7 +35,9 @@ let cone_combination = new_recursive_definition combination_RECURSION
          Cmbn n (APPEND (MAP (\(c,g). (c,Con0 g)) b)
                         (MAP (\(c,g). (c,Con1 g)) a'))`;;
 
-(* the cone of a chain map phi : A -> B of degree 0.  Kenzo: cone *)
+(* the cone of a chain map phi : A -> B of degree 0.  The differential of
+   a generator that is not a cone generator is the zero combination
+   (OCaml raises Invalid_argument).  Kenzo: cone *)
 let cone = new_definition
   `cone phi =
      let a = map_source phi and b = map_target phi in
@@ -70,8 +72,9 @@ let cone_diagonal_map = new_definition
        cone_combination (apply_map m0 y) (apply_map m1 z))`;;
 
 (* the map between cones given by m0 on the B parts, m1 on the A parts,
-   and phi (of one degree more) from the A parts to the B parts.  Kenzo:
-   cone-3mrph-triangle *)
+   and phi (of one degree more) from the A parts to the B parts.  On a
+   generator that is not a cone generator it is the zero combination
+   (OCaml raises Invalid_argument).  Kenzo: cone-3mrph-triangle *)
 let cone_triangle_map = new_definition
   `cone_triangle_map source target m0 m1 phi =
      let k = map_degree m0 in

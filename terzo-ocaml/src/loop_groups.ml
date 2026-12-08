@@ -133,8 +133,8 @@ let loop_group (x : simplicial_set) : simplicial_group =
       invalid_arg "loop_group: not a loop" in
   let set = simplicial_set ("G" ^ simplicial_set_name x) member (Loop []) face
   in
-  (* the product of words reduces at the junction; by recursion on the
-     length of the first word.  Kenzo: loop-space-grml-sintr *)
+  (* the product of words: the reduced word of the concatenation.
+     Kenzo: loop-space-grml-sintr *)
   let product n a b =
     normalize_loop n (reduce_word (loop_word a @ loop_word b)) in
   let inverse n a =

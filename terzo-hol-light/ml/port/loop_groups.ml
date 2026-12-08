@@ -118,7 +118,9 @@ let word_is_reduced = new_recursive_definition list_RECURSION
    degeneracy index common to all letters.  Faces: d_i on each letter
    for i < n, and the last face as in letter_last_face (on a simplex
    that is not a loop, OCaml raises Invalid_argument; here the simplex
-   itself, as an abstract simplex).  Kenzo: loop-space *)
+   itself, as an abstract simplex).  The product of words is the reduced
+   word of the concatenation (Kenzo: loop-space-grml-sintr).  Kenzo:
+   loop-space *)
 let loop_group = new_definition
   `loop_group x =
      let member = \n s.

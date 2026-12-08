@@ -33,8 +33,8 @@ let valid_simplicial_set = new_recursive_definition
                       (f i n x))`;;
 
 (* ========================================================================= *)
-(* Proofs of the lemmas of proof/simplicial.ml and proof/finite.ml (M2),    *)
-(* each after the helper lemmas it needs.                                    *)
+(* The proofs of the lemmas of proof/simplicial.ml and proof/finite.ml, each *)
+(* after the helper lemmas it needs.                                         *)
 (* ========================================================================= *)
 
 (* insert_index adds one index *)

@@ -1,7 +1,8 @@
 (* ========================================================================= *)
-(* The perturbation lemmas (blueprint, section "M4", subsection "The        *)
-(* perturbation lemmas").  Throughout, a perturbation is called dl, not     *)
-(* delta, which is the constant of the standard simplices.                  *)
+(* The perturbation lemmas (blueprint, section "Reductions, equivalences and *)
+(* the perturbation lemmas", subsection "The perturbation lemmas").          *)
+(* Throughout, a perturbation is called dl, not delta, which is the constant *)
+(* of the standard simplices.                                                *)
 (* ========================================================================= *)
 
 needs "proof/reductions.ml";;

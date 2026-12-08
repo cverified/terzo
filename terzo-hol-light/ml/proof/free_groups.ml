@@ -1,14 +1,13 @@
 (* ========================================================================= *)
-(* The free groups of reduced words (blueprint, section "M8", subsection    *)
-(* "Reduced words"): reduce_word as a stack, the group of the reduced       *)
-(* words, and the homomorphisms of words given on the letters.              *)
-(*                                                                           *)
-(* A word is a list of pairs (x,e) of a letter x (an abstract simplex) and  *)
-(* an integer exponent e.  A stack is the reverse of a reduced word; as     *)
-(* reduced_word does not depend on the direction of the list               *)
-(* (REDUCED_WORD_REVERSE), a stack is a list s with reduced_word s.         *)
-(* push_letter s (x,e) is written s <| (x,e) in the blueprint, and          *)
-(* list_fold_left push_letter s l is s <| l.                                *)
+(* The free groups of reduced words (blueprint, section "Loop spaces",       *)
+(* subsection "Reduced words"): reduce_word as a stack, the group of the     *)
+(* reduced words, and the homomorphisms of words given on the letters.  A    *)
+(* word is a list of pairs (x,e) of a letter x (an abstract simplex) and an  *)
+(* integer exponent e.  A stack is the reverse of a reduced word; as         *)
+(* reduced_word does not depend on the direction of the list                 *)
+(* (REDUCED_WORD_REVERSE), a stack is a list s with reduced_word s.          *)
+(* push_letter s (x,e) is written s <| (x,e) in the blueprint, and           *)
+(* list_fold_left push_letter s l is s <| l.                                 *)
 (* ========================================================================= *)
 
 needs "proof/eilenberg_maclane_spaces.ml";;
@@ -45,7 +44,7 @@ let word_power = new_definition
      if &0 <= e then ITER (num_of_int e) (word_product r) []
      else ITER (num_of_int (--e)) (word_product (word_inverse r)) []`;;
 
-(* running text before Lemma wordhom, bp-m8.tex: phi is
+(* running text before Lemma wordhom: phi is
    multiplicative on the set P of letters, with the values gamma:
    for every letter x of P, gamma x is a reduced word with
    reduce_word (phi (x,e)) = (gamma x)^e for e <> 0 *)
@@ -68,14 +67,14 @@ let word_extend = new_definition
 (* Facts of the running text.                                                *)
 (* ------------------------------------------------------------------------- *)
 
-(* running text before Lemma freegroup, bp-m8.tex: equal_letter is
+(* running text before Lemma freegroup: equal_letter is
    equality *)
 let EQUAL_LETTER = prove
  (`!a b. equal_letter a b <=> a = b`,
   REWRITE_TAC[equal_letter; EQUAL_DATA]);;
 
 (* ========================================================================= *)
-(* Proofs of the lemmas of proof/free_groups.ml, each after its helpers.    *)
+(* The proofs, each after the helper lemmas it needs.                        *)
 (* ========================================================================= *)
 
 (* push_letter by cases, with equal_letter as equality *)
@@ -128,7 +127,7 @@ let REVERSE_EQ_NIL_LIST = prove
  (`!l:A list. REVERSE l = [] <=> l = []`,
   MESON_TAC[LENGTH_REVERSE; LENGTH_EQ_NIL]);;
 
-(* running text before Lemma freegroup, bp-m8.tex: a word is reduced
+(* running text before Lemma freegroup: a word is reduced
    exactly when its reverse is: so a stack, the
    reverse of a reduced word, is a reduced word *)
 let REDUCED_WORD_REVERSE = prove
@@ -145,7 +144,7 @@ let REDUCED_WORD_REVERSE = prove
 (* Lemma "The group of the reduced words".                                   *)
 (* ------------------------------------------------------------------------- *)
 
-(* Lemma freegroup (a), bp-m8.tex: pushing a pair on a stack gives a
+(* Lemma freegroup (a): pushing a pair on a stack gives a
    stack, each of whose pairs is a pair of the old stack or has the
    pushed letter *)
 let PUSH_LETTER_STACK = prove
@@ -192,7 +191,8 @@ let FOLD_PUSH_STACK = prove
 let PUSH_LETTER_NEW = prove
  (`!s x e. ~(e = &0) /\ (s = [] \/ ~(FST (HD s) = x))
            ==> push_letter s (x,e) = CONS (x,e) s`,
-  LIST_INDUCT_TAC THEN REWRITE_TAC[PUSH_LETTER_CLAUSES; NOT_CONS_NIL] THEN
+  LIST_INDUCT_TAC THEN
+  REWRITE_TAC[PUSH_LETTER_CLAUSES; NOT_CONS_NIL] THEN
   STRUCT_CASES_TAC(ISPEC `h:abstract_simplex#int` PAIR_SURJECTIVE) THEN
   REWRITE_TAC[PUSH_LETTER_CLAUSES; HD; FST] THEN MESON_TAC[]);;
 
@@ -211,7 +211,7 @@ let FOLD_PUSH_REDUCED = prove
   ASM_REWRITE_TAC[REDUCED_WORD_CONS; NOT_CONS_NIL; HD; FST] THEN
   ASM_MESON_TAC[]);;
 
-(* Lemma freegroup (a), bp-m8.tex: reduce_word l is reduced, its letters
+(* Lemma freegroup (a): reduce_word l is reduced, its letters
    are letters of l, and it is l when l is reduced *)
 let REDUCE_WORD_REDUCED = prove
  (`!l:(abstract_simplex#int)list.
@@ -229,7 +229,7 @@ let REDUCE_WORD_REDUCED = prove
   ASM_REWRITE_TAC[REDUCED_WORD_CONS; APPEND_NIL; REVERSE_REVERSE] THEN
   DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[REVERSE_REVERSE]);;
 
-(* Lemma freegroup (b), bp-m8.tex: for a stack s, (s <| (x,e)) <|
+(* Lemma freegroup (b): for a stack s, (s <| (x,e)) <|
    (x,f) = s <| (x,e+f) and s <| (x,0) = s *)
 let PUSH_LETTER_ADD = prove
  (`!s x e f.
@@ -237,7 +237,8 @@ let PUSH_LETTER_ADD = prove
       ==> push_letter (push_letter s (x,e)) (x,f) =
           push_letter s (x,e + f) /\
           push_letter s (x,&0) = s`,
-  REPEAT GEN_TAC THEN DISCH_TAC THEN REWRITE_TAC[PUSH_LETTER_CLAUSES] THEN
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[PUSH_LETTER_CLAUSES] THEN
   ASM_CASES_TAC `e = &0` THEN
   ASM_REWRITE_TAC[PUSH_LETTER_CLAUSES; INT_ADD_LID] THEN
   ASM_CASES_TAC `f = &0` THEN
@@ -262,7 +263,8 @@ let PUSH_LETTER_ADD = prove
   ASM_SIMP_TAC[PUSH_LETTER_NEW; PUSH_LETTER_CLAUSES; CONS_11;
     PAIR_EQ] THEN
   REPEAT COND_CASES_TAC THEN
-  ASM_REWRITE_TAC[CONS_11; PAIR_EQ; NOT_CONS_NIL; GSYM NOT_CONS_NIL] THEN
+  ASM_REWRITE_TAC[CONS_11; PAIR_EQ; NOT_CONS_NIL;
+                  GSYM NOT_CONS_NIL] THEN
   ASM_ARITH_TAC);;
 
 (* induction on a list from its end *)
@@ -313,14 +315,15 @@ let FOLD_PUSH_REVERSE_PUSH = prove
 
 (* pushing the reverse of a stack on the empty stack gives the stack *)
 let FOLD_PUSH_REVERSE_STACK = prove
- (`!t. reduced_word t ==> list_fold_left push_letter [] (REVERSE t) = t`,
+ (`!t. reduced_word t
+       ==> list_fold_left push_letter [] (REVERSE t) = t`,
   REPEAT STRIP_TAC THEN
   MP_TAC(SPECL [`REVERSE t:(abstract_simplex#int)list`;
     `[]:(abstract_simplex#int)list`] FOLD_PUSH_REDUCED) THEN
   ASM_REWRITE_TAC[REDUCED_WORD_REVERSE; REDUCED_WORD_CONS; APPEND_NIL;
     REVERSE_REVERSE]);;
 
-(* Lemma freegroup (c), bp-m8.tex: s <| m = s <| reduce_word m for a
+(* Lemma freegroup (c): s <| m = s <| reduce_word m for a
    stack s; so reduce_word (l @ m) is reduce_word (reduce_word l @ m)
    and reduce_word (l @ reduce_word m) *)
 let REDUCE_WORD_APPEND = prove
@@ -358,7 +361,8 @@ let REDUCE_WORD_APPEND = prove
 
 (* ALL over a list of pairs, by the membership of the pairs *)
 let ALL_MEM_PAIRS = prove
- (`!(P:A->B->bool) l. ALL (\(y,e). P y e) l <=> !y e. MEM (y,e) l ==> P y e`,
+ (`!(P:A->B->bool) l.
+     ALL (\(y,e). P y e) l <=> !y e. MEM (y,e) l ==> P y e`,
   REWRITE_TAC[GSYM ALL_MEM; FORALL_PAIR_THM]);;
 
 (* negating the exponents keeps a word reduced, and twice is nothing *)
@@ -412,7 +416,8 @@ let WORD_GROUP_LAWS = prove
     REWRITE_TAC[LIST_FOLD_LEFT_APPEND] THEN
     SUBGOAL_THEN `reduced_word (MAP (\(y,e). (y,negate_int e))
                     (r:(abstract_simplex#int)list))`
-    ASSUME_TAC THENL [ASM_REWRITE_TAC[REDUCED_WORD_MAP_NEG]; ALL_TAC] THEN
+    ASSUME_TAC THENL
+     [ASM_REWRITE_TAC[REDUCED_WORD_MAP_NEG]; ALL_TAC] THEN
     FIRST_ASSUM(fun th ->
       REWRITE_TAC[MATCH_MP FOLD_PUSH_REVERSE_STACK th]) THEN
     SUBGOAL_THEN
@@ -530,7 +535,7 @@ let WORD_POWER_LETTER_ITER = prove
   REWRITE_TAC[INT_ARITH `&n * c + c = (&n + &1) * c`; INT_ENTIRE] THEN
   ASM_REWRITE_TAC[INT_ARITH `~(&n + &1 = &0)`; REVERSE; APPEND]);;
 
-(* Lemma freegroup (d), bp-m8.tex: the reduced words are a group under
+(* Lemma freegroup (d): the reduced words are a group under
    word_product, with the unit [] and the inverse word_inverse;
    [(x,1)]^e = [(x,e)] for e <> 0, the powers are reduced and r^e . r^f
    = r^(e+f); and the reduced words whose letters are in a set P are a
@@ -565,14 +570,17 @@ let REDUCED_WORDS_GROUP = prove
       REWRITE_TAC[word_inverse; list_rev_map; MAP; REVERSE; APPEND;
         negate_int] THEN
       CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN
-      ASM_SIMP_TAC[WORD_POWER_LETTER_ITER; INT_ARITH `~(-- &1 = &0)`] THEN
+      ASM_SIMP_TAC[WORD_POWER_LETTER_ITER;
+                   INT_ARITH `~(-- &1 = &0)`] THEN
       REWRITE_TAC[GSYM INT_OF_NUM_EQ] THEN
       ASM_SIMP_TAC[INT_OF_NUM_OF_INT; INT_ARITH
         `~(&0 <= e) ==> &0 <= --e /\ ~(--e = &0) /\ --e * -- &1 = e`]];
     ALL_TAC] THEN
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  UNDISCH_TAC `ALL (\(y,e:int). P y) (r:(abstract_simplex#int)list)` THEN
-  UNDISCH_TAC `ALL (\(y,e:int). P y) (r':(abstract_simplex#int)list)` THEN
+  UNDISCH_TAC
+   `ALL (\(y,e:int). P y) (r:(abstract_simplex#int)list)` THEN
+  UNDISCH_TAC
+   `ALL (\(y,e:int). P y) (r':(abstract_simplex#int)list)` THEN
   REWRITE_TAC[ALL_MEM_PAIRS; word_product; word_inverse; list_rev_map;
     MEM_REVERSE; MEM_MAP; EXISTS_PAIR_THM; PAIR_EQ] THEN
   REPEAT STRIP_TAC THENL
@@ -660,7 +668,7 @@ let WORD_EXTEND_PUSH = prove
 (* Lemma "Homomorphisms of words".                                           *)
 (* ------------------------------------------------------------------------- *)
 
-(* Lemma wordhom (a), bp-m8.tex: Phi (reduce_word l) = Phi l for a word
+(* Lemma wordhom (a): Phi (reduce_word l) = Phi l for a word
    l with exponents that are not 0, whose letters are in P *)
 let WORD_EXTEND_REDUCE = prove
  (`!P phi gamma l.
@@ -691,10 +699,11 @@ let WORD_EXTEND_REDUCE = prove
   EXISTS_TAC `P:abstract_simplex->bool` THEN
   EXISTS_TAC `gamma:abstract_simplex->(abstract_simplex#int)list` THEN
   ASM_REWRITE_TAC[ALL_MEM_PAIRS] THEN
-  UNDISCH_TAC `ALL (\(y,e:int). P y) (l:(abstract_simplex#int)list)` THEN
+  UNDISCH_TAC
+   `ALL (\(y,e:int). P y) (l:(abstract_simplex#int)list)` THEN
   REWRITE_TAC[ALL_MEM_PAIRS] THEN ASM_MESON_TAC[]);;
 
-(* Lemma wordhom (b), bp-m8.tex: Phi is a homomorphism on the reduced
+(* Lemma wordhom (b): Phi is a homomorphism on the reduced
    words over P, with Phi [(x,1)] = gamma x *)
 let WORD_EXTEND_HOMOMORPHISM = prove
  (`!P phi gamma.
@@ -718,12 +727,14 @@ let WORD_EXTEND_HOMOMORPHISM = prove
       `phi:abstract_simplex#int->(abstract_simplex#int)list`;
       `gamma:abstract_simplex->(abstract_simplex#int)list`;
       `x:abstract_simplex`; `&1`] WORD_EXTEND_LETTER) THEN
-    ASM_REWRITE_TAC[INT_ARITH `~(&1 = &0)`] THEN DISCH_THEN SUBST1_TAC THEN
+    ASM_REWRITE_TAC[INT_ARITH `~(&1 = &0)`] THEN
+    DISCH_THEN SUBST1_TAC THEN
     SUBGOAL_THEN `reduced_word (gamma (x:abstract_simplex):
                     (abstract_simplex#int)list)` ASSUME_TAC THENL
      [ASM_MESON_TAC[word_multiplicative]; ALL_TAC] THEN
-    MP_TAC(SPECL [`gamma (x:abstract_simplex):(abstract_simplex#int)list`;
-      `&0`] WORD_POWER_STEP) THEN
+    MP_TAC(SPECL
+      [`gamma (x:abstract_simplex):(abstract_simplex#int)list`; `&0`]
+      WORD_POWER_STEP) THEN
     ASM_SIMP_TAC[INT_ADD_LID; WORD_GROUP_LAWS]]);;
 
 (* a reduced word (x,e) :: r is [(x,f)] times the rest, with the
@@ -774,7 +785,7 @@ let WORD_IDEMPOTENT = prove
     [SYM th]) THEN
   REWRITE_TAC[GSYM ASSOC] THEN ASM_SIMP_TAC[INV; UNITS]);;
 
-(* Lemma wordhom (c), bp-m8.tex: two maps from the reduced words over P
+(* Lemma wordhom (c): two maps from the reduced words over P
    to the reduced words that preserve the product and agree on the words
    [(x,1)] are equal *)
 let WORD_HOMOMORPHISMS_EQ = prove
@@ -800,7 +811,8 @@ let WORD_HOMOMORPHISMS_EQ = prove
   MP_TAC THENL
    [GEN_TAC THEN STRIP_TAC THEN
     SUBGOAL_THEN `(G:(abstract_simplex#int)list->
-                    (abstract_simplex#int)list) [] = []` ASSUME_TAC THENL
+                    (abstract_simplex#int)list) [] = []`
+    ASSUME_TAC THENL
      [MATCH_MP_TAC WORD_IDEMPOTENT THEN
       ASM_SIMP_TAC[REDUCED_WORD_CONS; ALL] THEN
       FIRST_X_ASSUM(MP_TAC o SPECL [`[]:(abstract_simplex#int)list`;
@@ -832,8 +844,8 @@ let WORD_HOMOMORPHISMS_EQ = prove
   ASM_SIMP_TAC[] THEN REPEAT(DISCH_THEN(CONJUNCTS_THEN ASSUME_TAC)) THEN
   SUBGOAL_THEN
    `!x f. P x /\ (f = &1 \/ f = -- &1)
-          ==> (F1:(abstract_simplex#int)list->(abstract_simplex#int)list)
-                [(x,f)] = F2 [(x,f)]`
+          ==> (F1:(abstract_simplex#int)list->
+               (abstract_simplex#int)list) [(x,f)] = F2 [(x,f)]`
   ASSUME_TAC THENL
    [REPEAT STRIP_TAC THEN ASM_SIMP_TAC[]; ALL_TAC] THEN
   LIST_INDUCT_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
@@ -843,8 +855,9 @@ let WORD_HOMOMORPHISMS_EQ = prove
   SUBGOAL_THEN
    `!n e. num_of_int (abs e) = n /\ reduced_word (CONS (x,e) t) /\
           P x /\ ALL (\(y,e:int). P y) t
-          ==> (F1:(abstract_simplex#int)list->(abstract_simplex#int)list)
-                (CONS (x,e) t) = F2 (CONS (x,e) t)`
+          ==> (F1:(abstract_simplex#int)list->
+               (abstract_simplex#int)list) (CONS (x,e) t) =
+              F2 (CONS (x,e) t)`
   (fun th -> MESON_TAC[th]) THEN
   INDUCT_TAC THEN X_GEN_TAC `e:int` THEN STRIP_TAC THENL
    [UNDISCH_TAC `reduced_word (CONS (x,e) t)` THEN
@@ -886,8 +899,10 @@ let WORD_HOMOMORPHISMS_EQ = prove
     ALL_TAC] THEN
   ASM_SIMP_TAC[] THEN AP_TERM_TAC THEN
   COND_CASES_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[REDUCED_WORD_CONS]) THEN ASM_MESON_TAC[];
+   [RULE_ASSUM_TAC(REWRITE_RULE[REDUCED_WORD_CONS]) THEN
+    ASM_MESON_TAC[];
     FIRST_X_ASSUM MATCH_MP_TAC THEN
     ASM_REWRITE_TAC[NUM_OF_INT_OF_NUM] THEN
-    UNDISCH_TAC `reduced_word (if n = 0 then t else CONS (x,e - f) t)` THEN
+    UNDISCH_TAC
+     `reduced_word (if n = 0 then t else CONS (x,e - f) t)` THEN
     ASM_REWRITE_TAC[]]);;

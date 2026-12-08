@@ -1,5 +1,5 @@
-\section{M5: Cartesian products and the Eilenberg-Zilber reduction}
-\label{sec:m5}
+\section{Cartesian products and the Eilenberg-Zilber reduction}
+\label{sec:products}
 
 Port: \oc{cartesian_products.ml}, and the functions on monotone maps that
 it uses from \oc{simplicial_sets.ml} (\oc{compose_monotone},
@@ -40,8 +40,9 @@ identities of lists. The price is a lemma that monotone maps act on the
 abstract simplices of a valid simplicial set (Lemma~\ref{lem:action}),
 which ACL2 needed too, as the soundness of its canonical forms.
 
-Terzo was changed for this milestone (rule~8 of the plan; the timings are
-in \texttt{../CLAUDE.md}, ``The Eilenberg-Zilber maps by operators''): the
+Terzo was changed for this proof (rule~8 of section~2 of
+\file{terzo-hol-light/README.md}; the timings are in
+\file{../CLAUDE.md}, ``The Eilenberg-Zilber maps by operators''): the
 shuffle map is now given by the recursion
 \[
 \mathrm{EML}_{p,q} = (1, s_0)\,\mathrm{EML}_{p-1,q}' +
@@ -66,11 +67,11 @@ are clear. For an abstract simplex \(a\) and a monotone map~\(\mu\),
 on the right: \((a,b)\cdot\theta\) first, then the next operator.
 
 The theory is in three files: \hol{proof/monotone.ml}
-(Sections~\ref{sec:m5mono} to~\ref{sec:m5prod}), \hol{proof/operators.ml}
-(Sections~\ref{sec:m5op} to~\ref{sec:m5shapes}) and
-\hol{proof/cartesian_products.ml} (Section~\ref{sec:m5ez}).
+(Sections~\ref{sec:monotone} to~\ref{sec:product}), \hol{proof/operators.ml}
+(Sections~\ref{sec:operators} to~\ref{sec:shapes}) and
+\hol{proof/cartesian_products.ml} (Section~\ref{sec:ez}).
 
-\subsection{Monotone maps as lists}\label{sec:m5mono}
+\subsection{Monotone maps as lists}\label{sec:monotone}
 
 \begin{definition}[Monotone maps]\label{def:monotone}
 \hol{monotone_list n mu}: \(\mu\) is a nonempty list of integers in
@@ -146,8 +147,8 @@ composites need.
   \oc{compose_degeneracies C (Dgop [])} is \(C\) for \(C\) valid in
   dimension~\(m\).
 \item Let \(K\) be valid in dimension \(n\ge1\) and \(0\le i\le n\). If
-  \(\text{\oc{face_of_degeneracy i K}}=(K',\text{\oc{NONE}})\), then
-  \(\pi_K\circ\delta^i=\pi_{K'}\); if it is \((K',\text{\oc{SOME i'}})\),
+  \(\text{\oc{face_of_degeneracy i K}}=(K',\text{\oc{None}})\), then
+  \(\pi_K\circ\delta^i=\pi_{K'}\); if it is \((K',\text{\oc{Some i'}})\),
   then \(0\le i'\le n-\abs K\), \(n-\abs K\ge1\) and
   \(\pi_K\circ\delta^i=\delta^{i'}\circ\pi_{K'}\). In both cases \(K'\) is
   valid in dimension \(n-1\).
@@ -162,7 +163,7 @@ composites need.
 \begin{pf}{}
 (a) to (f) element by element: a list is determined by its length and
 its elements, and the composites, derivatives, faces and lowerings are
-given element by element (\oc{list_nth}). (g) \(\pi_K\) steps from \(t\) to
+given element by element (\hol{list_nth}). (g) \(\pi_K\) steps from \(t\) to
 \(t+1\) by \([t\notin K]\). For a surjection, \oc{monotone_repeats} lists
 its repeats in decreasing order, so \(K\) is valid in dimension~\(m\), and
 \(\pi_K\) is a monotone surjection onto \([m-\abs K]\) with the repeats
@@ -199,7 +200,7 @@ determined by \(\pi_K=\pi_{R_1}\circ\pi_C\), because \(\pi_C\) is
 surjective, and \(R_1\) by~(g).
 \end{pf}
 
-\subsection{Monotone maps act on abstract simplices}\label{sec:m5act}
+\subsection{Monotone maps act on abstract simplices}\label{sec:action}
 
 \begin{definition}[The action]\label{def:action}
 For a simplicial set \(X\), \hol{simplex_action X n x mu} (for a
@@ -285,9 +286,9 @@ and \((x\cdot\mu)\cdot\nu = (d_vx\cdot\mu_1)\cdot\nu = d_vx\cdot(\mu_1\circ\nu)
 non-degenerate part of \(d_vx\), whose dimension is below~\(n\), and~(C).
 
 (F): let \(a=\text{\oc{Absm L y}}\). If \oc{face_of_degeneracy i L} is
-\((L',\text{\oc{NONE}})\), then \(\pi_L\circ\delta^i=\pi_{L'}\) and
+\((L',\text{\oc{None}})\), then \(\pi_L\circ\delta^i=\pi_{L'}\) and
 \(a\cdot\delta^i = \text{\oc{Absm L' y}}\), which is \oc{abstract_face}
-(Lemma~\ref{lem:monotone}(i), (g)). If it is \((L',\text{\oc{SOME i'}})\),
+(Lemma~\ref{lem:monotone}(i), (g)). If it is \((L',\text{\oc{Some i'}})\),
 then \(a\cdot\delta^i=y\cdot(\delta^{i'}\circ\pi_{L'}) =
 (\text{\oc{face X i' (n - |L|) y}})\cdot\pi_{L'}\) by (C); with
 \(\text{\oc{face X i' (n - |L|) y}}=\text{\oc{Absm e z}}\) this is
@@ -316,7 +317,7 @@ Both sides are \(a\cdot(\delta^j\circ\delta^i)=a\cdot(\delta^i\circ
 \delta^{j-1})\), by (c), (b) and Lemma~\ref{lem:monotone}(c).
 \end{pf}
 
-\subsection{The product of two simplicial sets}\label{sec:m5prod}
+\subsection{The product of two simplicial sets}\label{sec:product}
 
 \begin{lemma}[Product simplices]\label{lem:prodsimplex}
 Let \(X\), \(Y\) be valid and \(u\), \(v\) abstract members of \(X\) and
@@ -359,12 +360,12 @@ uniqueness in
 Lemma~\ref{lem:monotone}(j). (d) is (c) with \(J=[t]\). (e) The membership
 by (b). For the face, write the left side with (b) as \oc{abstract_face}
 of \oc{Absm C (Crpr u' v')}. If \oc{face_of_degeneracy i C} is
-\((C',\text{\oc{NONE}})\), it is \oc{Absm C' (Crpr u' v')}; and \(d_iu =
+\((C',\text{\oc{None}})\), it is \oc{Absm C' (Crpr u' v')}; and \(d_iu =
 u'\cdot(\pi_C\circ\delta^i) = u'\cdot\pi_{C'} = \text{\oc{degenerate C'
 u'}}\) by Lemma~\ref{lem:action}(b), (c) and
 Lemma~\ref{lem:monotone}(i), likewise for \(v\), so the right side is the
 same by (c), (a) and the right identity of Lemma~\ref{lem:monotone}(h).
-If it is \((C',\text{\oc{SOME i'}})\), the left side
+If it is \((C',\text{\oc{Some i'}})\), the left side
 is \oc{degenerate C'} of the face \(i'\) of \oc{Crpr u' v'} in the
 product, which is \oc{product_simplex} \((d_{i'}u')\,(d_{i'}v')\) by the
 definition of \oc{product_set}; and \(d_iu = u'\cdot(\delta^{i'}\circ
@@ -390,7 +391,7 @@ of the faces \(d_id_j=d_{j-1}d_i\) of \(u\) and of \(v\)
 (Corollary~\ref{cor:simpid}).
 \end{pf}
 
-\subsection{Bivariate operators}\label{sec:m5op}
+\subsection{Bivariate operators}\label{sec:operators}
 
 \begin{definition}[Operators]\label{def:operator}
 An \emph{operator} is a frag of pairs of lists of integers, of type
@@ -460,7 +461,7 @@ needs the values of \(\varphi_1\) below \(\abs\alpha\); the lengths of
 \end{pf}
 
 \subsection{The operators of the Eilenberg-Zilber reduction}
-\label{sec:m5ops}
+\label{sec:ezoperators}
 
 \begin{definition}[The operators]\label{def:ezops}
 \begin{itemize}
@@ -676,7 +677,7 @@ Lemma~\ref{lem:calculus}(d). The last formula on the lists:
 \(0,\dots,k-1,k+p,\dots,n+1\).
 \end{pf}
 
-\subsection{The shapes of the terms}\label{sec:m5shapes}
+\subsection{The shapes of the terms}\label{sec:shapes}
 
 \begin{definition}[Shih terms]\label{def:shihterm}
 A pair \((\alpha,\beta)\) of monotone lists \([n+1]\to[n]\) is a
@@ -818,7 +819,7 @@ surjection), so \(\sigma^j\circ\mu\) repeats at \(t\), and \(\nu\)
 repeats at \(t\) (shuffle pair). (g) Lemma~\ref{lem:monotone}(d).
 \end{pf}
 
-\subsection{The Eilenberg-Zilber reduction}\label{sec:m5ez}
+\subsection{The Eilenberg-Zilber reduction}\label{sec:ez}
 
 \begin{definition}[Evaluation]\label{def:evaluate}
 For valid \(X\), \(Y\), abstract simplices \(u\), \(v\):

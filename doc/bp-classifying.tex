@@ -1,18 +1,19 @@
-\section{M7: classifying spaces and Eilenberg-MacLane spaces}
-\label{sec:m7}
+\section{Classifying spaces and Eilenberg-MacLane spaces}
+\label{sec:classifying}
 
 Port: \oc{algebras.ml}, \oc{bar.ml}, \oc{classifying_spaces.ml} and
 \oc{eilenberg_maclane_spaces.ml}. The goals, with \hol{F} for
 \hol{group_simplicial_set g}:
 \begin{holtext}
 VALID_NERVE_GROUP
-  !m. &0 <= m ==> valid_abelian_simplicial_group (nerve_group m)
+  !m. &0 <= m ==> valid_abelian_simplicial_group (nerve_group m) /\ ...
 VALID_CLASSIFYING_SET
   !g. valid_simplicial_group g
-      ==> valid_simplicial_set (classifying_simplicial_set g)
+      ==> valid_simplicial_set (classifying_simplicial_set g) /\ ...
 VALID_CLASSIFYING_GROUP
   !g. valid_abelian_simplicial_group (Sab g)
-      ==> valid_abelian_simplicial_group (classifying_group (Sab g))
+      ==> valid_abelian_simplicial_group (classifying_group (Sab g)) /\
+          ...
 IS_SPACE_CLASSIFYING_SPACE
   !g sg. valid_simplicial_group g /\ is_space sg /\
          space_simplicial_set sg = F /\
@@ -27,7 +28,12 @@ IS_SPACE_EILENBERG_MACLANE_SPACE
         ==> is_space (eilenberg_maclane_space m n)
 \end{holtext}
 (Theorems \ref{thm:nerve}, \ref{thm:wbar}, \ref{thm:wbargroup},
-\ref{thm:classifying} and~\ref{thm:em}.) On the way: the reduction of
+\ref{thm:classifying} and~\ref{thm:em}; the dots are the other parts of
+Theorems \ref{thm:nerve}, \ref{thm:wbar} and~\ref{thm:wbargroup}: that
+the simplicial sets are reduced, the faces of \oc{nerve_simplex} and of
+\oc{normalize_gbar}, that \(\bar WG\) has no 1-simplices when \(G\) is
+reduced, and that the simplicial set of \oc{classifying_group (Sab g)}
+is \oc{classifying_simplicial_set g}.) On the way: the reduction of
 \(C(K(\Z,1))\) to the chains of the circle (Theorem~\ref{thm:circle}),
 the universal twisting (Theorem~\ref{thm:universal}), the algebra of a
 simplicial group (Theorem~\ref{thm:groupalgebra}), the bar construction
@@ -52,7 +58,7 @@ equivalence of~\(G\), perturbed by the horizontal differential
 (Theorem~\ref{thm:otherpl}(d)), and the two are composed
 (Theorem~\ref{thm:bicones}).
 
-Three things have to be proved that the literature leaves to the reader.
+Three things are proved here that the literature leaves to the reader.
 \begin{itemize}
 \item \emph{That \(\bar WG\) is a simplicial set}, with Terzo's
   normalized representation of its simplices. Here a general lemma
@@ -110,8 +116,8 @@ space_top s = equivalence_top (efhm_equivalence (space_efhm s))
   tower of the Eilenberg-MacLane spaces goes up by induction.
 \end{itemize}
 
-The lemmas of Sections \ref{sec:m7wbar}, \ref{sec:m7algebra}
-and~\ref{sec:m7space} were checked by computer before they were proved:
+The lemmas of Sections \ref{sec:wbar}, \ref{sec:groupalgebra}
+and~\ref{sec:classifyingspace} were also checked by computer:
 the lists of \(\bar WG\) (Lemmas \ref{lem:gbarlists},
 \ref{lem:normalize} and~\ref{lem:gbarcons}, Theorem~\ref{thm:universal})
 for the loop group of the sphere \(S^2\), which is not abelian, in
@@ -125,14 +131,22 @@ Theorem~\ref{thm:classifying} for \(K(\Z,2)\) and \(K(\Z,3)\) on all
 generators of low degree; and that the differential of the top complexes
 vanishes in degree~1.
 
-\paragraph{No change of Terzo's functions.} The formalization may not
-make Terzo slower (\texttt{../CLAUDE.md}), and for this milestone no
-function was changed, with two exceptions that were measured: the
-product of \oc{simplicial_group_algebra} sums over the terms of
+\paragraph{Changes of Terzo's functions.} The formalization may not
+make Terzo slower (\file{../CLAUDE.md}), and for these four files
+only four changes were made, each measured. The product of
+\oc{simplicial_group_algebra} sums over the terms of
 \oc{shuffle_operator}, as \oc{eilenberg_maclane} does (the tables hold
-the degeneracies of the terms, \oc{operator_degeneracies}), and the
-local recursive functions of the four files are top-level functions
-(rule~7 of the plan):
+the degeneracies of the terms, \oc{operator_degeneracies}).
+\oc{nerve_lists m n} ends for \(n\le0\) instead of only for \(n=0\)
+(rule~8 of section~2 of \file{terzo-hol-light/README.md}), so that
+its recursion ends for every~\(n\): \(H_{0..11}(K(\Z/2,4))\) took
+7.87, 7.68 and 7.68~s before and 7.81, 7.76 and 7.72~s after.
+\oc{nerve_merge} adds with the checked addition, \oc{reduce_modulo m
+(add_int a b)}, as the product of \oc{nerve_group} already did; this
+corrects an addition that could overflow silently, and it is not slower:
+\(H_{0..11}(K(\Z/2,4))\) took 8.29, 8.27 and 8.34~s against 8.68, 8.36
+and 8.47~s before. And the formerly local recursive functions of the
+four files are top-level functions, in the OCaml text too (rule~7):
 \begin{itemize}
 \item in \oc{bar.ml}, the recursions on a word of the two
   differentials and of the homotopy:
@@ -147,28 +161,27 @@ local recursive functions of the four files are top-level functions
 In particular \oc{normalize_gbar} is proved as it is, a loop with three
 accumulators.
 
-\paragraph{Notation.} That of Sections \ref{sec:m5} and~\ref{sec:m6}.
-\(G\) is a valid simplicial group with simplicial set~\(F\), and \(A\)
-is the complex \oc{chains F}; \(W\) is \oc{classifying_simplicial_set
-G}. For an abstract simplex \(a\), \(d_ia\) and \(s_ja\) are
-\oc{abstract_face} and \oc{degenerate_once}, in the simplicial set that
-\(a\) belongs to, and \(\deg a\) is the list of the indices of its
-degeneracy. Lists are written with their head on the left. For a
-generator \(x\) of degree \(d\) of a complex, \(\abs x=d\), and
+\paragraph{Notation.} That of Sections \ref{sec:products}
+and~\ref{sec:fibrations}. \(G\) is a valid simplicial group with simplicial
+set~\(F\), and \(A\) is the complex \oc{chains F}; \(W\) is
+\oc{classifying_simplicial_set G}. For an abstract simplex \(a\), \(d_ia\) and
+\(s_ja\) are \oc{abstract_face} and \oc{degenerate_once}, in the simplicial set
+that \(a\) belongs to, and \(\deg a\) is the list of the indices of its
+degeneracy. Lists are written with their head on the left. For a generator
+\(x\) of degree \(d\) of a complex, \(\abs x=d\), and
 \(\epsilon_x=(-1)^{d+1}\). A tensor \(u\otimes v\) of chains is
-\hol{tensor_frag} (Definition~\ref{def:tensor}), with the degrees left
-out.
+\hol{tensor_frag} (Definition~\ref{def:tensor}), with the degrees left out.
 
 The theory is in seven files: \hol{proof/presentations.ml}
-(Section~\ref{sec:m7present}), \hol{proof/nerves.ml}
-(Section~\ref{sec:m7nerve}), \hol{proof/classifying_sets.ml}
-(Section~\ref{sec:m7wbar}), \hol{proof/algebras.ml}
-(Section~\ref{sec:m7algebra}), \hol{proof/bar.ml}
-(Section~\ref{sec:m7bar}), \hol{proof/classifying_spaces.ml}
-(Sections \ref{sec:m7contraction} and~\ref{sec:m7space}) and
-\hol{proof/eilenberg_maclane_spaces.ml} (Section~\ref{sec:m7em}).
+(Section~\ref{sec:presented}), \hol{proof/nerves.ml}
+(Section~\ref{sec:nerve}), \hol{proof/classifying_sets.ml}
+(Section~\ref{sec:wbar}), \hol{proof/algebras.ml}
+(Section~\ref{sec:groupalgebra}), \hol{proof/bar.ml}
+(Section~\ref{sec:bar}), \hol{proof/classifying_spaces.ml}
+(Sections \ref{sec:barcontraction} and~\ref{sec:classifyingspace}) and
+\hol{proof/eilenberg_maclane_spaces.ml} (Section~\ref{sec:em}).
 
-\subsection{Simplicial sets presented by lists}\label{sec:m7present}
+\subsection{Simplicial sets presented by lists}\label{sec:presented}
 
 The simplicial identities of Corollary~\ref{cor:simpid} are those of the
 faces. The others follow in the same way, and the first of them holds
@@ -332,7 +345,7 @@ and \(D_iUa=U(N(D_iUa))=U(d_i(N(Ua)))=U(d_ia)\). For the degeneracies in
 the same way, with~(6).
 \end{pf}
 
-\subsection{The nerve of a cyclic group}\label{sec:m7nerve}
+\subsection{The nerve of a cyclic group}\label{sec:nerve}
 
 Let \(m\ge0\), and let \(\pi\) be the cyclic group of the integers
 modulo~\(m\): all integers for \(m=0\), and the integers of \([0,m)\)
@@ -524,7 +537,7 @@ is a space (Theorem~\ref{thm:space}), and its top is \oc{chains K}.
 \hol{degree_one_cycles (chains K)} (Lemma~\ref{lem:reduced}).
 \end{pf}
 
-\subsection{The classifying space}\label{sec:m7wbar}
+\subsection{The classifying space}\label{sec:wbar}
 
 \begin{definition}[Lists of \(\bar WG\)]\label{def:gbarlists}
 \hol{gbar_lists G n l}: \(l\) is a list \([g_{n-1};\dots;g_0]\) of \(n\)
@@ -836,7 +849,7 @@ Lemma~\ref{lem:normalize}(e). (c) By \eqref{eq:gbarpos} and
 Lemma~\ref{lem:normalize}(a).
 \end{pf}
 
-\subsection{The algebra of a simplicial group}\label{sec:m7algebra}
+\subsection{The algebra of a simplicial group}\label{sec:groupalgebra}
 
 \begin{definition}[Valid algebras]\label{def:validalgebra}
 The comment of \oc{algebra}, made precise, with \hol{C p} for
@@ -911,7 +924,7 @@ In the rest of this section \(B\) is a valid simplicial set,
 \(t=\text{\oc{Twist B G tau}}\) a valid twisting operator, \(P\) is
 \oc{product_set B F}, \(T\) is \oc{twisted_product t}, and \(M\) is the
 complex \oc{tensor_product (chains B) (chains F)} (\hol{cbf} in
-Section~\ref{sec:m6}). \((f,g,h)\) are the maps of \oc{eilenberg_zilber
+Section~\ref{sec:fibrations}). \((f,g,h)\) are the maps of \oc{eilenberg_zilber
 B F (chains P) M}, and \(\delta_\tau\) is \oc{twisting_perturbation t
 (chains P)}. The twisting operator is only used in the claims about
 \(T\) and \(\delta_\tau\) (Lemma~\ref{lem:actions}(c)) and in
@@ -1276,7 +1289,7 @@ of \(r\) are those of Theorem~\ref{thm:bpl} on the carriers (the proof of
 Theorem~\ref{thm:brown}).
 \end{pf}
 
-\subsection{The bar construction}\label{sec:m7bar}
+\subsection{The bar construction}\label{sec:bar}
 
 A generator of the vertical bar complex of a complex \(a\) is a word
 \oc{Abar [Deg d1 a1; ...; Deg dk ak]}, written \([a_1|\dots|a_k]\), of
@@ -1452,13 +1465,13 @@ The top of \oc{pe} is the top of \oc{ve} or a perturbed complex of it
 \end{pf}
 
 \subsection{The contraction of the total space}
-\label{sec:m7contraction}
+\label{sec:barcontraction}
 
 From here on \(G\) is a valid simplicial group whose simplicial set
 \(F\) is \emph{reduced}; \(B\) is \(W\), \(t\) is the universal
 twisting, which is valid and trivial on 1-simplices
 (Theorem~\ref{thm:universal}), and \(P\), \(T\), \(M\), \(\rho\), \(R\)
-are as in Section~\ref{sec:m7algebra}. \((r,\text{\oc{Pert dl
+are as in Section~\ref{sec:groupalgebra}. \((r,\text{\oc{Pert dl
 left_degree_bound}})\) is \oc{twisted_eilenberg_zilber t M}, with the
 maps \((f',g',h')\) from \oc{chains T} to \(M_t=\text{\oc{perturbed_complex
 M dl}}\) (Theorem~\ref{thm:brown}; \(M\), \(M_t\) and \(r\) are
@@ -1575,9 +1588,9 @@ g'\) is
 \end{pf}
 
 \subsection{The effective homology of the classifying space}
-\label{sec:m7space}
+\label{sec:classifyingspace}
 
-With the notation of Section~\ref{sec:m7contraction}: \oc{alg} is
+With the notation of Section~\ref{sec:barcontraction}: \oc{alg} is
 \oc{simplicial_group_algebra G A}, a valid algebra
 (Theorem~\ref{thm:groupalgebra}), and \(\mathrm{Bar}\) is \oc{bar alg},
 a valid complex (Theorem~\ref{thm:bar}, Lemma~\ref{lem:lowdegrees}) with
@@ -1826,7 +1839,7 @@ generators of degree~1:
 \end{itemize}
 \end{pf}
 
-\subsection{Eilenberg-MacLane spaces}\label{sec:m7em}
+\subsection{Eilenberg-MacLane spaces}\label{sec:em}
 
 \begin{theorem}[\hol{IS_SPACE_EILENBERG_MACLANE_SPACE}]\label{thm:em}
 Let \(m\ge0\) and \(n\ge1\). Then \oc{eilenberg_maclane_tower m n} is a
@@ -1870,15 +1883,20 @@ With Theorem~\ref{thm:space}, the groups that
 homology groups of the normalized chain complex of the simplicial set
 \(\bar W^{n-1}\) of the nerve of \(\Z\) or \(\Z/m\). That this
 simplicial set is a \(K(\pi,n)\) is not part of the port
-(\texttt{../CLAUDE.md}).
+(\file{../CLAUDE.md}).
 
 \paragraph{Tests.} As for the total space of a fibration
-(Section~\ref{sec:m6}), \oc{classifying_space} is not evaluated in the
-logic. \hol{tests/run.ml} compares with OCaml: the faces, products and
-inverses of \oc{nerve_group} for \(m=0\), 2 and~3; \oc{circle_reduction}
-on the generators of low degree; \oc{normalize_gbar}, \oc{gbar_list} and
-the faces of the classifying set of the nerve of \(\Z/2\) in dimensions
-up to~3; the product of \oc{simplicial_group_algebra} on pairs of
-generators; the differentials, \oc{bar_words} and the bar of a reduction
-on words of at most three letters; and \oc{universal_contraction} and
-\oc{bar_twisting_perturbation} on generators of low degree.
+(Section~\ref{sec:fibrations}), \oc{classifying_space} is not evaluated in the
+logic. \hol{tests/run.ml} compares with OCaml: the faces of
+\oc{nerve_group} for \(m=0\) and~3, and its product and inverse for
+\(m=3\); \oc{nerve_lists 3 2}; the maps \(f\) and \(h\) of
+\oc{circle_reduction} on generators of degree 1 and~2;
+\oc{normalize_gbar} and \oc{gbar_list} for the nerve of \(\Z/2\) in
+dimension~3; two faces and the membership of a 3-simplex of the
+classifying set of the nerve of \(\Z/3\); the product of
+\oc{simplicial_group_algebra} of the nerve of \(\Z/3\) on a pair of
+generators of degree~1; the differential of the bar construction and the
+bar of the map \(f\) of \oc{circle_reduction} on words of two letters,
+and \oc{bar_words}; and \oc{universal_contraction} (for the nerve of
+\(\Z/2\)) and \oc{bar_twisting_perturbation} (for the nerve of \(\Z/3\))
+on one generator each.

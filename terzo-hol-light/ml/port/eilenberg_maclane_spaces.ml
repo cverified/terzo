@@ -71,7 +71,7 @@ let nerve_merge = new_recursive_definition list_RECURSION
    (nerve_merge m i j (CONS a l') =
       match l' with
         CONS b l'' ->
-          if j = i - &1 then CONS (reduce_modulo m (a + b)) l''
+          if j = i - &1 then CONS (reduce_modulo m (add_int a b)) l''
           else CONS a (nerve_merge m i (j + &1) l')
       | [] -> CONS a (nerve_merge m i (j + &1) l'))`;;
 
@@ -125,7 +125,8 @@ let circle_reduction = new_definition
      let g =
        map_on_generators circle ckz (&0) (\n x.
          if n = &0 then generator_combination (&0) (Gmsm (Nerve []))
-         else if n = &1 then generator_combination (&1) (Gmsm (Nerve [&1]))
+         else if n = &1 then
+           generator_combination (&1) (Gmsm (Nerve [&1]))
          else zero_combination n) in
      let h =
        map_on_generators ckz ckz (&1) (\n x.
@@ -194,7 +195,8 @@ let eilenberg_maclane_tower = measured_definition
        let tower = eilenberg_maclane_tower m (n - &1) in
        match list_nth tower (n - &2) with
          (Sab g,s) ->
-           APPEND tower [(classifying_group (Sab g),classifying_space g s)]`;;
+           APPEND tower
+             [(classifying_group (Sab g),classifying_space g s)]`;;
 
 (* the space K(Z/m, n) with its group *)
 let eilenberg_maclane_group_space = new_definition
@@ -203,4 +205,5 @@ let eilenberg_maclane_group_space = new_definition
 
 (* the space K(Z/m, n) (K(Z, n) for m = 0) *)
 let eilenberg_maclane_space = new_definition
-  `eilenberg_maclane_space m n = SND (eilenberg_maclane_group_space m n)`;;
+  `eilenberg_maclane_space m n =
+   SND (eilenberg_maclane_group_space m n)`;;

@@ -1,7 +1,8 @@
 (* ========================================================================= *)
-(* Bivariate operators, the operators of the Eilenberg-Zilber reduction and *)
-(* their identities (blueprint, section "M5", subsections "Bivariate        *)
-(* operators" to "The shapes of the terms").                                 *)
+(* Bivariate operators, the operators of the Eilenberg-Zilber reduction and  *)
+(* their identities (blueprint, section "Cartesian products and the          *)
+(* Eilenberg-Zilber reduction", subsections "Bivariate operators" to "The    *)
+(* shapes of the terms").                                                    *)
 (* ========================================================================= *)
 
 needs "proof/monotone.ml";;

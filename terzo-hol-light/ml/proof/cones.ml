@@ -1,5 +1,6 @@
 (* ========================================================================= *)
-(* Cones (blueprint, section "M4", subsection "Cones").                     *)
+(* Cones (blueprint, section "Reductions, equivalences and the perturbation  *)
+(* lemmas", subsection "Cones").                                             *)
 (* ========================================================================= *)
 
 needs "proof/reductions.ml";;

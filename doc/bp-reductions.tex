@@ -1,19 +1,19 @@
-\section{M4: reductions, equivalences and the perturbation lemmas}
-\label{sec:m4}
+\section{Reductions, equivalences and the perturbation lemmas}
+\label{sec:reductions}
 
-Port: the rest of \texttt{reductions.ml}, then \texttt{cones.ml},
-\texttt{bicones.ml} and \oc{tensor_products.ml}; the theory only needs
-\texttt{Library/grouptheory.ml}. Throughout, \(F_n\) is
+Port: the rest of \file{reductions.ml}, then \file{cones.ml},
+\file{bicones.ml} and \oc{tensor_products.ml}; the theory only needs
+\file{Library/grouptheory.ml}. Throughout, \(F_n\) is
 \hol{map_frag f n} for a map called \(f\), and likewise \(G\), \(H\),
 \(\Delta\); \(d\) is the differential of \hol{complex_of} of the complex
 in question. Identities between such maps are meant on the carrier of the
 group of the right degree; by linearity it suffices to check them on the
 generators (\hol{frag_of x} for a member~\(x\)).
 
-After M2, \hol{delta} is a constant (the space \(\Delta^k\) of
-\oc{finite_simplicial_sets.ml}), so in the statements and proofs of M4
-a perturbation is not called \hol{delta}: they write \hol{dl} (and
-\hol{dl'}), and \oc{reductions.ml}, which is loaded before
+\hol{delta} is a constant (the space \(\Delta^k\) of
+\oc{finite_simplicial_sets.ml}), so in the statements and proofs of this
+section a perturbation is not called \hol{delta}: they write \hol{dl}
+(and \hol{dl'}), and \oc{reductions.ml}, which is loaded before
 \oc{finite_simplicial_sets.ml}, keeps the OCaml variable names.
 
 \subsection{Reductions and equivalences}
@@ -28,7 +28,7 @@ degree 1 with source and target \(c\); and
 \[
 FG = 1,\qquad dH + Hd = 1 - GF,\qquad FH = 0,\qquad HG = 0,\qquad HH = 0.
 \]
-(In \texttt{proof/reductions.ml}: \hol{map_source f = c}, \dots{} as
+(In \file{proof/reductions.ml}: \hol{map_source f = c}, \dots{} as
 equations, and the five identities between \hol{map_frag}s on the
 carriers of the groups of \hol{complex_of c} and \hol{complex_of d},
 with the degrees written out.) Then
@@ -99,16 +99,22 @@ carriers. Validity of the replacing map is a hypothesis.
 \begin{theorem}[\hol{TERZO_SPACE_HOMOLOGY}]\label{thm:space}
 \leavevmode
 \begin{holtext}
-!q n. valid_efhm q
-      ==> group_of (efhm_homology q n) isomorphic_group
-          complex_homology (complex_of (efhm_complex q)) n
 !X n. is_space X
       ==> group_of (space_homology X n) isomorphic_group
           simplicial_homology (space_simplicial_set X) n
 \end{holtext}
+It follows from \hol{TERZO_EFHM_HOMOLOGY}:
+\begin{holtext}
+!q n. valid_efhm q
+      ==> group_of (efhm_homology q n) isomorphic_group
+          complex_homology (complex_of (efhm_complex q)) n
+\end{holtext}
 And \hol{is_space (effective_space x b)} under the hypotheses of
-Theorem~\ref{thm:effspace}; so \oc{sphere n}, \oc{moore m n}, \oc{delta
-k} (for \(k\ge0\)) and \oc{complex_space fs} are spaces.
+Theorem~\ref{thm:effspace} (\hol{IS_SPACE_EFFECTIVE_SPACE}); so
+\oc{sphere n}, \oc{moore m n}, \oc{delta k} (for \(k\ge0\)) and
+\oc{complex_space fs} are spaces (\hol{IS_SPACE_SPHERE},
+\hol{IS_SPACE_MOORE}, \hol{IS_SPACE_DELTA} and
+\hol{IS_SPACE_COMPLEX_SPACE}).
 \end{theorem}
 \begin{pf}{\ref{thm:complex}, \ref{lem:redhom}, \ref{thm:chains},
 \ref{lem:triv}}
@@ -132,7 +138,7 @@ and
 \]
 This is the comment of \oc{perturbation}, with ``the series has at most
 \oc{bound n x} nonzero terms'' made precise (the power is \hol{ITER} of
-\texttt{Library/iter.ml}). Write \(U = H\Delta\) (of degree 0 on \(C\)).
+\file{Library/iter.ml}). Write \(U = H\Delta\) (of degree 0 on \(C\)).
 In HOL Light the map \(\sigma\) that \oc{basic_perturbation_lemma} builds
 is \hol{perturbation_sigma c h dl b}, and the partial sums
 \(\sum_{i<k}(-U)^ix\) are \hol{perturbation_series U k x}.
@@ -237,9 +243,11 @@ Let \(r = \text{\oc{Rdct c d f g h}}\) be a valid reduction.
 \item (Easy.) If \(\delta\) is a valid map of degree \(-1\) on \(d\) with
   \oc{perturbed_complex d delta} valid, then
   \oc{easy_perturbation_lemma r (Pert delta b) tb} gives a valid reduction
-  from \((c, d+G\Delta F)\) to \((d,d+\Delta)\), with the same \(f\),
-  \(g\), \(h\), and the perturbation \(G\Delta F\) of the top. No bound
-  is needed.
+  from \((c, d+G\Delta F)\) to \((d,d+\Delta)\), whose maps have the
+  same \hol{map_frag} as \(f\), \(g\), \(h\) (the maps themselves are
+  rebuilt with the new complexes), and the perturbation \(G\Delta F\) of
+  the top (a valid map of degree \(-1\) whose \hol{map_frag} is
+  \(G\Delta F\)). No bound is needed.
 \item (Special.) If \(p\) is a valid perturbation for \(r\) with \(\Delta
   G = 0\), \oc{special_perturbation_lemma r p new_c} is a valid reduction
   from \(new_c\) (with the membership of \(c\) and the differential
@@ -248,9 +256,10 @@ Let \(r = \text{\oc{Rdct c d f g h}}\) be a valid reduction.
   when \(F\Delta = 0\).
 \item (Equivalences.) For a valid equivalence \(e\), a valid map \(\delta\)
   of degree \(-1\) on its left bottom with a valid perturbed complex, and a
-  bound \(tb\) on the top with \((H_rG_l\Delta F_l)^{tb(x)}x = 0\) for
-  every generator \(x\) (the bound condition of a valid perturbation of
-  the right reduction by \(G_l\Delta F_l\)),
+  bound \(tb\) on the top with \(tb(x)\ge0\) and
+  \((H_rG_l\Delta F_l)^{tb(x)}x = 0\) for every generator \(x\) (the bound
+  condition of a valid perturbation of the right reduction by
+  \(G_l\Delta F_l\)),
   \oc{perturb_equivalence e (Pert delta b) tb rb} is a valid equivalence,
   whose left complex is the perturbed one and whose right complex is the
   right complex of \(e\) perturbed by a valid map of degree \(-1\).
@@ -259,9 +268,11 @@ Let \(r = \text{\oc{Rdct c d f g h}}\) be a valid reduction.
   \(new_l\) with the membership of the left bottom and the chain
   \(d+\delta\) of its differential on generators, and such a bound,
   \oc{perturb_equivalence_with_left e (Pert delta b) new_l tb rb} is a
-  valid equivalence with left complex \(new_l\) and the same right
-  complex; \oc{perturb_equivalence} is the case \(new_l=\)
-  \oc{perturbed_complex} of the left bottom and~\(\delta\).
+  valid equivalence whose left complex is \(new_l\) and whose right
+  complex is the right complex of \(e\) perturbed by a valid map of
+  degree \(-1\) with the membership of that complex;
+  \oc{perturb_equivalence} is the case \(new_l=\) \oc{perturbed_complex}
+  of the left bottom and~\(\delta\).
 \end{enumerate}
 \end{theorem}
 \begin{pf}{\ref{thm:bpl}, \ref{lem:key}, \ref{lem:extensional}}

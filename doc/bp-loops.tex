@@ -1,5 +1,5 @@
-\section{M8: loop spaces}
-\label{sec:m8}
+\section{Loop spaces}
+\label{sec:loops}
 
 Port: \oc{loop_groups.ml}, \oc{coalgebras.ml}, \oc{cobar.ml} and
 \oc{loop_spaces.ml}. The goals, with \hol{X} for
@@ -41,29 +41,29 @@ IS_SPACE_ITERATED_LOOP_SPACE
 (Theorems \ref{thm:loopgroup}, \ref{thm:canonical},
 \ref{thm:simpcoalgebra}, \ref{thm:cobar}, \ref{thm:cobarefhm},
 \ref{thm:loopspace} and Corollary~\ref{cor:iterated}; the dots of
-\hol{VALID_COBAR_EFHM} are its parts (a) and (b).) On the way: the free groups of reduced
-words (Lemmas \ref{lem:freegroup} and~\ref{lem:wordhom}), the effective
-homology of the cobar construction (Theorem~\ref{thm:cobarefhm}), the
+\hol{VALID_COBAR_EFHM} are its parts (a) and (b).) On the way: the free groups
+of reduced words (Lemmas \ref{lem:freegroup} and~\ref{lem:wordhom}), the
+effective homology of the cobar construction (Theorem~\ref{thm:cobarefhm}), the
 contraction of the total space \(X\times_\tau GX\)
-(Theorem~\ref{thm:loopcontraction}), and the comodule structure of the
-twisted tensor product (Corollary~\ref{cor:browncolinear}).
+(Theorem~\ref{thm:loopcontraction}), and the comodule structure of the twisted
+tensor product (Corollary~\ref{cor:browncolinear}).
 
-\paragraph{The approach.} This milestone is the mirror image of M7. The
-loop group \(GX\) of Kan is the fibre of a fibration with base \(X\) and
-a contractible total space \(X\times_\tau GX\). So, by the theorem of
-Brown (Theorem~\ref{thm:brown}), the twisted tensor product
-\(M_t=C(X)\otimes_tC(GX)\) has the chains of a point. Tensoring it once
-more, on the other side, with the cobar construction \(\Omega\) of the
-coalgebra \(C=C(X)\), gives a complex \(\Omega\otimes_tM_t\) that reduces
-to \(C(GX)\) (contract \(\Omega\otimes_tC\)) and to \(\Omega\) (contract
-\(M_t\)). This is the equivalence of Rubio and Sergeraert that
+\paragraph{The approach.} The loop space is the mirror image of the classifying
+space (Section~\ref{sec:classifying}). The loop group \(GX\) of Kan is the
+fibre of a fibration with base \(X\) and a contractible total space
+\(X\times_\tau GX\). So, by the theorem of Brown (Theorem~\ref{thm:brown}), the
+twisted tensor product \(M_t=C(X)\otimes_tC(GX)\) has the chains of a point.
+Tensoring it once more, on the other side, with the cobar construction
+\(\Omega\) of the coalgebra \(C=C(X)\), gives a complex \(\Omega\otimes_tM_t\)
+that reduces to \(C(GX)\) (contract \(\Omega\otimes_tC\)) and to \(\Omega\)
+(contract \(M_t\)). This is the equivalence of Rubio and Sergeraert that
 \oc{loop_space} builds, with two uses of the special perturbation lemma
-(Theorem~\ref{thm:otherpl}(b)); the effective homology of \(\Omega\) is
-the cobar construction of the equivalence of~\(X\), perturbed by the
-horizontal differential (Theorem~\ref{thm:otherpl}(d)), and the two are
-composed (Theorem~\ref{thm:bicones}).
+(Theorem~\ref{thm:otherpl}(b)); the effective homology of \(\Omega\) is the
+cobar construction of the equivalence of~\(X\), perturbed by the horizontal
+differential (Theorem~\ref{thm:otherpl}(d)), and the two are composed
+(Theorem~\ref{thm:bicones}).
 
-Four things have to be proved that the literature leaves to the reader.
+Four things are proved here that the literature leaves to the reader.
 \begin{itemize}
 \item \emph{That \(GX\) is a simplicial group}, with Terzo's
   representation of its simplices: reduced words from which the common
@@ -72,26 +72,25 @@ Four things have to be proved that the literature leaves to the reader.
   works with (Lemma~\ref{lem:freegroup}); the faces and degeneracies
   are homomorphisms that are given on the letters, so the simplicial
   identities are checked on single letters (Lemma~\ref{lem:letters});
-  and Lemma~\ref{lem:presentgroup} of M7 turns this presentation by
+  and Lemma~\ref{lem:presentgroup} turns this presentation by
   lists into a valid simplicial group.
 \item \emph{That Kenzo's contraction of \(X\times_\tau GX\) is one.} It
   is defined by a recursion on the word of the fibre component
   (\oc{twisted_product_contraction}; Kenzo's \texttt{crts-contraction}).
-  The proof is in Section~\ref{sec:m8contraction}: the map
+  The proof is in Section~\ref{sec:cobarcontraction}: the map
   \(\tilde h\) is the homotopy of the d\'ecalage
   (Lemma~\ref{lem:tilde}), and the recursion of \(\hat h\) is the
   statement that \(\hat h\) is a crossed homomorphism up to \(\tilde h\)
   (Lemma~\ref{lem:hat}(b)), from which its boundary follows by
   induction on the word (Lemma~\ref{lem:hat}(c)).
-\item \emph{That \(\Omega\otimes M_t\) with the twisting
-  \(\delta_\Omega\) is a complex.} This needs that the twisted
-  differential of \(M_t\) is a map of comodules over~\(C\). As in M7 the
-  proof is by naturality (Lemma~\ref{lem:natural}): the three maps of
-  the Eilenberg-Zilber reduction and the twisting perturbation commute
-  with the coaction, which here is seen directly on the terms of the
-  operators (Lemma~\ref{lem:slants}); the coaction is brought into the
-  form that Lemma~\ref{lem:natural} wants by taking its components
-  (Definition~\ref{def:slants}).
+\item \emph{That \(\Omega\otimes M_t\) with the twisting \(\delta_\Omega\) is a
+  complex.} This needs that the twisted differential of \(M_t\) is a map of
+  comodules over~\(C\). As for the classifying spaces, the proof is by
+  naturality (Lemma~\ref{lem:natural}): the three maps of the Eilenberg-Zilber
+  reduction and the twisting perturbation commute with the coaction, which here
+  is seen directly on the terms of the operators (Lemma~\ref{lem:slants}); the
+  coaction is brought into the form that Lemma~\ref{lem:natural} wants by
+  taking its components (Definition~\ref{def:slants}).
 \item \emph{That the series end within the bounds}: by the number of
   letters of a cobar word, and by the degree of the factor \(M_t\),
   which the twisting by the cobar construction lowers by two.
@@ -121,9 +120,9 @@ and after, three runs each.
 
 \paragraph{The hypotheses.} With letters of degree~1, the vertical
 cobar complex of \(c\) is a complex when the differential of \(c\)
-vanishes in degree~1 (\hol{degree_one_cycles}, as for the bar
-construction in M7); and \oc{effective_vertical_cobar} lists the words
-with letters of degree at least~2, so the effective complex must have no
+vanishes in degree~1 (\hol{degree_one_cycles}, as for the bar construction,
+Section~\ref{sec:bar}); and \oc{effective_vertical_cobar} lists the words with
+letters of degree at least~2, so the effective complex must have no
 generators of degree~1. So \oc{loop_space s} is a space under four
 conditions, of which Terzo's comment had the first two: \(X\) has one
 vertex; it has no non-degenerate 1-simplices; the differential of
@@ -142,21 +141,22 @@ reduced_space m s <=>
 and \oc{loop_space} takes an \(m\)-reduced space to an
 \((m-1)\)-reduced one (Theorem~\ref{thm:loopspace}); the sphere \(S^n\)
 is \((n-1)\)-reduced, so that \(G\) can be applied to it \(n-1\) times
-(Corollary~\ref{cor:iterated}). The third condition is not a consequence
-of the others, as in M7: the top complex is any complex that reduces to
-\(C(X)\) and to the effective complex.
+(Corollary~\ref{cor:iterated}). The third condition is not a consequence of the
+others, as for the classifying spaces: the top complex is any complex that
+reduces to \(C(X)\) and to the effective complex.
 
 Two smaller findings. First, the loop group and the canonical twisting
 are valid for every valid \(X\), also one with several vertices (the
 comment of \oc{loop_group} asks for a reduced one, which is what makes
 \(GX\) the loop space; nothing in the proofs of validity uses it).
 Second, the Shih homotopy \(h\) does not vanish on the image of the
-contraction \(\chi\), as it does in M7 (\(h\chi\ne0\) already for
+contraction \(\chi\), as it does for the classifying spaces
+(Theorem~\ref{thm:contraction}) (\(h\chi\ne0\) already for
 \(S^2\) in degree~1, computed); what holds is \(\chi h=0\), and that is
 enough for \(\chi'\chi'=0\) (Theorem~\ref{thm:loopcontraction}(c),
 (d)).
 
-The lemmas were checked by computer before they were proved, for
+The lemmas were also checked by computer, for
 \(X=S^2\), \(S^3\) and the Moore space \(M(\Z/2,2)\), on the words of at
 most two letters with exponents \(\pm1\), \(\pm2\), in the dimensions up
 to 3 or~4: the three identities of Lemmas \ref{lem:tilde}
@@ -168,8 +168,8 @@ reduction of Brown (Lemma~\ref{lem:slants},
 Corollary~\ref{cor:browncolinear}); that \oc{tu} and \oc{hat} are
 complexes; and the identities of the two reductions of
 Lemmas \ref{lem:loopreda} and~\ref{lem:loopredb} before they are
-perturbed. The referees repeated these checks with programs of their
-own, also for three letters, and for sets with several vertices
+perturbed. These checks were repeated with independent programs,
+also for three letters, and for sets with several vertices
 (\(\Delta^2\), \(\Delta^3\)) where the statement allows them; this
 matters for the slants, because the sign \((-1)^{pn}\) of
 Definition~\ref{def:slants} is only visible when \(X\) has simplices of
@@ -179,11 +179,33 @@ Lemma~\ref{lem:slants} hold with the sign and fail without it. The
 tests of Terzo check the result: the reduction identities of the
 composed equivalence of \oc{loop_space (sphere 3)}.
 
-\paragraph{No change of Terzo's functions.} The formalization may not
-make Terzo slower (\texttt{../CLAUDE.md}), and for this milestone no
-function is changed, apart from the membership above. The local
-recursive functions of the four files become top-level functions when
-the files are ported (rule~7 of the plan), with the same recursions:
+\paragraph{A second bug of Terzo.} \oc{contraction_tilde} and
+\oc{contraction_pair} gave~0 for (the part \(\tilde h\) of) a pair whose
+first component is a degeneracy of the base point, but they recognized
+such a simplex by its name alone: every abstract simplex whose
+non-degenerate simplex had the name of the base point was taken for a
+degeneracy of the base point. So the contraction was wrong for a
+simplicial set in which a simplex of positive dimension has that name:
+for \(S^3\) with its 3-simplex named \oc{"*"}, \(dh+hd=\mathrm{id}\)
+failed. The proofs need ``a degeneracy of the base point'', as
+Lemmas \ref{lem:tilde} and~\ref{lem:hat} say. It is repaired in Terzo:
+the test also asks that the degeneracy has full length
+(\oc{degeneracy_length d} is \(n+1\) in \oc{contraction_tilde} and
+\(n\) in \oc{contraction_pair}), in both texts, and
+\hol{DEGENERATE_BASE_POINT_TEST} proves that for an abstract member this
+test holds exactly for the degeneracies of the base point. A test of
+Terzo checks the identities of the contraction for that copy
+of~\(S^3\). The benchmark
+is not slower: \(H_{0..8}(\Omega^2S^3)\) took 14.29, 13.97 and
+13.91~s before and 14.01, 13.92 and 13.99~s after.
+
+\paragraph{Other changes of Terzo's functions.} The formalization may
+not make Terzo slower (\file{../CLAUDE.md}), and apart from the
+membership of \oc{vertical_cobar} and the test of the base point no
+function was changed for these four files, except that the formerly
+local recursive functions are top-level functions, in the OCaml text
+too (rule~7 of section~2 of \file{terzo-hol-light/README.md}), with
+the same recursions; the timings were equal before and after:
 \begin{itemize}
 \item in \oc{loop_groups.ml}, the test that neighbouring letters
   differ: \oc{word_is_reduced};
@@ -200,8 +222,8 @@ In particular \oc{cobar_homotopy} is proved as it is, a loop over the
 positions of a word with the letters before the position as an
 accumulator (Lemma~\ref{lem:cobarwords}(b) gives its recursion).
 
-\paragraph{Notation.} That of Sections \ref{sec:m5}, \ref{sec:m6}
-and~\ref{sec:m7}. \(X\) is a valid simplicial set, \(G\) is
+\paragraph{Notation.} That of Sections \ref{sec:products}, \ref{sec:fibrations}
+and~\ref{sec:classifying}. \(X\) is a valid simplicial set, \(G\) is
 \oc{loop_group X}, with simplicial set~\(F\), and \(t\) is
 \oc{canonical_twisting X G}. For an abstract simplex \(a\), \(d_ia\) and
 \(s_ja\) are \oc{abstract_face} and \oc{degenerate_once} in the
@@ -216,14 +238,14 @@ complex, \(\abs x=d\) and \(\epsilon_x=(-1)^{d+1}\); for a word \(w\) of
 (Definition~\ref{def:ezops}).
 
 The theory is in six files: \hol{proof/free_groups.ml}
-(Section~\ref{sec:m8words}), \hol{proof/loop_groups.ml}
-(Section~\ref{sec:m8group}), \hol{proof/coalgebras.ml}
-(Section~\ref{sec:m8coalgebra}), \hol{proof/cobar.ml}
-(Section~\ref{sec:m8cobar}), \hol{proof/contractions.ml}
-(Section~\ref{sec:m8contraction}) and \hol{proof/loop_spaces.ml}
-(Sections \ref{sec:m8comodule} and~\ref{sec:m8space}).
+(Section~\ref{sec:words}), \hol{proof/loop_groups.ml}
+(Section~\ref{sec:loopgroup}), \hol{proof/coalgebras.ml}
+(Section~\ref{sec:coalgebras}), \hol{proof/cobar.ml}
+(Section~\ref{sec:cobar}), \hol{proof/contractions.ml}
+(Section~\ref{sec:cobarcontraction}) and \hol{proof/loop_spaces.ml}
+(Sections \ref{sec:comodule} and~\ref{sec:loopspace}).
 
-\subsection{Reduced words}\label{sec:m8words}
+\subsection{Reduced words}\label{sec:words}
 
 A \emph{word} is a list of pairs \((x,e)\) of a \emph{letter} \(x\) (an
 abstract simplex) and an integer exponent~\(e\). It is \emph{reduced}
@@ -368,7 +390,7 @@ inverses (as in every group). A reduced word that is not empty is
 on that sum.
 \end{pf}
 
-\subsection{The loop group of Kan}\label{sec:m8group}
+\subsection{The loop group of Kan}\label{sec:loopgroup}
 
 \begin{definition}[Lists of \(GX\)]\label{def:looplists}
 For \(n\ge0\), a \emph{letter of dimension~\(n\)} is an abstract member
@@ -552,7 +574,8 @@ simplicial group. For \(\ell,\ell'\in L_n\),
 d_i(N\ell)=N(D_i\ell),\qquad N\ell\ast N\ell'=N(\ell\odot\ell'),
 \qquad(N\ell)^{-1}=N(\ell^{-1}),\qquad e_n=N[\,],
 \]
-the first for \(n\ge1\) and \(0\le i\le n\).
+the first for \(n\ge1\) and \(0\le i\le n\) (these identities are
+\hol{LOOP_GROUP_WORDS}).
 \end{theorem}
 \begin{pf}{\ref{lem:present}, \ref{lem:presentgroup},
 \ref{lem:freegroup}, \ref{lem:letters}, \ref{lem:loopnormalize}}
@@ -585,17 +608,18 @@ Let \(X\) be valid.
   operator, and \(\tau_n(a)=N\langle a\rangle\) for every abstract
   member \(a\) of \(X\) of dimension \(n\ge1\), with the word
   \hol{letter_word (n - &1) a} and \(N=\text{\oc{normalize_loop
-  (n-1)}}\).
+  (n-1)}}\) (\hol{CANONICAL_TWIST_WORD}).
 \item Every abstract member of \(F\) of dimension~\(n\) is a product of
   elements \(\tau_{n+1}(a)\) and their inverses, for letters \(a\) of
   dimension~\(n\): if its word is not empty, it is
   \(\tau_{n+1}(a)\ast g'\) or \(\tau_{n+1}(a)^{-1}\ast g'\), where \(a\)
   is the first letter and the word of \(g'\) is the rest (with the
-  exponent of \(a\) one closer to~0).
-\item If \(X\) is reduced and has no members in the dimensions \(1\) to
-  \(m\), for an \(m\ge1\), then \(F\) is reduced and has no members in
-  the dimensions \(1\) to \(m-1\), and \(t\) is trivial on 1-simplices.
-  (For \(m=0\) this fails: \(GS^1\) has the vertices \(s_1^e\).)
+  exponent of \(a\) one closer to~0) (\hol{LOOP_GROUP_GENERATED}).
+\item If \(X\) is reduced and has no members in the dimensions \(1\) to \(m\),
+  for an \(m\ge1\), then \(F\) is reduced and has no members in the dimensions
+  \(1\) to \(m-1\), and \(t\) is trivial on 1-simplices
+  (\hol{LOOP_GROUP_REDUCED}). (For \(m=0\) this fails: \(GS^1\) has the
+  vertices \(s_1^e\).)
 \end{enumerate}
 \end{theorem}
 \begin{pf}{\ref{def:validtwist}, \ref{thm:loopgroup},
@@ -629,7 +653,7 @@ member only for \(n=0\): the base point (\(n=0\) is in the range, as
 index~0, so \oc{twist} gives the unit.
 \end{pf}
 
-\subsection{Coalgebras}\label{sec:m8coalgebra}
+\subsection{Coalgebras}\label{sec:coalgebras}
 
 \begin{definition}[Valid coalgebras]\label{def:validcoalgebra}
 Let \hol{tensor_assoc_frag} be the additive map of chains
@@ -667,13 +691,14 @@ coproduct of \oc{simplicial_coalgebra X C}.
   \text{\hol{tensor_pair_frag}}\;r\;(n-r)\;(a\cdot\varphi_{n,r})\;
   (a\cdot\psi_{n,r}),
   \]
-  the evaluation \hol{tensor_eval} of \(\mathrm{AW}_n\) on \((a,a)\).
+  the evaluation \hol{tensor_eval} of \(\mathrm{AW}_n\) on \((a,a)\)
+  (\hol{SIMPLICIAL_COPRODUCT_EVAL}).
 \item \oc{simplicial_coalgebra X C} is a valid coalgebra.
 \item If \(X\) is reduced, with the generator \(\ast\) of degree~0: for
   a generator \(x\) of degree~\(n\), the terms of \(\Delta x\) with the
   left degree \(n\) are the one term \(x\otimes\ast\), and those with
   the left degree \(0\) the one term \(\ast\otimes x\); in particular
-  \(\Delta\ast=\ast\otimes\ast\).
+  \(\Delta\ast=\ast\otimes\ast\) (\hol{SIMPLICIAL_COPRODUCT_ENDS}).
 \end{enumerate}
 \end{theorem}
 \begin{pf}{\ref{lem:terzoops}, \ref{lem:evalcomp}, \ref{thm:chainops},
@@ -730,7 +755,7 @@ list \(q,\dots,r\)), and \(\psi_{n,r}=\psi_{n,q}\circ\psi_{n-q,r-q}\).
 is the base point (Lemma~\ref{lem:reduced}).
 \end{pf}
 
-\subsection{The cobar construction}\label{sec:m8cobar}
+\subsection{The cobar construction}\label{sec:cobar}
 
 A generator of the vertical cobar complex of a complex \(c\) is a word
 \oc{Allp [Deg d1 c1; ...; Deg dk ck]}, written \([c_1|\dots|c_k]\), of
@@ -1007,7 +1032,7 @@ left reduction of \oc{ve} (Theorem~\ref{thm:otherpl}(a)).
 \end{pf}
 
 \subsection{The contraction of the total space}
-\label{sec:m8contraction}
+\label{sec:cobarcontraction}
 
 From here on \(X\) is valid and reduced and has no members of
 dimension~1. So \(F\) is reduced and \(t\) is valid and trivial on
@@ -1371,13 +1396,13 @@ which is 0: \(f'h'=0\); \(\varepsilon\) is 0 on the chains of
 \(h'\chi\), whose degree is at least~2; and \(\chi h'=0\) again.
 \end{pf}
 
-\subsection{The comodule}\label{sec:m8comodule}
+\subsection{The comodule}\label{sec:comodule}
 
 The twisting by the cobar construction uses the coaction of the
 coalgebra \(C\) on \(M=C\otimes A\), and the complex \oc{hat} of
 \oc{loop_space} is a complex because the perturbation \(dl\) of the
 reduction of Brown commutes with that coaction. As for the action of
-\(C(G)\) in M7 (Corollary~\ref{cor:brownlinear}), this follows from the
+\(C(G)\) (Corollary~\ref{cor:brownlinear}), this follows from the
 naturality of the perturbation lemma, here for the components of the
 coaction.
 
@@ -1645,9 +1670,9 @@ last claim.
 \end{pf}
 
 \subsection{The effective homology of the loop space}
-\label{sec:m8space}
+\label{sec:loopspace}
 
-With the notation of Section~\ref{sec:m8contraction}: \oc{clgb} is
+With the notation of Section~\ref{sec:cobarcontraction}: \oc{clgb} is
 \oc{simplicial_coalgebra X C}, a valid coalgebra
 (Theorem~\ref{thm:simpcoalgebra}), and \(\Omega\) is \oc{cobar clgb}, a
 valid complex (Theorem~\ref{thm:cobar}, Lemma~\ref{lem:looplow}) with
@@ -1969,10 +1994,10 @@ Theorem~\ref{thm:space}, the groups that \oc{space_homology} returns
 for it are the homology groups of the normalized chain complex of
 the simplicial set \(G^kX\). That this simplicial set is the \(k\)-fold
 loop space of \(X\) (Kan) is not part of the port
-(\texttt{../CLAUDE.md}).
+(\file{../CLAUDE.md}).
 
 \paragraph{Tests.} As for the classifying space
-(Section~\ref{sec:m7}), \oc{loop_space} is not evaluated in the logic.
+(Section~\ref{sec:classifying}), \oc{loop_space} is not evaluated in the logic.
 \hol{tests/run.ml} compares with OCaml: \oc{reduce_word},
 \oc{normalize_loop} and \oc{loop_word}, and the faces, products and
 inverses of \oc{loop_group} for the spheres \(S^2\) and \(S^3\) and the

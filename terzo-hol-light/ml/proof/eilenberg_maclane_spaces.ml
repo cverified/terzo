@@ -1,7 +1,8 @@
 (* ========================================================================= *)
-(* Eilenberg-MacLane spaces (blueprint, section "M7", subsection            *)
-(* "Eilenberg-MacLane spaces"): the tower of the K(pi, n) consists of       *)
-(* spaces, and so K(Z, n) and K(Z/m, n) are spaces.                          *)
+(* Eilenberg-MacLane spaces (blueprint, section "Classifying spaces and      *)
+(* Eilenberg-MacLane spaces", subsection "Eilenberg-MacLane spaces"): the    *)
+(* tower of the K(pi, n) consists of spaces, and so K(Z, n) and K(Z/m, n)    *)
+(* are spaces.                                                               *)
 (* ========================================================================= *)
 
 needs "proof/classifying_spaces.ml";;

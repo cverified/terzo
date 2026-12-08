@@ -1,4 +1,4 @@
-\section{M6: fibrations}\label{sec:m6}
+\section{Fibrations}\label{sec:fibrations}
 
 Port: \oc{simplicial_groups.ml} and \oc{twisted_products.ml}. The goals,
 with \hol{cbf} for the complex \oc{tensor_product (chains B) (chains F)}
@@ -44,7 +44,7 @@ the theorem of Brown, in the form of Shih and of Rubio and Sergeraert
 (``Constructive algebraic topology'', 2002); the perturbation lemmas
 then perturb the tensor product of the effective homologies of \(B\)
 and~\(G\) (Theorem~\ref{thm:otherpl}(d), in its general form). The
-algebra is that of Section~\ref{sec:m4}. What is new is that the two
+algebra is that of Section~\ref{sec:reductions}. What is new is that the two
 series end within the bounds that Terzo gives them, and for both the
 reason is a filtration: the dimension of the non-degenerate part of the
 base component of a simplex of the product, which the perturbation lowers
@@ -53,7 +53,7 @@ which the perturbation of the tensor product lowers by two, while the
 homotopy of a tensor product of reductions raises it by at most one.
 
 The published proofs of these facts are sketches. Here they are done with
-the monotone lists of Section~\ref{sec:m5}: a twisting operator commutes
+the monotone lists of Section~\ref{sec:products}: a twisting operator commutes
 with the action of the lists that \emph{end with a step}
 (Lemma~\ref{lem:twist}), and everything that is needed about the faces and
 degeneracies of \(\tau\) is a case of that.
@@ -78,7 +78,7 @@ group: all abstract simplices of dimension at most 4 (5 for
 Lemma~\ref{lem:twist}(e)) and all monotone lists from dimension at
 most~5, and for the theorem 21 generators of the tensor product.
 
-\paragraph{Notation.} That of Section~\ref{sec:m5}. Further, \(G\) is a
+\paragraph{Notation.} That of Section~\ref{sec:products}. Further, \(G\) is a
 simplicial group \oc{Smgr F pr iv}, with \(a\ast b\) for \oc{pr n a b}
 (\oc{simplicial_product}), \(a^{-1}\) for \oc{iv n a}
 (\oc{simplicial_inverse}) and \(e_n\) for \oc{simplicial_unit G n}, which
@@ -91,12 +91,12 @@ belongs to. \(P\) is \oc{product_set B F} and \(T\) is \oc{twisted_product
 t}.
 
 The theory is in three files: \hol{proof/simplicial_groups.ml}
-(Sections~\ref{sec:m6group} and~\ref{sec:m6twist}),
-\hol{proof/filtrations.ml} (Section~\ref{sec:m6filt}) and
-\hol{proof/twisted_products.ml} (Sections~\ref{sec:m6set},
-\ref{sec:m6brown} and~\ref{sec:m6total}).
+(Sections~\ref{sec:groups} and~\ref{sec:twisting}),
+\hol{proof/filtrations.ml} (Section~\ref{sec:filtrations}) and
+\hol{proof/twisted_products.ml} (Sections~\ref{sec:twistedproduct},
+\ref{sec:brown} and~\ref{sec:total}).
 
-\subsection{Simplicial groups}\label{sec:m6group}
+\subsection{Simplicial groups}\label{sec:groups}
 
 \begin{definition}[Valid simplicial groups]\label{def:validgroup}
 The comment of \oc{simplicial_group}, made precise:
@@ -176,7 +176,7 @@ misses nothing), \(\mu=\delta^v\circ\mu_1\) with \(\mu_1\) into \([n-1]\)
 (Lemma~\ref{lem:monotone}(f)), and \(c\cdot\mu=(d_vc)\cdot\mu_1\); the
 clause for the faces, and the claim for~\(\mu_1\). Otherwise \(\mu\) is a
 monotone surjection onto \([n]\) without repeats, like \(1_m\), so it is
-\(1_n\) (the principle of Section~\ref{sec:m5mono}), and \(c\cdot1_n=c\).
+\(1_n\) (the principle of Section~\ref{sec:monotone}), and \(c\cdot1_n=c\).
 The products are abstract members by the closure. Then \(e_n\cdot\mu\) is
 an abstract member of dimension~\(m\) (Lemma~\ref{lem:action}(a)) with
 \((e_n\cdot\mu)\ast(e_n\cdot\mu) = (e_n\ast e_n)\cdot\mu = e_n\cdot\mu\),
@@ -185,7 +185,7 @@ so it is \(e_m\) by~(a); and \((a^{-1}\cdot\mu)\ast(a\cdot\mu) =
 by~(a). (c) Lemma~\ref{lem:action}(c).
 \end{pf}
 
-\subsection{Twisting operators}\label{sec:m6twist}
+\subsection{Twisting operators}\label{sec:twisting}
 
 \begin{definition}[Valid twisting operators]\label{def:validtwist}
 The function \oc{twist} extends \(\tau\) to the abstract simplices:
@@ -416,7 +416,7 @@ since \(\tau(x)\cdot\pi_K^-\) is \oc{degenerate K} of \(\tau(x)\), with
 \end{itemize}
 \end{pf}
 
-\subsection{The twisted product}\label{sec:m6set}
+\subsection{The twisted product}\label{sec:twistedproduct}
 
 \begin{lemma}[Faces in the twisted product]\label{lem:twistedface}
 Let \(t\) be a valid twisting operator, and \(u\), \(v\) abstract members
@@ -443,7 +443,7 @@ product_simplex (abstract_face B i n u) (abstract_face F i n v)
 Lemma~\ref{lem:prodsimplex}(b), with \(u=u'\cdot\pi_C\),
 \(v=v'\cdot\pi_C\) and \(n'=n-\abs C\) the dimension of \(u'\)
 and~\(v'\). \oc{abstract_face} uses the face of the simplicial set only
-when \oc{face_of_degeneracy i C} is \((C',\text{\oc{SOME i'}})\), and then
+when \oc{face_of_degeneracy i C} is \((C',\text{\oc{Some i'}})\), and then
 at the index \(i'\) in dimension~\(n'\). There
 \(\pi_C\circ\delta^i=\delta^{i'}\circ\pi_{C'}\) with \(i'\le n'\) and
 \(n'\ge1\) (Lemma~\ref{lem:monotone}(i)), and this list misses \(i'\) and
@@ -455,13 +455,13 @@ where the faces of \(T\) and \(P\) agree by~(a). So the left side is
 \oc{abstract_face P i n (product_simplex u v)}, and this is
 Lemma~\ref{lem:prodsimplex}(e).
 
-(c) If \oc{face_of_degeneracy n C} is \((C',\text{\oc{NONE}})\), the left
+(c) If \oc{face_of_degeneracy n C} is \((C',\text{\oc{None}})\), the left
 side is \oc{Absm C' (Crpr u' v')}, as in~\(P\), which is
 \oc{product_simplex} \((d_nu)\,(d_nv)\) by Lemma~\ref{lem:prodsimplex}(e).
 In this case \(\pi_C\circ\delta^n\) is surjective, so \(\pi_C\) takes its
 last value twice: it repeats at \(n-1\). Then \(\tau_n(u)=e_{n-1}\)
 (Lemma~\ref{lem:twist}(b)) and \(e_{n-1}\ast d_nv=d_nv\), which is the
-claim. If it is \((C',\text{\oc{SOME i'}})\), then
+claim. If it is \((C',\text{\oc{Some i'}})\), then
 \(\pi_C\circ\delta^n\), which is \(\pi_C\) without its last element,
 misses a value; that can only be the last value \(n'\) of \(\pi_C\), so
 \(i'=n'\) and \(\pi_C\) does not repeat at \(n-1\): it ends with a step,
@@ -520,7 +520,7 @@ Lemma~\ref{lem:twistedface}, with \(d\) for the faces in \(B\) and~\(F\):
 \end{itemize}
 \end{pf}
 
-\subsection{Two filtrations}\label{sec:m6filt}
+\subsection{Two filtrations}\label{sec:filtrations}
 
 \begin{definition}[The essential dimension and the filtrations]
 \label{def:filtration}
@@ -639,7 +639,7 @@ then Lemma~\ref{lem:filtration}(b). For~(b): a term with a degenerate
 dimension of~\(u\).
 \end{pf}
 
-\subsection{The twisted Eilenberg-Zilber reduction}\label{sec:m6brown}
+\subsection{The twisted Eilenberg-Zilber reduction}\label{sec:brown}
 
 In this section \(t\) is a valid twisting operator, \(c\) is
 \oc{chains P}, \hol{cbf} is \oc{tensor_product (chains B) (chains F)},
@@ -831,7 +831,7 @@ The second term contains \(\delta_\tau\) twice, so it maps \(x\) into
 (Lemma~\ref{lem:filtration}(a)).
 \end{pf}
 
-\subsection{The total space of a fibration}\label{sec:m6total}
+\subsection{The total space of a fibration}\label{sec:total}
 
 \begin{lemma}[The bound of a perturbed tensor product]
 \label{lem:leftbound}

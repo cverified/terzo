@@ -14,7 +14,8 @@ needs "port/algebras.ml";;
 (* the degree in the bar construction of a word *)
 let bar_word_degree = new_definition
   `bar_word_degree l =
-     list_fold_left (\acc x. match x with Deg d y -> add_int acc (d + &1))
+     list_fold_left
+       (\acc x. match x with Deg d y -> add_int acc (d + &1))
        (&0) l`;;
 
 (* the letter Deg d a times each word of a combination of bar words,
@@ -31,7 +32,8 @@ let bar_prefix = new_definition
                (list_concat_map (\(a,c).
                   MAP (\(b,w).
                          match w with
-                           Abar ws -> (multiply_int a b,Abar (CONS (Deg d c) ws))
+                           Abar ws ->
+                             (multiply_int a b,Abar (CONS (Deg d c) ws))
                          | _ -> (&0,w))
                     k)
                   l)`;;
@@ -48,7 +50,8 @@ let bar_prefix_letter = new_definition
    by recursion on the word.  Kenzo: bar-intr-vrtc-dffr *)
 let vertical_bar_word_differential = new_recursive_definition
   list_RECURSION
-  `(vertical_bar_word_differential a n [] = zero_combination (n - &1)) /\
+  `(vertical_bar_word_differential a n [] =
+      zero_combination (n - &1)) /\
    (vertical_bar_word_differential a n (CONS first rest) =
       match first with
         Deg d1 a1 ->
@@ -70,7 +73,8 @@ let vertical_bar = new_definition
      let member = \n g.
        match g with
          Abar l ->
-           ALL (\x. match x with Deg d y -> d >= &1 /\ complex_member a d y)
+           ALL (\x. match x with
+                       Deg d y -> d >= &1 /\ complex_member a d y)
              l /\
            bar_word_degree l = n
        | _ -> F in
@@ -85,7 +89,8 @@ let vertical_bar = new_definition
    d [a1] = 0; by recursion on the word.  Kenzo: bar-intr-hrzn-dffr *)
 let horizontal_bar_word_differential = new_recursive_definition
   list_RECURSION
-  `(horizontal_bar_word_differential mu n [] = zero_combination (n - &1)) /\
+  `(horizontal_bar_word_differential mu n [] =
+      zero_combination (n - &1)) /\
    (horizontal_bar_word_differential mu n (CONS first rest1) =
       match rest1 with
         [] -> zero_combination (n - &1)
@@ -138,9 +143,10 @@ let bar_map = new_definition
      map_on_generators source target (&0) (\n g.
        match g with
          Abar l ->
-           ITLIST (\x acc. match x with
-                             Deg d a ->
-                               bar_prefix (apply_map_generator f d a) acc)
+           ITLIST (\x acc.
+                     match x with
+                       Deg d a ->
+                         bar_prefix (apply_map_generator f d a) acc)
              l (generator_combination (&0) (Abar []))
        | _ -> zero_combination n)`;;
 
@@ -213,7 +219,8 @@ let BAR_WORDS_EXIST = prove
     INDUCT_TAC THEN REWRITE_TAC[list_init_num; MEM; MEM_APPEND] THEN
     REPEAT STRIP_TAC THENL
      [FIRST_X_ASSUM(MP_TAC o SPECL [`f:int->int`; `x:int`]) THEN
-      ASM_REWRITE_TAC[] THEN MESON_TAC[ARITH_RULE `i < k ==> i < SUC k`];
+      ASM_REWRITE_TAC[] THEN
+      MESON_TAC[ARITH_RULE `i < k ==> i < SUC k`];
       EXISTS_TAC `k:num` THEN ASM_REWRITE_TAC[] THEN ARITH_TAC]) in
   let LIST_CONCAT_MAP_EXT = prove
    (`!(f:A->B list) g l. (!x. MEM x l ==> f x = g x)
@@ -240,7 +247,8 @@ let BAR_WORDS_EXIST = prove
       `b:int->generator list`; `n:int`] THEN
     DISCH_TAC THEN COND_CASES_TAC THEN REWRITE_TAC[] THEN
     MATCH_MP_TAC LIST_CONCAT_MAP_EXT THEN X_GEN_TAC `d:int` THEN
-    REWRITE_TAC[list_init] THEN COND_CASES_TAC THEN REWRITE_TAC[MEM] THEN
+    REWRITE_TAC[list_init] THEN COND_CASES_TAC THEN
+    REWRITE_TAC[MEM] THEN
     DISCH_THEN(MP_TAC o MATCH_MP LIST_INIT_NUM_MEM) THEN
     DISCH_THEN(X_CHOOSE_THEN `i:num` STRIP_ASSUME_TAC) THEN
     MATCH_MP_TAC LIST_CONCAT_MAP_EXT THEN X_GEN_TAC `a:generator` THEN

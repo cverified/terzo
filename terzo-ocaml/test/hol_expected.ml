@@ -108,8 +108,8 @@ let homology_tests (name : string) (sp : space) (degrees : int list) =
        hol_group (space_homology sp n)))
     degrees
 
-(* M9: cochains and cohomology classes, cocycles as simplices of
-   K(Z/m, n), the Whitehead twisting.  The functions on faces of a
+(* the Whitehead tower: cochains and cohomology classes, cocycles as
+   simplices of K(Z/m, n), the Whitehead twisting.  The functions on faces of a
    simplex and on simplices are written twice, as OCaml functions and as
    HOL Light terms *)
 let whitehead_tests : (string * string) list =
@@ -406,7 +406,8 @@ let tests : (string * string) list =
       ("simplicial_product (" ^ hg 3 ^ ") (&2) (" ^ hol_abstract_simplex
          (nv [1; 2]) ^ ") (Absm (Dgop [&0]) (Nerve [&2]))",
        hol_abstract_simplex
-         (simplicial_product (g 3) 2 (nv [1; 2]) (Absm (Dgop [0], Nerve [2]))));
+         (simplicial_product (g 3) 2 (nv [1; 2])
+            (Absm (Dgop [0], Nerve [2]))));
       ("simplicial_inverse (" ^ hg 3 ^ ") (&2) (" ^ hol_abstract_simplex
          (nv [1; 2]) ^ ")",
        hol_abstract_simplex (simplicial_inverse (g 3) 2 (nv [1; 2])));

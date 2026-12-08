@@ -1,6 +1,7 @@
 (* ========================================================================= *)
 (* Reductions, equivalences, effective homology and spaces (blueprint,      *)
-(* section "M4", subsection "Reductions and equivalences").                  *)
+(* section "Reductions, equivalences and the perturbation lemmas",           *)
+(* subsection "Reductions and equivalences").                                *)
 (* ========================================================================= *)
 
 needs "proof/finite.ml";;

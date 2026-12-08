@@ -48,10 +48,11 @@ directories with the name Terzo:
   `test`, `bench`, `top.ml`) with the library `terzo`.  Run `dune` and
   the toplevel from that directory.
 - `terzo-hol-light/`: the HOL Light port (see "The HOL Light port"
-  below): `PLAN.md` is the outline of the work and `CLAUDE.md` says how
-  to work there.
-- `doc/`: the design document (`design.tex`), and `CLAUDE.md` and
-  `REMARKS.md` in the root.
+  below): `README.md` describes it and `CLAUDE.md` says how to work
+  there.
+- `doc/`: the design document (`design.tex`) and the blueprint of the
+  HOL Light proofs (`blueprint.tex` with `bp-*.tex`); `CLAUDE.md` and
+  `REMARKS.md` are in the root.
 
 `REMARKS.md` contains only the open questions.  Decisions belong in this
 file: when an open question is settled, move the outcome here and remove
@@ -190,7 +191,10 @@ Gmsm (Crpr (Absm (Dgop [4; 2], Cell "s3"), Absm (Dgop [3; 1; 0], Cell "s2")))
 Gmsm
  (Loop
    [(Absm (Dgop [3; 1], Cell "s3"), 1); (Absm (Dgop [2; 0], Cell "s3"), -1)])
-Gmsm (Gbar [Absm (Dgop [], Nerve [3; 2]); Absm (Dgop [], Nerve [5])])
+Gmsm
+ (Gbar
+   [Absm (Dgop [], Nerve [3; 2]); Absm (Dgop [], Nerve [5]);
+    Absm (Dgop [], Nerve [])])
 Cmbn (5, [(1, Tnpr (Deg (3, Gmsm (Cell "s3")), Deg (2, Gmsm (Cell "s2"))))])
 ```
 
@@ -407,6 +411,11 @@ type space = Space of simplicial_set * effective_homology
 type abelian_group = Ab of int * int list
   (* Ab (r, [t1; ...; tk]) is Z^r + Z/t1 + ... + Z/tk, with
      1 < t1 | t2 | ... | tk (the invariant factors) *)
+
+type matrix = Mtrx of int * (int * int) list list
+  (* Mtrx (columns, rows): the number of columns and the sparse rows,
+     each the list of its nonzero entries (column, value), strictly
+     increasing in the column *)
 ```
 
 A chain complex prints as `Chcm ("point", <fun>, <fun>)`, and a function
@@ -449,13 +458,16 @@ Further points:
 - **Objects with effective homology**: constructions take and return
   `space`s (`loop_space : space -> space`), the constructive reading of
   "if `X` has effective homology, so does `Omega X`".
-- **Preconditions** ("1-reduced", "simply connected") are runtime checks
-  raising `Invalid_argument` in OCaml, and hypotheses in Rocq and HOL
-  Light.
+- **Preconditions** ("1-reduced", "simply connected") are stated in the
+  comments, and are hypotheses in Rocq and HOL Light.  In OCaml they are
+  checked at run time (raising `Invalid_argument`) where that is cheap:
+  `E_1 = 0` for the effective cobar complex of a loop space, and
+  `H_1 = 0` in `homotopy_group`; the others (one vertex, the differential
+  of the top complex vanishing in degree 1) are not checked.
 - **Homology groups** are values of `abelian_group`: `Ab (1, [2; 12])` is
   `Z + Z/2 + Z/12`.
-- **Matrices** (for the Smith normal form) are lists of rows of ints,
-  sparse where that matters.
+- **Matrices** (for the Smith normal form) are values of `matrix`:
+  lists of sparse rows, with the number of columns.
 
 ### Caching
 
@@ -686,463 +698,245 @@ Kenzo on the same computations.
 
 ## The HOL Light port
 
-Decided on 2026-12-03 (the discussion is `REMARKS.md` at commit 485e5be).
-The outline of the work is `terzo-hol-light/PLAN.md`.
+Decided on 2026-12-03 (the discussion is `REMARKS.md` at commit 485e5be),
+and done on 2026-12-08: every theorem below is proved, with the 3 axioms
+of HOL Light, in about 98,000 lines of proof; `ml/terzo.ml` loads
+everything in about 350 s.  `terzo-hol-light/README.md` describes the port
+(the theorems, the rules of the two texts, the parts and how to check
+them), `terzo-hol-light/CLAUDE.md` says how to work there and what was
+learned about HOL Light, and the blueprint `doc/blueprint.pdf` (from
+`doc/blueprint.tex` and `doc/bp-*.tex`, one file for each part) has
+every definition and statement and the proofs that the formal proofs
+follow.
+
+### Decisions
 
 - **The first goal: Terzo computes simplicial homology.**  The functions
   of Terzo are defined in HOL Light, and the group that `space_homology`
   returns is proved isomorphic to the homology of the normalized chain
-  complex of the simplicial set, for every space that Terzo builds.
-  This is algebra and combinatorics on top of `Library/grouptheory.ml`.
+  complex of the simplicial set, for every space that Terzo builds
+  (`TERZO_SPACE_HOMOLOGY` with the `IS_SPACE_*` theorems).  This is
+  algebra and combinatorics on top of `Library/grouptheory.ml`.
 - **The second goal: simplicial homology is singular homology, for
   finite simplicial complexes.**  For a subcomplex of a simplex, given
   by its facets, that homology is proved isomorphic to the singular
-  homology (`Multivariate/homology.ml`) of its polyhedron.  Finite
-  complexes are enough for now (Freek); the realization of arbitrary
-  simplicial sets is not planned.
+  homology (`Multivariate/homology.ml`) of its polyhedron
+  (`TERZO_SINGULAR_HOMOLOGY`).  Finite complexes are enough (Freek); the
+  realization of arbitrary simplicial sets is not planned.
 - **Not planned**: that the realizations of loop spaces, classifying
   spaces and the stages of the Whitehead tower are the spaces of those
   names (Kan, Milnor, Hurewicz), so the theorem about the tower is about
-  `H_n` of a stage, not about `pi_n`; large computations inside the
-  logic; the memoization.
+  `H_n` of a stage, not about `pi_n`; that the climb of
+  `homotopy_group` ends (the exact sequence of Serre in low degrees), so
+  `TERZO_HOMOTOPY_GROUP` is partial correctness: if the climb reaches a
+  stage (`whitehead_climbs`, the graph of the recursion), that stage is
+  a space and the group returned is its `H_k`; large computations inside
+  the logic; the memoization.
 - **Two parallel texts, made by hand.**  A HOL Light file for each OCaml
   file, with the same names and the same equations.  The names of the
   objects and the memoization are left out, `invalid_arg` is a fixed
   value, and the integers are those of HOL; the full list of what may
-  differ is section 2 of the plan.  Where a definition is awkward to
-  verify, the OCaml text changes too, so that the texts stay parallel.
-  There is no translator: the correspondence is checked by reading the
-  pairs of definitions, and by evaluating small cases in the logic and
-  comparing them with OCaml.
+  differ is section 2 of `terzo-hol-light/README.md` (its rules are
+  cited by number, "rule 8").  Where a definition is awkward to verify,
+  the OCaml text changes too, so that the texts stay parallel.  There is
+  no translator: the correspondence is checked by reading the pairs of
+  definitions (`tools/parallel.py` finds what is in one text only), and
+  by evaluating small cases in the logic and comparing them with OCaml
+  (`ml/tests/run.ml` evaluates the terms that
+  `terzo-ocaml/test/hol_expected.ml` writes to `ml/tests/expected.ml`).
 - **The formalization never makes Terzo slower** (Freek, 2026-12-07).
-  A change of the OCaml text for the sake of the proofs (rule 8 of the
-  plan) is made only when the benchmarks, run against the code before
-  the change (a `git worktree` of the old commit, both executables one
-  after the other, three times), show that nothing is slower; a
-  difference of a few hundredths of a second on a small computation is
-  not noise until a longer run of the same computation says so.
-  Otherwise the definition stays and is proved as it is.
+  A change of the OCaml text for the sake of the proofs (rule 8) is made
+  only when the benchmarks, run against the code before the change (a
+  `git worktree` of the old commit, both executables one after the
+  other, three times), show that nothing is slower; a difference of a
+  few hundredths of a second on a small computation is not noise until
+  a longer run of the same computation says so.  Otherwise the
+  definition stays and is proved as it is.
 - **Names are unique against HOL Light too**, which has one name space
-  of constants.  Four names of Terzo are constants of the files that the
-  port loads, and get new names as the first step of the port:
-  `homology_group` becomes `smith_homology_group`, `standard_simplex`
-  becomes `delta` (Kenzo's name), `cartesian_product` becomes
-  `product_set`, and `group_product` becomes `simplicial_product`.
-  The new HOL Light names avoid `chain` (`Library/wo.ml`),
-  `polyhedron` and `simplicial_complex` (`Multivariate/polytope.ml`)
-  and `barycentre`: the chain of a combination is `chain_of`, and the
-  polyhedron of a complex is `realization`.
-- **Finite simplicial complexes** are added to Terzo for the second
+  of constants.  Four names of Terzo were constants of the files that
+  the port loads, and were renamed in both texts: `homology_group`
+  became `smith_homology_group`, `standard_simplex` became `delta`
+  (Kenzo's name), `cartesian_product` became `product_set`, and
+  `group_product` became `simplicial_product`.  The HOL Light names of
+  the proofs avoid `chain` (`Library/wo.ml`), `polyhedron` and
+  `simplicial_complex` (`Multivariate/polytope.ml`) and `barycentre`:
+  the chain of a combination is `chain_of`, and the polyhedron of a
+  complex is `realization`.
+- **Finite simplicial complexes** were added to Terzo for the second
   goal: `complex_set facets`, a subcomplex of `Delta` with `Vertices`
   simplices, and `complex_space facets`, its space.
-- **The blueprint** for milestones M0 to M9 is `doc/blueprint.pdf`
-  (from `doc/blueprint.tex` and `doc/bp-*.tex`): the definitions,
-  statements and proofs that the port formalizes.  It found that
-  `standard_simplex_set` accepts `Vertices []` in dimension -1 (a bug
-  of Terzo, fixed in M0).  The chapter for M6 (2026-12-06) found that
-  `fibration_total_space` needs the twisting to be trivial on
-  1-simplices: otherwise the perturbation of the tensor product lowers
-  the left degree by one only (the referee saw this in examples), and
-  the proof that `left_degree_bound` is a bound fails, although no
-  example is known where the bound itself fails.  The hypothesis holds
-  for a group with one vertex, for a base without non-degenerate
-  1-simplices, and for `whitehead_twisting`.  The chapter for M7
-  (2026-12-07) found that `classifying_space g sg` is a space under
-  two hypotheses that its comment only hints at: the group is reduced
-  (one vertex), and the differential of the top complex of the
-  equivalence of `sg` vanishes in degree 1 (otherwise the vertical
-  bar complex of that top, whose words have letters of degree at
-  least 1, is not a complex).  The spaces of `nerve_space` satisfy
-  both, and `classifying_space` gives both back, so the tower of the
-  `K(pi, n)` is covered.  The proofs of that chapter: `W-bar G` and
-  the nerve are valid because they are presented by lists with the
-  classical faces and degeneracies (one lemma for both); the
-  twisted differential is a derivation for the action of `C(G)`
-  because the three Eilenberg-Zilber maps and the twisting
-  perturbation are linear over `C(G)` and the perturbation lemma is
-  natural; the associativity of the algebra `C(G)` is a corollary.
-  No function of Terzo was changed for it.  A referee (an agent with
-  the chapter, the earlier chapters and the sources, and its own
-  computations) found no false statement, and eight flaws in proofs
-  and citations, which are repaired.  The chapter for M8 (2026-12-07)
-  found a bug of Terzo: the membership of `vertical_cobar` asked for
-  letters of degree at least 2, but the top complex of the effective
-  homology of a loop space has generators of degree 1 that are
-  differentials of generators of degree 2 (for `G S^3`:
-  `d (Bcnb ([s3] (x) unit)) = Bcnc [s3]`), so the vertical cobar
-  complex of that top, which the second loop space builds, was not
-  closed under its differential.  The letters now have degree at least
-  1 (membership is not used in the computations:
-  `H_0..8(Omega^2 S^3)` 14.0 s before and after, three runs each).
-  It also found the hypotheses of `loop_space sx`, of which its
-  comment had only the first two: `X` has one vertex and no
-  non-degenerate 1-simplices, the differential of the top complex of
-  the equivalence of `sx` vanishes in degree 1, and the effective
-  complex has no generators of degree 1.  For the result to satisfy
-  them again, `sx` must have all this in degree 2 as well: this is
-  `reduced_space m s` (the four conditions in the degrees 1 to `m`),
-  and `loop_space` takes an `m`-reduced space to an `(m - 1)`-reduced
-  one, so that `G` can be applied `n - 1` times to `S^n`.  The proofs
-  of that chapter: the reduced words are a group because pushing a
-  letter on a reduced stack is associative (`push_letter`); Kan's
-  loop group is valid, for every valid `X`, because it is presented
-  by lists (the lemma of M7), the faces being homomorphisms of words
-  that are checked on the letters; the cobar construction mirrors the
-  bar construction; the contraction of `X x_tau G X` is a contraction
-  because `h_hat` is a crossed homomorphism for `h_tilde`, the
-  homotopy of the decalage (unlike in M7 the Shih homotopy does not
-  vanish on the image of the contraction, `h chi <> 0`; what holds is
-  `chi h = 0`); and the twisted complexes are complexes because the
-  maps of the Eilenberg-Zilber reduction and the twisting
-  perturbation commute with the components of the coaction of `C(X)`
-  (with the sign `(-1)^(pn)` in the components, so that the
-  naturality lemma of M7 applies as it is).  No function of Terzo
-  was changed for it, apart from that membership.  Two referees (one
-  for each half of the chapter, with programs of their own) found two
-  false statements, both in ranges that are not used: that `G X` is
-  reduced was stated also for `m = 0` (`G S^1` has the vertices
-  `s1^e`), and the decomposition of the shuffle operator by its first
-  `p` steps also for `p` beyond the left degree; and about fifteen
-  gaps in proofs and citations.  All are repaired.  They also found
-  that the sign of the components of the coaction is only tested
-  where `X` has simplices of odd dimension with a non-degenerate back
-  face (on `Delta^2` and `Delta^3` the identities hold with the sign
-  and fail without it; on `S^2`, `S^3` and `M(Z/2, 2)` both pass).
-  The chapter for M9 (2026-12-08) found no wrong result of Terzo.
-  Three definitions were changed for the port (rule 8), because their
-  recursions, read in HOL Light, did not end outside their domain or
-  used `max_int`: `fundamental_simplex` (first case `n <= 1`),
-  `cocycle_simplex` (`Invalid_argument` for `n < 1` or `d < n`) and
-  the smallest column in `kernel_with_coordinates` (`pi_6(S^3)` 0.51,
-  0.50 and 0.51 s before and 0.50, 0.51 and 0.51 s after; `pi_6(S^2)`
-  2.14, 2.13 and 2.16 s before and 2.13, 2.15 and 2.16 s after).  The
-  hypotheses of `whitehead_stage sx n`: `sx` is a space, `n >= 2` and
-  `H_n` is not zero; no connectivity is needed for the stage to be a
-  space, and the twisting is trivial on 1-simplices because
-  `K(pi, n - 1)` has one vertex.  The proofs: the cohomology class by
-  the invariants of the two recursions (dual bases and an echelon form
-  for `kernel_with_coordinates`; the invariant of `diagonal_entries`
-  with the automorphism of the column operations for
-  `diagonalize_with_columns`); `cocycle_simplex` takes the
-  `n`-cocycles on `Delta^d` to `d`-simplices of `K(pi, n)` (that it
-  is a bijection is not needed and not proved), depends only on the
-  class modulo `m`, is additive and compatible with the degeneracies
-  for every cochain and with the faces for cocycles (the cocycle
-  condition is used in one place, on the triangles `[i-1, i, i+1]` in
-  the nerve), by induction on `n` and `d` with the cone of M7; the twisting of
-  `whitehead_twisting` is the universal twisting after the simplicial
-  map `X -> K(pi, n)` of the cocycle, so it is valid; and the cochain
-  of the effective complex, carried to `X` along the reductions, is a
-  cocycle of `X`.  The theorem about `homotopy_group sx k` is partial
-  correctness: if the climb reaches a stage (`whitehead_climbs`, the
-  graph of the recursion), that stage is a space and the group
-  returned is its `H_k`.  That the climb ends (the exact sequence of
-  Serre in low degrees) and that the group is `pi_k` are not proved.
-  Two referees (one for each half, with programs of their own) found
-  two false statements, neither in a theorem: the remark on the
-  termination needs `X` connected (for the boundary of a tetrahedron
-  with an isolated fifth vertex, which has `H_1 = 0`, the stage in
-  degree 2 has `H_1 = Z` and the climb does not seem to end;
-  `homotopy_group` does not check connectedness), and `define` does
-  not accept the lifted `kernel_reduce` and `column_reduce`, which
-  need `tail_recursive_definition`; and about twenty smaller points
-  (gaps in proofs, citations, definitions).  All are repaired.  One
-  of them found that `cohomology_class` can raise `Overflow` where
-  `smith_homology_group` does not (the kept columns and coordinates
-  are never reduced); this and the missing check of connectedness are
-  questions in `REMARKS.md`.
+- **The blueprint before the proofs.**  Each part was written out in
+  the blueprint, and refereed by an agent with the sources and programs
+  of its own, before it was formalized; the formal statements were then
+  written with `HOLE_TAC` proofs and reviewed against the blueprint.
+  The blueprint follows the formal proofs: where the formalization found
+  a wrong step (in the proof of Lemma `kernel_with_coordinates` (c) the
+  older rows can have entries in the pivot column of the latest row; the
+  formal proof, `ECHELON_INDEPENDENT`, adds that row to the remainder
+  instead), the blueprint was changed to the formal proof.
 - **The setup** is the kit in `~/claude/hol-light/kit` (the `hol`
   commands; `kit/LAYER.md` is the text for the agent), with the sessions
   running in `terzo-hol-light/ml`.
-- **M0 to M3 are done** (2026-12-03, `terzo-hol-light/MILESTONES.md`):
-  the goals `TERZO_COMPLEX_HOMOLOGY`, `TERZO_EFFECTIVE_SPACE_HOMOLOGY`,
-  `SIMPLICIAL_EQ_SINGULAR` and `TERZO_SINGULAR_HOMOLOGY` are proved,
-  with 3 axioms, in 15,000 lines of HOL Light (2,200 of definitions);
-  `ml/terzo.ml` loads in 68 s from a session with the libraries.  What
-  was learned:
-  - `is_space` moved from M2 to M4: without equivalences M2 proves the
-    homology of the finite spaces directly
-    (`TERZO_FINITE_SPACE_HOMOLOGY`).
-  - Bound variables must avoid the constants of HOL Light too: `face`
-    (`Multivariate/polytope.ml`) as a bound variable broke
-    `valid_simplicial_set`, and `T`, `F`, `delta`, `chain` and `basis`
-    are constants as well.
-  - The excision of a maximal simplex needs no pasting lemma: the
-    radial projection from the barycentre, written with the smallest
-    coordinate on the simplex, is already the identity on the rest of
-    the complex.  The blueprint follows the formal proof.
-  - Evaluation in the logic (`Compute.CBV_CONV`): `smith_homology_group`
-    of the boundary of the tetrahedron takes seconds, `H_1` of the
-    projective plane with 6 vertices 36 s, `H_1` of the torus with 7
-    vertices more than a minute.  So the examples are the first two.
-  - `hol-check` takes the libraries from its kept session only when
-    the checked file itself `needs` them, so `terzo.ml` and the test
-    files name the libraries first.
-- **M4 is done** (2026-12-04): reductions, equivalences, the
-  perturbation lemmas, cones, bicones and tensor products are valid,
-  and `TERZO_SPACE_HOMOLOGY` holds for every space (`is_space`), in
-  6,900 more lines of proof; `ml/terzo.ml` now loads in 92 s.  What was
-  learned:
-  - `Library/iter.ml` (`ITER`, used for the bound of a perturbation)
-    fails to load under `type_invention_error := true`, so the port
-    loads it with the flag off.
-  - `valid_reduction` states the sources and targets of `f`, `g`, `h`
-    as equalities of complexes, which holds literally for everything
-    Terzo builds; where a construction changes a complex only up to
-    membership, `VALID_REDUCTION_EXTENSIONAL` replaces it.
-  - The perturbation lemmas are proved once for abstract families of
-    additive maps on carriers, and then instantiated with `map_frag`.
-  - The review of the statements found four things that later
-    milestones would have run into, all repaired: `is_space` also
-    says that the effective complex has no generators in negative
-    degrees (the effective tensor product needs it);
-    `left_degree_bound` (`twisted_products.ml`) is `max 0 p + 1`, not
-    `p + 1`, because the top of `fibration_total_space` has bicone
-    generators in negative left degree; `VALID_PERTURB_EQUIVALENCE`
-    asks only for the bound, and says that the right complex is a
-    perturbed complex; `VALID_TENSOR_MAPS` asks only for the
-    membership of the tensor complexes.
-  - Agents working in parallel prove the same helpers under different
-    names; merge them when landing.
 
-- **The Eilenberg-Zilber maps by operators** (2026-12-04, for M5, by
-  rule 8 of the plan).  A monotone map `[m] -> [n]` is the list of its
-  values, and a _bivariate operator_ is a list of terms
-  `(c, (alpha, beta))` (the bivariate simplicial polynomials of the
-  ACL2 proof of Lamban, Martin-Mateos, Rubio and Ruiz-Reina).  The
-  shuffle map is now given by the recursion
+### What the formalization found in Terzo
+
+Bugs, all repaired in both texts, each with a test:
+
+- `standard_simplex_set` (now `delta_set`) accepted `Vertices []` in
+  dimension -1, which made the homology of `Delta^k` wrong in degree -1
+  while `space_homology` returned 0.
+- The membership of `vertical_cobar` asked for letters of degree at
+  least 2, but the top complex of the effective homology of a loop space
+  has generators of degree 1 that are differentials of generators of
+  degree 2 (for `G S^3`: `d (Bcnb ([s3] (x) unit)) = Bcnc [s3]`), so the
+  vertical cobar complex of that top, which the second loop space
+  builds, was not closed under its differential.  The letters now have
+  degree at least 1 (membership is not used in the computations:
+  `H_0..8(Omega^2 S^3)` 14.0 s before and after, three runs each).
+- `contraction_tilde` and `contraction_pair` took every simplex with
+  the name of the base point for a degeneracy of the base point, so the
+  contraction was wrong for a simplicial set in which a simplex of
+  positive dimension has that name (`S^3` with its 3-simplex named
+  `"*"`: `dh + hd = id` failed).  The test now also compares the length
+  of the degeneracy (`DEGENERATE_BASE_POINT_TEST` in the port):
+  `H_0..8(Omega^2 S^3)` 14.29, 13.97 and 13.91 s before and 14.01,
+  13.92 and 13.99 s after.
+- `nerve_merge` added the elements of the nerve with the unchecked `+`
+  instead of `add_int` (the rule of "Integers"): `H_0..11(K(Z/2, 4))`
+  8.68, 8.36 and 8.47 s before and 8.29, 8.27 and 8.34 s after.
+
+Hypotheses that the comments of the constructions only hinted at, now
+stated in the comments of both texts and in the theorems:
+
+- `fibration_total_space` needs the twisting to be trivial on
+  1-simplices: otherwise the perturbation of the tensor product lowers
+  the left degree by one only, and the proof that `left_degree_bound`
+  is a bound fails, although no example is known where the bound itself
+  fails.  The hypothesis holds for a group with one vertex, for a base
+  without non-degenerate 1-simplices, and for `whitehead_twisting`.
+  `left_degree_bound` is `max 0 p + 1`, not `p + 1`, because the top of
+  `fibration_total_space` has bicone generators in negative left degree.
+- `classifying_space g sg`: the group is reduced (one vertex), and the
+  differential of the top complex of the equivalence of `sg` vanishes in
+  degree 1 (otherwise the vertical bar complex of that top, whose words
+  have letters of degree at least 1, is not a complex).  The spaces of
+  `nerve_space` satisfy both, and `classifying_space` gives both back,
+  so the tower of the `K(pi, n)` is covered.
+- `loop_space sx`: `X` has one vertex and no non-degenerate 1-simplices,
+  the differential of the top complex of the equivalence of `sx`
+  vanishes in degree 1, and the effective complex has no generators of
+  degree 1.  For the result to satisfy them again, `sx` must have all
+  this in degree 2 as well: this is `reduced_space m s` (the four
+  conditions in the degrees 1 to `m`), and `loop_space` takes an
+  `m`-reduced space to an `(m - 1)`-reduced one, so that `G` can be
+  applied `n - 1` times to `S^n`.  (`G X` is not reduced for `m = 0`:
+  `G S^1` has the vertices `s1^e`.)
+- `whitehead_stage sx n`: `sx` is a space, `n >= 2` and `H_n` is not
+  zero; no connectivity is needed for the stage to be a space, and the
+  twisting is trivial on 1-simplices because `K(pi, n - 1)` has one
+  vertex.  The termination of the climb needs `X` connected (for the
+  boundary of a tetrahedron with an isolated fifth vertex, which has
+  `H_1 = 0`, the stage in degree 2 has `H_1 = Z` and the climb does not
+  seem to end), and `homotopy_group` does not check connectedness; that
+  `cohomology_class` can raise `Overflow` where `smith_homology_group`
+  does not (the kept columns and coordinates are never reduced) is the
+  other question in `REMARKS.md`.
+- `is_space` also says that the effective complex has no generators in
+  negative degrees (the effective tensor product needs it).
+
+The sign `(-1)^(pn)` of the components of the coaction of `C(X)` in the
+loop space is only tested where `X` has simplices of odd dimension with
+a non-degenerate back face: on `Delta^2` and `Delta^3` the identities
+hold with the sign and fail without it; on `S^2`, `S^3` and `M(Z/2, 2)`
+both pass.
+
+### Changes of the OCaml text for the port
+
+Besides the renaming and the bugs above, all measured not slower:
+
+- **Local recursive functions** were lifted to the top level in both
+  texts (rule 7), with names of their own (`add_terms_loop`,
+  `kernel_reduce`, `column_reduce`, `whitehead_climb`, ...).
+- **The Eilenberg-Zilber maps by operators** (2026-12-04).  A monotone
+  map `[m] -> [n]` is the list of its values, and a _bivariate operator_
+  is a list of terms `(c, (alpha, beta))` (the bivariate simplicial
+  polynomials of the ACL2 proof of Lamban, Martin-Mateos, Rubio and
+  Ruiz-Reina).  The shuffle map is given by the recursion
   `EML_(p,q) = (id, s_0) EML_(p-1,q)' + (-1)^p (s_0, id) EML_(p,q-1)'`
   (`shuffle_operator`, 0 for negative arguments), and the Shih homotopy
   by blocks `(k, p)` that apply the `k`-th derivative of a shuffle
   operator to `(s_(k-1)` of a front face of `a`, `d_k^(p-1) b)` (the
   faces from `iterated_faces`), which is the unrolled recursion
   `h_n = -(h_(n-1)' + s_0 (EML AW)_n')` of Eilenberg and MacLane;
-  Alexander-Whitney is unchanged.  The recursions have the shapes that
-  HOL Light's termination prover handles quickly: conditions at the top
-  of the right-hand side, not inside the arguments of `APPEND`, and few
-  arguments (with seven, proving that the recursion exists took 12 s).
-  Applying the
-  recursive operator directly to every generator was measured and
-  rejected: with the faces shared between terms, `pi_6(S^3)` took
-  0.82 s and `H_0..6(Omega^2 S^3)` 1.68 s (against 0.49 s and
-  0.16 s), and without sharing `H_0..8(Omega^2 S^3)` 347 s.  The block
-  evaluation was recorded as keeping the old times, but it did not: on
-  `K(pi, n)` it was 10 to 15% slower than the code before it (found on
-  2026-12-07 by building the old commits: `H_0..12(K(Z, 3))` 1.14 s
-  against 1.01 s, `H_0..11(K(Z/2, 4))` 8.85 s against 7.95 s), because
-  the table of the shuffles was consulted, and the degeneracies of its
-  terms computed again, for every block, also for the blocks that
-  vanish.  Repaired the same day: the test is a function of its own
-  (`shih_block_vanishes`) that is asked before the table, and the
-  tables hold the degeneracies of the terms (`operator_degeneracies`),
-  for the shuffle map and the product of `simplicial_group_algebra`
-  too (so `shuffle_sign` and `complement_indices` are gone).  Now,
-  against the code from before the operators: `H_0..12(K(Z, 3))`
-  0.97 s (1.01 s), `H_0..11(K(Z, 4))` 1.06 s (1.08 s),
-  `H_0..10(K(Z/2, 3))` 1.09 s (1.13 s), `H_0..11(K(Z/2, 4))` 7.8 s
-  (7.95 s), `pi_6(S^3)` 0.51 s (0.51 s), `pi_6(S^2)` 2.15 s (2.17 s),
-  `H_0..7(Omega^2 S^3)` 0.21 s (0.22 s), `H_0..8(Omega^2 S^3)` 14.1 s
-  and 765 MB (15.4 s and 880 MB).
-  The operator identity behind the homotopy is exact:
+  Alexander-Whitney is unchanged.  Applying the recursive operator
+  directly to every generator was measured and rejected: with the faces
+  shared between terms, `pi_6(S^3)` took 0.82 s and
+  `H_0..6(Omega^2 S^3)` 1.68 s (against 0.49 s and 0.16 s), and without
+  sharing `H_0..8(Omega^2 S^3)` 347 s.  The first block evaluation was
+  10 to 15% slower on `K(pi, n)` (found on 2026-12-07 by building the
+  old commits: `H_0..12(K(Z, 3))` 1.14 s against 1.01 s,
+  `H_0..11(K(Z/2, 4))` 8.85 s against 7.95 s), because the table of the
+  shuffles was consulted, and the degeneracies of its terms computed
+  again, for every block, also for the blocks that vanish.  So the test
+  is a function of its own (`shih_block_vanishes`) that is asked before
+  the table, and the tables hold the degeneracies of the terms
+  (`operator_degeneracies`), for the shuffle map and the product of
+  `simplicial_group_algebra` too.  Against the code from before the
+  operators: `H_0..12(K(Z, 3))` 0.97 s (1.01 s), `H_0..11(K(Z, 4))`
+  1.06 s (1.08 s), `H_0..10(K(Z/2, 3))` 1.09 s (1.13 s),
+  `H_0..11(K(Z/2, 4))` 7.8 s (7.95 s), `pi_6(S^3)` 0.51 s (0.51 s),
+  `pi_6(S^2)` 2.15 s (2.17 s), `H_0..7(Omega^2 S^3)` 0.21 s (0.22 s),
+  `H_0..8(Omega^2 S^3)` 14.1 s and 765 MB (15.4 s and 880 MB).  The
+  operator identity behind the homotopy is exact:
   `h_n d + d h_(n-1) = 1 - (EML AW)_n - (s_(n-1) d_n, s_(n-1) d_n)` for
   `n >= 1`, whose last term is degenerate (checked for `n <= 7`).
+- **Recursions that end outside their domain** (the HOL Light reading
+  of a recursion must end for every argument): `nerve_lists` ends for
+  `n <= 0` instead of only for `n = 0` (`H_0..11(K(Z/2, 4))` 7.87, 7.68
+  and 7.68 s before and 7.81, 7.76 and 7.72 s after;
+  `H_0..10(K(Z/2, 3))` 1.27, 1.08 and 1.07 s before and 1.11, 1.09 and
+  1.09 s after); `fundamental_simplex` has the first case `n <= 1`,
+  `cocycle_simplex` raises `Invalid_argument` for `n < 1` or `d < n`,
+  and the smallest column in `kernel_with_coordinates` is found without
+  `max_int` (`pi_6(S^3)` 0.51, 0.50 and 0.51 s before and 0.50, 0.51
+  and 0.51 s after; `pi_6(S^2)` 2.14, 2.13 and 2.16 s before and 2.13,
+  2.15 and 2.16 s after).
 
-- **M5 is done** (2026-12-04): `VALID_PRODUCT_SET`,
-  `VALID_EILENBERG_ZILBER` and `IS_SPACE_PRODUCT_SPACE`, by monotone
-  maps (as lists) acting on simplices and bivariate operators, in 12,400
-  lines of proof; `ml/terzo.ml` now loads in 130 s.  What was learned:
-  - Refereeing the blueprint before the formalization paid: the referee
-    found a definition that was too weak (the Shih terms had no end
-    point) and the hypotheses that HOL needs where `EL` is taken beyond
-    the end of a list, which the formal statements then had from the
-    start.
-  - With three agents on the three files (two on halves of one file),
-    the proofs took one to one and a half hours each.
-  - `hol-land` stops on the `needs` lines of a copy (`-f` lands the
-    rest) and puts helpers before the section headers; when a copy
-    differs from the original only in the agent's part, take the copy.
-  - Merging duplicate helpers: check that the statements agree with
-    `aconv`, and load from scratch afterwards, since a proof may use the
-    name of a bound variable that `REPEAT STRIP_TAC` takes from the
-    lemma (`LIST_INIT_EQ` binds `k` where the replaced helper bound
-    `i`).
-  - `hol-lib` builds a library session with a fixed silence limit of
-    60 s, and two `hol-check` runs that need different libraries kill
-    each other's library sessions: run them one at a time, and run
-    `tests/run.ml` in a clone of the kept `grouptheory` session.
-  - Terms in `SUBGOAL_THEN` and `UNDISCH_TAC` are parsed with the
-    integer priority without types from the goal: `num` variables need
-    annotations there.
-- **M6 is done** (2026-12-07): `VALID_TWISTED_PRODUCT`,
-  `VALID_TWISTING_PERTURBATION`, `VALID_TWISTED_EILENBERG_ZILBER` and
-  `IS_SPACE_FIBRATION_TOTAL_SPACE` (with the hypothesis that the
-  twisting is trivial on 1-simplices), in 5,440 lines of proof;
-  `ml/terzo.ml` now loads in 153 s.  What was learned:
-  - The referee of the blueprint found no false statement, but a
-    citation of the special form of a theorem where the general form
-    was used (Theorem otherpl(d) is now stated for
-    `perturb_equivalence_with_left`), and an agent found an inference
-    that does not hold (a complex perturbed by a valid map need not be
-    valid; in Theorem fibration the validity comes from the
-    equivalence).  Both are repaired in the blueprint.
-  - Six agents (three at a time) took 6 to 30 minutes for each group
-    of lemmas once the statements and the skeleton were fixed; the whole
-    milestone took about an hour after the statements.
-  - `fibration_total_space` cannot be evaluated in the logic: its
-    homology took more than 5 minutes even in degree 0, and the basis
-    of its effective complex more than 2 (evaluation builds the whole
-    construction, without memoization).  `tests/run.ml` stops at the
-    twisted product, the twisting perturbation and the bounds.
-  - Duplicate helpers are found by comparing the conclusions of all
-    theorems with `aconv` in a session with `terzo.ml` loaded (a short
-    script); a helper that an earlier file has is taken from there,
-    even if that means a further `needs` (`simplicial_groups.ml` needs
-    `cartesian_products.ml` for `ABSTRACT_MEMBER_DIMENSION`).
-  - With the group laws among the assumptions, `ASM_SIMP_TAC` loops
-    (the uniqueness of inverses rewrites everything); use the instances
-    that are needed.  `MATCH_CONV` leaves a `match` on a pair with a
-    constructor partly unreduced; `UNWIND_CONV`, `EXISTS_UNIQUE_REFL`
-    and `SELECT_REFL` finish it.
-- **M7 is done** (2026-12-07): `VALID_NERVE_GROUP`,
-  `VALID_CLASSIFYING_SET`, `VALID_CLASSIFYING_GROUP`,
-  `IS_SPACE_CLASSIFYING_SPACE` and `IS_SPACE_EILENBERG_MACLANE_SPACE`,
-  in 21,900 lines of proof; `ml/terzo.ml` now loads in 240 s.  The
-  only change of the OCaml text was that `nerve_lists` ends for
-  `n <= 0` instead of only for `n = 0` (rule 8): `H_0..11(K(Z/2, 4))`
-  took 7.87, 7.68 and 7.68 s before and 7.81, 7.76 and 7.72 s after,
-  and `H_0..10(K(Z/2, 3))` 1.27, 1.08 and 1.07 s before and 1.11,
-  1.09 and 1.09 s after.  What was learned:
-  - A formal statement written for the skeleton can be weaker than
-    the blueprint: `BAR_TWISTED_COMPLEXES` lacked part (c) of Lemma
-    barpert, which the right reduction needs; found when that proof
-    was planned, and repaired to the blueprint before the agents used
-    it.
-  - Load each file in a fresh clone after `hol-land`: a helper that
-    an agent put after its first use (`MAP_FRAG_GENERATOR`) loaded in
-    the sessions that had it already, but not from scratch.
-  - An induction principle among the assumptions (conclusion `P x`
-    with `P` a variable) makes `ASM_SIMP_TAC` loop, because `P x`
-    matches every term: state it as a theorem
-    (`TENSOR_GENERATOR_INDUCT`) and use it with `MATCH_MP_TAC`.
-  - `ASM_REWRITE_TAC` after `MP_TAC` of an instance of an assumption
-    rewrites the instance to `T`: discharge its hypotheses with
-    `ANTS_TAC`.  The defining equations of abbreviations are best
-    turned around (`expression = v`), so that `ASM_REWRITE_TAC` does
-    not expand them; `EXPAND_TAC "v"` takes any assumption `t = v`
-    (also `map_target h = v`).
-  - In HOL Light `p + &1 - &1` is `p + (&1 - &1)` and `d + &1 + m` is
-    `d + (&1 + m)`; and `MATCH_CONV` under a lambda (`ALL` of a
-    `match`) mangles the term, so for words `VERTICAL_BAR_CONS` is
-    used instead.
-  - Agents (three at a time) proved groups of lemmas once the
-    statements and the skeleton were fixed, 20 to 60 minutes each;
-    the milestone took about three hours from the statements.
-  - The review of the statements (section 6 of the plan) found that
-    `VALID_EILENBERG_MACLANE_TOWER` did not say which groups the tower
-    holds, which M9 needs for `whitehead_twisting` and the blueprint's
-    remark after the theorem claimed: it now says that the group of
-    element 0 is `nerve_group m` and that of element `i` the
-    `classifying_group` of element `i - 1`.
-- **M8 is done** (2026-12-07): `VALID_LOOP_GROUP`,
-  `VALID_CANONICAL_TWISTING`, `VALID_SIMPLICIAL_COALGEBRA`,
-  `VALID_COBAR`, `VALID_COBAR_EFHM`, `IS_SPACE_LOOP_SPACE`,
-  `REDUCED_SPACE_ITERATED_LOOP_SPACE` and
-  `IS_SPACE_ITERATED_LOOP_SPACE`, in 25,600 lines of proof (the
-  contraction of `X x_tau G X` alone 6,300); `ml/terzo.ml` now loads
-  in 316 s.  The formalization found a bug of Terzo:
-  `contraction_tilde` and `contraction_pair` took every simplex with
-  the name of the base point for a degeneracy of the base point, so
-  the contraction was wrong for a simplicial set in which a simplex of
-  positive dimension has that name (`S^3` with its 3-simplex named
-  `"*"`: `dh + hd = id` fails, now a test).  The blueprint says "a
-  degeneracy of the base point", as the proofs need; the test now
-  also compares the length of the degeneracy, in OCaml and in the
-  port (`DEGENERATE_BASE_POINT_TEST`): `H_0..8(Omega^2 S^3)` 14.29,
-  13.97 and 13.91 s before and 14.01, 13.92 and 13.99 s after.  What
-  was learned:
-  - `hol-check` stops a load that prints nothing for 10 s, and a
-    `needs` prints only for phrases of 5 s or more, so one silent
-    phrase of more than 10 s fails the check.  It was
-    `prove_general_recursive_function_exists` on `contraction_pair`
-    with `contraction_hat` (one function on a sum type, 24 s); the
-    recursion by `WF_REC` on the measure of the termination, with the
-    congruence proved by cases on the sum and on the result of
-    `pop_first_letter`, takes 0.5 s.  A proof of `define` or of that
-    function that takes more than a few seconds is worth replacing.
-  - Among 30 to 50 assumptions, `INT_ASM_ARITH_TAC`
-    (`classifying_sets.ml`), which keeps only the arithmetic ones, is
-    much faster than `ASM_ARITH_TAC` (`IS_SPACE_LOOP_SPACE` was 6.1
-    s); where it is not enough, `INT_ASM_ARITH_TAC ORELSE
-    ASM_ARITH_TAC`.  A goal that is a tautology up to the symmetry of
-    an equation goes by `TAUT` after `MP_TAC` of the instance of
-    `EQ_SYM_EQ`, where `MESON` took 3.6 s.
-  - `I` and `o` are constants of HOL Light (`o` is the infix
-    composition), so they cannot be bound variables; and
-    `string_of_int` is a definition of the port, so the scripts use
-    `Stdlib.string_of_int`.
-  - `term_match` does not match a pattern `P t` with `P` a variable
-    and `t` not a bound variable: an assumption of that shape is
-    picked by its structure (`dest_forall`, the antecedent).
-  - The kit cuts its output after about 80 lines; a goal is seen whole
-    by a tactic that writes `string_of_term w` to a file, and
-    `probe_slow := 1.0;;` at the top of a file names every phrase of
-    a second or more.
-  - `hol-land` puts the helpers of a part before the first lemma of
-    the file that follows them in the part: a statement of the
-    skeleton that comes before the helpers its proof needs is moved
-    down first.
-  - The proofs of the contraction needed what the blueprint passes
-    over: the case `n - p = 0` of the Shih terms, a pigeonhole on
-    monotone lists (`MONOTONE_LONG_REPEATS`), and an induction on the
-    size of the word; the formal statements follow the blueprint.
-- **M9 is done** (2026-12-08): `COHOMOLOGY_CLASS`,
-  `KERNEL_WITH_COORDINATES`, `DIAGONALIZE_WITH_COLUMNS`,
-  `COCYCLE_ELEMENT`, `VALID_WHITEHEAD_TWISTING`, `WHITEHEAD_COCYCLE`,
-  `IS_SPACE_WHITEHEAD_STAGE` and `TERZO_HOMOTOPY_GROUP` (partial
-  correctness), in 10,500 lines of proof; `ml/terzo.ml` now loads in
-  366 s.  No function of Terzo was changed.  What was learned:
-  - The formalization found a wrong step in the blueprint: in the
-    proof of Lemma kernel_with_coordinates (c), the entry of the sum
-    in the column `j_1` of the latest pivot is not `c_1` times that of
-    `r_(s_1)`, because the older rows can have entries there (`A_0 =
-    [(0,1); (1,1)]`, `A_1 = [(1,1)]`).  The statement holds: the
-    induction adds the latest row to `y`, which keeps `y` without
-    entries in the older pivot columns, and takes its coefficient from
-    its pivot column afterwards (`ECHELON_INDEPENDENT`).  The blueprint
-    is not changed yet (it awaits Freek's decision).
-  - The review of the statements found two conclusions weaker than
-    the blueprint, both repaired: `VALID_WHITEHEAD_TWISTING` now says
-    that the base is `X` and the group `Gamma_(n-1)` (part (c)), and
-    `IS_SPACE_WHITEHEAD_STAGE` that `m` is the order of the cohomology
-    class.  What the OCaml comments of `cohomology_class` and
-    `kernel_with_coordinates` say beyond the blueprint (the summand of
-    smallest order, the extension to a basis of `Z^p`) is not stated,
-    and the comments of the theorems say so.
-  - Proofs were tested in forks of a kept session with the skeletons
-    loaded (`m9base`), on a small frozen prefix of the helpers they
-    need: a part then loads in seconds, where a whole file with its
-    helpers took a minute.  A prefix that an agent is still changing
-    is copied first.
-  - `ASM_REWRITE_TAC` rewrites the instance of a lemma that `MP_TAC`
-    puts in the goal with the labelled assumptions too, so that a
-    statement can come out changed (a nested `IMAGE`);
-    `DISCH_THEN(ASSUME_TAC o REWRITE_RULE[...])` keeps the goal as it
-    is.  Unfolding a definition with `let`s and then `let_CONV` also
-    removes the inner `let`s, so lemmas about the parts are stated, or
-    passed through `CONV_RULE(TOP_DEPTH_CONV let_CONV)`, in that form;
-    `find_term` names the components of a paired `let`.
-  - `INTEGER_TAC` does not prove `--a divides a`; `int_divides` with a
-    witness does.  `ASM_MESON_TAC` among 30 assumptions took 5.9 s
-    where three explicit steps take no time.
-  - `hol-land` again put helpers before the section headers of the
-    blueprint; a script moved each header in front of the helpers of
-    its section, and a check that the files differ from the landed
-    ones only in comments and white space showed that nothing else
-    moved.
-  - Two agents (the matrix lemmas, and the cocycles) and the main
-    thread (the Whitehead tower and `COHOMOLOGY_CLASS`) took about
-    four and a half hours from the skeleton; the three files load in
-    16, 8 and 5 s.
+### How the proofs go
+
+The blueprint has the details; the main ideas:
+
+- The perturbation lemmas are proved once for abstract families of
+  additive maps, and the series by the bound that is part of a
+  `perturbation`.
+- Eilenberg-Zilber: monotone maps act on simplices, and the identities
+  of the reduction are identities of bivariate operators.
+- The excision of a maximal simplex needs no pasting lemma: the radial
+  projection from the barycentre, written with the smallest coordinate
+  on the simplex, is already the identity on the rest of the complex.
+- `W-bar G`, the nerve and Kan's loop group are valid because they are
+  presented by lists with the classical faces and degeneracies (one
+  lemma for all three); the reduced words are a group because pushing a
+  letter on a reduced stack is associative (`push_letter`).
+- The twisted differentials of the bar and cobar constructions are
+  derivations because the Eilenberg-Zilber maps and the twisting
+  perturbation are linear over `C(G)` (they commute with the components
+  of the coaction of `C(X)`) and the perturbation lemma is natural.
+- The contraction of `X x_tau G X` is a contraction because `h_hat` is
+  a crossed homomorphism for the homotopy `h_tilde` of the decalage
+  (unlike for `W G` the Shih homotopy does not vanish on the image of
+  the contraction, `h chi <> 0`; what holds is `chi h = 0`).
+- The cohomology class by the invariants of the two recursions (dual bases and
+  an echelon form for `kernel_with_coordinates`; the invariant of
+  `diagonal_entries` with the automorphism of the column operations for
+  `diagonalize_with_columns`).  `cocycle_simplex` takes the `n`-cocycles on
+  `Delta^d` to `d`-simplices of `K(pi, n)`, depends only on the class modulo
+  `m`, is additive and compatible with the degeneracies for every cochain and
+  with the faces for cocycles (the cocycle condition is used once, on the
+  triangles `[i-1, i, i+1]` in the nerve), by induction on `n` and `d` with the
+  cone `(a; b)` of `W-bar` (`gbar_cone`); the twisting of `whitehead_twisting`
+  is the universal twisting after the simplicial map `X -> K(pi, n)` of the
+  cocycle, so it is valid.
 
 ## Reference material
 

@@ -1,9 +1,9 @@
 (* ========================================================================= *)
-(* Simplicial sets presented by lists (blueprint, section "M7", subsection  *)
-(* "Simplicial sets presented by lists"): the faces of a degeneracy, more   *)
-(* simplicial identities, and the lemmas that a simplicial set or group     *)
-(* that is presented by lists with the classical faces and degeneracies is  *)
-(* valid.                                                                    *)
+(* Simplicial sets presented by lists (blueprint, section "Classifying       *)
+(* spaces and Eilenberg-MacLane spaces", subsection "Simplicial sets         *)
+(* presented by lists"): the faces of a degeneracy, more simplicial          *)
+(* identities, and the lemmas that a simplicial set or group that is         *)
+(* presented by lists with the classical faces and degeneracies is valid.    *)
 (* ========================================================================= *)
 
 needs "port/eilenberg_maclane_spaces.ml";;

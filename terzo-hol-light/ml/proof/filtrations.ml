@@ -1,6 +1,6 @@
 (* ========================================================================= *)
-(* The essential dimension of an abstract simplex and two filtrations of    *)
-(* chains (blueprint, section "M6", subsection "Two filtrations").          *)
+(* The essential dimension of an abstract simplex and two filtrations of     *)
+(* chains (blueprint, section "Fibrations", subsection "Two filtrations").   *)
 (* ========================================================================= *)
 
 needs "proof/cartesian_products.ml";;

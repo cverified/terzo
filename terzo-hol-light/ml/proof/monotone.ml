@@ -1,8 +1,9 @@
 (* ========================================================================= *)
-(* Monotone maps as lists, their action on the abstract simplices of a      *)
-(* valid simplicial set, and the product of two simplicial sets (blueprint, *)
-(* section "M5", subsections "Monotone maps as lists" to "The product of    *)
-(* two simplicial sets").                                                    *)
+(* Monotone maps as lists, their action on the abstract simplices of a valid *)
+(* simplicial set, and the product of two simplicial sets (blueprint,        *)
+(* section "Cartesian products and the Eilenberg-Zilber reduction",          *)
+(* subsections "Monotone maps as lists" to "The product of two simplicial    *)
+(* sets").                                                                   *)
 (* ========================================================================= *)
 
 needs "proof/finite.ml";;

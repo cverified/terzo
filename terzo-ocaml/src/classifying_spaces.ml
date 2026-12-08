@@ -226,11 +226,14 @@ let bar_twisting_perturbation (alg : algebra) (c : chain_complex)
               terms)
       | _ -> invalid_arg "bar_twisting_perturbation: not a generator")
 
-(* the classifying space of a reduced simplicial group G with the space
-   of G: the effective homology of W-bar G is the equivalence
+(* the classifying space of a simplicial group G with the space of G:
+   the effective homology of W-bar G is the equivalence
      C W-bar G <<= (C W-bar G (x)_t C G) (x)_t Bar C G =>> Bar C G
-   composed with the effective homology of Bar C G.  Kenzo:
-   classifying-space-efhm *)
+   composed with the effective homology of Bar C G.  Preconditions: G
+   is reduced (one vertex), and the differential of the top complex of
+   the equivalence of the space of G vanishes in degree 1 (the vertical
+   bar complex of that top needs it); the result satisfies both again.
+   Kenzo: classifying-space-efhm *)
 let classifying_space (g : simplicial_group) (sg : space) : space =
   let (Space (_, eg)) = sg in
   let w = classifying_simplicial_set g in

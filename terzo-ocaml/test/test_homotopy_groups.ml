@@ -176,7 +176,8 @@ let twisting_identities (t : twisting_operator) (d : int)
         (List.init (d - 1) (fun i -> i))
       && equal_abstract_simplex (abstract_face gx (d - 1) (d - 1) ty)
         (simplicial_product g (d - 2)
-           (simplicial_inverse g (d - 2) (twist t (d - 1) (abstract_face x d d a)))
+           (simplicial_inverse g (d - 2)
+              (twist t (d - 1) (abstract_face x d d a)))
            (twist t (d - 1) (abstract_face x (d - 1) d a))))
     simplices
 

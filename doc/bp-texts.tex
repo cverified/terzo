@@ -1,0 +1,274 @@
+\section{The two texts}\label{sec:texts}
+
+The OCaml text of Terzo (\file{terzo-ocaml/src}) is the definition. The
+HOL Light text (\file{terzo-hol-light/ml/port}) was made by hand next to
+it: a file for each OCaml file, in the same order, with the same names
+and the same equations. What may differ between the two is listed in the
+eight rules of section~2 of \file{terzo-hol-light/README.md}, and the
+representation that the differences come down to is that of
+Section~\ref{sec:data}. Where a definition was awkward to verify, the
+OCaml text was changed too, so that the texts stay parallel (rule~8);
+such a change was made only when \texttt{dune build} and \texttt{dune
+test} passed and the benchmarks, run against the code before the change,
+showed that nothing was slower. This section records the changes that
+the port made to the OCaml text, and the tools of the port.
+
+\begin{remark}[Names]\label{rem:rename}
+Four names of Terzo were constants of the HOL Light files that the port
+loads (\hol{homology_group}, \hol{standard_simplex},
+\hol{cartesian_product}, \hol{group_product}), and the name
+\hol{simplicial_complex}, which suggested itself for the finite
+simplicial complexes, is a constant of \file{Multivariate/polytope.ml}.
+HOL Light has one name space of constants, so the OCaml text was
+changed, in all files and tests, as in the following table (the other
+names of the table were renamed with them, for consistency):
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+old & new\\
+\midrule
+\oc{homology_group}, \oc{homology_groups} &
+\oc{smith_homology_group}, \oc{smith_homology_groups}\\
+\oc{standard_simplex_set}, \oc{standard_simplex} &
+\oc{delta_set}, \oc{delta}\\
+\oc{cartesian_product} & \oc{product_set}\\
+\oc{group_product} & \oc{simplicial_product}\\
+\oc{group_inverse} & \oc{simplicial_inverse}\\
+\oc{group_unit} & \oc{simplicial_unit}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The finite simplicial complexes of Remark~\ref{rem:complexes} are
+\oc{complex_set} and \oc{complex_space}, not \oc{simplicial_complex}.
+The names of the HOL Light text that the OCaml text does not have (the
+definitions of the proofs) are unique against the distribution as well.
+\end{remark}
+
+\begin{remark}[Simplices of negative dimension]\label{rem:negative}
+\oc{delta_set} (then \oc{standard_simplex_set}) accepted \oc{Vertices []}
+as a simplex of dimension \(-1\): its membership was \oc{List.length l =
+n + 1 && increasing_vertices k l}, which holds for \(n=-1\) and
+\(l=[]\). So the normalized chain complex of \(\Delta^k\) had the
+generator \oc{Gmsm (Vertices [])} in degree~\(-1\) and homology \(\Z\)
+there, while its basis was empty in negative degrees and
+\oc{space_homology} returned~0: Theorem~\ref{thm:effspace} would have
+been false for \(\Delta^k\). The membership now begins with \oc{n >= 0
+&&}, as a simplicial set has no simplices in negative dimension
+(Definition~\ref{def:validss}); the other membership predicates were
+checked for the same slip. Also, \oc{delta_set k} for \(k<0\) had a base
+point that is not a member: it now raises \oc{invalid_arg} there, and
+its comment states the precondition \(k\ge0\).
+\end{remark}
+
+\begin{remark}[Finite simplicial complexes]\label{rem:complexes}
+For the comparison with singular homology (Section~\ref{sec:singular}),
+Terzo has the file \oc{simplicial_complexes.ml}, after
+\oc{finite_simplicial_sets.ml}. Its text, without the header and the
+\oc{open} lines:
+\begin{Verbatim}[fontsize=\small,xleftmargin=1em]
+(* whether a list of facets describes a finite simplicial complex: it is
+   not empty, and every facet is a nonempty strictly increasing list of
+   nonnegative vertices *)
+let valid_facets (fs : int list list) : bool =
+  (match fs with [] -> false | _ :: _ -> true)
+  && List.for_all
+       (fun f ->
+         (match f with [] -> false | _ :: _ -> true)
+         && increasing_vertices (List.fold_left max 0 f) f)
+       fs
+
+(* the largest vertex of a list of facets (0 for none) *)
+let largest_vertex (fs : int list list) : int =
+  List.fold_left (fun m f -> List.fold_left max m f) 0 fs
+
+(* whether a list of vertices is a simplex of the complex with the given
+   facets: strictly increasing, nonnegative, and every vertex in one
+   facet *)
+let complex_simplex (fs : int list list) (l : int list) : bool =
+  increasing_vertices (largest_vertex fs) l
+  && List.exists (fun f -> List.for_all (fun v -> List.mem v f) l) fs
+
+(* the simplicial set of the complex with the given facets: the
+   non-degenerate n-simplices are the Vertices l with l a strictly
+   increasing list of n + 1 vertices of one facet; the faces are those
+   of Delta, and the base point is the first vertex of the first facet.
+   Precondition: valid_facets fs *)
+let complex_set (fs : int list list) : simplicial_set =
+  let member n x =
+    match x with
+    | Vertices l -> n >= 0 && List.length l = n + 1 && complex_simplex fs l
+    | Cell _ | Nerve _ | Crpr _ | Loop _ | Gbar _ -> false in
+  let face i _ x =
+    match x with
+    | Vertices l -> Absm (Dgop [], Vertices (vertices_face i l))
+    | Cell _ | Nerve _ | Crpr _ | Loop _ | Gbar _ ->
+      invalid_arg "complex_set: not a simplex of the complex" in
+  match fs with
+  | (v :: _) :: _ -> simplicial_set "complex" member (Vertices [v]) face
+  | _ -> invalid_arg "complex_set: no vertex"
+
+(* the increasing sublists of length k of a list (the subsequences); by
+   recursion on l *)
+let rec sublists_of_length (k : int) (l : int list) : int list list =
+  if k = 0 then [[]]
+  else
+    match l with
+    | [] -> []
+    | v :: l' ->
+      List.map (fun s -> v :: s) (sublists_of_length (k - 1) l')
+      @ sublists_of_length k l'
+
+(* the space of the complex with the given facets; its basis in degree
+   n: the sublists of length n + 1 of the facets, sorted without
+   repetitions.  Precondition: valid_facets fs *)
+let complex_space (fs : int list list) : space =
+  effective_space (complex_set fs) (fun n ->
+      if n < 0 then []
+      else
+        sort_simplices
+          (List.concat_map
+             (fun f ->
+               List.map (fun l -> Vertices l) (sublists_of_length (n + 1) f))
+             fs))
+\end{Verbatim}
+Tests with known values (the triangulations were checked numerically, with
+the Betti numbers over \(\mathbb{Q}\), \(\mathbb{F}_2\) and
+\(\mathbb{F}_3\)):
+\begin{itemize}
+\item the boundary of the tetrahedron, facets 012, 013, 023 and 123:
+  \(H_0\), \(H_1\), \(H_2\) are \(\Z,0,\Z\);
+\item the torus with 7 vertices, facets \(\{i,i+1,i+3\}\) and
+  \(\{i,i+2,i+3\}\) modulo~7 (each sorted): \(\Z,\Z^2,\Z\);
+\item the projective plane with 6 vertices, facets 124, 126, 134, 135,
+  156, 235, 236, 245, 346, 456: \(\Z,\Z/2,0\);
+\item a facet that is a face of another facet, and two components (a
+  triangle and an edge): \(\Z^2,0,0\).
+\end{itemize}
+\end{remark}
+
+\begin{remark}[Local recursive functions]\label{rem:lift}
+HOL Light has no local recursive definitions. So every local \oc{let rec}
+of the OCaml text was lifted to the top level, in the OCaml text too
+(rule~7), with what it uses of its surroundings as arguments and a name
+of its own, and the HOL Light text has the same top-level functions:
+\begin{itemize}[before=\raggedright]
+\item \oc{combinations.ml}: \oc{add_terms_loop} and
+  \oc{merge_sorted_terms_loop} (the loops of \oc{add_terms} and
+  \oc{merge_sorted_terms});
+\item \oc{matrices.ml}: \oc{smallest_entry_loop} (of
+  \oc{smallest_entry}), \oc{diagonal_reduce} (of \oc{diagonal_entries})
+  and \oc{insert_invariant_factor} (of \oc{invariant_factors});
+\item \oc{simplicial_sets.ml}: \oc{decreasing_nonnegative} (of
+  \oc{degeneracy_valid}) and \oc{insert_index} (of
+  \oc{insert_degeneracy}); \oc{finite_simplicial_sets.ml}:
+  \oc{increasing_bounded} (of \oc{increasing_vertices});
+\item \oc{cartesian_products.ml}: \oc{front_faces} and \oc{back_faces};
+\item \oc{bar.ml}: \oc{vertical_bar_word_differential},
+  \oc{horizontal_bar_word_differential} and \oc{bar_word_homotopy};
+  \oc{classifying_spaces.ml}: \oc{remove_degeneracy_index},
+  \oc{normalize_gbar_loop}, \oc{gbar_list_loop} and
+  \oc{gbar_face_list};
+  \oc{eilenberg_maclane_spaces.ml}: \oc{nerve_list_loop},
+  \oc{nerve_merge} and \oc{nerve_lists};
+\item \oc{loop_groups.ml}: \oc{word_is_reduced}; \oc{cobar.ml}:
+  \oc{vertical_cobar_word_differential},
+  \oc{horizontal_cobar_word_differential} and \oc{cobar_homotopy_terms};
+  \oc{loop_spaces.ml}: \oc{contraction_tilde_loop},
+  \oc{contraction_tilde}, \oc{contraction_pair} and
+  \oc{contraction_hat};
+\item \oc{cohomology.ml}: \oc{kernel_reduce}, \oc{transform_column},
+  \oc{column_reduce} and \oc{basis_position_loop}; \oc{whitehead.ml}:
+  \oc{whitehead_climb}.
+\end{itemize}
+The benchmarks did not change. Most local functions that are not
+recursive (\oc{member}, \oc{d}, \oc{face}, \oc{lower_above},
+\oc{better}) stay local: HOL Light has \hol{let ... in} in terms.
+\end{remark}
+
+\begin{remark}[The datatypes and the prelude]\label{rem:hol0}
+The datatypes are \file{ml/port/datatypes.ml}
+(Definition~\ref{def:types}), and the functions of OCaml's library that
+HOL Light lacks are \file{ml/port/prelude.ml}
+(Definition~\ref{def:prelude} and Remark~\ref{rem:sort}). The structures
+are defined in the port file of the OCaml file that defines them
+(\hol{chain_complex} in \file{chain_complexes.ml},
+\hol{simplicial_group} in \file{simplicial_groups.ml}, and so on), as
+in OCaml.
+\end{remark}
+
+\begin{remark}[Recursion over simplices]\label{rem:recursion}
+\hol{new_recursive_definition} fails for functions over \hol{simplex},
+which nests through two list types (\hol{(abstract_simplex#int)list} and
+\hol{abstract_simplex list}), and over \hol{generator}, which nests
+through \hol{graded_generator list}; and the OCaml text recurses through
+higher-order functions: \oc{compare_simplex (Gbar l) (Gbar m) =
+compare_list compare_abstract_simplex l m}. The port does this by hand,
+for the few functions that recurse over these types (the canonical orders
+of \file{order.ml}): it instantiates \hol{simplex_RECURSION} (or
+\hol{generator_RECURSION}) with the clauses, mutually with auxiliary
+functions on the lists and on the letters
+(\hol{compare_abstract_simplex_list}, \hol{compare_letter_list},
+\hol{compare_letter}, \hol{compare_graded_generator_list}), defines the
+functions with \hol{new_specification}, and then proves the clauses as
+written in the OCaml text (\hol{COMPARE_SIMPLEX},
+\hol{COMPARE_GENERATOR}; a clause through \oc{compare_list}: by induction
+on the list). A general derived rule would not pay off for so few
+functions; a later file that recurses over simplices or generators does
+the same.
+
+The recursions that are not structural use two tools of the prelude.
+\hol{measured_definition} proves the termination conditions of
+\hol{prove_general_recursive_function_exists} with a given measure: for
+instance \oc{add_scaled_row} (the total length), \oc{subsets_of_size} of
+\file{simplicial_sets.ml} (the integer \(n\)), \oc{front_faces},
+\oc{back_faces}, \oc{iterated_faces} and \oc{shuffle_operator} of
+\file{cartesian_products.ml}, \oc{gbar_list_loop}, \oc{nerve_lists}
+and \oc{cocycle_simplex}. \oc{add_terms_loop} and
+\oc{merge_sorted_terms_loop} go through \hol{define}, and \oc{gcd_int},
+a tail call, through \hol{prove_general_recursive_function_exists}
+directly. \hol{tail_recursive_definition} defines a tail recursive
+function without a termination proof (a tail recursion has a solution
+whether or not it terminates, by \hol{WF_REC_TAIL}):
+\oc{diagonal_reduce}, \oc{alternating_series}, \oc{kernel_reduce},
+\oc{column_reduce}, \oc{contraction_tilde_loop} and
+\oc{whitehead_climb}, whose recursive calls are inside \oc{match}
+expressions, which \hol{prove_general_recursive_function_exists} does
+not treat as tail calls. Their termination is then part of what the
+theorems about them prove (Theorem~\ref{thm:diagonal},
+Lemmas~\ref{lem:kernel} and~\ref{lem:columns}); for \oc{whitehead_climb}
+the theorem is about the climbs that end (Definition~\ref{def:climb}).
+\oc{contraction_pair} and \oc{contraction_hat}, which call each other,
+are one function on a sum type, defined by \hol{WF_REC} on the measure
+of their termination.
+
+\oc{subsets_of_size} did not terminate for \(k<0\) (the branch
+\((n-1,k-1)\) keeps \(n-k\) fixed), so the OCaml text was changed to
+\begin{Verbatim}[fontsize=\small,xleftmargin=1em]
+if k = 0 then [[]] else if k < 0 || n < k then [] else ...
+\end{Verbatim}
+which has the measure \(n\) (the result is the same wherever the old one
+terminated).
+\end{remark}
+
+\begin{remark}[The guards of the correspondence]\label{rem:guards}
+\file{tools/parallel.py} pairs the definitions of the two texts by name
+and reports the names that only one text has and the files whose order
+differs; it reports nothing. The tests by evaluation: a test executable
+of \texttt{terzo-ocaml} (\file{test/hol_expected.ml}) writes
+\file{ml/tests/expected.ml}, small results of every part printed as
+HOL Light terms: differentials, faces, products and inverses in the
+simplicial groups (the nerves, \(\overline{W}\) and the loop group of
+Kan), values of twisting operators and of the maps of reductions, the
+matrix algorithms of the Smith normal form and of the cohomology class,
+and the homology of spheres, Moore spaces, simplices, products and finite
+simplicial complexes. The constructions that are too slow to evaluate
+without memoization (\oc{fibration_total_space}, \oc{classifying_space},
+\oc{loop_space}) are tested through their parts. \file{ml/tests/run.ml}
+evaluates
+the same 123 expressions in the logic, by call-by-value reduction with
+\file{compute.ml} and the definitions (\file{ml/tests/eval.ml};
+\file{tools/definitions.py} lists the definitions), and compares. The
+homology of the torus and of the projective plane of
+Remark~\ref{rem:complexes} are among the tests.
+\end{remark}

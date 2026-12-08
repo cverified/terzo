@@ -3,48 +3,46 @@
 Terzo is a reimplementation in OCaml of the basic functionality of Kenzo,
 the Lisp program of Sergeraert and his collaborators that computes homology
 groups by the method of effective homology (the design is
-\texttt{doc/design.tex}). The HOL Light port defines the functions of Terzo
-in the logic and proves that they compute what they claim to compute. Its
-outline is \texttt{terzo-hol-light/PLAN.md}; this document is the
-mathematical part of the ten milestones of that outline:
-\begin{description}[font=\normalfont\bfseries,leftmargin=2.6em,
-  style=nextline]
-\item[M0] the preparation: changes to the OCaml text, the datatypes and a
-  prelude in HOL Light (Section~\ref{sec:m0});
-\item[M1] the homology of an effective chain complex by Smith normal form
-  (Sections \ref{sec:m1} and~\ref{sec:smith});
-\item[M2] simplicial sets, their normalized chain complexes, and the spaces
-  without perturbation (Section~\ref{sec:m2});
-\item[M3] simplicial homology is singular homology, for finite simplicial
-  complexes (Section~\ref{sec:m3});
-\item[M4] reductions, equivalences, the perturbation lemmas, cones,
-  bicones and tensor products (Section~\ref{sec:m4});
-\item[M5] Cartesian products and the Eilenberg-Zilber reduction
-  (Section~\ref{sec:m5});
-\item[M6] simplicial groups, twisting operators, twisted products and
-  the total spaces of fibrations (Section~\ref{sec:m6});
-\item[M7] nerves, classifying spaces, the bar construction and the
-  Eilenberg-MacLane spaces (Section~\ref{sec:m7});
-\item[M8] the loop group of Kan, the cobar construction and loop spaces
-  (Section~\ref{sec:m8});
-\item[M9] cohomology classes, the fibrations of the Whitehead tower and
-  the groups that \oc{homotopy_group} returns (Section~\ref{sec:m9}).
-\end{description}
-Section~\ref{sec:data} fixes the representation that all of them use, and
-Section~\ref{sec:library} lists what is taken from the libraries, with the
-dependencies between the items. The milestones are done in the order M0
-to M9; M3 and M4 do not depend on each other. M0 to M8 have been
-formalized, and their sections follow the formal proofs; M9 has not.
+\file{doc/design.tex}). The HOL Light port defines the functions of Terzo
+in the logic and proves that they compute what they claim to compute; it
+is described in \file{terzo-hol-light/README.md}. This document is its
+mathematical part. Section~\ref{sec:data} fixes the representation, and
+Section~\ref{sec:texts} records how the two texts were made to agree.
+Then:
+\begin{itemize}
+\item the homology of an effective chain complex by Smith normal form
+  (Sections \ref{sec:complexes} and~\ref{sec:smith});
+\item simplicial sets, their normalized chain complexes, and the spaces
+  without perturbation (Section~\ref{sec:simplicial});
+\item simplicial homology is singular homology, for finite simplicial
+  complexes (Section~\ref{sec:singular});
+\item reductions, equivalences, the perturbation lemmas, cones, bicones
+  and tensor products (Section~\ref{sec:reductions});
+\item Cartesian products and the Eilenberg-Zilber reduction
+  (Section~\ref{sec:products});
+\item simplicial groups, twisting operators, twisted products and the
+  total spaces of fibrations (Section~\ref{sec:fibrations});
+\item nerves, classifying spaces, the bar construction and the
+  Eilenberg-MacLane spaces (Section~\ref{sec:classifying});
+\item the loop group of Kan, the cobar construction and loop spaces
+  (Section~\ref{sec:loops});
+\item cohomology classes, the fibrations of the Whitehead tower and the
+  groups that \oc{homotopy_group} returns (Section~\ref{sec:whitehead}).
+\end{itemize}
+Section~\ref{sec:library} lists what is taken from the libraries, the
+dependencies between the sections, and the files that hold the items.
+Singular homology needs only the linear algebra and the simplicial sets;
+everything from the products on builds on the reductions. All of it is
+formalized, and the sections follow the formal proofs.
 
 Like the blueprint of the horned sphere (\texttt{\~{}/claude/hol-light/%
-horned}), this document lists every definition and every statement that
-the formalization will contain, with proofs that are detailed enough to
-formalize from. Where the
-OCaml text is quoted, the quotation is the definition: the HOL Light text
-has the same names and the same equations, with the differences of
-Section~\ref{sec:data} and nothing else.
+horned}), this document contains every definition and every statement
+of the formalization, with proofs that are detailed enough to formalize
+from. Where the OCaml text is quoted, the quotation is the definition:
+the HOL Light text has the same names and the same equations, with the
+differences of Section~\ref{sec:data} and nothing else.
 
-\paragraph{The theorems.} The results that the milestones are for:
+\paragraph{The theorems.} The results that the formalization is for:
 \begin{itemize}
 \item \hol{TERZO_COMPLEX_HOMOLOGY} (Theorem~\ref{thm:complex}): for a valid
   effective chain complex \(e\), the abelian group that
@@ -59,43 +57,69 @@ Section~\ref{sec:data} and nothing else.
   (Theorems \ref{thm:bridge} and~\ref{thm:tsh}): for a finite simplicial
   complex, the simplicial homology, and so the group that Terzo computes,
   is isomorphic to the singular homology of the polyhedron
-  (\hol{homology_group} of \texttt{Multivariate/homology.ml}).
-\item The constructions of Terzo up to M6 return valid structures
-  (\hol{valid_...} and \hol{is_space} theorems, Sections \ref{sec:m2},
-  \ref{sec:m4}, \ref{sec:m5} and~\ref{sec:m6}): products with the
-  Eilenberg-Zilber reduction (\hol{IS_SPACE_PRODUCT_SPACE},
-  Theorem~\ref{thm:prodspace}), and the total spaces of fibrations
-  (\hol{IS_SPACE_FIBRATION_TOTAL_SPACE}, Theorem~\ref{thm:fibration}).
+  (\hol{homology_group} of \file{Multivariate/homology.ml}).
+\item The constructions of Terzo return valid structures (\hol{valid_...}
+  and \hol{is_space} theorems, Sections \ref{sec:simplicial}
+  and~\ref{sec:reductions} to~\ref{sec:whitehead}), under the hypotheses
+  that each construction needs: products with the Eilenberg-Zilber
+  reduction (\hol{IS_SPACE_PRODUCT_SPACE}, Theorem~\ref{thm:prodspace}),
+  the total spaces of fibrations (\hol{IS_SPACE_FIBRATION_TOTAL_SPACE},
+  Theorem~\ref{thm:fibration}), classifying spaces and the
+  Eilenberg-MacLane spaces (\hol{IS_SPACE_CLASSIFYING_SPACE} and
+  \hol{IS_SPACE_EILENBERG_MACLANE_SPACE}, Theorems \ref{thm:classifying}
+  and~\ref{thm:em}), loop spaces and iterated loop spaces
+  (\hol{IS_SPACE_LOOP_SPACE} and \hol{IS_SPACE_ITERATED_LOOP_SPACE},
+  Theorem~\ref{thm:loopspace} and Corollary~\ref{cor:iterated}), and the
+  stages of the Whitehead tower (\hol{IS_SPACE_WHITEHEAD_STAGE},
+  Theorem~\ref{thm:stage}).
+\item \hol{TERZO_HOMOTOPY_GROUP} (Theorem~\ref{thm:pi}), which is partial
+  correctness: if the climb of \oc{homotopy_group} through the Whitehead
+  tower reaches a stage, then that stage is a space and the group
+  returned is its homology group \(H_k\). That the climb ends, and that
+  the group is \(\pi_k\), are not proved.
 \end{itemize}
 
 \paragraph{The proofs.} Most of the mathematics is standard: the Smith
 normal form, the normalized chain complex, the basic perturbation lemma.
-Five arrangements were made for this document and are given in full:
+These arrangements were made for this document and are given in full:
 \begin{itemize}
 \item The proof for the Smith normal form (Section~\ref{sec:smith}) follows
   the recursion of Terzo's \oc{diagonal_entries}: two facts about row and
   column operations, and an induction on the set of columns, so that no
   bookkeeping of the finished rows is needed. The rest is a cancellation
   lemma for finitely generated abelian groups, which uses the torsion
-  theory of \texttt{Library/grouptheory.ml}.
-\item The bridge to singular homology (Section~\ref{sec:m3}) is an
+  theory of \file{Library/grouptheory.ml}.
+\item The bridge to singular homology (Section~\ref{sec:singular}) is an
   induction on the number of simplices that removes one maximal simplex
   at a time, with two uses of the five lemma; it needs neither
   Mayer-Vietoris nor barycentric subdivision (the library has done the
   subdivision once, in its excision axiom), and it never names a generator
   of a homology group. The geometry is one radial projection.
-\item The basic perturbation lemma (Section~\ref{sec:m4}) is proved from a
-  single identity, \(dA + Ad + A\,gf\,A = 0\) for \(A = \delta(1 +
-  h\delta)^{-1}\), in the form of Crainic, adapted to the signs and the
-  locally nilpotent series of Terzo.
-\item The Eilenberg-Zilber theorem (Section~\ref{sec:m5}) follows the
+\item The basic perturbation lemma (Section~\ref{sec:reductions}) is
+  proved from a single identity, \(dA + Ad + A\,gf\,A = 0\) for \(A =
+  \delta(1 + h\delta)^{-1}\), in the form of Crainic, adapted to the signs
+  and the locally nilpotent series of Terzo.
+\item The Eilenberg-Zilber theorem (Section~\ref{sec:products}) follows the
   ACL2 proof of Lamb\'an, Mart\'{\i}n-Mateos, Rubio and Ruiz-Reina, with
   the operators as monotone maps, written as the lists of their values.
-\item The fibrations (Section~\ref{sec:m6}) use the same lists: a
+\item The fibrations (Section~\ref{sec:fibrations}) use the same lists: a
   twisting operator commutes with the action of the lists that end with
   a step, and the two series of the perturbation lemma end because of
   two filtrations. The second needs a hypothesis that the comments of
   Terzo only hint at: the twisting is trivial on 1-simplices.
+\item The nerves, \(\overline{W}G\) (Section~\ref{sec:classifying}) and
+  the loop group of Kan (Section~\ref{sec:loops}) are valid by one lemma:
+  a simplicial set or group presented by lists with the classical faces
+  and degeneracies is valid. The twisted complexes of the classifying
+  space and of the loop space are complexes because the maps of the
+  Eilenberg-Zilber reduction and the twisting perturbation are linear
+  over the algebra of the group, or commute with the coaction of the
+  coalgebra, and the perturbation lemma is natural.
+\item The cohomology class of the Whitehead tower
+  (Section~\ref{sec:whitehead}) is proved by the invariants of two
+  recursions, and the cocycles on a simplex are the simplices of
+  \(K(\Z/m,n)\) by an induction with the cone of
+  Section~\ref{sec:classifying}.
 \end{itemize}
 
 \paragraph{How the items are written.} Every item has a number, which is
@@ -104,20 +128,21 @@ definitions of Section~\ref{sec:data} are used everywhere and are not
 listed. Names in typewriter type are those of the two texts: an OCaml
 name such as \oc{add_combinations} is also the name of the HOL Light
 constant, and names in capitals are HOL Light theorems, of the libraries
-or to be proved. The HOL Light names proposed here for the new constants
-were checked against the distribution (none of them is defined there);
-check new ones with \texttt{hol-find -n}.
+or of the formalization. The names of the new constants are unique: none
+of them is defined in the HOL Light distribution.
 
 \paragraph{Which parts are routine.} Sections \ref{sec:data}
-and~\ref{sec:m0} are engineering. The lemmas about combinations
-(Section~\ref{sec:m1}) are many and easy, but they are where the
+and~\ref{sec:texts} are engineering. The lemmas about combinations
+(Section~\ref{sec:complexes}) are many and easy, but they are where the
 representation by sorted lists meets the free abelian groups of the
 library, and everything later depends on them. The real work is
 Section~\ref{sec:smith} (the algorithm and the cancellation),
-Section~\ref{sec:m3} (the exact sequences, and the continuity of the
+Section~\ref{sec:singular} (the exact sequences, and the continuity of the
 radial projection in the product topology), the bookkeeping of the
-validity predicates in Section~\ref{sec:m4}, the identities between
-operators in Section~\ref{sec:m5}, the two filtrations of
-Section~\ref{sec:m6}, and in Section~\ref{sec:m7} the lists of the
-classifying space and the linearity of the reduction of Brown over the
-algebra of the group.
+validity predicates in Section~\ref{sec:reductions}, the identities
+between operators in Section~\ref{sec:products}, the two filtrations of
+Section~\ref{sec:fibrations}, in Section~\ref{sec:classifying} the lists
+of the classifying space and the linearity of the reduction of Brown over
+the algebra of the group, in Section~\ref{sec:loops} the contraction of
+the total space \(X\times_\tau GX\), and in Section~\ref{sec:whitehead}
+the cocycles as simplices of \(K(\Z/m,n)\).

@@ -1,6 +1,6 @@
 (* ========================================================================= *)
-(* Simplicial groups and twisting operators (blueprint, section "M6",       *)
-(* subsections "Simplicial groups" and "Twisting operators").                *)
+(* Simplicial groups and twisting operators (blueprint, section              *)
+(* "Fibrations", subsections "Simplicial groups" and "Twisting operators").  *)
 (* ========================================================================= *)
 
 needs "proof/cartesian_products.ml";;
@@ -51,8 +51,8 @@ let valid_abelian_simplicial_group = new_recursive_definition
                   simplicial_product G n b a)`;;
 
 (* ========================================================================= *)
-(* M6, proof/simplicial_groups.ml: Lemma "The action on a simplicial group" *)
-(* and Lemma "The twisting of abstract simplices" (agent gb).              *)
+(* Lemma "The action on a simplicial group" and Lemma "The twisting of       *)
+(* abstract simplices".                                                      *)
 (* ========================================================================= *)
 
 (* the base point of a valid simplicial set is a vertex *)

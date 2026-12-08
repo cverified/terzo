@@ -1,14 +1,14 @@
-\section{M2: simplicial sets and their chains}\label{sec:m2}
+\section{Simplicial sets and their chains}\label{sec:simplicial}
 
 Port: \oc{simplicial_sets}, \texttt{spaces},
 \oc{finite_simplicial_sets}, \oc{simplicial_complexes}, and from
 \texttt{reductions} what \texttt{spaces} needs (the types,
 \oc{trivial_reduction}, \oc{trivial_equivalence},
 \oc{effective_homology_of_effective}, \oc{efhm_homology}). The functions of
-\oc{simplicial_sets.ml} that this milestone does not use
+\oc{simplicial_sets.ml} that this section does not use
 (\oc{extract_common_degeneracy}, \oc{simplicial_chain_map},
-\oc{monotone_repeats}, \dots) are ported now and proved about when a later
-milestone uses them.
+\oc{monotone_repeats}, \dots) are proved about in the sections that use
+them.
 
 \subsection{Degeneracies and faces}
 
@@ -165,7 +165,7 @@ Definition~\ref{def:validss} holds for every entry with \(n\ge2\).
   simplices.
 \item The tables of \oc{sphere n} (\(n\ge1\)) and of \oc{moore m n}
   (\(n\ge2\), \(1\le m\), \(2m\le n+2\)) are valid.
-\item \oc{delta_set k} for \(k\ge0\) (after Task~\ref{task:negative}; for
+\item \oc{delta_set k} for \(k\ge0\) (after Remark~\ref{rem:negative}; for
   \(k<0\) its base point \oc{Vertices [0]} is not a member) and
   \oc{complex_set
   fs} (for \oc{valid_facets fs}) are valid simplicial sets, and the bases
@@ -192,9 +192,9 @@ lemma
 vertices_face i (vertices_face j l) = vertices_face (j-1) (vertices_face i l)
 \end{holtext}
 for \(i<j<\text{\hol{LENGTH}}\,l\)
-(on \oc{list_filteri}). A face of a strictly increasing list of
+(on \hol{list_filteri}). A face of a strictly increasing list of
 vertices of a facet is again one. The bases: \oc{subsets_of_size N K}
-(after the change of Task~\ref{task:recursion}) lists exactly the strictly
+(after the change of Remark~\ref{rem:recursion}) lists exactly the strictly
 decreasing lists of length \(K\) with elements in \([0,N-1]\), by
 induction on~\(N\), so \oc{vertex_subsets k n} lists the
 increasing ones of length \(n+1\) in \([0,k]\); \oc{sublists_of_length k l}

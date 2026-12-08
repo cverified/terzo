@@ -1,9 +1,9 @@
 (* ========================================================================= *)
-(* The classifying space W-bar G of a simplicial group (blueprint, section  *)
-(* "M7", subsection "The classifying space"): the lists of W-bar G, the     *)
-(* normalization, W-bar G as a valid simplicial set and, for an abelian G,  *)
-(* as a valid abelian simplicial group, the universal twisting and the      *)
-(* cone (a; b).                                                              *)
+(* The classifying space W-bar G of a simplicial group (blueprint, section   *)
+(* "Classifying spaces and Eilenberg-MacLane spaces", subsection "The        *)
+(* classifying space"): the lists of W-bar G, the normalization, W-bar G as  *)
+(* a valid simplicial set and, for an abelian G, as a valid abelian          *)
+(* simplicial group, the universal twisting and the cone (a; b).             *)
 (* ========================================================================= *)
 
 needs "proof/nerves.ml";;

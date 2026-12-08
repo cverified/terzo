@@ -23,7 +23,9 @@ let tensor_combinations = new_recursive_definition combination_RECURSION
               MAP (\(b,y). (multiply_int a b,Tnpr (Deg p x) (Deg q y)))
                 m) l)`;;
 
-(* the tensor product of two chain complexes.  Kenzo: tnsr-prdc *)
+(* the tensor product of two chain complexes.  The differential of a
+   generator that is not a tensor is the zero combination (OCaml raises
+   Invalid_argument).  Kenzo: tnsr-prdc *)
 let tensor_product = new_definition
   `tensor_product c d =
      let member = \n g.
@@ -60,8 +62,9 @@ let effective_tensor_product = new_definition
                    (basis e1 p))))`;;
 
 (* the tensor product of linear maps f : C -> C', g : D -> D', from the
-   given complex C (x) D to the given complex C' (x) D'.  Kenzo:
-   tnsr-prdc of morphisms *)
+   given complex C (x) D to the given complex C' (x) D'.  On a generator
+   that is not a tensor it is the zero combination (OCaml raises
+   Invalid_argument).  Kenzo: tnsr-prdc of morphisms *)
 let tensor_maps = new_definition
   `tensor_maps source target f g =
      let k = map_degree f + map_degree g in

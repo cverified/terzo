@@ -84,8 +84,8 @@ let contraction_tilde (x : simplicial_set) (n : int) (y : abstract_simplex)
 
 (* the contraction on the generator (xn, gn) of dimension n (Kenzo's hh),
    and h_hat on the word l of a non-degenerate n-simplex of G X; by
-   recursion on the sum of the absolute values of the exponents of the
-   word, contraction_pair calling contraction_hat on the same word *)
+   recursion on the size of the word, the sum over its letters a^e of
+   |e| + 1, contraction_pair calling contraction_hat on the same word *)
 let rec contraction_pair (x : simplicial_set) (n : int)
     (xn : abstract_simplex) (gn : abstract_simplex) : combination =
   let (Absm (d, s)) = xn in

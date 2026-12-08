@@ -1,8 +1,9 @@
 (* ========================================================================= *)
-(* The Whitehead tower (blueprint, section "M9", subsections "The cochain  *)
-(* of a simplicial set on a simplex" to "The homotopy group"): the          *)
-(* Whitehead twisting is a valid twisting operator, the stages are spaces,  *)
-(* and homotopy_group returns the homology of a stage of the tower.        *)
+(* The Whitehead tower (blueprint, section "The Whitehead tower",            *)
+(* subsections "The cochain of a simplicial set on a simplex" to "The        *)
+(* homotopy group"): the Whitehead twisting is a valid twisting operator,    *)
+(* the stages are spaces, and homotopy_group returns the homology of a stage *)
+(* of the tower.                                                             *)
 (* ========================================================================= *)
 
 needs "proof/cohomology.ml";;

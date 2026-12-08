@@ -1,7 +1,8 @@
 (* ========================================================================= *)
-(* Bicones and the composition of equivalences (blueprint, section "M4",    *)
-(* subsections "Cones" (Lemma "Cone combinations", for bicones) and         *)
-(* "Bicones and the composition of equivalences").                           *)
+(* Bicones and the composition of equivalences (blueprint, section           *)
+(* "Reductions, equivalences and the perturbation lemmas", subsections       *)
+(* "Cones" (Lemma "Cone combinations", for bicones) and "Bicones and the     *)
+(* composition of equivalences").                                            *)
 (* ========================================================================= *)
 
 needs "proof/reductions.ml";;

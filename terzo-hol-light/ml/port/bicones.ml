@@ -36,7 +36,9 @@ let bicone_combination = new_recursive_definition combination_RECURSION
                        (APPEND (MAP (\(a,g). (a,Bcnc g)) c')
                                (MAP (\(a,g). (a,Bcnd g)) d')))`;;
 
-(* the bicone of reductions r1 : B => C and r2 : D => C.  Kenzo: bicone *)
+(* the bicone of reductions r1 : B => C and r2 : D => C.  The
+   differential of a generator that is not a bicone generator is the zero
+   combination (OCaml raises Invalid_argument).  Kenzo: bicone *)
 let bicone = new_definition
   `bicone r1 r2 =
      match r1 with

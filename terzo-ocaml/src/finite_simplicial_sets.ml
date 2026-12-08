@@ -14,8 +14,7 @@ open Spaces
    dimensions are nonnegative, no two entries have the same dimension
    and name, there is a vertex, a vertex has the empty list of faces and
    an n-simplex n + 1 faces, the faces are abstract (n-1)-simplices of
-   the table, and the simplicial identities hold (valid_table in the HOL
-   Light text).  Kenzo: build-finite-ss *)
+   the table, and the simplicial identities hold.  Kenzo: build-finite-ss *)
 let finite_simplicial_set (name : string)
     (table : (int * string * abstract_simplex list) list) : simplicial_set =
   let base =
@@ -82,16 +81,16 @@ let moore (m : int) (n : int) : space =
             if remainder_int i 2 = 0 && i < 2 * m then Absm (Dgop [], Cell mn)
             else degenerate_vertex n "*"))]
 
-(* whether a list of vertices is strictly increasing, nonnegative and at
-   most k *)
+(* whether a list is strictly increasing with a last element at most k;
+   by recursion on the list *)
 let rec increasing_bounded (k : int) (l : int list) : bool =
-  (* whether a list is strictly increasing with a last element at most
-     k; by recursion on the list *)
   match l with
   | a :: (b :: _ as l') -> a < b && increasing_bounded k l'
   | [a] -> a <= k
   | [] -> true
 
+(* whether a list of vertices is strictly increasing, nonnegative and at
+   most k *)
 let increasing_vertices (k : int) (l : int list) : bool =
   increasing_bounded k l && (match l with [] -> true | a :: _ -> a >= 0)
 

@@ -314,6 +314,8 @@ let COBAR_WORDS_EXIST = prove
     FIRST_ASSUM(fun th -> GEN_REWRITE_TAC LAND_CONV [th]) THEN
     CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN REFL_TAC]);;
 
+(* the cobar words of degree n with letters from a basis of each degree
+   (at least 2): the equations of COBAR_WORDS_EXIST above *)
 let cobar_words = new_specification ["cobar_words"] COBAR_WORDS_EXIST;;
 
 (* the vertical cobar complex of an effective complex E with E_1 = 0

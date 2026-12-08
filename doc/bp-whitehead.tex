@@ -1,9 +1,10 @@
-\section{M9: the Whitehead tower}
-\label{sec:m9}
+\section{The Whitehead tower}
+\label{sec:whitehead}
 
 Port: \oc{cohomology.ml} and \oc{whitehead.ml}. The goals, with \hol{E}
 for \hol{effective_complex e}, \hol{t} for \hol{whitehead_twisting X
-group m n c} and \hol{w} for \hol{whitehead_stage s n}:
+grp m n c}, \hol{f} for \hol{whitehead_fibration s n} and \hol{w} for
+\hol{whitehead_stage s n}:
 \begin{holtext}
 COHOMOLOGY_CLASS
   !e n m c q v.
@@ -16,18 +17,31 @@ COHOMOLOGY_CLASS
           ==> !r x. ~(r = &0) /\ x IN Z_n /\ frag_cmul r x IN B_n
                     ==> x IN B_n)
 VALID_WHITEHEAD_TWISTING
-  !X group m n c.
+  !X grp m n c.
      valid_simplicial_set X /\ &0 <= m /\ &2 <= n /\
-     (!i. &1 <= i /\ i < n ==> group i = cyclic_tower m i) /\
+     (!i. &1 <= i /\ i < n ==> grp i = cyclic_tower m i) /\
      simplicial_cocycle X m n c
-     ==> valid_twisting_operator t /\
+     ==> twisting_base t = X /\
+         twisting_group t = cyclic_tower m (n - &1) /\
+         valid_twisting_operator t /\
          (!a. abstract_member X (&1) a
-              ==> twist t (&1) a = simplicial_unit (group (n - &1)) (&0))
+              ==> twist t (&1) a = simplicial_unit (grp (n - &1)) (&0))
 IS_SPACE_WHITEHEAD_STAGE
   !s n. is_space s /\ &2 <= n /\ ~is_zero_group (space_homology s n)
-        ==> is_space w /\
-            space_simplicial_set w =
-            twisted_product (FST (whitehead_fibration s n))
+        ==> valid_twisting_operator (FST f) /\
+            twisting_base (FST f) = space_simplicial_set s /\
+            (?m. m = FST (cohomology_class
+                            (efhm_effective (space_efhm s)) n) /\
+                 &0 <= m /\
+                 twisting_group (FST f) = cyclic_tower m (n - &1) /\
+                 is_space (SND f) /\
+                 space_simplicial_set (SND f) =
+                 group_simplicial_set (cyclic_tower m (n - &1))) /\
+            (!a. abstract_member (space_simplicial_set s) (&1) a
+                 ==> twist (FST f) (&1) a =
+                     simplicial_unit (twisting_group (FST f)) (&0)) /\
+            is_space w /\
+            space_simplicial_set w = twisted_product (FST f)
 TERZO_HOMOTOPY_GROUP
   !s k r. is_space s /\ &2 <= k /\
           is_zero_group (space_homology s (&1)) /\
@@ -52,7 +66,7 @@ on a simplex (Theorem~\ref{thm:psi}, \hol{COCYCLE_ELEMENT}), and the
 cocycle of the fibration (Theorem~\ref{thm:whcocycle},
 \hol{WHITEHEAD_COCYCLE}).
 
-\paragraph{The approach.} The milestone has two halves that meet in one
+\paragraph{The approach.} The section has two halves that meet in one
 number and one function: the order \(m\) and the cocycle of a cyclic
 direct summand of \(H_n\).
 
@@ -106,26 +120,24 @@ is not zero, and returns \(H_k\) of the stage that it reaches.
 Theorem~\ref{thm:pi} says that every stage is a space, so that the
 group returned is the simplicial homology in degree~\(k\) of the
 simplicial set of the stage reached, an iterated twisted product over
-\(X\) with fibres \(K(\Z/m,j-1)\). This is the goal that the plan sets
-(\texttt{../CLAUDE.md}, \texttt{PLAN.md}). Two things are not proved,
-and the statement shows them:
+\(X\) with fibres \(K(\Z/m,j-1)\). This is the first goal of the port
+(\file{../CLAUDE.md}, \file{terzo-hol-light/README.md}). Two
+things are not proved, and the statement shows them:
 \begin{itemize}
-\item \emph{That the climb ends.} The comment of \oc{homotopy_group}
-  gives the reason: for a simply connected \(X\), a stage lowers the
-  pair (rank, order of the torsion) of \(H_j\). That is the exact
-  sequence of Serre in low degrees for the fibration
-  \(K(\pi,j-1)\to X'\to X\), which the port does not have: it would be
-  a theorem about the homology of a twisted tensor product, of the
-  size of a milestone. So the theorem has the hypothesis that the
-  climb reaches a stage~\(r\) (\hol{whitehead_climbs}, the graph of
-  the recursion); for a given space it holds by evaluation in OCaml,
-  and inside the logic it is a hypothesis. It is a real hypothesis:
-  \oc{homotopy_group} checks \(H_1=0\) but not that \(X\) is connected,
-  and for a space that is not, the climb need not end
-  (Remark~\ref{rem:termination}).
+\item \emph{That the climb ends.} The comment of \oc{homotopy_group} gives the
+  reason: for a simply connected \(X\), a stage lowers the pair (rank, order of
+  the torsion) of \(H_j\). That is the exact sequence of Serre in low degrees
+  for the fibration \(K(\pi,j-1)\to X'\to X\), which the port does not have: it
+  would be a large theorem of its own, about the homology of a twisted tensor
+  product. So the theorem has the hypothesis that the climb reaches a
+  stage~\(r\) (\hol{whitehead_climbs}, the graph of the recursion); for a given
+  space it holds by evaluation in OCaml, and inside the logic it is a
+  hypothesis. It is a real hypothesis: \oc{homotopy_group} checks \(H_1=0\) but
+  not that \(X\) is connected, and for a space that is not, the climb need not
+  end (Remark~\ref{rem:termination}).
 \item \emph{That \(H_k\) of the stage is \(\pi_k(X)\)}: the theorem of
   Hurewicz and the exact homotopy sequences of the realizations of the
-  fibrations, which are not planned.
+  fibrations, which are not part of the port.
 \end{itemize}
 
 \paragraph{The hypotheses.} \oc{whitehead_stage s n} is a space when
@@ -149,43 +161,38 @@ pull-backs for every cochain; the faces need that the cochain is a
 cocycle, and at the bottom of the induction, in the nerve, this is the
 cocycle condition on the triangles \([i-1,i,i+1]\).
 
-The lemmas were checked by computer before they were proved: the
-recursion and the properties of Theorem~\ref{thm:psi} and the
-identities of Lemma~\ref{lem:head} on the coboundaries of eight
-cochains, for \(m=0\) and~2 with \(n\le4\) and \(d\le5\), for \(m=3\)
-with \(n\le2\) and \(d\le4\), and for \(m=4\) with \(n=2\) and
-\(d\le4\); the properties of
-the induced cochain and of \(\Phi\) and the formula
-\(\tau=\tau^u\circ\Phi\) (Lemma~\ref{lem:induced},
-Theorem~\ref{thm:whtwist}) on all abstract simplices of dimension up to
-4, 5 or~6 of \(S^2\), \(S^3\), \(M(\Z/2,2)\) and \(M(\Z/3,4)\), and on
-those of \(S^2\times S^2\) of dimension up to~4; the three statements of
+The lemmas were also checked by computer: the recursion and the properties of
+Theorem~\ref{thm:psi} and the identities of Lemma~\ref{lem:head} on the
+coboundaries of eight cochains, for \(m=0\) and~2 with \(n\le4\) and \(d\le5\),
+for \(m=3\) with \(n\le2\) and \(d\le4\), and for \(m=4\) with \(n=2\) and
+\(d\le4\); the properties of the induced cochain and of \(\Phi\) and the
+formula \(\tau=\tau^u\circ\Phi\) (Lemma~\ref{lem:induced},
+Theorem~\ref{thm:whtwist}) on all abstract simplices of dimension up to 4, 5
+or~6 of \(S^2\), \(S^3\), \(M(\Z/2,2)\) and \(M(\Z/3,4)\), and on those of
+\(S^2\times S^2\) of dimension up to~4; the three statements of
 Lemma~\ref{lem:kernel} on four matrices, for all vectors in a box; and
-Theorem~\ref{thm:class} on the effective complexes of \(S^3\),
-\(S^2\times S^2\), \(M(\Z/2,2)\), \(M(\Z/3,4)\), \(M(\Z/2,2)\times
-M(\Z/2,2)\) (degrees 2 and~4), \(K(\Z/2,2)\) (degrees 2 and~4, with
-\(m=2\) and~\(4\)) and the stage of the tower of \(S^3\) that gives
-\(\pi_4\). The referees repeated the checks with programs of their
-own and went further: for \(m\) up to~6 and \(d\) up to~6; on
-cocycles modulo \(m\) that are not coboundaries, and on cochains that
-are not cocycles, for which the statements that need no cocycle hold
-and the others fail; and on simplicial sets with several vertices
-(\(\Delta^k\), products, the nerve of \(\Z/3\)) with cocycles of their
-own; for the linear algebra, the statements of Lemmas
-\ref{lem:kernel} and~\ref{lem:columns} on 40000 random matrices, the
-invariants of their proofs on every call of the two recursions for
-6000 matrices, and Theorem~\ref{thm:class} on 10000 classes of random
-complexes and of the complexes of spaces. The formal statements of the
-two lemmas, with the definitions of \hol{rows_map} and
-\hol{column_transform}, were type-checked in HOL Light. The tests of
-Terzo check the results: the twisting identities of
-the operators of the tower of \(S^3\), and the homotopy groups
-\(\pi_k(S^2)\), \(\pi_k(S^3)\), \(\pi_k(S^4)\) and \(\pi_k(M(\Z/2,4))\)
-for \(k\le6\) against the literature.
+Theorem~\ref{thm:class} on the effective complexes of \(S^3\), \(S^2\times
+S^2\), \(M(\Z/2,2)\), \(M(\Z/3,4)\), \(M(\Z/2,2)\times M(\Z/2,2)\) (degrees 2
+and~4), \(K(\Z/2,2)\) (degrees 2 and~4, with \(m=2\) and~\(4\)) and the stage
+of the tower of \(S^3\) that gives \(\pi_4\). These checks were repeated with
+independent programs, and extended: for \(m\) up to~6 and \(d\) up to~6; on
+cocycles modulo \(m\) that are not coboundaries, and on cochains that are not
+cocycles, for which the statements that need no cocycle hold and the others
+fail; and on simplicial sets with several vertices (\(\Delta^k\), products, the
+nerve of \(\Z/3\)) with cocycles of their own; for the linear algebra, the
+statements of Lemmas \ref{lem:kernel} and~\ref{lem:columns} on 40000 random
+matrices, the invariants of their proofs on every call of the two recursions
+for 6000 matrices, and Theorem~\ref{thm:class} on 10000 classes of random
+complexes and of the complexes of spaces. The tests of Terzo check the results:
+the twisting identities of the operators of the tower of~\(S^3\), and the
+homotopy groups \(\pi_k(S^3)\) and \(\pi_k(S^4)\) for \(k\le6\), and
+\(\pi_k(S^2)\) and \(\pi_k(M(\Z/2,4))\) for \(k\le5\), against the literature
+and Kenzo.
 
 \paragraph{Three changes of Terzo.} The formalization may not make
-Terzo slower (\texttt{../CLAUDE.md}). Three definitions were changed
-for the port (rule~8 of the plan), in ways that add no work on the
+Terzo slower (\file{../CLAUDE.md}). Three definitions were changed
+for the port (rule~8 of section~2 of
+\file{terzo-hol-light/README.md}), in ways that add no work on the
 arguments that occur, and were measured: \(\pi_6(S^3)\) took 0.51,
 0.50 and 0.51~s before and 0.50, 0.51 and 0.51~s after, and
 \(\pi_6(S^2)\) 2.14, 2.13 and 2.16~s before and 2.13, 2.15 and 2.16~s
@@ -195,74 +202,72 @@ after.
   case \(n=1\), so its equations, read in HOL Light, do not end for
   \(n\le0\) (in OCaml \oc{List.init} of a negative length raised
   \oc{Invalid_argument} there). The case is now \(n\le1\), so that
-  the recursion on~\(n\) is one that HOL Light accepts.
-\item The recursion of \oc{cocycle_simplex group m n d c} likewise did
-  not end for \(n<1\), or for \(d<n\) with \(n\ge2\) (in OCaml it
-  raised \oc{Invalid_argument} from \oc{List.init} or \oc{List.nth}
-  in most of these cases, and did not end for \(n<1\), \(n\ne d\),
-  with a \oc{group} that does not raise). It now starts with the test
-  \(n<1\) or \(d<n\), which raises \oc{Invalid_argument}; in the port
-  that case is the fixed value \oc{Absm (Dgop []) (Gbar [])} (rule~4),
-  and the recursion ends because \(d\) decreases. (The one value that
-  changes is that of \(n=1\), \(d=0\), which was \oc{nerve_simplex []};
-  the function is never called there, and
+  the recursion ends for every~\(n\); the port defines it with
+  \hol{measured_definition} and the measure~\(n\).
+\item The recursion of \oc{cocycle_simplex group m n d c} likewise did not end
+  for \(n<1\), or for \(d<n\) with \(n\ge2\) (in OCaml it raised
+  \oc{Invalid_argument} from \oc{List.init} or \oc{List.nth} in most of these
+  cases, and did not end for \(n<1\), \(n\ne d\), with a \oc{group} that does
+  not raise). It now starts with the test \(n<1\) or \(d<n\), which raises
+  \oc{Invalid_argument}; in the port that case is the fixed value \oc{Absm
+  (Dgop []) (Gbar [])} (rule~4), and the recursion ends because \(d\) decreases
+  (the port defines it with \hol{measured_definition} and the measure~\(d\)).
+  (The one value that changes is that of \(n=1\), \(d=0\), which was
+  \oc{nerve_simplex []}; the function is never called there, and
   Definition~\ref{def:psi} gives the unit below the dimension~\(n\).)
 \item The smallest column in \oc{kernel_with_coordinates} was a fold
   that started at \oc{max_int}, which the integers of HOL Light do not
   have; it now starts at the first column of the first row.
 \end{itemize}
-The local functions of the two files that are recursive, or that a
-recursive one uses, become top-level functions when the files are
-ported (rule~7), with the same equations:
+The functions of the two files that are recursive, or that a recursive
+one uses, are top-level functions, in the OCaml text too, with the same
+equations (rule~7); they were local functions before the port:
 \begin{itemize}
-\item in \oc{cohomology.ml}: \oc{kernel_reduce} (the \oc{reduce} of
-  \oc{kernel_with_coordinates}); \oc{transform_column} and
-  \oc{column_reduce} (the \oc{column} and the \oc{reduce} of
-  \oc{diagonalize_with_columns}); \oc{basis_position_loop} (the
-  \oc{find} of \oc{basis_position});
-\item in \oc{whitehead.ml}: \oc{whitehead_climb} (the \oc{climb} of
-  \oc{homotopy_group}), with \(k\) as its first argument.
+\item in \oc{cohomology.ml}: \oc{kernel_reduce}, the recursion of
+  \oc{kernel_with_coordinates}; \oc{transform_column} and
+  \oc{column_reduce}, the column operation and the recursion of
+  \oc{diagonalize_with_columns}; \oc{basis_position_loop}, the search
+  of \oc{basis_position};
+\item in \oc{whitehead.ml}: \oc{whitehead_climb}, the climb of
+  \oc{homotopy_group}, with \(k\) as its first argument.
 \end{itemize}
-\oc{kernel_reduce}, \oc{column_reduce} and \oc{whitehead_climb} are
-tail recursive, so they exist without a proof of termination.
-\hol{define} accepts \oc{whitehead_climb} as it is (tried on a
-function of that shape), but not the other two (a referee tried: it
-fails on these shapes, and on the text of \oc{diagonal_reduce}); they
-are defined with \hol{tail_recursive_definition} of the prelude
-(Task~\ref{task:hol0}), as \oc{diagonal_reduce} is, with the short
-proof that the body is a tail call or a value. Their termination is
-part of the proofs of Lemmas \ref{lem:kernel} and~\ref{lem:columns}.
-The two memoizers of \oc{whitehead.ml} are left out (rule~2). The prelude gets
-\oc{List.partition}, \oc{List.assoc_opt}, \oc{List.remove_assoc} and
-\oc{List.mem_assoc}; \oc{min} is \hol{int_min}, and \oc{List.sort} is
-\oc{list_stable_sort} (in OCaml the two are the same function;
-Remark~\ref{rem:sort}).
+\oc{kernel_reduce}, \oc{column_reduce} and \oc{whitehead_climb} are tail
+recursive, so they exist without a proof of termination: all three are defined
+with \hol{tail_recursive_definition} of the prelude (Remark~\ref{rem:hol0}),
+as \oc{diagonal_reduce} is, with the short proof that the body is a tail call
+or a value (\hol{define} does not accept the first two). The termination of the
+first two is part of the proofs of Lemmas \ref{lem:kernel}
+and~\ref{lem:columns}; that of \oc{whitehead_climb} is not proved
+(Theorem~\ref{thm:pi} has the climb as a hypothesis). The two memoizers of
+\oc{whitehead.ml} are left out (rule~2). The prelude has \oc{List.partition},
+\oc{List.assoc_opt}, \oc{List.remove_assoc} and \oc{List.mem_assoc}; \oc{min}
+is \hol{int_min}, and \oc{List.sort} is \hol{list_stable_sort} (in OCaml the
+two are the same function; Remark~\ref{rem:sort}).
 
-\paragraph{Notation.} That of Sections \ref{sec:smith}, \ref{sec:m5},
-\ref{sec:m6} and~\ref{sec:m7}. Congruences are between integers:
-\(a\equiv b\pmod m\) is \holm{(a == b) (mod m)}, which for \(m=0\) is
+\paragraph{Notation.} That of Sections \ref{sec:smith}, \ref{sec:products},
+\ref{sec:fibrations} and~\ref{sec:classifying}. Congruences are between
+integers: \(a\equiv b\pmod m\) is \holm{(a == b) (mod m)}, which for \(m=0\) is
 \(a=b\); for \(m\ge0\) it is the same as \(\text{\oc{reduce_modulo m
-a}}=\text{\oc{reduce_modulo m b}}\), and \oc{reduce_modulo m a}
-\(\equiv a\) (\hol{REDUCE_MODULO_PROPERTIES} of M7 and the definition).
-For a sparse row \(r\), \(\vec r\) is its vector \hol{row_frag r};
-\(F_J\) and \(R(rows)\) are as in Definition~\ref{def:rows}. In
-Sections \ref{sec:m9cochain} to~\ref{sec:m9class}, \(e_i\) is the unit
-vector \hol{frag_of i}. From Section~\ref{sec:m9simplex} on, \(e_n\) is
-the unit (the degenerate base point) of dimension \(n\) of the
-simplicial group in question; for an abstract simplex \(a\), \(d_ia\),
-\(s_ja\), \(\deg a\) and \(a\cdot\mu\) are as in Section~\ref{sec:m8},
-and \((a;b)\) is the cone of Lemma~\ref{lem:gbarcons}
-(\hol{gbar_cone}). Lists are
-written with their head on the left, and positions in a list are
-counted from~0.
+a}}=\text{\oc{reduce_modulo m b}}\), and \oc{reduce_modulo m a} \(\equiv a\)
+(\hol{REDUCE_MODULO_PROPERTIES} and \hol{REDUCE_MODULO_CONG} of
+\hol{proof/nerves.ml}, and the definition). For a sparse row \(r\), \(\vec r\)
+is its vector \hol{row_frag r}; \(F_J\) and \(R(rows)\) are as in
+Definition~\ref{def:rows}. In Sections \ref{sec:cochains} to~\ref{sec:class},
+\(e_i\) is the unit vector \hol{frag_of i}. From
+Section~\ref{sec:simplexcochains} on, \(e_n\) is the unit (the degenerate base
+point) of dimension \(n\) of the simplicial group in question; for an abstract
+simplex \(a\), \(d_ia\), \(s_ja\), \(\deg a\) and \(a\cdot\mu\) are as in
+Section~\ref{sec:loops}, and \((a;b)\) is the cone of Lemma~\ref{lem:gbarcons}
+(\hol{gbar_cone}). Lists are written with their head on the left, and positions
+in a list are counted from~0.
 
 The theory is in three files: \hol{proof/cohomology.ml} (Sections
-\ref{sec:m9cochain} to~\ref{sec:m9class}), \hol{proof/cocycles.ml}
-(Sections \ref{sec:m9simplex} and~\ref{sec:m9psi}) and
-\hol{proof/whitehead.ml} (Sections \ref{sec:m9induced}
-to~\ref{sec:m9pi}).
+\ref{sec:cochains} to~\ref{sec:class}), \hol{proof/cocycles.ml}
+(Sections \ref{sec:simplexcochains} and~\ref{sec:psi}) and
+\hol{proof/whitehead.ml} (Sections \ref{sec:induced}
+to~\ref{sec:homotopy}).
 
-\subsection{Cochains and dot products}\label{sec:m9cochain}
+\subsection{Cochains and dot products}\label{sec:cochains}
 
 \begin{definition}[Cochains]\label{def:cochains}
 For a function \(v\) from a type \hol{:A} to the integers (here: from
@@ -333,7 +338,7 @@ equality (Lemma~\ref{lem:orders}), and the elements of a strictly
 increasing list are distinct.
 \end{pf}
 
-\subsection{The kernel with coordinates}\label{sec:m9kernel}
+\subsection{The kernel with coordinates}\label{sec:kernel}
 
 \begin{lemma}[\oc{kernel_with_coordinates}]\label{lem:kernel}
 Let \(rows=[A_0;\dots;A_{p-1}]\) be valid rows, \(P=\{0,\dots,p-1\}\),
@@ -409,17 +414,24 @@ is only reordered. Let \(I\) now be the items with a nonempty row.
 \emph{If \(I\) is empty}, the result is \(K\), and \(T\) consists of
 \(S\) and~\(K\). (a) and (b) are (i) and (ii). For (c) let
 \(\alpha(x)=0\). By (ii) and (i), \(0=\alpha(x)=\sum_{i\le q}(\vec
-w_{s_i}\cdot x)\,\vec r_{s_i}\). By (iii) the only one of these rows
-with an entry in the column \(j_q\), the column of the oldest pivot,
-is that of \(s_q\), so \(\vec w_{s_q}\cdot x=0\); then the same for
-\(s_{q-1}\), and so on. As an induction on the list~\(S\), whose head
-is the latest pivot, the statement is: \emph{if \(S\) is in echelon
-form, \(y\) is a vector without an entry in any column \(j_i\), and
-\(\sum_ic_i\,\vec r_{s_i}+y=0\), then every \(c_i\) is 0.} For
-\(S=s_1::S'\), the entry of the sum in the column \(j_1\) is
-\(c_1\) times that of \(r_{s_1}\), since the rows of \(S'\) are older
-and \(y\) has no entry there; so \(c_1=0\), and the hypothesis applies
-to \(S'\) and~\(y\). Here \(y=0\). So \(x\) is the sum over~\(K\).
+w_{s_i}\cdot x)\,\vec r_{s_i}\). These coefficients are 0 by the
+following statement (\hol{ECHELON_INDEPENDENT}), with \(y=0\):
+\emph{if \(S\) is in echelon form (the row of \(s_i\) is valid and has a
+nonzero entry in the column \(j_i\), and all columns of the rows of
+\(s_1,\dots,s_{i-1}\) are larger than \(j_i\)), \(y\) is a vector
+without an entry in any column \(j_i\), and \(\sum_ic_i\,\vec
+r_{s_i}+y=0\), then every \(c_i\) is 0.} The proof is by induction on
+the list~\(S\), whose head \(s_1\) is the latest pivot. For
+\(S=s_1::S'\), let \(y'=y+c_1\vec r_{s_1}\). Then
+\(\sum_{i\ge2}c_i\,\vec r_{s_i}+y'=0\), and \(y'\) has no entry in the
+columns \(j_i\) of~\(S'\) (\(i\ge2\)): \(y\) has none, and all columns of
+the row of \(s_1\) are larger than every such \(j_i\). \(S'\) is in
+echelon form, so by the induction hypothesis \(c_i=0\) for \(i\ge2\).
+Then \(c_1\vec r_{s_1}+y=0\), and its entry in the column \(j_1\) is
+\(c_1\) times the nonzero entry of \(r_{s_1}\) there, since \(y\) has no
+entry there; so \(c_1=0\). (The older rows can have entries in the
+column~\(j_1\), so the column \(j_1\) alone does not give \(c_1=0\)
+before the others are known to be~0.) So \(x\) is the sum over~\(K\).
 
 \emph{Otherwise} let \(j\) be the smallest column that occurs in the
 rows of~\(I\); the fold computes it, since the first column of a valid
@@ -472,7 +484,7 @@ In both cases the induction hypothesis gives the claim.
 \end{pf}
 
 \subsection{The diagonalization with its column operations}
-\label{sec:m9columns}
+\label{sec:columns}
 
 \begin{lemma}[\oc{diagonalize_with_columns}]\label{lem:columns}
 Let \(k\ge0\), \(Q=\{0,\dots,k-1\}\), \(rows\) valid rows over~\(Q\),
@@ -570,21 +582,20 @@ by~(ii).
   the row space of the images of these rows. (Of the formal lemmas of
   Section~\ref{sec:smith}, \hol{COLUMN_MAP_ISOMORPHISM} is the
   automorphism; that \(\sigma_v\) maps a row space onto the row space
-  of the images is proved inside \hol{COLUMN_OPERATION}, which only
-  states the isomorphisms that follow, so it becomes a lemma of its
-  own.) \(\sigma_v\) fixes the rows of \(others'\) and of~\(U\), which
-  have no entry in column~\(j\), and maps \(\varrho\) to \(\varrho'\),
-  the \oc{reduced_row} (as in Theorem~\ref{thm:diagonal}). The reduced
-  row always keeps the entry \((j,a)\), so it has one element exactly
-  when \(\varrho'=[(j,a)]\). In that case the recursion is on
-  \((others',(j,a)::pivots,t')\), which is good: \(others'\) has no
-  entry in column~\(j\), and the row \([(j,a)]\) has moved from the rows
-  to~\(U\) (Lemma~\ref{lem:facts}(a)). Otherwise it is on
+  of the images is \hol{ROW_SPACE_COLUMN_IMAGE}, which the proof of
+  \hol{COLUMN_OPERATION} has inside.) \(\sigma_v\) fixes the rows of
+  \(others'\) and of~\(U\), which have no entry in column~\(j\), and maps
+  \(\varrho\) to \(\varrho'\), the \oc{reduced_row} (as in
+  Theorem~\ref{thm:diagonal}). The reduced row always keeps the entry
+  \((j,a)\), so it has one element exactly when \(\varrho'=[(j,a)]\). In that
+  case the recursion is on \((others',(j,a)::pivots,t')\), which is good:
+  \(others'\) has no entry in column~\(j\), and the row \([(j,a)]\) has moved
+  from the rows to~\(U\) (Lemma~\ref{lem:facts}(a)). Otherwise it is on
   \((\varrho'::others',pivots,t')\), which is good. \qedhere
 \end{itemize}
 \end{pf}
 
-\subsection{The cohomology class}\label{sec:m9class}
+\subsection{The cohomology class}\label{sec:class}
 
 \begin{theorem}[\hol{COHOMOLOGY_CLASS}]\label{thm:class}
 Let \(e\) be a valid effective complex with the complex \(E\), group
@@ -614,10 +625,13 @@ Lemma~\ref{lem:positions}.
   sentence of the proof of Lemma~\ref{lem:diffmatrix}, whose statement
   has only the row space: by the definition of
   \oc{differential_matrix}, Definition~\ref{def:validcomplex} and
-  Lemma~\ref{lem:positions}. It becomes a lemma of its own.) So the
-  \(\alpha\) of
+  Lemma~\ref{lem:positions}. Formally it is \hol{CLASS_POSITIONS},
+  which writes the rows out as the \oc{terms_row} of the differentials
+  of the basis elements and uses \hol{DIFFERENTIAL_ROW} of
+  \hol{proof/smith_homology.ml}.) So the \(\alpha\) of
   Lemma~\ref{lem:kernel} is \(\pi_{n-1}\circ d_n\circ\pi_n^{-1}\), and
-  \(\alpha(\pi_nx)=0\) exactly when \(x\in Z_n\). Let \([(z_a,w_a)]_{a<k}\)
+  \(\alpha(\pi_nx)=0\) exactly when \(x\in Z_n\) (\hol{CLASS_KERNEL}
+  has the rest of this step). Let \([(z_a,w_a)]_{a<k}\)
   be the kernel with coordinates, \(Q=\{0,\dots,k-1\}\),
   \(\zeta_a=\pi_n^{-1}(\vec z_a)\), and
   \[
@@ -637,7 +651,7 @@ Lemma~\ref{lem:positions}.
   w_a\cdot\pi_n(d_{n+1}g)\) in the order of~\(a\)
   (Lemma~\ref{lem:evaluate}(b)): a valid row over \(Q\) with the vector
   \(\kappa(d_{n+1}g)\). \(B_n\) is generated by the \(d_{n+1}g\), so
-  \(R(\text{\oc{boundary_rows}})=\kappa(B_n)\).
+  \(R(\text{\oc{boundary_rows}})=\kappa(B_n)\) (\hol{CLASS_BOUNDARIES}).
 \item \emph{The diagonalization.} Let \((pivots,t)\) and \(\Theta\) be as
   in Lemma~\ref{lem:columns} for these rows, and \(D\) the subgroup of
   \(F_Q\) generated by the \(a\,e_j\) for the pivots: \(\Theta(\kappa
@@ -656,8 +670,9 @@ Lemma~\ref{lem:positions}.
   both cases
   \[
   \Theta(y)_j\in m\Z\ \text{ for }y\in\kappa(B_n),\qquad
-  m\,e_j\in D.
+  m\,e_j\in D
   \]
+  (\hol{CLASS_CHOICE}).
 \item \emph{The cochain.} The fold makes the valid row \(\hat c\) with
   \(\vec{\hat c}=\sum_{i\in Q}(t\,j)_i\,\vec w_i\) (the entries of
   \(t\,j\) are in~\(Q\), so \oc{List.nth kernel i} is the pair \(i\)),
@@ -668,8 +683,9 @@ Lemma~\ref{lem:positions}.
   \[
   \gamma_v(x)\equiv\vec{\hat c}\cdot\pi_nx
   =\sum_i(t\,j)_i\,(\vec w_i\cdot\pi_nx)=\kappa(x)\cdot\vec{t\,j}
-  =\Theta(\kappa(x))_j\pmod m.
+  =\Theta(\kappa(x))_j\pmod m
   \]
+  (\hol{CLASS_COCHAIN}).
 \end{enumerate}
 (b) For \(x\in C_{n+1}\), \(d_{n+1}x\in B_n\), and 4 and~5. (c) Let
 \(y=\Theta^{-1}(e_j)\) and \(z=\sum_ay_a\zeta_a\in Z_n\). Then
@@ -703,7 +719,7 @@ integers of OCaml, \oc{cohomology_class} can raise \oc{Overflow} where
 small, because every step reduces them, but the columns of the
 transformation that \oc{diagonalize_with_columns} keeps, and the
 coordinates \(w\) of \oc{kernel_with_coordinates}, are never reduced.
-A referee found a matrix of 7 rows and 7 columns with entries of
+There is a matrix of 7 rows and 7 columns with entries of
 absolute value at most 30 for which \oc{diagonal_entries} gives 1, 1,
 1, 1, 1, 6, 102379704 and \oc{diagonalize_with_columns} raises
 \oc{Overflow}; of 4000 random matrices with up to 9 rows and columns
@@ -711,12 +727,12 @@ of that kind, 28 overflowed in \oc{diagonalize_with_columns} and 16 in
 \oc{kernel_with_coordinates}. It has not happened on the complexes of
 the tests and the benchmarks, whose matrices are sparse with small
 entries. An overflow is a failed computation, not a wrong result
-(\texttt{../CLAUDE.md}), so the theorems are not affected; whether to
+(\file{../CLAUDE.md}), so the theorems are not affected; whether to
 reduce these vectors is a question about Terzo, in
-\texttt{../REMARKS.md}.
+\file{../REMARKS.md}.
 \end{remark}
 
-\subsection{Cochains on a simplex}\label{sec:m9simplex}
+\subsection{Cochains on a simplex}\label{sec:simplexcochains}
 
 \begin{definition}[Faces and cochains of \(\Delta^d\)]
 \label{def:simplexcochains}
@@ -874,7 +890,7 @@ with \(d-1\). For \(j=d\): if \(s\) ends with~\(d\), then
 \((s\mathbin{@}[d])^{-d}\) are \(s\mathbin{@}[d]\).
 \end{pf}
 
-\subsection{Cocycles are simplices}\label{sec:m9psi}
+\subsection{Cocycles are simplices}\label{sec:psi}
 
 \begin{definition}[The tower of groups, and \(\Psi\)]\label{def:psi}
 For \(m\ge0\), the simplicial groups \(\Gamma_i\) are given by
@@ -1134,7 +1150,7 @@ Lemma~\ref{lem:gbarcons}(a), with the cone of dimension~\(d\):
 \end{pf}
 
 \subsection{The cochain of a simplicial set on a simplex}
-\label{sec:m9induced}
+\label{sec:induced}
 
 \begin{definition}[Cochains of a simplicial set]\label{def:xcochains}
 Let \(X\) be a simplicial set and \(c\) a function from simplices to
@@ -1241,7 +1257,7 @@ equal and have opposite signs, and the other faces are degenerate
 (Lemma~\ref{lem:dgop}(c)); the sum is~0.
 \end{pf}
 
-\subsection{The Whitehead twisting}\label{sec:m9twist}
+\subsection{The Whitehead twisting}\label{sec:whtwisting}
 
 \begin{theorem}[\hol{VALID_WHITEHEAD_TWISTING}]\label{thm:whtwist}
 Let \(X\) be valid, \(m\ge0\), \(n\ge2\), \oc{group} a function that
@@ -1257,9 +1273,9 @@ with \(\tau\) its extension to abstract simplices (\oc{twist}), and
   \(s_j\Phi_d(a)=\Phi_{d+1}(s_ja)\) (\(0\le j\le d\)), and
   \(\Phi_e(\text{\oc{degenerate J a}})=\text{\oc{degenerate
   J}}\,(\Phi_d(a))\) for \(J\) valid in dimension \(e\) with \(e-\abs
-  J=d\).
+  J=d\) (\hol{CHARACTERISTIC_MAP}).
 \item \(\tau_d(a)=\tau^u_d(\Phi_d(a))\) for every abstract member \(a\)
-  of dimension \(d\ge1\).
+  of dimension \(d\ge1\) (\hol{WHITEHEAD_TWIST_UNIVERSAL}).
 \item \(t\) is a valid twisting operator, with the base \(X\) and the
   group \(\Gamma_{n-1}\).
 \item \(t\) is trivial on 1-simplices.
@@ -1326,7 +1342,7 @@ and \(y=\Phi_d(x)\), where \(d_ix\) is \oc{face X i d x}
 reduced (Lemma~\ref{lem:tower}(a), Theorem~\ref{thm:universal}).
 \end{pf}
 
-\subsection{The stages}\label{sec:m9stage}
+\subsection{The stages}\label{sec:stages}
 
 \begin{lemma}[Zero groups]\label{lem:zero}
 For a valid effective complex \(e\), \oc{is_zero_group
@@ -1353,7 +1369,8 @@ evaluate_cochain (Coch E n v)
 with \oc{lg} and \oc{rf} the maps \(g\) of \(l\) and \(f\) of~\(r\), and
 \(L\), \(R\) their \hol{map_frag}. Then
 \begin{enumerate}[label=(\alph*)]
-\item \(\gamma_c=\gamma_v\circ R_n\circ L_n\) on \(C_n(X)\);
+\item \(\gamma_c=\gamma_v\circ R_n\circ L_n\) on \(C_n(X)\)
+  (\hol{WHITEHEAD_COCYCLE_MAPS});
 \item \(c\) is an \(n\)-cocycle of \(X\) modulo~\(m\);
 \item there is a cycle \(z\) of \(C_n(X)\) with \(\gamma_c(z)\equiv1
   \pmod m\) and \(mz\) a boundary (\hol{unit_class (chains X) m n
@@ -1410,10 +1427,12 @@ Theorem~\ref{thm:class}(b), (c).
 \begin{theorem}[\hol{IS_SPACE_WHITEHEAD_STAGE}]\label{thm:stage}
 Let \oc{s} be a space with the simplicial set~\(X\), \(n\ge2\), and
 \oc{is_zero_group (space_homology s n)} false. Then
-\(\text{\oc{whitehead_fibration s n}}=(t,\text{\oc{ks}})\) with \(t\) a
-valid twisting operator from \(X\) to \(\Gamma_{n-1}\) (for the order
-\(m\) of the cohomology class) that is trivial on 1-simplices, and
-\oc{ks} a space with the simplicial set~\(K^{n-1}\); and
+\(\text{\oc{whitehead_fibration s n}}=(t,\text{\oc{kspace}})\) with
+\(t\) a valid twisting operator from \(X\) to \(\Gamma_{n-1}\) that is
+trivial on 1-simplices, where \(m\ge0\) is the order of the cohomology
+class, the first component of \oc{cohomology_class b n} for the
+effective complex \(b\) of~\oc{s}, and \oc{kspace} a space with the
+simplicial set~\(K^{n-1}\); and
 \oc{whitehead_stage s n} is a space, with the simplicial set
 \oc{twisted_product t}.
 \end{theorem}
@@ -1427,14 +1446,14 @@ the complex of the valid effective complex \(b\) is not trivial
 (Theorem~\ref{thm:class}). The list \oc{eilenberg_maclane_tower m
 (n-1)}, with \(n-1\ge1\), has the groups \(\Gamma_1\) to
 \(\Gamma_{n-1}\): the function \oc{group} of \oc{whitehead_fibration}
-agrees with the tower below~\(n\), and \oc{ks}, the space of the last
+agrees with the tower below~\(n\), and \oc{kspace}, the space of the last
 element, is a space with the simplicial set \(K^{n-1}\)
 (Lemma~\ref{lem:tower}(b)). The function \(c\) is an \(n\)-cocycle of
 \(X\) modulo~\(m\) (Theorem~\ref{thm:whcocycle}(b)), so the operator
 \(t\), which is \oc{whitehead_twisting X group m n c}, is valid and
 trivial on 1-simplices (Theorem~\ref{thm:whtwist}); its base is \(X\)
 and its group is \oc{group (n-1)}, that is \(\Gamma_{n-1}\). Then
-Theorem~\ref{thm:fibration} for \(t\), \oc{s} and \oc{ks}.
+Theorem~\ref{thm:fibration} for \(t\), \oc{s} and \oc{kspace}.
 \end{pf}
 
 By Theorem~\ref{thm:whcocycle}(c) and Remark~\ref{rem:summand}, the
@@ -1444,7 +1463,7 @@ class of the cocycle is a split epimorphism from \(H_n(C(X))\) onto
 total space has the homotopy groups of \(X\) without that summand of
 \(\pi_n\) is not part of the port.
 
-\subsection{The homotopy group}\label{sec:m9pi}
+\subsection{The homotopy group}\label{sec:homotopy}
 
 \begin{definition}[The climb and the tower]\label{def:climb}
 Two inductive predicates. \hol{whitehead_climbs k s j r} is the graph
@@ -1471,11 +1490,12 @@ by stages in degrees at least~2 in which the homology is not zero:
 \begin{theorem}[\hol{TERZO_HOMOTOPY_GROUP}]\label{thm:pi}
 \begin{enumerate}[label=(\alph*)]
 \item If \hol{whitehead_climbs k s j r}, then
-  \(\text{\oc{whitehead_climb k s j}}=\text{\oc{r}}\).
+  \(\text{\oc{whitehead_climb k s j}}=\text{\oc{r}}\)
+  (\hol{WHITEHEAD_CLIMBS_CLIMB}).
 \item If \oc{s} is a space and \hol{whitehead_tower s r}, then \oc{r}
-  is a space.
+  is a space (\hol{WHITEHEAD_TOWER_SPACE}).
 \item If \(j\ge2\) and \hol{whitehead_climbs k s j r}, then
-  \hol{whitehead_tower s r}.
+  \hol{whitehead_tower s r} (\hol{WHITEHEAD_CLIMBS_TOWER}).
 \item Let \oc{s} be a space and \(k\ge2\), and let
   \oc{is_zero_group (space_homology s 1)} and
   \hol{whitehead_climbs k s (&2) r} hold. Then \oc{homotopy_group s k}
@@ -1510,7 +1530,7 @@ of the exact sequence of Serre for \(K(\Z/m,j-1)\to X'\to X\) give
 (rank, order of the torsion) of \(H_j\) goes down, and the climb moves
 on after finitely many stages. The sequence can be read off from the
 filtration of the twisted tensor product \(C(X)\otimes_tC(K)\) by the
-degree of the base (Section~\ref{sec:m6filt}), together with
+degree of the base (Section~\ref{sec:filtrations}), together with
 \(H_i(K(\Z/m,j-1))=0\) for \(0<i<j-1\) and for \(i=j\), and
 \(H_{j-1}=\Z/m\). None of this is in the port; the computations of
 Terzo show the termination for the spaces of the tests.
@@ -1520,7 +1540,7 @@ comment asks for a simply connected space, and it checks \(H_1=0\)).
 For the simplicial complex \(Y\) that is the boundary of a tetrahedron
 together with a fifth, isolated vertex, the homology in the degrees 0
 to~3 is \(\Z^2\), 0, \(\Z\), 0, and that of its stage in degree~2 is
-\(\Z^2\), \(\Z\), 0, \(\Z\) (computed by a referee): the stage is a space,
+\(\Z^2\), \(\Z\), 0, \(\Z\) (computed): the stage is a space,
 as Theorem~\ref{thm:stage} says, but \(H_1\) has come back, from the
 second component of the base. The climb for \(\pi_4\) then stays in
 degree~3, where four more stages leave \(H_3=\Z\) and make \(H_2\) grow
@@ -1531,18 +1551,25 @@ With Theorem~\ref{thm:pi}, the group that \oc{homotopy_group s k}
 returns is the homology in degree~\(k\) of the normalized chain complex
 of an iterated twisted product over the simplicial set of~\oc{s}. That
 this group is \(\pi_k\) of the realization is not part of the port
-(\texttt{../CLAUDE.md}).
+(\file{../CLAUDE.md}).
 
 \paragraph{Tests.} \hol{tests/run.ml} compares with OCaml:
-\oc{dot_product}, \oc{kernel_with_coordinates} and
-\oc{diagonalize_with_columns} on the matrices of the tests of Terzo;
-\oc{cohomology_class} of the effective complexes of \(S^3\) and of the
-Moore space \(M(\Z/2,4)\), which are evaluated in the logic;
-\oc{fundamental_simplex}, \oc{head_cocycle}, \oc{cocycle_simplex} and
-\oc{cocycle_head} for \(m=0\) and \(m=2\), \(n\le3\) and \(d\le4\), with
-the groups \(\Gamma_i\) given directly; \oc{simplex_face} on the
-simplices of \(\Delta^3\); and \oc{whitehead_twisting} on the simplices
-of \(S^2\) and \(S^3\) for the cocycle that is 1 on the top simplex. As
-for the total space of a fibration (Section~\ref{sec:m6}),
+\oc{dot_product} on a pair of rows; \oc{kernel_with_coordinates} on
+two small matrices, and \oc{diagonalize_with_columns} (its pivots and
+its columns) on one of them; \oc{basis_position}; \oc{cohomology_class}
+of the effective complexes of \(S^2\) and of the Moore space
+\(M(\Z/2,2)\) in degree~2 (the order, and the value of the cochain on
+the top cell), which are evaluated in the logic;
+\oc{fundamental_simplex 3 1}; \oc{head_cocycle} of a 2-cocycle on
+\(\Delta^3\) modulo~3, on two faces; \oc{cocycle_simplex} for \(m=3\)
+with \((n,d)=(1,3)\) and \((2,3)\), and for \(m=2\) with
+\((n,d)=(3,3)\), and \oc{cocycle_head} for \(m=3\) with
+\((n,d)=(2,3)\), with the groups \(\Gamma_i\) given directly;
+\oc{simplex_face} on a face of \(\Delta^3\); \oc{whitehead_twisting}
+on \(\Delta^3\) with a 2-cochain modulo~3, on simplices of the
+dimensions 3, 2 and~1, and on \(S^3\) with \(m=0\) and the cocycle that
+is 1 on the top simplex, on that simplex; and \oc{is_zero_group} on a
+zero and a nonzero group. As
+for the total space of a fibration (Section~\ref{sec:fibrations}),
 \oc{whitehead_stage} and \oc{homotopy_group} are not evaluated in the
 logic.

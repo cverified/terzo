@@ -65,7 +65,7 @@ let nerve_list (n : int) (Absm (Dgop k, x)) : int list =
 let rec nerve_merge (m : int) (i : int) (j : int) (l : int list)
   : int list =
   match l with
-  | a :: b :: l' when j = i - 1 -> reduce_modulo m (a + b) :: l'
+  | a :: b :: l' when j = i - 1 -> reduce_modulo m (add_int a b) :: l'
   | a :: l' -> a :: nerve_merge m i (j + 1) l'
   | [] -> []
 

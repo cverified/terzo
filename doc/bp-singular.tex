@@ -1,15 +1,15 @@
-\section{M3: simplicial and singular homology of a finite simplicial
-complex}\label{sec:m3}
+\section{Simplicial and singular homology of a finite simplicial
+complex}\label{sec:singular}
 
-This milestone needs \texttt{Multivariate/homology.ml}, with its session of
-about a gigabyte (see \texttt{terzo-hol-light/CLAUDE.md}). All its new
-files are in \texttt{ml/proof/}: there is no OCaml counterpart, except
-for \oc{complex_set} and \oc{complex_space}, which are ported in M2.
+This section needs \file{Multivariate/homology.ml}, which only
+\file{proof/polyhedra.ml}, \file{proof/singular.ml} and
+\file{tests/examples.ml} load. These files have no OCaml counterpart:
+\oc{complex_set} and \oc{complex_space} are ported with the simplicial
+sets (Remark~\ref{rem:complexes}).
 
-The plan proposed to make Harrison's singular chains an instance of the
-abstract complexes of this document. That is not needed: the comparison
-map below goes directly into his groups, and his theorems are used as they
-are.
+Harrison's singular chains are not made an instance of the abstract
+complexes of this document: the comparison map below goes directly into
+his groups, and his theorems are used as they are.
 
 \subsection{Complexes as sets of simplices}
 
@@ -28,8 +28,9 @@ vertex_complex K <=>
   (!l m. m IN K /\ ~(l = []) /\ subsequence l m ==> l IN K)
 \end{holtext}
 (for a strictly increasing \(m\), the subsequences are the strictly
-increasing lists of elements of~\(m\); prove that and use whichever form
-is convenient). The vertex complex of a list of facets is
+increasing lists of elements of~\(m\),
+\hol{SUBSEQUENCE_INCREASING}, and the proofs use whichever form is
+convenient). The vertex complex of a list of facets is
 \begin{holtext}
 facet_simplices fs =
   {l | vertex_list l /\ ?f. MEM f fs /\ subsequence l f}
@@ -55,8 +56,8 @@ vertex_chains K =
   (\n. frag_extend (\g. vertex_boundary n (generator_vertices g)))
 \end{holtext}
 where \hol{generator_vertices (Gmsm (Vertices l)) = l}. The sum is written
-with \hol{ITLIST} and \hol{sign_power}, as in \hol{face_sum} of M2, so that
-the two compare term by term.
+with \hol{ITLIST} and \hol{sign_power}, as in \hol{face_sum} of
+Section~\ref{sec:simplicial}, so that the two compare term by term.
 \end{definition}
 
 \begin{lemma}[Chains of complexes]\label{lem:vchains}
@@ -183,7 +184,7 @@ boundary of \((C^S,C^T)\).
 
 \begin{definition}[The polyhedron]\label{def:polyhedron}
 Points are in \hol{:num->real} with the product topology, as in
-\texttt{homology.ml}. A vertex \(v\) is the point
+\file{homology.ml}. A vertex \(v\) is the point
 \begin{holtext}
 vertex_point v = \i. if &i = v then &1 else &0
 \end{holtext}
@@ -221,30 +222,42 @@ For vertex lists \(l\), \(m\) and vertex complexes \(K\), \(L\):
 \end{lemma}
 \begin{pf}{\ref{def:polyhedron}}
 (a) The coordinates of the image of \(x\) are \(x_j\) at \(l_j\) and 0
-elsewhere. Closed: an intersection of the closed sets \(\{x : x_i\ge0\}\),
-\(\{x:x_i=0\}\) and \(\{x:\sum_{i\in l}x_i=1\}\), each the preimage of a
-closed set under a continuous map (\hol{CONTINUOUS_MAP_PRODUCT_PROJECTION},
-finite sums); a finite union of closed sets. (b) A point of both has
-support in the common vertices, and its coordinates sum to 1. (c) From
-(b), since a complex contains the faces of its simplices.
+elsewhere (\hol{CLOSED_SIMPLEX_IMAGE}). Closed: the closed simplex is
+compact, as the image of the compact standard simplex under a continuous
+map (\hol{COMPACT_IN_CLOSED_SIMPLEX}, by \hol{IMAGE_COMPACT_IN} and
+\hol{COMPACT_IN_STANDARD_SIMPLEX}), and a compact set in a Hausdorff space
+is closed (\hol{COMPACT_IN_IMP_CLOSED_IN}; the product of the reals is
+Hausdorff, \hol{HAUSDORFF_SPACE_PRODUCT_REAL}). Likewise \(\poly K\) is
+compact as a finite union of compact sets (\hol{COMPACT_IN_UNIONS}), so
+closed. (b) A point of both has support in the common vertices, and its
+coordinates sum to 1. (c) From (b), since a complex contains the faces of
+its simplices.
 \end{pf}
 
 \begin{definition}[The comparison map]\label{def:comparison}
-For a vertex list \(l\) of length \(n+1\), its singular simplex is
-\(\sigma_l = \text{\hol{oriented_simplex n (\j. vertex_point (EL j l))}}\), and
-for \(n\ge0\) the comparison of chains is
+The singular simplex \(\sigma_l\) of a vertex list \(l\) and the
+comparison of chains are
 \begin{holtext}
-comparison_chain n =
-  frag_extend (\g. frag_of (oriented_simplex (num_of_int n)
-                     (\j. vertex_point (EL j (generator_vertices g)))))
+vertex_simplex l =
+  oriented_simplex (LENGTH l - 1) (\j. vertex_point (EL j l))
+comparison_chain =
+  frag_extend (\g. frag_of (vertex_simplex (generator_vertices g)))
 \end{holtext}
 For a vertex complex \(K\) with subcomplex \(L\), the comparison on
 homology maps \(H_n(C^K,C^L)\) to
 \hol{relative_homology_group (n,realization_topology K,realization L)}:
-for \(n\ge0\) the class of \(x\) goes to
-\holm{homologous\_rel (num\_of\_int n,\(\mathcal T_K\),\(\poly L\))
-(comparison\_chain n x)}, and for \(n<0\) everything goes to the unique
-element. Write \(\varphi\) for it, and \(\varphi_K\) for \(L=\emptyset\),
+the class of \(x\) goes to the class of the singular chain of an element
+of it, and in negative degrees everything goes to the unique element:
+\begin{holtext}
+relative_comparison K L n x =
+  if &0 <= n
+  then homologous_rel (num_of_int n,realization_topology K,realization L)
+         (comparison_chain (@z. z IN x))
+  else group_id (relative_homology_group
+                   (n,realization_topology K,realization L))
+\end{holtext}
+Write \(\varphi\) for it, and \(\varphi_K\) for \(L=\emptyset\)
+(\holm{relative\_comparison K \{\} n}),
 which goes from \hol{complex_homology (vertex_chains K) n} to
 \holm{homology\_group (n,\(\mathcal T_K\))}.
 \end{definition}
@@ -257,9 +270,9 @@ Let \(L\) be a subcomplex of the vertex complex \(K\).
   T_K\) \(\poly L\)} if \(l\in L\).
 \item For \(n\ge1\) and \(k\le n\), \holm{singular\_face n k
   \(\sigma_l\)} \(=\sigma_{l'}\), with \(l'\) the list \(l\) without its
-  \(k\)-th element. Hence \hol{chain_boundary n (comparison_chain n x)} \(=\)
-  \hol{comparison_chain (n-1)} \((d_nx)\) for \(x\) in the chains of \(K\)
-  in degree \(n\ge1\), and both sides are 0 for \(n=0\).
+  \(k\)-th element. Hence \hol{chain_boundary n (comparison_chain x)} \(=\)
+  \hol{comparison_chain} \((d_nx)\) for \(x\) in the chains of \(K\)
+  in degree \(n\ge0\); for \(n=0\) both sides are~0.
 \item \(\varphi\) is a well-defined homomorphism for every \(n\).
 \item (Inclusions.) For subcomplexes \(L'\subseteq L\), \(K'\subseteq K\)
   with \(L'\subseteq K'\), \(\varphi\) commutes with the maps induced by
@@ -380,9 +393,9 @@ inclusions \(\poly T\to\poly S\setminus\{b\}\) and \(\poly L\to\poly
 K\setminus\{b\}\) are homotopy equivalences, and induce isomorphisms of
 the homology groups (\hol{HOMOTOPY_EQUIVALENCE_HOMOLOGY_GROUP_ISOMORPHISM}).
 Its hypothesis asks for \hol{homotopic_with} from \(r\circ\iota\) to
-\hol{I}; \(r\circ\iota\) is the identity only on the topspace, so go
-through \hol{HOMOTOPIC_WITH_EQUAL}, and from \(\iota\circ r\) to \hol{I}
-by the homotopy~\(H\).
+\hol{I}; \(r\circ\iota\) is the identity only on the topspace, so the
+proof goes through \hol{HOMOTOPIC_WITH_EQUAL}; and from \(\iota\circ r\)
+to \hol{I} by the homotopy~\(H\).
 (If \(k=0\), \(\poly S=\{b\}\) and \(T=\emptyset\); all of this holds
 vacuously.)
 
@@ -489,7 +502,8 @@ Theorem~\ref{thm:effspace} for \oc{complex_space fs}
 
 \begin{remark}[Examples]\label{rem:examples}
 With \oc{smith_homology_group} evaluated in the logic for the facets of
-Task~\ref{task:complexes} (by rewriting, or \texttt{compute.ml}),
+Remark~\ref{rem:complexes} (by \hol{Compute.CBV_CONV} of
+\file{compute.ml}),
 Theorem~\ref{thm:tsh} gives theorems about singular homology such as
 \(H_1(\poly{\mathbb{RP}^2})\cong\Z/2\), in the form
 \begin{holtext}
@@ -497,10 +511,9 @@ Theorem~\ref{thm:tsh} gives theorems about singular homology such as
                        (facet_simplices projective_plane_facets))
    isomorphic_group integer_mod_group 2
 \end{holtext}
-Do the boundary of the tetrahedron first; the torus and the projective
-plane if the evaluation takes seconds, not minutes. (Done in
-\texttt{ml/tests/examples.ml}: \(H_0\), \(H_1\), \(H_2\) of the
-tetrahedron in a few seconds each, \(H_1\) of the projective plane in
-about half a minute; the torus is left out, its \(H_1\) takes more than
-a minute.)
+\file{ml/tests/examples.ml} proves \(H_0\), \(H_1\) and \(H_2\) of the
+boundary of the tetrahedron (a few seconds each) and \(H_1\) of the
+projective plane with six vertices (about half a minute). The torus with
+seven vertices is left out: the evaluation of its \(H_1\) takes more than
+a minute.
 \end{remark}

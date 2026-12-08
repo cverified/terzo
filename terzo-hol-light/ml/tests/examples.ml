@@ -1,10 +1,10 @@
 (* ========================================================================= *)
-(* Examples of TERZO_SINGULAR_HOMOLOGY (blueprint, Remark "Examples"): the  *)
-(* singular homology of the polyhedra of two finite simplicial complexes,   *)
-(* the boundary of the tetrahedron and the projective plane with six        *)
-(* vertices, from smith_homology_group evaluated in the logic.  The torus   *)
-(* with seven vertices is left out: evaluating its H_1 takes more than a    *)
-(* minute.                                                                   *)
+(* Examples of TERZO_SINGULAR_HOMOLOGY (blueprint, Remark "Examples"): the   *)
+(* singular homology of the polyhedra of two finite simplicial complexes,    *)
+(* the boundary of the tetrahedron and the projective plane with six         *)
+(* vertices, from smith_homology_group evaluated in the logic.  The torus    *)
+(* with seven vertices is left out: its homology is among the tests of       *)
+(* tests/run.ml, where its H_1 alone takes more than a minute.               *)
 (* ========================================================================= *)
 
 (* the libraries first, so that hol-check takes them from its kept

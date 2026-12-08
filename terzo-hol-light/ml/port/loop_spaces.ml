@@ -361,6 +361,9 @@ let CONTRACTION_PAIR_HAT_EXIST =
     X_CHOOSE_TAC f th THEN MAP_EVERY EXISTS_TAC [lp; lh] THEN
     CONV_TAC(TOP_DEPTH_CONV BETA_CONV) THEN FIRST_ASSUM ACCEPT_TAC);;
 
+(* the contraction on the generator (xn, gn) of dimension n (Kenzo's hh),
+   and h_hat on the word l of a non-degenerate n-simplex of G X: the
+   equations of CONTRACTION_PAIR_HAT_EXIST above *)
 let contraction_pair,contraction_hat =
   let th = new_specification ["contraction_pair"; "contraction_hat"]
              CONTRACTION_PAIR_HAT_EXIST in

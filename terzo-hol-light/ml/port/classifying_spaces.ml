@@ -24,7 +24,8 @@ needs "port/twisted_products.ml";;
 (* whether the abstract i-simplex a of G is the unit e_i (the base point
    degenerated i times) *)
 let is_group_unit = new_definition
-  `is_group_unit g i a <=> equal_abstract_simplex a (simplicial_unit g i)`;;
+  `is_group_unit g i a <=>
+   equal_abstract_simplex a (simplicial_unit g i)`;;
 
 (* the abstract simplex a without the degeneracy index i: the index i
    is removed from its degeneracy and the indices above it go down by
@@ -64,7 +65,8 @@ let normalize_gbar_loop = new_recursive_definition list_RECURSION
 let normalize_gbar = new_definition
   `normalize_gbar g l =
      let n = list_length l in
-     normalize_gbar_loop g (n - &1) l (list_init n (\k. n - &1 - k)) [] []`;;
+     normalize_gbar_loop g (n - &1) l (list_init n (\k. n - &1 - k))
+       [] []`;;
 
 (* the loop of gbar_list, over the positions j, j + 1, ..., n - 1: k the
    degeneracy indices, elements the elements of the non-degenerate list
@@ -191,8 +193,10 @@ let universal_contraction = new_definition
            else
              combination_of_terms (n + &1)
                [(sign_power (n + &1),
-                 Gmsm (Crpr (Absm (Dgop []) (Gbar (CONS a (gbar_list g n b))))
-                            (simplicial_unit g (n + &1))))]
+                 Gmsm
+                   (Crpr
+                      (Absm (Dgop []) (Gbar (CONS a (gbar_list g n b))))
+                      (simplicial_unit g (n + &1))))]
        | _ -> zero_combination (n + &1))`;;
 
 (* the bound for a perturbation that lowers the degree of the left factor
@@ -224,7 +228,8 @@ let bar_twisting_perturbation = new_definition
      let mu = algebra_product alg in
      map_on_generators c c (-- &1) (\n t.
        match t with
-         Tnpr (Deg d1 (Tnpr (Deg d11 w) (Deg d12 x))) (Deg d2 (Abar l)) ->
+         Tnpr (Deg d1 (Tnpr (Deg d11 w) (Deg d12 x)))
+              (Deg d2 (Abar l)) ->
            (match l with
               [] -> zero_combination (n - &1)
             | CONS (Deg d21 a) rest ->
@@ -241,10 +246,18 @@ let bar_twisting_perturbation = new_definition
                          terms))
        | _ -> zero_combination (n - &1))`;;
 
-(* the classifying space of a reduced simplicial group G with the space
-   of G: the effective homology of W-bar G is the equivalence
+(* the classifying space of a simplicial group G with the space of G:
+   the effective homology of W-bar G is the equivalence
      C W-bar G <<= (C W-bar G (x)_t C G) (x)_t Bar C G =>> Bar C G
-   composed with the effective homology of Bar C G.  Kenzo:
+   composed with the effective homology of Bar C G.  Preconditions: G
+   is reduced (one vertex), and the differential of the top complex of
+   the equivalence of the space of G vanishes in degree 1 (the vertical
+   bar complex of that top needs it); the result satisfies both again.
+   The left reduction: (C W (x) C G) (x)_t Bar C G => C W, perturbed by
+   the twisting of C W (x)_t C G (Kenzo: cs-left-hmeq-left-reduction);
+   the right reduction: (C W (x)_t C G) (x) Bar C G => Bar C G, by the
+   contraction of the twisted tensor product, perturbed by the twisting
+   of C G (x)_t Bar C G (Kenzo: cs-left-hmeq-right-reduction).  Kenzo:
    classifying-space-efhm *)
 let classifying_space = new_definition
   `classifying_space g sg =
@@ -287,14 +300,16 @@ let classifying_space = new_definition
                      if d12 > &0 then
                        combination_of_terms (n + &1)
                          [(sign_power d11,
-                           Tnpr (Deg d11 (Tnpr (Deg d11 b) (Deg (&0) e)))
+                           Tnpr
+                             (Deg d11 (Tnpr (Deg d11 b) (Deg (&0) e)))
                              (Deg (&1 + d12 + d2)
                                 (Abar (CONS (Deg d12 x) l))))]
                      else zero_combination (n + &1)
                  | _ -> zero_combination (n + &1)) in
              let red_a =
                special_perturbation_lemma_2 (Rdct ut cw f_a g_a h_a)
-                 (Pert (tensor_maps ut ut brown_delta (identity_map bar_c))
+                 (Pert
+                    (tensor_maps ut ut brown_delta (identity_map bar_c))
                     left_left_degree_bound)
                  hat in
              let contraction =
@@ -312,14 +327,18 @@ let classifying_space = new_definition
                  | _ -> zero_combination n) in
              let g_b =
                map_on_generators bar_c tu (&0) (\n v.
-                 generator_combination n (Tnpr (Deg (&0) unit) (Deg n v))) in
+                 generator_combination n
+                   (Tnpr (Deg (&0) unit) (Deg n v))) in
              let h_b =
-               tensor_maps tu tu tensor_contraction (identity_map bar_c) in
+               tensor_maps tu tu tensor_contraction
+                 (identity_map bar_c) in
              let red_b =
                special_perturbation_lemma_2 (Rdct tu bar_c f_b g_b h_b)
-                 (Pert (bar_twisting_perturbation alg tu) bar_length_bound)
+                 (Pert (bar_twisting_perturbation alg tu)
+                    bar_length_bound)
                  hat in
              match bar_efhm alg bar_c eg with
                Efhm be bb ->
-                 Space w (Efhm (compose_equivalences (Hmeq red_a red_b) be)
-                            bb)`;;
+                 Space w
+                   (Efhm (compose_equivalences (Hmeq red_a red_b) be)
+                      bb)`;;

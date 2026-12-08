@@ -1,6 +1,6 @@
 (* ========================================================================= *)
-(* Tensor products (blueprint, section "M4", subsection "Tensor            *)
-(* products").                                                               *)
+(* Tensor products (blueprint, section "Reductions, equivalences and the     *)
+(* perturbation lemmas", subsection "Tensor products").                      *)
 (* ========================================================================= *)
 
 needs "proof/reductions.ml";;

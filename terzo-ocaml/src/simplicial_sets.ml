@@ -22,27 +22,27 @@ let degeneracy_length (Dgop l) : int = List.length l
 let degeneracy_is_identity (Dgop l) : bool =
   match l with [] -> true | _ :: _ -> false
 
-(* whether a decreasing index list is a degeneracy operator on simplices
-   of dimension n: strictly decreasing, all indices in [0, n - 1] *)
+(* whether a list is strictly decreasing with a nonnegative last
+   element; by recursion on the list *)
 let rec decreasing_nonnegative (l : int list) : bool =
-  (* whether a list is strictly decreasing with a nonnegative last
-     element; by recursion on the list *)
   match l with
   | a :: (b :: _ as l') -> a > b && decreasing_nonnegative l'
   | [a] -> a >= 0
   | [] -> true
 
+(* whether a decreasing index list is a degeneracy operator on simplices
+   of dimension n: strictly decreasing, all indices in [0, n - 1] *)
 let degeneracy_valid (n : int) (Dgop l) : bool =
   decreasing_nonnegative l && (match l with [] -> true | a :: _ -> a < n)
 
-(* the normal form of s_j o s_K: the indices of K that are >= j are
-   raised by one, and j is added.  Kenzo: 1dgop*dgop *)
+(* the index list of s_j o s_K: the indices of K that are >= j are
+   raised by one, and j is added; by recursion on k *)
 let rec insert_index (j : int) (k : int list) : int list =
-  (* the index list of s_j o s_K; by recursion on k *)
   match k with
   | [] -> [j]
   | i :: k' -> if j > i then j :: k else (i + 1) :: insert_index j k'
 
+(* the normal form of s_j o s_K.  Kenzo: 1dgop*dgop *)
 let insert_degeneracy (j : int) (Dgop k) : degeneracy =
   Dgop (insert_index j k)
 
@@ -252,7 +252,6 @@ let rec subsets_of_size (n : int) (k : int) : int list list =
     List.map (fun l -> (n - 1) :: l) (subsets_of_size (n - 1) (k - 1))
     @ subsets_of_size (n - 1) k
 
-(* the canonical comparison of simplices, re-exported for the
-   constructions that sort simplices *)
+(* the simplices sorted in the canonical order, without repetitions *)
 let sort_simplices (l : simplex list) : simplex list =
   List.sort_uniq compare_simplex l

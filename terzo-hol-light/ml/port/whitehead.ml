@@ -152,9 +152,8 @@ let is_zero_group = new_recursive_definition abelian_group_RECURSION
    as H_j is not zero, and then j goes up, until j = k.  Termination (for
    a simply connected stage): in each degree j, every stage lowers (rank
    of H_j, order of the torsion of H_j) lexicographically; the recursion
-   is a tail call, so the function exists without that proof (which the
-   port does not have: the theorem about homotopy_group has the climb as
-   a hypothesis) *)
+   is a tail call, so the function exists without that proof (which is
+   not given: TERZO_HOMOTOPY_GROUP has the climb as a hypothesis) *)
 let whitehead_climb = tail_recursive_definition ["whitehead_climb"]
   `?whitehead_climb.
    !k stage j.

@@ -2,14 +2,14 @@
 
 This section fixes how the data of Terzo and the mathematics it is about
 are written in HOL Light. The rules for the two texts are section~2 of
-\texttt{PLAN.md}; they are repeated here only where a definition below
-depends on them.
+\file{terzo-hol-light/README.md}; they are repeated here only where a
+definition below depends on them.
 
 \subsection{The data}
 
 \begin{definition}[The datatypes]\label{def:types}
-The types of \texttt{terzo-ocaml/src/datatypes.ml} are made by one
-\hol{define_type} each (two for the mutual pairs), with the same
+The types of \file{terzo-ocaml/src/datatypes.ml} are made by one
+\hol{define_type} each (one for each of the mutual pairs), with the same
 constructors, curried: \hol{Dgop}, the mutual \hol{simplex} and
 \hol{abstract_simplex} (\hol{Cell}, \hol{Vertices}, \hol{Nerve},
 \hol{Crpr}, \hol{Loop}, \hol{Gbar}; \hol{Absm}), the mutual
@@ -34,81 +34,124 @@ simplicial_set = Smst (int->simplex->bool) simplex
 simplicial_map = Smmr simplicial_set simplicial_set
                       (int->simplex->abstract_simplex)
 space = Space simplicial_set effective_homology
-matrix = Mtrx int ((int#int)list list)
+matrix = Mtrx int (((int#int)list)list)
+simplicial_group =
+  Smgr simplicial_set
+       (int->abstract_simplex->abstract_simplex->abstract_simplex)
+       (int->abstract_simplex->abstract_simplex)
+abelian_simplicial_group = Sab simplicial_group
+twisting_operator = Twist simplicial_set simplicial_group
+                          (int->simplex->abstract_simplex)
+algebra = Algb chain_complex linear_map
+coalgebra = Clgb chain_complex linear_map
+cochain = Coch chain_complex int (generator->int)
 \end{holtext}
-The names of \oc{Chcm} and \oc{Smst} are dropped (rule~1 of the plan), so
-are the functions that only read a name (\oc{complex_name},
-\oc{simplicial_set_name}) and the name arguments of the constructions. The
-measurements of 2026-12-03 showed that \hol{define_type} accepts all of
-this.
+Each is defined in the port file of the OCaml file that defines it
+(Remark~\ref{rem:hol0}). The names of \oc{Chcm} and \oc{Smst} are
+dropped (rule~1), so are the functions that only read a name
+(\oc{complex_name}, \oc{simplicial_set_name}) and the name arguments of
+the constructions.
 \end{definition}
 
 \begin{definition}[Integers]\label{def:integers}
 \oc{add_int}, \oc{negate_int}, \oc{subtract_int}, \oc{multiply_int} and
 \oc{absolute_int} are the operations of \hol{:int}. \oc{quotient_int}
 truncates towards zero, as OCaml does, and \oc{remainder_int} goes with
-it:
+it (the OCaml text has \oc{a / b} and \oc{a mod b}, with \oc{invalid_arg}
+for \(b=0\), which is \(0\) here by rule~4):
 \begin{holtext}
-quotient_int a b =
-  if b = &0 then &0 else
-  (if (&0 <= a) = (&0 < b) then &1 else -- &1) * (abs a div abs b)
-remainder_int a b = a - quotient_int a b * b
+quotient_int (a:int) b =
+  if b = &0 then &0
+  else if (a < &0) <=> (b < &0) then abs a div abs b
+  else --(abs a div abs b)
+remainder_int (a:int) b =
+  if b = &0 then &0
+  else if b = -- &1 then &0
+  else a - quotient_int a b * b
 \end{holtext}
 (\hol{div} and \hol{rem} of HOL Light are Euclidean, so they differ from
 OCaml's for negative arguments.) \oc{gcd_int} has the equation of the
-OCaml text, with termination by \(\abs b\). \oc{sign_power k} is \(1\) if
-\(k\) is even and \(-1\) otherwise. \oc{compare_int a b} is \(-1\), \(0\)
-or~\(1\) (OCaml's \oc{Int.compare}), and \oc{compare_string} is the
-lexicographic order of the character codes, a proper prefix first (OCaml's
-\oc{String.compare}). The exception \oc{Overflow} has no counterpart: a
-theorem is about a computation that did not overflow.
+OCaml text:
+\begin{holtext}
+gcd_int a b =
+  if b = &0 then absolute_int a else gcd_int b (remainder_int a b)
+\end{holtext}
+The recursion is a tail call, so
+\hol{prove_general_recursive_function_exists} gives the function without
+a termination proof; that it is the gcd is \hol{GCD_INT}
+(Lemma~\ref{lem:division}). \oc{sign_power k} is \(1\) if \(k\) is
+even and \(-1\) otherwise. \oc{compare_int a b} is \(-1\), \(0\)
+or~\(1\) (OCaml's \oc{Int.compare}, \hol{int_compare} of the prelude),
+and \oc{compare_string} is the lexicographic order of the character
+codes, a proper prefix first (OCaml's \oc{String.compare},
+\hol{string_compare} of the prelude). The exception \oc{Overflow} has no
+counterpart: a theorem is about a computation that did not overflow.
 \end{definition}
 
 \begin{lemma}[Division]\label{lem:division}
-For \(b\ne0\): \(a = q b + r\) with \(q = \text{\oc{quotient_int a b}}\), \(r =
-\text{\oc{remainder_int a b}}\), \(\abs r<\abs b\), and \(r=0\) or \(r\) has
-the
-sign of~\(a\). \(\text{\oc{gcd_int a b}}\ge0\) is a greatest common divisor
-of \(a\) and~\(b\), and it is \(0\) only for \(a=b=0\).
+For \(b\ne0\): \(a = q b + r\) with \(q = \text{\oc{quotient_int a b}}\),
+\(r = \text{\oc{remainder_int a b}}\), \(\abs r<\abs b\), and \(r=0\) or
+\(r\) has the sign of~\(a\). \(\text{\oc{gcd_int a b}}\ge0\) is a greatest
+common divisor of \(a\) and~\(b\), and it is \(0\) only for \(a=b=0\).
 \end{lemma}
 \begin{pf}{\ref{def:integers}}
-From the properties of \hol{div} on \(\abs a,\abs b\). The gcd by
-induction on~\(\abs b\), since \(\gcd(a,b)=\gcd(b,r)\).
+From the properties of \hol{div} on \(\abs a,\abs b\)
+(\hol{QUOTIENT_REMAINDER_INT}). The gcd (\hol{GCD_INT}) by induction
+on~\(\abs b\), since \(\gcd(a,b)=\gcd(b,r)\) and \(\abs r<\abs b\);
+this is also the termination of the recursion.
 \end{pf}
 
 \begin{definition}[Prelude]\label{def:prelude}
-\texttt{ml/port/prelude.ml} defines the functions of OCaml's library that
-the text uses, with the OCaml names and meanings and with indices in
-\hol{:int}: \oc{List.init} (empty for a negative length), \oc{List.nth},
-\oc{List.nth_opt}, \oc{List.filteri}, \oc{List.find_opt},
-\oc{List.exists}, \oc{List.for_all}, \oc{List.mem}, \oc{List.filter_map},
-\oc{List.concat_map}, \oc{List.fold_left}, \oc{List.fold_right},
-\oc{List.rev}, \oc{List.rev_append}, \oc{List.rev_map},
-\oc{List.concat}, \oc{List.length} (as an integer), \oc{List.stable_sort},
-\oc{List.sort_uniq}, \oc{max} on integers, and \oc{string_of_int} (the
-decimal digits, with a minus sign; it builds the names of cells such as
-\oc{Cell "s3"}). \oc{List.iter} occurs only for side effects that do
-nothing (in \texttt{bicones.ml}), and the HOL Light text leaves it out.
-\oc{abelian_group_string} of \texttt{homology.ml} (with \oc{String.concat}
-and \oc{\^}) only prints, and is not ported. Where
-HOL Light has the function already (\hol{MEM}, \hol{EX}, \hol{ALL},
-\hol{FILTER}, \hol{MAP}, \hol{REVERSE}, \hol{ITLIST}, \hol{APPEND},
-\hol{int_max}), the port uses the HOL Light constant directly, so that the
-library's theorems about it apply; only the functions that HOL Light lacks
-are defined, and the dotted names become \oc{list_init}, \oc{list_nth}
-and so on. The prelude also has the two tools with which the recursions
-that are not structural are defined (Task~\ref{task:recursion}).
+\file{ml/port/prelude.ml} defines the functions of OCaml's library
+that the text uses and that HOL Light lacks, with the OCaml meanings and
+with indices in \hol{:int}; the dotted names become \hol{list_init},
+\hol{list_nth} and so on: \hol{list_init} (empty for a negative length),
+\hol{list_nth}, \hol{list_nth_opt}, \hol{list_filteri},
+\hol{list_mapi}, \hol{list_find_opt}, \hol{list_partition},
+\hol{list_assoc_opt}, \hol{list_remove_assoc}, \hol{list_mem_assoc},
+\hol{list_filter_map}, \hol{list_concat}, \hol{list_concat_map},
+\hol{list_fold_left}, \hol{list_rev_append}, \hol{list_rev_map},
+\hol{list_length} (as an integer), \hol{list_stable_sort},
+\hol{list_sort_uniq}, \hol{int_compare} and \hol{string_compare}
+(Definition~\ref{def:integers}), and \hol{string_of_int} (the decimal
+digits, with a minus sign; it builds the names of cells such as
+\oc{Cell "s3"}). Where HOL Light has the function already, the port
+uses the HOL Light constant directly, so that the library's theorems
+about it apply: \oc{List.map} is \hol{MAP}, \oc{List.filter}
+\hol{FILTER}, \oc{List.exists} \hol{EX}, \oc{List.for_all} \hol{ALL},
+\oc{List.mem} \hol{MEM}, \oc{List.rev} \hol{REVERSE},
+\oc{List.fold_right} \hol{ITLIST}, \oc{@} and \oc{\^} \hol{APPEND},
+\oc{List.tl} \hol{TL}, \oc{List.hd} \hol{HD}, \oc{List.combine}
+\hol{ZIP}, \oc{List.map2} \hol{MAP2}, \oc{snd} \hol{SND}, \oc{not}
+\hol{~}, \oc{max} and \oc{min} on integers \hol{int_max} and
+\hol{int_min}, and \oc{List.sort} is \hol{list_stable_sort} (in OCaml
+the two are the same function). \oc{List.iter} occurs only for side
+effects that do nothing (in \file{bicones.ml}), and the HOL Light text
+leaves it out. \oc{abelian_group_string} of \file{homology.ml} (with
+\oc{String.concat} and \oc{\^}) only prints, and is not ported. The
+prelude also has the two tools with which the recursions that are not
+structural are defined (Remark~\ref{rem:recursion}).
 \end{definition}
 
 \begin{remark}[Sorting]\label{rem:sort}
-For a comparison \(c\) that is a total preorder, a stable sort of a list
-is determined by its specification: it is the permutation of the list
-that is sorted by~\(c\) and keeps the order of elements that compare
-equal. So \oc{list_stable_sort} may be defined as insertion sort, and it is
-then equal to OCaml's merge sort on every input, not only similar to it.
-Likewise \oc{list_sort_uniq c l} for a total order~\(c\) is the strictly
-increasing list of the elements of~\(l\). These are the two lemmas to prove
-about them; nothing else depends on the algorithm.
+\hol{list_stable_sort} is insertion sort (\hol{insert_sorted}), and
+\hol{list_sort_uniq c l} removes from \hol{list_stable_sort c l} the
+elements that compare equal to the one after them. What is proved about
+them, and what the proofs use, is their specification:
+\hol{LIST_STABLE_SORT} says that \hol{list_stable_sort c l} is a
+permutation of~\(l\) (every element occurs equally often,
+\hol{list_permutation}), sorted by~\(c\) (\hol{sorted_by}) when \(c\)
+is a total preorder; and \hol{LIST_SORT_UNIQ} says that for a total
+order~\(c\) the list \hol{list_sort_uniq c l} is strictly increasing
+(\hol{strictly_sorted_by}) and has the same members as~\(l\). For a
+total order (the canonical orders are total orders,
+Lemma~\ref{lem:orders}) a strictly increasing list is determined by its
+members (\hol{STRICTLY_SORTED_UNIQUE}), and a sorted permutation by the
+list; so there the functions of the prelude give the same results as
+OCaml's merge sort. For a comparison that is only a total preorder (the
+generators of the terms of a combination, in \oc{normalize_terms}) the
+proofs use only that the result is a sorted permutation; that the sort is
+stable is not proved and not needed.
 \end{remark}
 
 \begin{definition}[Partial functions and memoization]\label{def:partial}
@@ -119,9 +162,10 @@ value, because the membership predicates and the validity predicates of
 this document are hypotheses wherever it could occur. The memoizers are
 the identity, so \oc{chain_complex member d} is \oc{Chcm member d},
 \oc{map_on_generators s t k f} is \oc{Mrph s t k (On_generators f)}, and
-\oc{memoize_map} and \oc{compose_maps_memoized} return the plain maps.
-Local recursive functions are lifted to the top level, in both texts
-(Task~\ref{task:lift}).
+\oc{memoize_map} and \oc{compose_maps_memoized} build their maps
+\oc{On_generators} through \oc{map_on_generators}, as in OCaml, with the
+plain function inside. Local recursive functions are lifted to the top
+level, in both texts (Remark~\ref{rem:lift}).
 \end{definition}
 
 \subsection{Chains and groups}
@@ -132,13 +176,20 @@ generator. Its chain is an element of the free abelian group on the
 generators:
 \begin{holtext}
 terms_chain [] = frag_0
-terms_chain (CONS (a,g) l) =
-  frag_add (frag_cmul a (frag_of g)) (terms_chain l)
+terms_chain (CONS t l) =
+  frag_add (frag_cmul (FST t) (frag_of (SND t))) (terms_chain l)
 chain_of (Cmbn n l) = terms_chain l
 \end{holtext}
-A term list is \emph{valid}, \hol{valid_terms l}, if its generators are
-strictly increasing in the order \oc{compare_generator} and its
-coefficients are nonzero. A combination lies in \(C_n\) of a membership
+A term list is \emph{valid} if its generators are strictly increasing in
+the order \oc{compare_generator} and its coefficients are nonzero:
+\begin{holtext}
+valid_terms l <=>
+  strictly_sorted_by compare_generator (MAP SND l) /\
+  ALL (\t. ~(FST t = &0)) l
+strictly_sorted_by cmp l <=>
+  !i. i + 1 < LENGTH l ==> cmp (EL i l) (EL (i + 1) l) < &0
+\end{holtext}
+A combination lies in \(C_n\) of a membership
 predicate \(m\) if
 \begin{holtext}
 combination_in m n (Cmbn k l) <=>
@@ -193,7 +244,7 @@ is its simplicial homology: the homology of its normalized chain complex.
 group_of (Ab r ts) =
   product_group {i | i < num_of_int r + LENGTH ts}
     (\i. integer_mod_group
-           (if i < num_of_int r then 0
+           (if i < num_of_int r then (0:num)
             else num_of_int (EL (i - num_of_int r) ts)))
 \end{holtext}
 that is \(\Z^r\oplus\Z/t_1\oplus\dots\oplus\Z/t_k\)

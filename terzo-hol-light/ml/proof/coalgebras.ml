@@ -1,7 +1,7 @@
 (* ========================================================================= *)
-(* Coalgebras (blueprint, section "M8", subsection "Coalgebras"): valid     *)
-(* coalgebras, and the coalgebra of the chains of a simplicial set with     *)
-(* the Alexander-Whitney diagonal (VALID_SIMPLICIAL_COALGEBRA).              *)
+(* Coalgebras (blueprint, section "Loop spaces", subsection "Coalgebras"):   *)
+(* valid coalgebras, and the coalgebra of the chains of a simplicial set     *)
+(* with the Alexander-Whitney diagonal (VALID_SIMPLICIAL_COALGEBRA).         *)
 (* ========================================================================= *)
 
 needs "proof/loop_groups.ml";;
@@ -14,7 +14,7 @@ prioritize_int ();;
 (* Definition "Valid coalgebras".                                            *)
 (* ------------------------------------------------------------------------- *)
 
-(* Definition validcoalgebra, bp-m8.tex: the additive map of chains
+(* Definition validcoalgebra: the additive map of chains
    that sends a generator (a (x) b) (x) c,
    Tnpr (Deg k (Tnpr (Deg p a) (Deg q b))) (Deg r c), to a (x) (b (x)
    c), Tnpr (Deg p a) (Deg (q + r) (Tnpr (Deg q b) (Deg r c))), and the
@@ -31,7 +31,7 @@ let tensor_assoc_frag = new_definition
             | _ -> frag_0)
        | _ -> frag_0)`;;
 
-(* Definition validcoalgebra, bp-m8.tex: the comment of coalgebra,
+(* Definition validcoalgebra: the comment of coalgebra,
    made precise: the coproduct dl is a chain
    map of degree 0 from c to c (x) c, and it is coassociative:
    (dl (x) 1) dl and (1 (x) dl) dl agree up to tensor_assoc_frag on the
@@ -56,7 +56,7 @@ let valid_coalgebra = new_recursive_definition coalgebra_RECURSION
                   (map_frag dl n x))`;;
 
 (* ------------------------------------------------------------------------- *)
-(* Proofs of the lemmas of proof/coalgebras.ml (agent pB).                  *)
+(* The proofs, each after the helper lemmas it needs.                        *)
 (* ------------------------------------------------------------------------- *)
 
 (* the lists of the front and the back faces of an abstract
@@ -249,7 +249,7 @@ let DEGENERATE_DIAGONAL_EVAL = prove
 (* Theorem "VALID_SIMPLICIAL_COALGEBRA".                                     *)
 (* ------------------------------------------------------------------------- *)
 
-(* Theorem simpcoalgebra (a), bp-m8.tex: for every abstract member a of X
+(* Theorem simpcoalgebra (a): for every abstract member a of X
    of dimension n, the coproduct of abstract_frag a is the sum over r of
    the tensors of the front face a . [0..r] and the back face a .
    [r..n], the evaluation tensor_eval of AW_n on (a, a) *)
@@ -470,7 +470,7 @@ let FRONT_BACK_ACTIONS = prove
   ASM_REWRITE_TAC[INT_ARITH `(x + &1) - &1 = x`] THEN
   SIMP_TAC[] THEN ASM_REWRITE_TAC[]);;
 
-(* Theorem simpcoalgebra (b), bp-m8.tex: simplicial_coalgebra X (chains
+(* Theorem simpcoalgebra (b): simplicial_coalgebra X (chains
    X) is a valid coalgebra *)
 let VALID_SIMPLICIAL_COALGEBRA = prove
  (`!x. valid_simplicial_set x
@@ -869,7 +869,7 @@ let COPRODUCT_END_COEFFICIENTS = prove
   REWRITE_TAC[GSYM identity_monotone] THEN
   ASM_SIMP_TAC[ACTION_ELEMENTARY]);;
 
-(* Theorem simpcoalgebra (c), bp-m8.tex: if X is reduced, with the
+(* Theorem simpcoalgebra (c): if X is reduced, with the
    generator * of degree 0, then for a generator x of degree n the terms
    of the coproduct of x with the left degree n are the one term x (x)
    *, and those with the left degree 0 the one term * (x) x; in

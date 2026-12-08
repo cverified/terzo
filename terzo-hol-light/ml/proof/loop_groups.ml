@@ -1,15 +1,13 @@
 (* ========================================================================= *)
-(* Kan's loop group G X and the canonical twisting (blueprint, section      *)
-(* "M8", subsection "The loop group of Kan"): the lists of G X, the faces   *)
-(* and degeneracies of words given on the letters, the normalization of     *)
-(* words, VALID_LOOP_GROUP and VALID_CANONICAL_TWISTING.                    *)
-(*                                                                           *)
-(* Notation of the statements: X is a valid simplicial set, G is            *)
-(* loop_group X, with the simplicial set F = group_simplicial_set G, and    *)
-(* t is canonical_twisting X G.  N is normalize_loop n, U is loop_word,     *)
-(* <a> is letter_word n a, D_i is loop_face_word X i n and S_j is           *)
-(* loop_degeneracy_word j; S_J, for a degeneracy J, is written out as       *)
-(* MAP (\(b,e). (degenerate (Dgop J) b,e)).                                 *)
+(* Kan's loop group G X and the canonical twisting (blueprint, section "Loop *)
+(* spaces", subsection "The loop group of Kan"): the lists of G X, the faces *)
+(* and degeneracies of words given on the letters, the normalization of      *)
+(* words, VALID_LOOP_GROUP and VALID_CANONICAL_TWISTING.  Notation of the    *)
+(* statements: X is a valid simplicial set, G is loop_group X, with the      *)
+(* simplicial set F = group_simplicial_set G, and t is canonical_twisting X  *)
+(* G.  N is normalize_loop n, U is loop_word, <a> is letter_word n a, D_i is *)
+(* loop_face_word X i n and S_j is loop_degeneracy_word j; S_J, for a        *)
+(* degeneracy J, is written out as MAP (\(b,e). (degenerate (Dgop J) b,e)).  *)
 (* ========================================================================= *)
 
 needs "proof/free_groups.ml";;
@@ -21,27 +19,27 @@ prioritize_int ();;
 (* Definition "Lists of GX".                                                 *)
 (* ------------------------------------------------------------------------- *)
 
-(* Definition looplists, bp-m8.tex: a letter of dimension n: an abstract
+(* Definition looplists: a letter of dimension n: an abstract
    member a of X of dimension n + 1 with n not in its degeneracy (not in
    the image of s_n) *)
 let loop_letter = new_definition
   `loop_letter X n a <=>
      abstract_member X (n + &1) a /\ ~last_degenerate n a`;;
 
-(* Definition looplists, bp-m8.tex: L_n, the reduced words of letters of
+(* Definition looplists: L_n, the reduced words of letters of
    dimension n, for n >= 0; empty for n < 0 *)
 let loop_words = new_definition
   `loop_words X n l <=>
      &0 <= n /\ reduced_word l /\
      ALL (\(a,e:int). loop_letter X n a) l`;;
 
-(* Definition looplists, bp-m8.tex: <a>, the word of an abstract member
+(* Definition looplists: <a>, the word of an abstract member
    a of X of dimension n + 1: [(a,1)] if n is not in the degeneracy of
    a, and [] if it is *)
 let letter_word = new_definition
   `letter_word n a = if last_degenerate n a then [] else [(a,&1)]`;;
 
-(* Definition looplists, bp-m8.tex: D_i, for n >= 1 and 0 <= i <= n: the
+(* Definition looplists: D_i, for n >= 1 and 0 <= i <= n: the
    extension of letter_face X i n for i < n and of letter_last_face X n
    for i = n *)
 let loop_face_word = new_definition
@@ -49,12 +47,13 @@ let loop_face_word = new_definition
      if i < n then word_extend (letter_face X i n) l
      else word_extend (letter_last_face X n) l`;;
 
-(* Definition looplists, bp-m8.tex: S_j, degenerate_once j on every letter *)
+(* Definition looplists, bp-loops.tex: S_j, degenerate_once j on every       *)
+(* letter                                                                    *)
 let loop_degeneracy_word = new_definition
   `loop_degeneracy_word j (l:(abstract_simplex#int)list) =
      MAP (\(a,e). (degenerate_once j a,e)) l`;;
 
-(* Definition looplists, bp-m8.tex: the face i n (Loop l) of F is N
+(* Definition looplists: the face i n (Loop l) of F is N
    (D_i l), for all i and n by the definitions *)
 let LOOP_GROUP_FACE_WORD = prove
  (`!X i n l.
@@ -67,7 +66,7 @@ let LOOP_GROUP_FACE_WORD = prove
   REPEAT GEN_TAC THEN COND_CASES_TAC THEN REWRITE_TAC[]);;
 
 (* ========================================================================= *)
-(* Proofs of the lemmas of proof/loop_groups.ml, each after its helpers.    *)
+(* The proofs, each after the helper lemmas it needs.                        *)
 (* ========================================================================= *)
 
 (* ------------------------------------------------------------------------- *)
@@ -433,7 +432,7 @@ let LETTER_FACES_VALUES = prove
 (* Lemma "Letters".                                                          *)
 (* ------------------------------------------------------------------------- *)
 
-(* Lemma letters (a), bp-m8.tex: letter_face X i n (i < n) and
+(* Lemma letters (a): letter_face X i n (i < n) and
    letter_last_face X n are multiplicative on the letters of dimension
    n >= 1, with values in L_(n-1) (the proof takes <d_i a> and
    <d_(n+1) a>^-1 . <d_n a>) *)
@@ -460,7 +459,7 @@ let LOOP_FACE_WORD_EXTEND = prove
     COND_CASES_TAC THEN
   REWRITE_TAC[]);;
 
-(* Lemma letters (a), bp-m8.tex: so D_i is a homomorphism from L_n to
+(* Lemma letters (a): so D_i is a homomorphism from L_n to
    L_(n-1) *)
 let LOOP_FACE_WORD_HOMOMORPHISM = prove
  (`!X n i l l'.
@@ -495,7 +494,7 @@ let MEM_INSERT_INDEX_SELF = prove
   LIST_INDUCT_TAC THEN REWRITE_TAC[insert_index; MEM] THEN
   GEN_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[MEM]);;
 
-(* Lemma letters (a), bp-m8.tex: D_i <a> = <d_i a> (i < n) and D_n <a> =
+(* Lemma letters (a): D_i <a> = <d_i a> (i < n) and D_n <a> =
    <d_(n+1) a>^-1 . <d_n a> for every abstract member a of X of
    dimension n + 1, also one with n in its degeneracy *)
 let LOOP_FACE_LETTER_WORD = prove
@@ -633,7 +632,7 @@ let LIST_CONCAT_MAP_LETTERS = prove
   SPEC_TAC(`h:abstract_simplex#int`,`h:abstract_simplex#int`) THEN
   REWRITE_TAC[FORALL_PAIR_THM; APPEND]);;
 
-(* Lemma letters (b), bp-m8.tex: for 0 <= j <= n, s_j maps the letters
+(* Lemma letters (b): for 0 <= j <= n, s_j maps the letters
    of dimension n injectively to letters of dimension n + 1; so S_j maps
    L_n to L_(n+1), it is a homomorphism, and S_j <a> = <s_j a> for every
    abstract member a of dimension n + 1 *)
@@ -1125,7 +1124,7 @@ let LOOP_FACE_DEGENERACY_LETTER = prove
     ALL_TAC] THEN
   ASM_SIMP_TAC[LOOP_WORDS_INVERSE]);;
 
-(* Lemma letters (c), bp-m8.tex: D_i D_j = D_(j-1) D_i on L_n for n >= 2
+(* Lemma letters (c): D_i D_j = D_(j-1) D_i on L_n for n >= 2
    and 0 <= i < j <= n; and D_i S_j is S_(j-1) D_i if i < j, the
    identity if i = j or i = j + 1, and S_j D_(i-1) if i > j + 1 *)
 let LOOP_WORDS_IDENTITIES = prove
@@ -1445,7 +1444,7 @@ let REST_INDICES_NO_COMMON = prove
 (* Lemma "Normalization of words".                                           *)
 (* ------------------------------------------------------------------------- *)
 
-(* Lemma loopnormalize (a), bp-m8.tex: N [] is the degenerate base point
+(* Lemma loopnormalize (a): N [] is the degenerate base point
    of F; for a word l of L_n that is not empty, with C the indices
    common to the degeneracies of all its letters, C is valid in
    dimension n and N l = Absm C (Loop l') for a word l' of L_(n - |C|)
@@ -1701,7 +1700,7 @@ let LOOP_LETTER_DEGENERATE = prove
     `Dgop r`] COMPOSE_DEGENERACIES_CANCEL) THEN
   ASM_REWRITE_TAC[injectivity "degeneracy"]);;
 
-(* Lemma loopnormalize (b), bp-m8.tex: if l = S_J l' for a J valid in
+(* Lemma loopnormalize (b): if l = S_J l' for a J valid in
    dimension n and a word l' of L_(n - |J|) that is not empty and whose
    letters have no index in common, then N l = Absm J (Loop l') *)
 let NORMALIZE_LOOP_DEGENERATE = prove
@@ -1926,7 +1925,7 @@ let FULL_DEGENERACY_DOWN = prove
   ANTS_TAC THENL [ASM_ARITH_TAC; DISCH_THEN(SUBST1_TAC o SYM)] THEN
   REFL_TAC);;
 
-(* Lemma loopnormalize (c), bp-m8.tex: U (N l) = l; and for every
+(* Lemma loopnormalize (c): U (N l) = l; and for every
    abstract member a of F of dimension n, U a is in L_n and N (U a) = a
    *)
 let LOOP_WORD_NORMALIZE = prove
@@ -2038,7 +2037,7 @@ let DEGENERACY_VALID_SUC = prove
   REWRITE_TAC[DEGENERACY_VALID_PAIRWISE; GSYM ALL_MEM] THEN
   MESON_TAC[INT_ARITH `x < n ==> x < n + &1:int`]);;
 
-(* Lemma loopnormalize (d), bp-m8.tex, for one letter: if k is an index
+(* Lemma loopnormalize (d), for one letter: if k is an index
    of a letter a of dimension n, then a = s_k d_k a (Lemma simpid2 (b)),
    d_k a is a letter of dimension n - 1 (if it had the index n - 1,
    s_k d_k a would have n), and letter_face gives d_k a *)
@@ -2082,7 +2081,7 @@ let LOOP_LETTER_FACE_INDEX = prove
   UNDISCH_TAC `abstract_member X ((n - &1) + &1) b` THEN
   REWRITE_TAC[INT_ARITH `(n - &1) + &1 = n`]);;
 
-(* Lemma loopnormalize (d), bp-m8.tex: if k is an index of every letter
+(* Lemma loopnormalize (d): if k is an index of every letter
    of a word of letters of dimension n, then the letters of D_k are d_k
    on every letter *)
 let LIST_CONCAT_MAP_LETTER_FACE = prove
@@ -2105,7 +2104,7 @@ let LIST_CONCAT_MAP_LETTER_FACE = prove
     `p2:int`] LOOP_LETTER_FACE_INDEX) THEN
   ASM_SIMP_TAC[APPEND]);;
 
-(* Lemma loopnormalize (d), bp-m8.tex: N (S_j l) = s_j (N l) for 0 <= j
+(* Lemma loopnormalize (d): N (S_j l) = s_j (N l) for 0 <= j
    <= n; and if k is in the degeneracy of N l, then l = S_k (D_k l) *)
 let NORMALIZE_LOOP_DEGENERACY = prove
  (`!X n l.
@@ -2240,7 +2239,7 @@ let LOOP_GROUP_SMGR = prove
     LET_END_DEF; word_product; word_inverse] THEN
   MESON_TAC[]);;
 
-(* Theorem loopgroup, bp-m8.tex, condition (3) of Lemma present: for a
+(* Theorem loopgroup, condition (3) of Lemma present: for a
    word l of L_n whose letters have no index of [0, n) in common, N l
    is Absm (Dgop []) (Loop l): for l not empty by Lemma loopnormalize
    (a), and for l = [] because then n = 0 *)
@@ -2288,7 +2287,7 @@ let NORMALIZE_LOOP_MEMBER = prove
     REWRITE_TAC[DEGENERATE_DGOP_NIL];
     FIRST_ASSUM ACCEPT_TAC]);;
 
-(* Theorem loopgroup, bp-m8.tex, condition (4) of Lemma present: if N l
+(* Theorem loopgroup, condition (4) of Lemma present: if N l
    = Absm (Dgop []) x with n >= 1, then l is not empty (N [] has n
    indices) and x is Loop l (Lemma loopnormalize (a) with C empty) *)
 let NORMALIZE_LOOP_NONDEGENERATE = prove
@@ -2332,7 +2331,7 @@ let NORMALIZE_LOOP_NONDEGENERATE = prove
   CONV_TAC SYM_CONV THEN MATCH_MP_TAC(CONJUNCT2 MAP_LETTERS) THEN
   REWRITE_TAC[DEGENERATE_DGOP_NIL]);;
 
-(* Theorem loopgroup, bp-m8.tex: Lemma present and Lemma presentgroup for
+(* Theorem loopgroup: Lemma present and Lemma presentgroup for
    F, with the sets L_n, the functions D_i, S_j and N, and U.  N has no
    dimension argument in PRESENTATION, so a list of the presentation is
    the pair (n,l) of a word l of L_n and its dimension *)
@@ -2516,7 +2515,7 @@ let LOOP_GROUP_PRESENTED = prove
 (* Theorem "VALID_LOOP_GROUP".                                               *)
 (* ------------------------------------------------------------------------- *)
 
-(* Theorem loopgroup, bp-m8.tex: for a valid simplicial set X,
+(* Theorem loopgroup: for a valid simplicial set X,
    loop_group X is a valid simplicial group *)
 let VALID_LOOP_GROUP = prove
  (`!x. valid_simplicial_set x
@@ -2529,7 +2528,7 @@ let VALID_LOOP_GROUP = prove
     `fc:int->int->simplex->abstract_simplex`] LOOP_GROUP_PRESENTED) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN(ACCEPT_TAC o CONJUNCT1));;
 
-(* Theorem loopgroup, bp-m8.tex (the identities): for l, l' in L_n,
+(* Theorem loopgroup (the identities): for l, l' in L_n,
    d_i (N l) = N (D_i l) (n >= 1, 0 <= i <= n), N l * N l' = N (l . l'),
    (N l)^-1 = N (l^-1) and e_n = N [] *)
 let LOOP_GROUP_WORDS = prove
@@ -2566,7 +2565,7 @@ let LOOP_GROUP_WORDS = prove
   ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
   DISCH_THEN(ACCEPT_TAC o SYM o CONJUNCT1));;
 
-(* Theorem canonical (a), bp-m8.tex: tau_n (a) = N <a> for every abstract
+(* Theorem canonical (a): tau_n (a) = N <a> for every abstract
    member a of X of dimension n >= 1, with the word letter_word (n - 1)
    a and N = normalize_loop (n - 1) (before VALID_CANONICAL_TWISTING,
    whose proof uses it).  For a = Absm K x: if n - 1 is in K, twist
@@ -2640,7 +2639,7 @@ let CANONICAL_TWIST_WORD = prove
 (* Theorem "VALID_CANONICAL_TWISTING".                                       *)
 (* ------------------------------------------------------------------------- *)
 
-(* Theorem canonical (a), bp-m8.tex: the canonical twisting is a valid
+(* Theorem canonical (a): the canonical twisting is a valid
    twisting operator *)
 let VALID_CANONICAL_TWISTING = prove
  (`!x. valid_simplicial_set x
@@ -2766,7 +2765,7 @@ let VALID_CANONICAL_TWISTING = prove
     CONV_TAC SYM_CONV THEN MATCH_MP_TAC CANONICAL_TWIST_WORD THEN
     ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC]);;
 
-(* Theorem canonical (b), bp-m8.tex: an abstract member g of F of
+(* Theorem canonical (b): an abstract member g of F of
    dimension n whose word is not empty, with the first letter a (a letter
    of dimension n) to the power e, is tau_(n+1) (a) * g' for e > 0 and
    tau_(n+1) (a)^-1 * g' for e < 0, where the word of g' is the rest,
@@ -2874,7 +2873,7 @@ let LOOP_GROUP_GENERATED = prove
     ANTS_TAC THENL [INT_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
     ASM_REWRITE_TAC[]]);;
 
-(* Theorem canonical (c), bp-m8.tex: if X has no members in the
+(* Theorem canonical (c): if X has no members in the
    dimensions 1 to m, an abstract member of X of a dimension n with
    0 <= n <= m has all the indices 0 to n - 1 (its non-degenerate part
    has dimension 0) *)
@@ -2904,7 +2903,7 @@ let NO_MEMBERS_ALL_INDICES = prove
   ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
   REWRITE_TAC[DOWN_POSITIONS]);;
 
-(* Theorem canonical (c), bp-m8.tex: so, for 0 <= n <= m - 1, there are
+(* Theorem canonical (c): so, for 0 <= n <= m - 1, there are
    no letters of dimension n, and the only word of L_n is [] *)
 let NO_MEMBERS_LOOP_WORDS = prove
  (`!X m n l.
@@ -2928,7 +2927,7 @@ let NO_MEMBERS_LOOP_WORDS = prove
   ASM_REWRITE_TAC[] THEN ANTS_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
   DISCH_THEN MATCH_MP_TAC THEN ASM_ARITH_TAC);;
 
-(* Theorem canonical (c), bp-m8.tex: if X is reduced and has no members
+(* Theorem canonical (c): if X is reduced and has no members
    in the dimensions 1 to m, for an m >= 1, then F is reduced and has no
    members in the dimensions 1 to m - 1, and t is trivial on
    1-simplices *)

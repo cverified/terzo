@@ -33,7 +33,8 @@ let algebra_product = new_recursive_definition algebra_RECURSION
 let simplicial_group_algebra = new_definition
   `simplicial_group_algebra g c =
      let cc = tensor_product c c in
-     let shuffles = \p q. operator_degeneracies (shuffle_operator p q) in
+     let shuffles =
+       \p q. operator_degeneracies (shuffle_operator p q) in
      Algb c
        (map_on_generators cc c (&0) (\n t.
           match t with

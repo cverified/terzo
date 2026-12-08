@@ -1,8 +1,8 @@
 (* ========================================================================= *)
-(* The twisted product, the twisted Eilenberg-Zilber reduction and the      *)
-(* total space of a fibration (blueprint, section "M6", subsections "The    *)
-(* twisted product", "The twisted Eilenberg-Zilber reduction" and "The      *)
-(* total space of a fibration").                                             *)
+(* The twisted product, the twisted Eilenberg-Zilber reduction and the total *)
+(* space of a fibration (blueprint, section "Fibrations", subsections "The   *)
+(* twisted product", "The twisted Eilenberg-Zilber reduction" and "The total *)
+(* space of a fibration").                                                   *)
 (* ========================================================================= *)
 
 needs "proof/simplicial_groups.ml";;

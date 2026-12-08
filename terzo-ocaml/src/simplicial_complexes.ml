@@ -1,7 +1,7 @@
 (* Finite simplicial complexes, given by their facets: subcomplexes of
-   Delta with Vertices simplices.  For the second goal of the HOL Light
-   port (simplicial homology is singular homology); Kenzo has no such
-   file. *)
+   Delta with Vertices simplices, so that simplicial homology can be
+   compared with the singular homology of the polyhedron; Kenzo has no
+   such file. *)
 
 open Datatypes
 open Simplicial_sets

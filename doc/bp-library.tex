@@ -2,22 +2,23 @@
 
 \subsection{What is used from the library}
 
-M0, M1, M2 and M4 load \texttt{Library/grouptheory.ml} (with
-\texttt{Library/frag.ml}); M3 loads \texttt{Multivariate/homology.ml}. The
-statements of the following theorems were read for this blueprint (on
-2026-12-03, in the HOL Light of the opam switch \texttt{hol-light}); the
-others that the proofs mention by name are cited from their names and
-have to be looked up when they are used (\texttt{hol-find}).
+Everything is built on \file{Library/grouptheory.ml} (with
+\file{Library/frag.ml}). Only singular homology
+(Section~\ref{sec:singular}, the files \file{ml/proof/polyhedra.ml} and
+\file{ml/proof/singular.ml}) needs \file{Multivariate/homology.ml}.
+\file{Library/iter.ml} gives \hol{ITER}, with which the bounds of the
+perturbations are stated (Definition~\ref{def:validpert}); it loads only
+with \hol{type_invention_error} off. The HOL Light is that of the opam
+switch \texttt{hol-light}. The formal proofs use, among many others,
+the following theorems of the libraries:
 \begin{itemize}[before=\raggedright]
-\item \texttt{frag.ml}: \hol{frag_extend} and \hol{FRAG_EXTEND_OF},
+\item \file{frag.ml}: \hol{frag_extend} and \hol{FRAG_EXTEND_OF},
   \hol{_ADD}, \hol{_NEG}, \hol{_CMUL}, \hol{_SUM}, \hol{_EQ},
   \hol{_COMPOSE}; \hol{FRAG_SUPPORT_FRAG_EXTEND}, \hol{FRAG_SPLIT},
   \hol{FRAG_INDUCTION}, \hol{FRAG_EXPANSION}.
-\item \texttt{grouptheory.ml}: \hol{free_abelian_group} with
+\item \file{grouptheory.ml}: \hol{free_abelian_group} with
   \hol{FREE_ABELIAN_GROUP}, \hol{FREE_ABELIAN_GROUP_INDUCT},
-  \hol{FREE_ABELIAN_GROUP_UNIVERSAL},
   \hol{ISOMORPHIC_FREE_ABELIAN_GROUPS},
-  \hol{ISOMORPHIC_FREE_ABELIAN_GROUP_UNIONS},
   \hol{ISOMORPHIC_GROUP_INTEGER_FREE_ABELIAN_GROUP_SING},
   \hol{ISOMORPHIC_SUM_INTEGER_GROUP}, \hol{SUM_GROUP_EQ_PRODUCT_GROUP};
   \hol{product_group},
@@ -26,16 +27,15 @@ have to be looked up when they are used (\texttt{hol-find}).
   \hol{ISOMORPHIC_PROD_TRIVIAL_GROUP}; \hol{quotient_group},
   \hol{ISOMORPHIC_QUOTIENT_PROD_GROUP},
   \hol{FIRST_GROUP_ISOMORPHISM_THEOREM}, \hol{_GEN}, \hol{_GEN_ALT};
-  \hol{integer_mod_group}, \hol{ISOMORPHIC_INTEGER_MOD_GROUPS},
-  \hol{ISOMORPHIC_GROUP_INTEGER_MOD_GROUP}; \hol{group_exactness},
-  \hol{short_exact_sequence}, \hol{SHORT_EXACT_SEQUENCE_NORMAL_SUBGROUP},
+  \hol{integer_mod_group}; \hol{group_exactness},
+  \hol{SHORT_EXACT_SEQUENCE_NORMAL_SUBGROUP},
   \hol{SPLITTING_LEMMA_FREE_ABELIAN_GROUP}, \hol{FIVE_LEMMA};
   \hol{SUBGROUP_OF_TORSION}, \hol{TORSION_FREE_QUOTIENT_GROUP},
   \hol{GROUP_ELEMENT_ORDER_PROD_GROUP},
   \hol{FINITELY_GENERATED_ABELIAN_SUBGROUP},
   \hol{FINITELY_GENERATED_GROUP_QUOTIENT_GROUP},
   \hol{FINITELY_GENERATED_ABELIAN_GROUP_AS_PRODUCT_OF_INTEGER_GROUPS}.
-\item \texttt{homology.ml}: \hol{standard_simplex},
+\item \file{homology.ml}: \hol{standard_simplex},
   \hol{singular_simplex}, \hol{singular_face}, \hol{chain_boundary},
   \hol{singular_relcycle}, \hol{singular_relboundary},
   \hol{homologous_rel}, \hol{relative_homology_group},
@@ -43,20 +43,19 @@ have to be looked up when they are used (\texttt{hol-find}).
   \hol{HOM_BOUNDARY_CHAIN_BOUNDARY},
   \hol{oriented_simplex}, \hol{SINGULAR_FACE_ORIENTED_SIMPLEX},
   \hol{SIMPLICIAL_SIMPLEX_ORIENTED_SIMPLEX}, \hol{ORIENTED_SIMPLEX_EQ},
-  \hol{CHAIN_MAP_OF}, \hol{HOM_INDUCED_CHAIN_MAP},
+  \hol{HOM_INDUCED_CHAIN_MAP},
   \hol{HOM_INDUCED_COMPOSE}, \hol{NATURALITY_HOM_INDUCED},
   \hol{HOMOLOGY_EXACTNESS_AXIOM_1} to \hol{_3},
   \hol{HOMOLOGY_EXCISION_AXIOM},
   \hol{HOMOTOPY_EQUIVALENCE_HOMOLOGY_GROUP_ISOMORPHISM},
   \hol{TRIVIAL_HOMOLOGY_GROUP_CONTRACTIBLE_SPACE},
   \hol{TRIVIAL_HOMOLOGY_GROUP_EMPTY},
-  \hol{GROUP_ISOMORPHISM_INTEGER_ZEROTH_HOMOLOGY_GROUP},
-  \hol{CONVEX_STANDARD_SIMPLEX}.
-\item \texttt{metric.ml}: \hol{contractible_space} and
+  \hol{GROUP_ISOMORPHISM_INTEGER_ZEROTH_HOMOLOGY_GROUP}.
+\item \file{metric.ml}: \hol{contractible_space} and
   \hol{CONTRACTIBLE_SPACE}, \hol{CONTRACTIBLE_IMP_PATH_CONNECTED_SPACE},
-  \hol{PASTING_LEMMA_EXISTS_CLOSED}, \hol{HOMOTOPIC_WITH_EQUAL},
-  \hol{CONTINUOUS_MAP_COMPONENTWISE_UNIV},
-  \hol{CONTINUOUS_MAP_PRODUCT_PROJECTION}, \hol{OPEN_IN_PRODUCT_TOPOLOGY}.
+  \hol{HOMOTOPIC_WITH_EQUAL}, \hol{CONTINUOUS_MAP_COMPONENTWISE_UNIV},
+  \hol{CONTINUOUS_MAP_PRODUCT_PROJECTION}.
+\item \file{iter.ml}: \hol{ITER}.
 \end{itemize}
 Two points about the form of these theorems. Harrison's degrees are
 \hol{:int} in the groups and \hol{:num} in the chains, and
@@ -70,105 +69,127 @@ behaviour on classes of relative cycles is the exported conjunct
 
 No matrices or Smith normal form, no chain complexes other than singular
 chains, no long exact sequence of an abstract pair, no simplicial sets or
-simplicial complexes with homology (\texttt{polytope.ml} defines
+simplicial complexes with homology (\file{polytope.ml} defines
 \hol{simplicial_complex} without homology), and no perturbation lemma.
 All of that is in this document.
 
 \subsection{Dependencies}
 
-\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.72\textwidth}@{}}
-\toprule
-item & uses\\
-\midrule
-\endhead
-\ref{lem:division} & \ref{def:integers}\\
-\ref{lem:orders} & \ref{task:recursion}\\
-\ref{lem:validterms} & \ref{lem:orders}\\
-\ref{lem:combinations} & \ref{lem:orders}, \ref{lem:validterms},
-  \ref{rem:sort}\\
-\ref{lem:linext} & \ref{lem:combinations}\\
-\ref{lem:complexof} & \ref{lem:linext}, \ref{def:validcomplex},
-  \ref{rem:sort}\\
-\ref{lem:elementary} & \ref{lem:complexof}\\
-\ref{lem:maps} & \ref{lem:combinations}, \ref{lem:linext}\\
-\ref{lem:functor} & \ref{def:gc}\\
-\ref{lem:rowops} & \ref{lem:orders}\\
-\ref{lem:facts} & \ref{def:rows}\\
-\ref{thm:diagonal} & \ref{lem:division}, \ref{lem:rowops},
-  \ref{lem:facts}, \ref{lem:reindex}\\
-\ref{lem:gcdlcm} & \ref{lem:facts}, \ref{lem:division}\\
-\ref{lem:invfactors} & \ref{lem:gcdlcm}, \ref{lem:reindex}\\
-\ref{lem:cancel} & \ref{lem:reindex}\\
-\ref{lem:positions} & \ref{lem:validterms}\\
-\ref{lem:diffmatrix} & \ref{lem:positions}, \ref{lem:complexof}\\
-\ref{thm:complex} & \ref{thm:diagonal}, \ref{lem:invfactors},
-  \ref{lem:cancel}, \ref{lem:diffmatrix}, \ref{lem:reindex},
-  \ref{def:groupof}\\
-\ref{lem:dgop} & ---\\
-\ref{thm:chains} & \ref{lem:dgop}, \ref{lem:combinations},
-  \ref{lem:complexof}\\
-\ref{thm:effspace} & \ref{thm:chains}, \ref{thm:complex}\\
-\ref{lem:degvertex} & ---\\
-\ref{thm:finite} & \ref{lem:degvertex}, \ref{lem:dgop},
-  \ref{def:table}\\
-\ref{lem:vchains} & \ref{thm:chains}, \ref{thm:finite}\\
-\ref{def:relinduced} & \ref{def:relhom}, \ref{lem:functor}\\
-\ref{thm:les} & \ref{def:relhom}, \ref{def:relinduced}\\
-\ref{lem:algexc} & \ref{lem:vchains}, \ref{def:relinduced}\\
-\ref{lem:closedsimplex} & \ref{def:polyhedron}\\
-\ref{lem:comparison} & \ref{lem:closedsimplex}, \ref{thm:les},
-  \ref{def:relinduced}\\
-\ref{lem:simplexhom} & \ref{lem:vchains}\\
-\ref{lem:fullsimplex} & \ref{lem:simplexhom}, \ref{lem:closedsimplex},
-  \ref{lem:comparison}\\
-\ref{lem:geometry} & \ref{lem:closedsimplex}\\
-\ref{thm:vbridge} & \ref{lem:vchains}, \ref{thm:les}, \ref{lem:algexc},
-  \ref{lem:comparison}, \ref{lem:fullsimplex}, \ref{lem:geometry}\\
-\ref{thm:bridge} & \ref{lem:vchains}, \ref{thm:vbridge}\\
-\ref{thm:tsh} & \ref{thm:effspace}, \ref{thm:finite}, \ref{thm:bridge}\\
-\ref{lem:redhom} & \ref{lem:functor}\\
-\ref{lem:triv} & \ref{lem:maps}\\
-\ref{lem:extensional} & \ref{def:validred}, \ref{lem:maps}\\
-\ref{thm:space} & \ref{thm:complex}, \ref{lem:redhom}, \ref{thm:chains},
-  \ref{lem:triv}\\
-\ref{lem:series} & \ref{lem:maps}, \ref{lem:combinations}\\
-\ref{lem:key} & \ref{lem:series}\\
-\ref{thm:bpl} & \ref{lem:key}, \ref{lem:maps}\\
-\ref{thm:otherpl} & \ref{thm:bpl}, \ref{lem:key},
-  \ref{lem:extensional}\\
-\ref{lem:conecmbn} & \ref{lem:combinations}\\
-\ref{thm:cones} & \ref{lem:conecmbn}, \ref{lem:maps}, \ref{lem:triv}\\
-\ref{thm:bicones} & \ref{lem:conecmbn}, \ref{lem:triv}\\
-\ref{thm:tensor} & \ref{lem:maps}, \ref{lem:combinations},
-  \ref{lem:complexof}\\
-\bottomrule
-\end{longtable}
-
-\subsection{Where the items go}
-
+A proof starts with the items that it uses, so the dependencies between
+the items are in the proofs. Between the sections they are as follows
+(each section also uses the representation of Section~\ref{sec:data}):
 \begin{center}
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.4\textwidth}@{}}
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.62\textwidth}@{}}
 \toprule
-file & items\\
+section & uses the sections\\
 \midrule
-\oc{ml/port/*.ml} & the definitions of the OCaml text
-  (Section~\ref{sec:data}, Tasks \ref{task:hol0}, \ref{task:recursion})\\
-\oc{ml/proof/order.ml} & \ref{lem:orders}\\
-\oc{ml/proof/combinations.ml} & \ref{def:chain},
-  \ref{lem:validterms}--\ref{lem:linext}\\
-\oc{ml/proof/complexes.ml} & \ref{def:gc}, \ref{def:complexof},
-  \ref{def:validcomplex}--\ref{lem:functor}\\
-\oc{ml/proof/matrices.ml} & \ref{def:rows}--\ref{lem:invfactors}\\
-\oc{ml/proof/groups.ml} & \ref{def:groupof}, \ref{lem:cancel}\\
-\oc{ml/proof/homology.ml} & \ref{lem:positions}--\ref{thm:complex}\\
-\oc{ml/proof/simplicial_sets.ml} & \ref{lem:dgop}--\ref{thm:finite}\\
-\oc{ml/proof/exact.ml} & \ref{def:relhom}--\ref{lem:algexc}\\
-\oc{ml/proof/bridge.ml} & \ref{def:vcomplex}, \ref{def:vchains},
-  \ref{lem:vchains}, \ref{def:polyhedron}--\ref{rem:examples}\\
-\oc{ml/proof/reductions.ml} & \ref{def:validred}--\ref{thm:otherpl}\\
-\oc{ml/proof/cones.ml} & \ref{lem:conecmbn}, \ref{thm:cones}\\
-\oc{ml/proof/bicones.ml} & \ref{thm:bicones}\\
-\oc{ml/proof/tensor_products.ml} & \ref{def:tensor}, \ref{thm:tensor}\\
+\ref{sec:complexes} (combinations, complexes) & \ref{sec:texts} (the
+  canonical orders)\\
+\ref{sec:smith} (Smith normal form) & \ref{sec:complexes}\\
+\ref{sec:simplicial} (simplicial sets) & \ref{sec:complexes},
+  \ref{sec:smith}\\
+\ref{sec:singular} (singular homology) & \ref{sec:simplicial}, and so
+  \ref{sec:complexes}, \ref{sec:smith}\\
+\ref{sec:reductions} (reductions) & \ref{sec:complexes}, \ref{sec:smith},
+  \ref{sec:simplicial}\\
+\ref{sec:products} (products) & \ref{sec:simplicial},
+  \ref{sec:reductions}\\
+\ref{sec:fibrations} (fibrations) & \ref{sec:simplicial},
+  \ref{sec:reductions}, \ref{sec:products}\\
+\ref{sec:classifying} (classifying spaces) & \ref{sec:simplicial},
+  \ref{sec:reductions}, \ref{sec:products}, \ref{sec:fibrations}\\
+\ref{sec:loops} (loop spaces) & \ref{sec:simplicial},
+  \ref{sec:reductions}, \ref{sec:products}, \ref{sec:fibrations},
+  \ref{sec:classifying}\\
+\ref{sec:whitehead} (Whitehead tower) & \ref{sec:smith},
+  \ref{sec:simplicial}, \ref{sec:reductions}, \ref{sec:products},
+  \ref{sec:fibrations}, \ref{sec:classifying}\\
 \bottomrule
 \end{tabular}
 \end{center}
+Singular homology is used by no other section, and the Whitehead tower
+does not use the loop spaces.
+
+\subsection{Where the items go}
+
+The definitions of the OCaml text are in \file{ml/port}, a file for
+each file of \file{terzo-ocaml/src} (Section~\ref{sec:data} and
+Remarks \ref{rem:hol0} and~\ref{rem:recursion}). The items of this
+document are in the files of \file{ml/proof}, which
+\file{ml/terzo.ml} loads in this order; the examples of
+Remark~\ref{rem:examples} are \file{ml/tests/examples.ml}.
+\begingroup
+\small
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.62\textwidth}@{}}
+\toprule
+file & items\\
+\midrule
+\endhead
+\multicolumn{2}{@{}l}{\emph{Linear algebra} (Sections \ref{sec:complexes}
+  and~\ref{sec:smith})}\\
+\file{basics.ml} & \ref{lem:division}, \ref{lem:orders},
+  \ref{rem:sort}\\
+\file{combinations.ml} & \ref{def:chain},
+  \ref{lem:validterms}--\ref{lem:linext}\\
+\file{complexes.ml} & \ref{def:gc}, \ref{def:complexof},
+  \ref{def:mapfrag}, \ref{def:validcomplex}--\ref{lem:functor}\\
+\file{smith.ml} & \ref{def:rows}--\ref{thm:diagonal}\\
+\file{invariant.ml} & \ref{lem:gcdlcm}--\ref{lem:cancel}\\
+\file{smith_homology.ml} & \ref{def:groupof},
+  \ref{lem:positions}--\ref{thm:complex}\\
+\multicolumn{2}{@{}l}{\emph{Simplicial sets}
+  (Section~\ref{sec:simplicial})}\\
+\file{simplicial.ml} & \ref{lem:dgop}--\ref{thm:effspace}\\
+\file{finite.ml} & \ref{lem:degvertex}--\ref{thm:finite}\\
+\multicolumn{2}{@{}l}{\emph{Singular homology}
+  (Section~\ref{sec:singular})}\\
+\file{vertex_complexes.ml} & \ref{def:vcomplex}--\ref{lem:vchains},
+  \ref{lem:simplexhom}\\
+\file{relative.ml} & \ref{def:relhom}--\ref{lem:algexc}\\
+\file{polyhedra.ml} & \ref{def:polyhedron}--\ref{lem:comparison}\\
+\file{singular.ml} & \ref{lem:fullsimplex}--\ref{thm:tsh}\\
+\multicolumn{2}{@{}l}{\emph{Reductions and perturbation}
+  (Section~\ref{sec:reductions})}\\
+\file{reductions.ml} & \ref{def:validred}--\ref{thm:space}\\
+\file{perturbation.ml} & \ref{def:validpert}--\ref{thm:otherpl}\\
+\file{cones.ml} & \ref{lem:conecmbn}, \ref{thm:cones}\\
+\file{bicones.ml} & \ref{thm:bicones}\\
+\file{tensor_products.ml} & \ref{def:tensor}, \ref{thm:tensor}\\
+\multicolumn{2}{@{}l}{\emph{Products} (Section~\ref{sec:products})}\\
+\file{monotone.ml} & Sections \ref{sec:monotone}--\ref{sec:product}\\
+\file{operators.ml} & Sections \ref{sec:operators}--\ref{sec:shapes}\\
+\file{cartesian_products.ml} & Section~\ref{sec:ez}\\
+\multicolumn{2}{@{}l}{\emph{Fibrations} (Section~\ref{sec:fibrations})}\\
+\file{simplicial_groups.ml} & Sections \ref{sec:groups}
+  and~\ref{sec:twisting}\\
+\file{filtrations.ml} & Section~\ref{sec:filtrations}\\
+\file{twisted_products.ml} & Sections \ref{sec:twistedproduct},
+  \ref{sec:brown} and~\ref{sec:total}\\
+\multicolumn{2}{@{}l}{\emph{Classifying spaces}
+  (Section~\ref{sec:classifying})}\\
+\file{presentations.ml} & Section~\ref{sec:presented}\\
+\file{nerves.ml} & Section~\ref{sec:nerve}\\
+\file{classifying_sets.ml} & Section~\ref{sec:wbar}\\
+\file{algebras.ml} & Section~\ref{sec:groupalgebra}\\
+\file{bar.ml} & Section~\ref{sec:bar}\\
+\file{classifying_spaces.ml} & Sections \ref{sec:barcontraction}
+  and~\ref{sec:classifyingspace}\\
+\file{eilenberg_maclane_spaces.ml} & Section~\ref{sec:em}\\
+\multicolumn{2}{@{}l}{\emph{Loop spaces} (Section~\ref{sec:loops})}\\
+\file{free_groups.ml} & Section~\ref{sec:words}\\
+\file{loop_groups.ml} & Section~\ref{sec:loopgroup}\\
+\file{coalgebras.ml} & Section~\ref{sec:coalgebras}\\
+\file{cobar.ml} & Section~\ref{sec:cobar}\\
+\file{contractions.ml} & Section~\ref{sec:cobarcontraction}\\
+\file{loop_spaces.ml} & Sections \ref{sec:comodule}
+  and~\ref{sec:loopspace}\\
+\multicolumn{2}{@{}l}{\emph{The Whitehead tower}
+  (Section~\ref{sec:whitehead})}\\
+\file{cohomology.ml} & Sections \ref{sec:cochains}--\ref{sec:class}\\
+\file{cocycles.ml} & Sections \ref{sec:simplexcochains}
+  and~\ref{sec:psi}\\
+\file{whitehead.ml} & Sections \ref{sec:induced}--\ref{sec:homotopy}\\
+\bottomrule
+\end{longtable}
+\endgroup

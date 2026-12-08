@@ -113,7 +113,8 @@ let loop_tests =
                List.for_all (fun b ->
                    List.for_all (fun i ->
                        equal_abstract_simplex
-                         (abstract_face gs3_set i n (simplicial_product gs3 n a b))
+                         (abstract_face gs3_set i n
+                            (simplicial_product gs3 n a b))
                          (simplicial_product gs3 (n - 1)
                             (abstract_face gs3_set i n a)
                             (abstract_face gs3_set i n b)))
@@ -131,7 +132,8 @@ let loop_tests =
        List.for_all (fun a -> List.for_all (fun b -> List.for_all (fun c ->
            equal_abstract_simplex
              (simplicial_product gs3 3 (simplicial_product gs3 3 a b) c)
-             (simplicial_product gs3 3 a (simplicial_product gs3 3 b c))) l) l) l);
+             (simplicial_product gs3 3 a (simplicial_product gs3 3 b c)))
+             l) l) l);
     check "C(G S3) d o d"
       (let c = chains gs3_set in
        List.for_all (fun n ->
@@ -246,10 +248,10 @@ let contraction_tests =
           [0; 1; 2; 3; 4]) ]
 
 (* the same contraction for the sphere S3' whose 3-simplex has the name
-   of its base point, Cell "*" (found by the HOL Light proofs of M8: the
-   contraction took every simplex with the name of the base point for a
-   degeneracy of the base point); the samples are those of S3 with the
-   3-simplex renamed *)
+   of its base point, Cell "*" (found by the HOL Light proofs about the
+   loop space: the contraction took every simplex with the name of the
+   base point for a degeneracy of the base point); the samples are those
+   of S3 with the 3-simplex renamed *)
 let rec rename_s3_simplex (x : simplex) : simplex =
   match x with
   | Cell c -> if compare_string c "s3" = 0 then Cell "*" else x

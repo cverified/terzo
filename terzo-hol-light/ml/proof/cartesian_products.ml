@@ -1,6 +1,7 @@
 (* ========================================================================= *)
-(* The Eilenberg-Zilber reduction and the effective homology of products   *)
-(* (blueprint, section "M5", subsection "The Eilenberg-Zilber reduction"). *)
+(* The Eilenberg-Zilber reduction and the effective homology of products     *)
+(* (blueprint, section "Cartesian products and the Eilenberg-Zilber          *)
+(* reduction", subsection "The Eilenberg-Zilber reduction").                 *)
 (* ========================================================================= *)
 
 needs "proof/operators.ml";;

@@ -45,8 +45,6 @@ let absolute_int = new_definition
   `absolute_int (a:int) = if a < &0 then negate_int a else a`;;
 
 (* the greatest common divisor, nonnegative; terminates because the
-   absolute value of the second argument decreases *)
-(* the greatest common divisor, nonnegative; terminates because the
    absolute value of the second argument decreases.  The recursion is a
    tail call, so the function exists without a termination proof; that
    it is the gcd is GCD_INT in proof/integers.ml *)

@@ -68,12 +68,19 @@ let smallest_entry_loop = new_recursive_definition list_RECURSION
 let smallest_entry = new_definition
   `smallest_entry rows = smallest_entry_loop NONE (&0) rows`;;
 
-(* the absolute values of the diagonal of a Smith-like diagonalization of
-   the rows still to be treated, with the entries found so far in reverse
-   order in acc.  Termination by lexicographic induction on (number of
-   nonzero rows, smallest absolute value of an entry); the recursion is
-   tail call, so the function exists without that proof (the proof is
-   Theorem "diagonal" of the blueprint) *)
+(* the absolute values of the diagonal of a Smith-like diagonalization
+   of a matrix given by its rows (those still to be treated, with the
+   entries found so far in reverse order in acc): by row operations and
+   column operations the matrix is brought to a form with one nonzero
+   entry per row and column, and these entries (in absolute value) are
+   returned.  Their number is the rank, and the abelian group
+   Z^columns / (row space) has torsion Z/d for the d > 1 among them.
+   Termination, by lexicographic induction on (number of nonzero rows,
+   smallest absolute value of an entry): every step either removes a
+   row, or keeps the rows and leaves a nonzero entry smaller than the
+   pivot, which was the smallest.  The recursion is a tail call, so the
+   function exists without that proof, which is part of DIAGONAL_REDUCE
+   in proof/smith.ml *)
 let diagonal_reduce = tail_recursive_definition ["diagonal_reduce"]
   `?diagonal_reduce. !rows (acc:int list).
      diagonal_reduce rows acc =
@@ -118,8 +125,8 @@ let diagonal_entries = new_recursive_definition matrix_RECURSION
 let lcm_int = new_definition
   `lcm_int a b = multiply_int (quotient_int a (gcd_int a b)) b`;;
 
-(* insert d into a chain t1 | t2 | ... (increasing); by recursion on the
-   chain *)
+(* insert d into a chain t1 | t2 | ... (increasing), replacing a pair
+   (t, d) by (gcd, lcm); by recursion on the chain *)
 let insert_invariant_factor = new_recursive_definition list_RECURSION
   `(insert_invariant_factor d [] = if d > &1 then [d] else []) /\
    (insert_invariant_factor d (CONS t ts) =
@@ -128,7 +135,8 @@ let insert_invariant_factor = new_recursive_definition list_RECURSION
       else insert_invariant_factor m ts)`;;
 
 (* the invariant factors of the group Z/d1 + ... + Z/dk (all di >= 1):
-   the list 1 < t1 | ... | tm with the same direct sum *)
+   the list 1 < t1 | ... | tm with the same direct sum; each di is
+   inserted into the chain *)
 let invariant_factors = new_definition
   `invariant_factors l =
      list_fold_left (\ts d. insert_invariant_factor d ts) [] l`;;

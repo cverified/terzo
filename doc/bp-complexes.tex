@@ -1,15 +1,15 @@
-\section{M1, first part: orders, combinations, complexes and maps}
-\label{sec:m1}
+\section{Orders, combinations, complexes and maps}
+\label{sec:complexes}
 
 Port: \texttt{integers}, \texttt{order}, \texttt{combinations},
 \oc{chain_complexes}, \oc{elementary_complexes} (and in
 Section~\ref{sec:smith} \texttt{matrices} and \texttt{homology}). Only
-\texttt{Library/grouptheory.ml} is needed.
+\file{Library/grouptheory.ml} is needed.
 
 \subsection{The orders}
 
 \begin{lemma}[The canonical orders are total orders]\label{lem:orders}
-Let \(c\) be one of the comparisons of \texttt{order.ml}:
+Let \(c\) be one of the comparisons of \file{order.ml}:
 \oc{compare_int}, \oc{compare_string}, \oc{compare_degeneracy},
 \oc{compare_simplex}, \oc{compare_abstract_simplex}, \oc{compare_generator},
 \oc{compare_graded_generator} or \oc{compare_combination}. Then:
@@ -19,10 +19,10 @@ Let \(c\) be one of the comparisons of \texttt{order.ml}:
 \item \(c\,x\,y<0\) and \(c\,y\,z<0\) imply \(c\,x\,z<0\).
 \end{enumerate}
 So \oc{equal_generator g h} is \(g=h\), and likewise for the other
-equalities of \texttt{order.ml}. \oc{compare_list c} and \oc{compare_pair
+equalities of \file{order.ml}. \oc{compare_list c} and \oc{compare_pair
 c c'} have (a)--(c) on the lists and pairs whose elements have them.
 \end{lemma}
-\begin{pf}{\ref{task:recursion}}
+\begin{pf}{\ref{rem:recursion}}
 For \oc{compare_list} by induction on the first list, for the pairs
 directly. For simplices and abstract simplices by the mutual induction
 theorem of their \hol{define_type}, and for generators and graded
@@ -132,9 +132,9 @@ valid_effective (Eff c b) <=>
   valid_complex c /\
   (!n. strictly_increasing (b n)) /\
   (!n g. MEM g (b n) <=> complex_member c n g)
-strictly_increasing l <=>
-  !i. i + 1 < LENGTH l
-      ==> compare_generator (EL i l) (EL (i + 1) l) < &0
+strictly_increasing l <=> strictly_sorted_by compare_generator l
+strictly_sorted_by cmp l <=>
+  !i. i + 1 < LENGTH l ==> cmp (EL i l) (EL (i + 1) l) < &0
 \end{holtext}
 \end{definition}
 

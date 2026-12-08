@@ -36,9 +36,10 @@ let rec add_scaled_row (a : (int * int) list) (c : int) (b : (int * int) list)
       if v = 0 then add_scaled_row a' c b'
       else (i, v) :: add_scaled_row a' c b'
 
-(* the entry of smallest absolute value of a list of sparse rows, as
-   (absolute value, row length, row position, column, value), ties
-   broken by the shortest row; None for the zero matrix *)
+(* the entry of smallest absolute value of the rows, as (absolute value,
+   row length, row position, column, value), ties broken by the shortest
+   row, given the best candidate in the rows before and the position p
+   of the first row; by recursion on the rows *)
 let rec smallest_entry_loop (best : (int * int * int * int * int) option)
     (p : int) (rows : (int * int) list list)
   : (int * int * int * int * int) option =
@@ -60,8 +61,8 @@ let rec smallest_entry_loop (best : (int * int * int * int * int) option)
         best row in
     smallest_entry_loop best' (p + 1) rows'
 
-(* the entry of smallest absolute value: smallest_entry_loop from the
-   first row *)
+(* the entry of smallest absolute value of a list of sparse rows; None
+   for the zero matrix *)
 let smallest_entry (rows : (int * int) list list)
   : (int * int * int * int * int) option =
   smallest_entry_loop None 0 rows
@@ -120,13 +121,9 @@ let diagonal_entries (Mtrx (_, rows) : matrix) : int list =
 let lcm_int (a : int) (b : int) : int =
   multiply_int (quotient_int a (gcd_int a b)) b
 
-(* the invariant factors of the group Z/d1 + ... + Z/dk (all di >= 1):
-   the list 1 < t1 | ... | tm with the same direct sum.  Each di is
-   inserted into the sorted chain, replacing a pair (t, d) by
-   (gcd, lcm); by recursion on the list. *)
+(* insert d into a chain t1 | t2 | ... (increasing), replacing a pair
+   (t, d) by (gcd, lcm); by recursion on the chain *)
 let rec insert_invariant_factor (d : int) (chain : int list) : int list =
-  (* insert d into a chain t1 | t2 | ... (increasing); by recursion on
-     the chain *)
   match chain with
   | [] -> if d > 1 then [d] else []
   | t :: chain' ->
@@ -136,7 +133,9 @@ let rec insert_invariant_factor (d : int) (chain : int list) : int list =
     if g > 1 then g :: insert_invariant_factor m chain'
     else insert_invariant_factor m chain'
 
-(* the invariant factors: each entry inserted into the chain *)
+(* the invariant factors of the group Z/d1 + ... + Z/dk (all di >= 1):
+   the list 1 < t1 | ... | tm with the same direct sum; each di is
+   inserted into the chain *)
 let invariant_factors (l : int list) : int list =
   List.fold_left (fun chain d -> insert_invariant_factor d chain) [] l
 

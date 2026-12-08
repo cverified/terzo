@@ -1,8 +1,8 @@
 (* ========================================================================= *)
-(* Cohomology classes (blueprint, section "M9", subsections "Cochains and   *)
-(* dot products" to "The cohomology class"): the kernel of an integer      *)
-(* matrix with dual coordinates, the diagonalization that keeps its column  *)
-(* operations, and the cocycle of a cyclic direct summand of H_n.           *)
+(* Cohomology classes (blueprint, section "The Whitehead tower", subsections *)
+(* "Cochains and dot products" to "The cohomology class"): the kernel of an  *)
+(* integer matrix with dual coordinates, the diagonalization that keeps its  *)
+(* column operations, and the cocycle of a cyclic direct summand of H_n.     *)
 (* ========================================================================= *)
 
 needs "proof/smith_homology.ml";;
@@ -56,8 +56,7 @@ let unit_class = new_definition
                             (SND (complex_of c) (n + &1))`;;
 
 (* ========================================================================= *)
-(* Proofs of the lemmas of proof/cohomology.ml, each after the helper       *)
-(* lemmas it needs.                                                          *)
+(* The proofs, each after the helper lemmas it needs.                        *)
 (* ========================================================================= *)
 
 (* ------------------------------------------------------------------------- *)

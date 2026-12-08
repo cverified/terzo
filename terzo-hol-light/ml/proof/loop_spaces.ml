@@ -1,21 +1,19 @@
 (* ========================================================================= *)
-(* The comodule and the effective homology of the loop space (blueprint,    *)
-(* section "M8", subsections "The comodule" and "The effective homology of  *)
-(* the loop space"): the coaction of C(X) on C(X) (x) C(GX) and its         *)
-(* components, the slants, the colinearity of the reduction of Brown, the   *)
-(* twisting by the cobar construction, the two reductions of loop_space,    *)
-(* IS_SPACE_LOOP_SPACE and IS_SPACE_ITERATED_LOOP_SPACE.                    *)
-(*                                                                           *)
-(* Notation of the statements, as in contractions.ml: X is a valid          *)
-(* simplicial set that is reduced and has no members of dimension 1, gx is  *)
-(* group_simplicial_set (loop_group X) (F of the blueprint), C = chains X,  *)
-(* A = chains gx, M = tensor_product C A, twisted_eilenberg_zilber t M =    *)
-(* (r,Pert dl bb) for t = canonical_twisting X (loop_group X), M_t is       *)
-(* reduction_bottom r, clgb is simplicial_coalgebra X C and Delta its       *)
-(* coproduct, and cob = cobar clgb (Omega of the blueprint).  * is the      *)
-(* generator Gmsm (base_point X) of C and u_0 the generator * (x) Gmsm      *)
-(* (Loop []) of M.  The objects are named by equations among the            *)
-(* hypotheses.                                                               *)
+(* The comodule and the effective homology of the loop space (blueprint,     *)
+(* section "Loop spaces", subsections "The comodule" and "The effective      *)
+(* homology of the loop space"): the coaction of C(X) on C(X) (x) C(GX) and  *)
+(* its components, the slants, the colinearity of the reduction of Brown,    *)
+(* the twisting by the cobar construction, the two reductions of loop_space, *)
+(* IS_SPACE_LOOP_SPACE and IS_SPACE_ITERATED_LOOP_SPACE.  Notation of the    *)
+(* statements, as in contractions.ml: X is a valid simplicial set that is    *)
+(* reduced and has no members of dimension 1, gx is group_simplicial_set     *)
+(* (loop_group X) (F of the blueprint), C = chains X, A = chains gx, M =     *)
+(* tensor_product C A, twisted_eilenberg_zilber t M = (r,Pert dl bb) for t = *)
+(* canonical_twisting X (loop_group X), M_t is reduction_bottom r, clgb is   *)
+(* simplicial_coalgebra X C and Delta its coproduct, and cob = cobar clgb    *)
+(* (Omega of the blueprint).  * is the generator Gmsm (base_point X) of C    *)
+(* and u_0 the generator * (x) Gmsm (Loop []) of M.  The objects are named   *)
+(* by equations among the hypotheses.                                        *)
 (* ========================================================================= *)
 
 needs "proof/contractions.ml";;
@@ -27,13 +25,13 @@ prioritize_int ();;
 (* Definition "The coaction and its components".                             *)
 (* ------------------------------------------------------------------------- *)
 
-(* Definition slants, bp-m8.tex: c_a(u), the coefficient of the generator a
+(* Definition slants: c_a(u), the coefficient of the generator a
    in abstract_frag u: 1 when u is the non-degenerate simplex of a, and 0
    otherwise *)
 let abstract_coefficient = new_definition
   `abstract_coefficient a u = dest_frag (abstract_frag u) a`;;
 
-(* Definition slants, bp-m8.tex: the coaction nabla, the additive map from
+(* Definition slants: the coaction nabla, the additive map from
    the chains of M to the chains of tensor_product C M that sends a
    generator x (x) y to tensor_assoc_frag of Delta x (x) y, for the
    coproduct Delta of the coalgebra clgb *)
@@ -47,7 +45,7 @@ let coaction_frag = new_definition
                 (frag_of y))
        | _ -> frag_0)`;;
 
-(* Definition slants, bp-m8.tex: the component pi_a, the additive map from
+(* Definition slants: the component pi_a, the additive map from
    the chains of tensor_product C M to the chains of M that sends a
    generator a' (x) z to z when a' = a (of degree p), and to 0
    otherwise *)
@@ -59,7 +57,7 @@ let left_component = new_definition
            if p' = p /\ a' = a then frag_of z else frag_0
        | _ -> frag_0)`;;
 
-(* Definition slants, bp-m8.tex: the slant rho_a of a generator a of degree
+(* Definition slants: the slant rho_a of a generator a of degree
    p, from the chains of degree n of chains T (with the members of X x Y)
    to those of degree n - p: on a generator (u,v) of dimension n it is
    (-1)^(pn) c_a(u . phi_(n,p)) (u . psi_(n,p), v . psi_(n,p)), read as 0
@@ -85,7 +83,7 @@ let pair_slant = new_definition
             | _ -> frag_0)
        | _ -> frag_0)`;;
 
-(* Definition slants, bp-m8.tex: the slant R_a of a generator a of degree
+(* Definition slants: the slant R_a of a generator a of degree
    p, from the chains of degree n of M to those of degree n - p: on a
    generator u (x) v with |u| = r, |v| = q and r + q = n it is (-1)^(pn)
    c_a(u . phi_(r,p)) tensor_pair_frag (r - p) q (u . psi_(r,p)) v, read
@@ -117,7 +115,7 @@ let tensor_slant = new_definition
        | _ -> frag_0)`;;
 
 (* ------------------------------------------------------------------------- *)
-(* Lemma "The coaction" (a) to (e), bp-m8.tex, for proof/loop_spaces.ml.    *)
+(* Lemma "The coaction" (a) to (e).                                          *)
 (* ------------------------------------------------------------------------- *)
 
 (* an index j of the degeneracy of an abstract member of dimension n
@@ -206,7 +204,7 @@ let DEGENERATE_ACTION_REPEATS = prove
 (* Lemma "The coaction".                                                     *)
 (* ------------------------------------------------------------------------- *)
 
-(* Lemma coaction (a), bp-m8.tex: the two formulas of Definition slants
+(* Lemma coaction (a): the two formulas of Definition slants
    hold for all abstract members: for u, v of dimension n and the chain
    pair_frag u v, and for u, v of dimensions r, q and the chain
    tensor_pair_frag r q u v *)
@@ -518,7 +516,7 @@ let COACTION_ITLIST = prove
   MATCH_MP_TAC ADDITIVE_ITLIST_SUM THEN
   REWRITE_TAC[COACTION_MAPS_LINEAR; TENSOR_ASSOC_FRAG_ADDITIVE]);;
 
-(* Lemma coaction (b), bp-m8.tex: pi_a (nabla z) = (-1)^(pn) R_a z for a
+(* Lemma coaction (b): pi_a (nabla z) = (-1)^(pn) R_a z for a
    chain z of M of degree n and a generator a of C of degree p; and a
    chain y of tensor_product C M with pi_a y = 0 for all generators a of
    C is 0 *)
@@ -737,7 +735,7 @@ let COMBINATION_TERMS_CHAIN = prove
     `h:generator` STRIP_ASSUME_TAC)) THEN
   ASM_MESON_TAC[]);;
 
-(* Lemma coaction (c), bp-m8.tex: nabla ( * (x) y) = * (x) ( * (x) y) for
+(* Lemma coaction (c): nabla ( * (x) y) = * (x) ( * (x) y) for
    a chain y of A (of degree q); for a generator x (x) y of M with |x| >=
    1, the terms of nabla (x (x) y) whose first factor has a degree of at
    least 1 and whose second factor has left degree 0 are the one term x
@@ -932,7 +930,7 @@ let TENSOR_ASSOC_DIFFERENTIAL = prove
                          p' + q - &1 = (p' - &1) + q`] THEN
   CONV_TAC FRAG_MODULE);;
 
-(* Lemma coaction (d), bp-m8.tex: nabla is a chain map, nabla D z =
+(* Lemma coaction (d): nabla is a chain map, nabla D z =
    D_(C (x) M) nabla z *)
 let COACTION_CHAIN_MAP = prove
  (`!X clgb n z.
@@ -1203,7 +1201,7 @@ let COACTION_RIGHT_SIDE = prove
       COPRODUCT_TENSOR_MAPS) THEN
   ASM_SIMP_TAC[APPEND_RIGHT_TENSOR]);;
 
-(* Lemma coaction (e), bp-m8.tex: nabla is coassociative,
+(* Lemma coaction (e): nabla is coassociative,
    tensor_assoc_frag ((Delta (x) 1) nabla z) = (1 (x) nabla) nabla z, with
    the additive maps x' (x) z' |-> Delta x' (x) z' and x' (x) z' |-> x'
    (x) nabla z' on the chains of tensor_product C M *)
@@ -1910,7 +1908,7 @@ let DEGENERACY_ZERO_DERIVATIVE_BOUNDED = prove
   ANTS_TAC THENL [ASM_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
   REWRITE_TAC[] THEN COND_CASES_TAC THEN ASM_ARITH_TAC);;
 
-(* the step of equation shufflefront, bp-m8.tex: A . theta' replaces a
+(* the step of equation shufflefront: A . theta' replaces a
    pair (mu^(N), 0^N @ nu) by (mu^(N+1), 0^(N+1) @ nu); mu^(N) is the
    N-th derivative ITER N derivative_monotone mu *)
 let SHUFFLE_FRONT_STEP = prove
@@ -1957,7 +1955,7 @@ let SHUFFLE_FRONT_STEP = prove
   REWRITE_TAC[GSYM INT_OF_NUM_SUC] THEN
   SIMP_TAC[LIST_INIT_HEAD; INT_POS; APPEND]);;
 
-(* equation shufflefront, bp-m8.tex: for N <= r and q >= 0, E_(r,q) is
+(* equation shufflefront: for N <= r and q >= 0, E_(r,q) is
    the sum of the c (mu^(N), 0^N @ nu) over the terms c (mu,nu) of
    E_(r-N,q), and a rest R of the type of E_(r,q) whose first lists
    repeat at a position below N; by induction on N, with the recursion
@@ -3446,7 +3444,7 @@ let SLANT_TWISTING_PERTURBATION = prove
 (* Lemma "The slants commute with the Eilenberg-Zilber maps".                *)
 (* ------------------------------------------------------------------------- *)
 
-(* Lemma slants, bp-m8.tex: for the maps (f,g,h) of eilenberg_zilber X F
+(* Lemma slants: for the maps (f,g,h) of eilenberg_zilber X F
    (chains P) M and the twisting perturbation delta_tau of t, and every
    generator a of C of degree p, on the chains of every degree n: f rho_a
    = R_a f, rho_a g = g R_a, h rho_a = rho_a h and delta_tau rho_a =
@@ -3553,7 +3551,7 @@ let SIMPLICIAL_COALGEBRA_LOW = prove
    [ASM_REWRITE_TAC[CHAINS_MEMBER; NOT_EXISTS_THM];
     SIMP_TAC[degree_one_cycles]]);;
 
-(* Corollary browncolinear, bp-m8.tex: for every generator a of C, on the
+(* Corollary browncolinear: for every generator a of C, on the
    chains of every degree, f' rho_a = R_a f', rho_a g' = g' R_a, h' rho_a
    = rho_a h' and dl R_a = R_a dl; so nabla (dl z) = (1 (x) dl) nabla z
    for a chain z of M, where 1 (x) dl sends x' (x) z' to (-1)^|x'| x' (x)
@@ -3874,7 +3872,7 @@ let BROWN_COLINEAR = prove
 (* space").                                                                  *)
 (* ------------------------------------------------------------------------- *)
 
-(* running text, bp-m8.tex: w |> y, the bilinear map that sends a word w
+(* running text: w |> y, the bilinear map that sends a word w
    (of degree e) and a generator x' (x) z' of tensor_product C M to [w |
    x'] (x) z' when |x'| >= 1, and to 0 otherwise *)
 let cobar_append_frag = new_definition
@@ -3894,7 +3892,7 @@ let cobar_append_frag = new_definition
              | _ -> frag_0) y
        | _ -> frag_0) w`;;
 
-(* running text, bp-m8.tex: w |>_2 y, the bilinear map that sends a word
+(* running text: w |>_2 y, the bilinear map that sends a word
    w and a generator a (x) (b (x) z') of tensor_product C (tensor_product
    C M) to [w | a | b] (x) z' when |a| >= 1 and |b| >= 1, and to 0
    otherwise *)
@@ -3921,7 +3919,7 @@ let cobar_append2_frag = new_definition
              | _ -> frag_0) y
        | _ -> frag_0) w`;;
 
-(* running text, bp-m8.tex: the chains of Omega (x) N whose support
+(* running text: the chains of Omega (x) N whose support
    consists of generators [c_1 | ... | c_j] (x) z with j <= k *)
 let cobar_length_filtration = new_definition
   `cobar_length_filtration k =
@@ -3929,7 +3927,7 @@ let cobar_length_filtration = new_definition
               ==> ?e l m z. t = Tnpr (Deg e (Allp l)) (Deg m z) /\
                             &(LENGTH l) <= k}`;;
 
-(* running text, bp-m8.tex: the chains of Omega (x) N whose support
+(* running text: the chains of Omega (x) N whose support
    consists of generators w (x) z with |z| <= k (the members of N have a
    degree of at least 0, which is part of the condition here, so that a
    chain in the filtration with k < 0 is 0) *)
@@ -3939,7 +3937,7 @@ let right_degree_filtration = new_definition
               ==> ?e w m z. t = Tnpr (Deg e w) (Deg m z) /\
                             &0 <= m /\ m <= k}`;;
 
-(* running text, bp-m8.tex: cobar_length_filtration has the properties of
+(* running text: cobar_length_filtration has the properties of
    Lemma filtration (a) (as LEFT_FILTRATION_CLOSED), and a chain in it
    with k < 0 is 0 *)
 let COBAR_LENGTH_FILTRATION_CLOSED = prove
@@ -3986,7 +3984,7 @@ let COBAR_LENGTH_FILTRATION_CLOSED = prove
     MP_TAC(SPEC `LENGTH (l:graded_generator list)` INT_POS) THEN
     ASM_ARITH_TAC]);;
 
-(* running text, bp-m8.tex: right_degree_filtration has the properties of
+(* running text: right_degree_filtration has the properties of
    Lemma filtration (a) (as LEFT_FILTRATION_CLOSED), and a chain in it
    with k < 0 is 0 *)
 let RIGHT_DEGREE_FILTRATION_CLOSED = prove
@@ -4040,7 +4038,7 @@ let RIGHT_DEGREE_FILTRATION_CLOSED = prove
 (* the loop space").                                                         *)
 (* ------------------------------------------------------------------------- *)
 
-(* running text, bp-m8.tex: clgb is a valid coalgebra and Omega a valid
+(* running text: clgb is a valid coalgebra and Omega a valid
    complex, with the differential d_v + d_h; its words have letters of a
    degree of at least 2, so [] is the only word of degree 0; and for a
    word w of degree e and a chain x of C of a degree d of at least 2,
@@ -4204,7 +4202,7 @@ let COBAR_MEMBER_VERTICAL = prove
           complex_member (vertical_cobar (coalgebra_complex clgb))`,
   REWRITE_TAC[cobar; cobar_of_vertical; PERTURBED_COMPLEX_PARTS]);;
 
-(* running text before Lemma cobarpert, bp-m8.tex: w |> y is bilinear *)
+(* running text before Lemma cobarpert, bp-loops.tex: w |> y is bilinear     *)
 let COBAR_APPEND_LINEAR = prove
  (`(!w. cobar_append_frag w frag_0 = frag_0) /\
    (!y. cobar_append_frag frag_0 y = frag_0) /\
@@ -4254,7 +4252,7 @@ let COBAR_APPEND_LINEAR = prove
     FRAG_EXTEND_CMUL; FRAG_EXTEND_POINTWISE] THEN
   GEN_TAC THEN MATCH_MP_TAC FRAG_EXTEND_EQ_0 THEN REWRITE_TAC[]);;
 
-(* running text before Lemma cobarpert, bp-m8.tex: w |>_2 y is
+(* running text before Lemma cobarpert: w |>_2 y is
    bilinear *)
 let COBAR_APPEND2_LINEAR = prove
  (`(!w. cobar_append2_frag w frag_0 = frag_0) /\
@@ -4311,7 +4309,7 @@ let COBAR_APPEND2_LINEAR = prove
     FRAG_EXTEND_CMUL; FRAG_EXTEND_POINTWISE] THEN
   GEN_TAC THEN MATCH_MP_TAC FRAG_EXTEND_EQ_0 THEN REWRITE_TAC[]);;
 
-(* running text before Lemma cobarpert, bp-m8.tex: for a chain w of
+(* running text before Lemma cobarpert: for a chain w of
    words of degree e and a chain u of degree p, w |> (u (x) v) =
    [w | u] (x) v when p >= 1, and 0 otherwise *)
 let COBAR_APPEND_TENSOR = prove
@@ -4341,7 +4339,7 @@ let COBAR_APPEND_TENSOR = prove
     GENERATOR_CONSTRUCTORS)) THEN
   ASM_REWRITE_TAC[]);;
 
-(* running text before Lemma cobarpert, bp-m8.tex: [w | D], for a chain D
+(* running text before Lemma cobarpert: [w | D], for a chain D
    of c (x) c' of degree p < 2, is 0 (it has no terms a (x) b with |a| >=
    1 and |b| >= 1) *)
 let COBAR_SUFFIX2_LOW = prove
@@ -4361,7 +4359,7 @@ let COBAR_SUFFIX2_LOW = prove
     GENERATOR_CONSTRUCTORS)) THEN
   COND_CASES_TAC THEN REWRITE_TAC[] THEN ASM_ARITH_TAC);;
 
-(* running text before Lemma cobarpert, bp-m8.tex: for a chain w of
+(* running text before Lemma cobarpert: for a chain w of
    words of degree e and a chain D of c (x) c' of degree p, w |>_2
    A (D (x) z) = [w | D] (x) z *)
 let COBAR_APPEND2_TENSOR = prove
@@ -4411,7 +4409,7 @@ let COBAR_APPEND2_TENSOR = prove
   ASM_REWRITE_TAC[COBAR_SUFFIX_FRAG_CLAUSES; TENSOR_FRAG_CLAUSES] THEN
   REPEAT(AP_TERM_TAC ORELSE AP_THM_TAC) THEN ASM_ARITH_TAC);;
 
-(* running text before Lemma cobarpert, bp-m8.tex: w |>_2 (x (x) v) for a
+(* running text before Lemma cobarpert: w |>_2 (x (x) v) for a
    word w and a generator x of degree p is [w | x] |> v when p >= 1, and
    0 otherwise *)
 let COBAR_APPEND2_LETTER = prove
@@ -4846,7 +4844,7 @@ let COBAR_APPEND_DIFFERENTIAL = prove
 (* Lemma "The twisting by the cobar construction".                           *)
 (* ------------------------------------------------------------------------- *)
 
-(* Lemma cobarpert (a), (b), bp-m8.tex: for a valid complex N with the
+(* Lemma cobarpert (a), (b): for a valid complex N with the
    members of M, for whose differential the coaction is a chain map, c =
    tensor_product Omega N and dt = cobar_twisting_perturbation clgb c:
    (a) dt is a valid map of degree -1 on c, with dt (w (x) z) = w |>
@@ -5400,7 +5398,7 @@ let COBAR_TWISTING_PERTURBATION = prove
     `x IN group_carrier (FST (complex_of c) n)`)) THEN
   CONV_TAC FRAG_MODULE);;
 
-(* Lemma cobarpert (c), bp-m8.tex: N = M and N = M_t are such complexes;
+(* Lemma cobarpert (c): N = M and N = M_t are such complexes;
    so tu and hat of loop_space are valid complexes, with the same
    members, and the differential of hat is that of tu plus the map w (x)
    z |-> (-1)^e w (x) dl z (e the degree of w) *)
@@ -5906,7 +5904,7 @@ let COACTION_GENERATOR_SUPPORT = prove
   SUBGOAL_THEN `r - p:int = q'` SUBST1_TAC THENL
    [ASM_ARITH_TAC; ASM_REWRITE_TAC[]]);;
 
-(* running text before Lemma cobarpert, bp-m8.tex: w |> y on a word w
+(* running text before Lemma cobarpert: w |> y on a word w
    is the sum over the terms of y; it is 0 on y = x' (x) z' with |x'| <
    1; and it is bilinear *)
 let COBAR_APPEND_FRAG_CLAUSES = prove
@@ -6050,7 +6048,7 @@ let COBAR_APPEND_FRAG_CLAUSES = prove
     CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
     ASM_REWRITE_TAC[GSYM INT_NOT_LT]]);;
 
-(* proof of Lemma loopreda, bp-m8.tex, the case [w' | c] (x) ( * (x) y):
+(* proof of Lemma loopreda, the case [w' | c] (x) ( * (x) y):
    for a map hh that takes the last letter off as h_a does, and a chain
    Z of C (x) C of degree d (in the proof Delta c, so that tensor_assoc_frag
    (Z (x) y) is nabla (c (x) y)), w' |> A (Z (x) y) is hh of [w' | Z] (x)
@@ -6232,7 +6230,7 @@ let LOOP_LEFT_WORD_CASES_TAC =
     ABBREV_TAC `e' = cobar_word_degree l'`];;
 
 (* the first part of the proof of Lemma "The left reduction" (Lemma
-   loopreda, bp-m8.tex): (f_a, g_a, h_a) is a valid reduction from tu
+   loopreda): (f_a, g_a, h_a) is a valid reduction from tu
    to A (the objects as loop_space defines them) *)
 let LOOP_LEFT_BASE = prove
  (`!X gx cg cm r dl bb clgb cob uu tu fa ga ha.
@@ -7171,7 +7169,7 @@ let LOOP_LEFT_BASE = prove
 (* Lemma "The left reduction".                                               *)
 (* ------------------------------------------------------------------------- *)
 
-(* Lemma loopreda, bp-m8.tex: red_a of loop_space is a valid reduction
+(* Lemma loopreda: red_a of loop_space is a valid reduction
    from hat to A; fa, ga, ha and reda are written as in loop_space, with
    C for cx, bp and empty_word expanded *)
 let LOOP_LEFT_REDUCTION = prove
@@ -7658,7 +7656,7 @@ let LOOP_RIGHT_F_TENSOR = prove
   ASM_REWRITE_TAC[EXISTS_UNIQUE_REFL; SELECT_REFL; COMBINATION_ZERO]);;
 
 (* the first part of the proof of Lemma "The right reduction" (Lemma
-   loopredb, bp-m8.tex): (f_b, g_b, h_b) is a valid reduction from
+   loopredb): (f_b, g_b, h_b) is a valid reduction from
    ut = Omega (x) M_t to Omega (the objects ut, chi', f_b, g_b, h_b as
    loop_space defines them) *)
 let LOOP_RIGHT_BASE = prove
@@ -8079,7 +8077,7 @@ let TENSOR_FRAG_RIGHT_DEGREE = prove
 (* Lemma "The right reduction".                                              *)
 (* ------------------------------------------------------------------------- *)
 
-(* Lemma loopredb, bp-m8.tex: red_b of loop_space is a valid reduction
+(* Lemma loopredb: red_b of loop_space is a valid reduction
    from hat to Omega; chi', fb, gb, hb and redb are written as in
    loop_space (chi' is tensor_contraction there), with bp and unit
    expanded *)
@@ -8314,7 +8312,7 @@ let LOOP_RIGHT_REDUCTION = prove
 (* Theorem "IS_SPACE_LOOP_SPACE".                                            *)
 (* ------------------------------------------------------------------------- *)
 
-(* the hypotheses of loop_space, in the degrees 1 to m (bp-m8.tex, "The
+(* the hypotheses of loop_space, in the degrees 1 to m (blueprint, "The
    hypotheses"), with X for space_simplicial_set s: s is a space, X is
    reduced and has no members in the dimensions 1 to m, the differential
    of space_top s vanishes in the degrees 1 to m, and the effective
@@ -8559,7 +8557,7 @@ let VALID_COALGEBRA_COPRODUCT = prove
   SIMP_TAC[valid_coalgebra; valid_chain_map; coproduct;
     coalgebra_complex]);;
 
-(* Theorem loopspace, bp-m8.tex: loop_space takes an m-reduced space to
+(* Theorem loopspace: loop_space takes an m-reduced space to
    an (m - 1)-reduced one, for m >= 1, with the simplicial set G X *)
 let IS_SPACE_LOOP_SPACE = prove
  (`!m s. &1 <= m /\ reduced_space m s
@@ -8987,7 +8985,7 @@ let IS_SPACE_LOOP_SPACE = prove
       REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
       ASM_REWRITE_TAC[] THEN INT_ASM_ARITH_TAC]]);;
 
-(* proof of Corollary iterated, bp-m8.tex, the start of the induction:
+(* proof of Corollary iterated, the start of the induction:
    the sphere S^n (n >= 1) is (n - 1)-reduced; its simplices are * and
    s_n, and its effective homology is the trivial equivalence of its
    chain complex (Lemma triv) *)
@@ -9047,7 +9045,7 @@ let SPHERE_REDUCED_SPACE = prove
 (* Corollary "IS_SPACE_ITERATED_LOOP_SPACE".                                 *)
 (* ------------------------------------------------------------------------- *)
 
-(* Corollary iterated, bp-m8.tex: for n >= 1 and 0 <= k < n, ITER k
+(* Corollary iterated: for n >= 1 and 0 <= k < n, ITER k
    loop_space (sphere n) is (n - 1 - k)-reduced, and its simplicial set
    is G^k S^n, ITER k of loop_group (with group_simplicial_set) on that
    of the sphere *)
@@ -9075,14 +9073,14 @@ let ITERATED_LOOP_SPACE_REDUCED = prove
   ASM_REWRITE_TAC[INT_ARITH `(n - &1) - (k + &1) = (n - &1 - k) - &1`]
   THEN SIMP_TAC[]);;
 
-(* Corollary iterated, bp-m8.tex: in particular ITER k loop_space (sphere
+(* Corollary iterated: in particular ITER k loop_space (sphere
    n) is a space *)
 let IS_SPACE_ITERATED_LOOP_SPACE = prove
  (`!n k. &1 <= n /\ &k < n
          ==> is_space (ITER k loop_space (sphere n))`,
   MESON_TAC[ITERATED_LOOP_SPACE_REDUCED; reduced_space]);;
 
-(* the remark after Corollary iterated, bp-m8.tex: loop_space applied k
+(* the remark after Corollary iterated: loop_space applied k
    times to an m-reduced space, with k <= m, gives an (m - k)-reduced
    space, by Theorem loopspace and induction on k *)
 let REDUCED_SPACE_ITERATED_LOOP_SPACE = prove
