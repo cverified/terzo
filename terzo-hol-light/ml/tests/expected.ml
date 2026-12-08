@@ -199,4 +199,52 @@ let terzo_expected = [
   (`apply_map_generator (twisted_product_contraction (space_simplicial_set (moore (&2) (&2))) (chains (twisted_product (canonical_twisting (space_simplicial_set (moore (&2) (&2))) (loop_group (space_simplicial_set (moore (&2) (&2)))))))) (&2) (Gmsm (Crpr (Absm (Dgop [&1; &0]) (Cell "*")) (Absm (Dgop []) (Loop [(Absm (Dgop []) (Cell "n3"),&1)]))))`,
    `Cmbn (&3) [(-- &1,Gmsm (Crpr (Absm (Dgop []) (Cell "n3")) (Absm (Dgop [&2; &1; &0]) (Loop []))))]`);
   (`apply_map_generator (twisted_product_contraction (space_simplicial_set (moore (&2) (&2))) (chains (twisted_product (canonical_twisting (space_simplicial_set (moore (&2) (&2))) (loop_group (space_simplicial_set (moore (&2) (&2)))))))) (&2) (Gmsm (Crpr (Absm (Dgop [&1; &0]) (Cell "*")) (Absm (Dgop []) (Loop [(Absm (Dgop []) (Cell "n3"),&2); (Absm (Dgop [&1]) (Cell "m2"),-- &1)]))))`,
-   `Cmbn (&3) [(-- &1,Gmsm (Crpr (Absm (Dgop []) (Cell "n3")) (Absm (Dgop [&2]) (Loop [(Absm (Dgop []) (Cell "n3"),&1); (Absm (Dgop [&1]) (Cell "m2"),-- &1)])))); (-- &1,Gmsm (Crpr (Absm (Dgop []) (Cell "n3")) (Absm (Dgop [&2; &1]) (Loop [(Absm (Dgop []) (Cell "m2"),-- &1)])))); (&1,Gmsm (Crpr (Absm (Dgop [&2]) (Cell "m2")) (Absm (Dgop [&1]) (Loop [(Absm (Dgop []) (Cell "n3"),&1); (Absm (Dgop [&1]) (Cell "m2"),-- &1)]))))]`)];;
+   `Cmbn (&3) [(-- &1,Gmsm (Crpr (Absm (Dgop []) (Cell "n3")) (Absm (Dgop [&2]) (Loop [(Absm (Dgop []) (Cell "n3"),&1); (Absm (Dgop [&1]) (Cell "m2"),-- &1)])))); (-- &1,Gmsm (Crpr (Absm (Dgop []) (Cell "n3")) (Absm (Dgop [&2; &1]) (Loop [(Absm (Dgop []) (Cell "m2"),-- &1)])))); (&1,Gmsm (Crpr (Absm (Dgop [&2]) (Cell "m2")) (Absm (Dgop [&1]) (Loop [(Absm (Dgop []) (Cell "n3"),&1); (Absm (Dgop [&1]) (Cell "m2"),-- &1)]))))]`);
+  (`dot_product [(&0,&2); (&2,&3); (&5,-- &1)] [(&2,&4); (&3,&1); (&5,&2)]`,
+   `&10`);
+  (`kernel_with_coordinates [[(&0,&2); (&1,&4)]; [(&0,&1); (&1,&2)]; [(&1,&3)]]`,
+   `[([(&0,&1); (&1,-- &2)],[(&0,&1)])]`);
+  (`kernel_with_coordinates [[(&0,&2); (&1,&4); (&2,&6)]; [(&0,&4); (&1,&2); (&2,&8)]]`,
+   `[]:((int#int)list#(int#int)list)list`);
+  (`FST (diagonalize_with_columns (Mtrx (&3) [[(&0,&2); (&1,&4); (&2,&6)]; [(&0,&4); (&1,&2); (&2,&8)]]))`,
+   `[(&0,&2); (&1,-- &2)]`);
+  (`MAP (SND (diagonalize_with_columns (Mtrx (&3) [[(&0,&2); (&1,&4); (&2,&6)]; [(&0,&4); (&1,&2); (&2,&8)]]))) [&0; &1; &2]`,
+   `[[(&0,&1)]; [(&0,&1); (&1,&1); (&2,-- &1)]; [(&0,-- &5); (&1,-- &2); (&2,&3)]]`);
+  (`basis_position [Symbol "a"; Symbol "b"; Symbol "c"] (Symbol "b")`,
+   `SOME (&1)`);
+  (`FST (cohomology_class (efhm_effective (space_efhm (sphere (&2)))) (&2))`,
+   `&0`);
+  (`evaluate_cochain (SND (cohomology_class (efhm_effective (space_efhm (sphere (&2)))) (&2))) (generator_combination (&2) (Gmsm (Cell "s2")))`,
+   `&1`);
+  (`FST (cohomology_class (efhm_effective (space_efhm (moore (&2) (&2)))) (&2))`,
+   `&2`);
+  (`evaluate_cochain (SND (cohomology_class (efhm_effective (space_efhm (moore (&2) (&2)))) (&2))) (generator_combination (&2) (Gmsm (Cell "m2")))`,
+   `&1`);
+  (`fundamental_simplex (&3) (&1)`,
+   `Gbar [Absm (Dgop []) (Gbar [Absm (Dgop []) (Nerve [&1]); Absm (Dgop []) (Nerve [])]); Absm (Dgop [&0]) (Gbar []); Absm (Dgop []) (Gbar [])]`);
+  (`head_cocycle (&3) (&3) (\s. if s = [&0; &1; &2] then &1 else if s = [&1; &2; &3] then &2 else if s = [&0; &2; &3] then &1 else &0) [&0; &1]`,
+   `&2`);
+  (`head_cocycle (&3) (&3) (\s. if s = [&0; &1; &2] then &1 else if s = [&1; &2; &3] then &2 else if s = [&0; &2; &3] then &1 else &0) [&0; &2]`,
+   `&1`);
+  (`cocycle_simplex (\i. if i = &1 then abelian_group_of (nerve_group (&3)) else abelian_group_of (classifying_group (nerve_group (&3)))) (&3) (&1) (&3) (\s. if s = [&0; &1] then &1 else if s = [&1; &2] then &2 else &0)`,
+   `Absm (Dgop [&2]) (Nerve [&1; &2])`);
+  (`cocycle_simplex (\i. if i = &1 then abelian_group_of (nerve_group (&3)) else abelian_group_of (classifying_group (nerve_group (&3)))) (&3) (&2) (&3) (\s. if s = [&0; &1; &2] then &1 else if s = [&1; &2; &3] then &2 else if s = [&0; &2; &3] then &1 else &0)`,
+   `Absm (Dgop []) (Gbar [Absm (Dgop []) (Nerve [&2; &2]); Absm (Dgop []) (Nerve [&1]); Absm (Dgop []) (Nerve [])])`);
+  (`cocycle_simplex (\i. if i = &1 then abelian_group_of (nerve_group (&2)) else abelian_group_of (classifying_group (nerve_group (&2)))) (&2) (&3) (&3) (\s. if s = [&0; &1; &2; &3] then &1 else &0)`,
+   `Absm (Dgop []) (Gbar [Absm (Dgop []) (Gbar [Absm (Dgop []) (Nerve [&1]); Absm (Dgop []) (Nerve [])]); Absm (Dgop [&0]) (Gbar []); Absm (Dgop []) (Gbar [])])`);
+  (`cocycle_head (\i. if i = &1 then abelian_group_of (nerve_group (&3)) else abelian_group_of (classifying_group (nerve_group (&3)))) (&3) (&2) (&3) (\s. if s = [&0; &1; &2] then &1 else if s = [&1; &2; &3] then &2 else if s = [&0; &2; &3] then &1 else &0)`,
+   `Absm (Dgop []) (Nerve [&2; &2])`);
+  (`simplex_face (delta_set (&3)) (&3) (Absm (Dgop []) (Vertices [&0; &1; &2; &3])) [&0; &2]`,
+   `Absm (Dgop []) (Vertices [&0; &2])`);
+  (`twist (whitehead_twisting (delta_set (&3)) (\i. if i = &1 then abelian_group_of (nerve_group (&3)) else abelian_group_of (classifying_group (nerve_group (&3)))) (&3) (&2) (\y. if y = Vertices [&0; &1; &2] then &1 else if y = Vertices [&1; &2; &3] then &2 else &0)) (&3) (Absm (Dgop []) (Vertices [&0; &1; &2; &3]))`,
+   `Absm (Dgop []) (Nerve [&2; &2])`);
+  (`twist (whitehead_twisting (delta_set (&3)) (\i. if i = &1 then abelian_group_of (nerve_group (&3)) else abelian_group_of (classifying_group (nerve_group (&3)))) (&3) (&2) (\y. if y = Vertices [&0; &1; &2] then &1 else if y = Vertices [&1; &2; &3] then &2 else &0)) (&2) (Absm (Dgop []) (Vertices [&1; &2; &3]))`,
+   `Absm (Dgop []) (Nerve [&2])`);
+  (`twist (whitehead_twisting (delta_set (&3)) (\i. if i = &1 then abelian_group_of (nerve_group (&3)) else abelian_group_of (classifying_group (nerve_group (&3)))) (&3) (&2) (\y. if y = Vertices [&0; &1; &2] then &1 else if y = Vertices [&1; &2; &3] then &2 else &0)) (&1) (Absm (Dgop []) (Vertices [&1; &2]))`,
+   `Absm (Dgop []) (Nerve [])`);
+  (`twist (whitehead_twisting (space_simplicial_set (sphere (&3))) (\i. if i = &1 then abelian_group_of (nerve_group (&0)) else abelian_group_of (classifying_group (nerve_group (&0)))) (&0) (&3) (\y. if y = Cell "s3" then &1 else &0)) (&3) (Absm (Dgop []) (Cell "s3"))`,
+   `Absm (Dgop []) (Gbar [Absm (Dgop []) (Nerve [&1]); Absm (Dgop []) (Nerve [])])`);
+  (`is_zero_group (Ab (&0) [])`,
+   `T`);
+  (`is_zero_group (Ab (&0) [&2])`,
+   `F`)];;

@@ -4,7 +4,8 @@
 let terzo_definitions = [
   int_compare; char_code; string_compare; list_length; list_init_num;
   list_init; list_nth; list_nth_opt; list_filteri_from; list_filteri;
-  list_mapi_from; list_mapi; list_find_opt; list_filter_map;
+  list_mapi_from; list_mapi; list_find_opt; list_partition;
+  list_assoc_opt; list_remove_assoc; list_mem_assoc; list_filter_map;
   list_concat; list_concat_map; list_fold_left; list_rev_append;
   list_rev_map; insert_sorted; list_stable_sort; remove_adjacent;
   list_sort_uniq; digits_of_num; string_of_int; add_int; negate_int;
@@ -101,4 +102,10 @@ let terzo_definitions = [
   contraction_tilde_loop; contraction_tilde;
   twisted_product_contraction; cobar_twisting_perturbation;
   cobar_length_bound; right_degree_bound; loop_space; contraction_pair;
-  contraction_hat];;
+  contraction_hat; evaluate_cochain; dot_product; unit_vector;
+  kernel_reduce; kernel_with_coordinates; transform_column;
+  column_reduce; diagonalize_with_columns; basis_position_loop;
+  basis_position; cohomology_class; fundamental_simplex; head_cocycle;
+  cocycle_simplex; cocycle_head; simplex_face; whitehead_twisting;
+  whitehead_fibration; whitehead_stage; is_zero_group; whitehead_climb;
+  homotopy_group];;

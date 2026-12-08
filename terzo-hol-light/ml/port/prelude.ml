@@ -6,8 +6,9 @@
 (*                                                                           *)
 (*   List.map MAP, List.filter FILTER, List.exists EX, List.for_all ALL,     *)
 (*   List.mem MEM, List.rev REVERSE, List.fold_right ITLIST, (@) APPEND,     *)
-(*   (^) APPEND, snd SND, not ~, max int_max, List.tl TL, List.combine ZIP,  *)
-(*   List.map2 MAP2.                                                         *)
+(*   (^) APPEND, snd SND, not ~, max int_max, min int_min, List.tl TL,       *)
+(*   List.combine ZIP, List.map2 MAP2, List.sort list_stable_sort (in OCaml  *)
+(*   the two are the same function).                                         *)
 (*                                                                           *)
 (* The other dotted names become list_init, list_nth, and so on.            *)
 (* ========================================================================= *)
@@ -111,6 +112,81 @@ let tail_recursive_definition names tm tac =
       CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN REFL_TAC]) in
   new_specification names th;;
 
+(* a match whose scrutinee is a constructor application, reduced to the
+   branch that it takes *)
+let CONSTRUCTOR_MATCH_CONV =
+  let finish =
+    REWRITE_CONV[PAIR_EQ; CONS_11; option_INJ; injectivity "list"] THENC
+    TOP_DEPTH_CONV UNWIND_CONV THENC
+    REWRITE_CONV[EXISTS_UNIQUE_REFL; SELECT_REFL; UNWIND_THM1;
+                 UNWIND_THM2] in
+  let constructor_headed e =
+    let h,_ = strip_comb e in
+    is_const h && mem (fst(dest_const h)) ["CONS";"NIL";"SOME";
+      "NONE";","] in
+  fun t ->
+    match strip_comb t with
+      (c,[e;_]) when is_const c && fst(dest_const c) = "_MATCH" &&
+                     constructor_headed e ->
+        (MATCH_CONV THENC TRY_CONV MATCH_CONV THENC finish) t
+    | _ -> failwith "CONSTRUCTOR_MATCH_CONV";;
+
+(* the side condition of tail_recursive_definition for a body that is a
+   tree of let, match and if with the calls in tail position: an
+   argument of a let, or a scrutinee of a match, that has no bound
+   variables is generalized and split into its cases (pairs into their
+   components, lists and options into their constructors), and the lets,
+   matches and conditionals are reduced, until every branch is a call or
+   a value *)
+let TAIL_CASES_TAC =
+  let reduce_conv =
+    TOP_DEPTH_CONV (let_CONV ORELSEC CONSTRUCTOR_MATCH_CONV) in
+  let is_pair_var x =
+    let ty = type_of x in is_type ty && fst(dest_type ty) = "prod" in
+  let SPLIT_PAIR_VARS_TAC (asl,w as gl) =
+    let xs = filter is_pair_var (frees w) in
+    if xs = [] then failwith "SPLIT_PAIR_VARS_TAC" else
+    MAP_EVERY (fun x -> SPEC_TAC(x,x) THEN
+      REWRITE_TAC[FORALL_PAIR_THM] THEN
+                        REPEAT GEN_TAC) xs gl in
+  let split_tac v =
+    let ty = type_of v in
+    let tyname = if is_type ty then fst(dest_type ty) else "" in
+    if tyname = "prod" then
+      REWRITE_TAC[FORALL_PAIR_THM] THEN REPEAT GEN_TAC
+    else if tyname = "list" || tyname = "option" then
+      GEN_TAC THEN STRUCT_CASES_TAC(ISPEC v (cases tyname)) THEN
+      REPEAT SPLIT_PAIR_VARS_TAC
+    else GEN_TAC in
+  let splittable e =
+    let ty = type_of e in
+    is_type ty && mem (fst(dest_type ty)) ["prod";"list";"option"] in
+  let candidate fvs t =
+    match strip_comb t with
+      (c,[e;_]) when is_const c && fst(dest_const c) = "_MATCH" ->
+        subset (frees e) fvs && (not (is_var e) || splittable e)
+    | (c,[_;e]) when is_const c && fst(dest_const c) = "LET" ->
+        subset (frees e) fvs && (not (is_var e) || splittable e)
+    | _ -> false in
+  let scrutinee t =
+    match strip_comb t with
+      (c,[e;_]) when fst(dest_const c) = "_MATCH" -> e
+    | (c,[_;e]) -> e
+    | _ -> failwith "scrutinee" in
+  let GEN_SCRUTINEE_TAC (asl,w as gl) =
+    let fvs = frees w in
+    let es = find_terms (candidate fvs) w in
+    if es = [] then failwith "GEN_SCRUTINEE_TAC" else
+    let e = scrutinee (hd es) in
+    let v = variant (fvs @ variables w) (mk_var("v",type_of e)) in
+    (SPEC_TAC(e,v) THEN split_tac v) gl in
+  let step =
+    CHANGED_TAC(CONV_TAC reduce_conv) ORELSE COND_CASES_TAC ORELSE
+    GEN_SCRUTINEE_TAC in
+  REPEAT GEN_TAC THEN REPEAT step THEN
+  REWRITE_TAC[LET_END_DEF] THEN MESON_TAC[];;
+
+
 (* ------------------------------------------------------------------------- *)
 (* Int.compare and String.compare.                                           *)
 (* ------------------------------------------------------------------------- *)
@@ -195,6 +271,27 @@ let list_find_opt = new_recursive_definition list_RECURSION
   `(list_find_opt (p:A->bool) [] = NONE) /\
    (list_find_opt p (CONS x l) =
       if p x then SOME x else list_find_opt p l)`;;
+
+(* List.partition: the elements that satisfy p and those that do not,
+   both in their order *)
+let list_partition = new_definition
+  `list_partition (p:A->bool) l = (FILTER p l,FILTER (\x. ~p x) l)`;;
+
+(* List.assoc_opt: the value of the first pair with the key a *)
+let list_assoc_opt = new_recursive_definition list_RECURSION
+  `(list_assoc_opt (a:A) ([]:(A#B)list) = NONE) /\
+   (list_assoc_opt a (CONS h l) =
+      if FST h = a then SOME (SND h) else list_assoc_opt a l)`;;
+
+(* List.remove_assoc: the list without its first pair with the key a *)
+let list_remove_assoc = new_recursive_definition list_RECURSION
+  `(list_remove_assoc (a:A) ([]:(A#B)list) = []) /\
+   (list_remove_assoc a (CONS h l) =
+      if FST h = a then l else CONS h (list_remove_assoc a l))`;;
+
+(* List.mem_assoc: whether the list has a pair with the key a *)
+let list_mem_assoc = new_definition
+  `list_mem_assoc (a:A) (l:(A#B)list) <=> EX (\h. FST h = a) l`;;
 
 (* List.filter_map *)
 let list_filter_map = new_recursive_definition list_RECURSION

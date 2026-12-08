@@ -15,7 +15,7 @@ ORDER = ["prelude", "integers", "datatypes", "order", "combinations",
          "cartesian_products", "simplicial_groups", "twisted_products",
          "algebras", "bar", "classifying_spaces",
          "eilenberg_maclane_spaces", "loop_groups", "coalgebras", "cobar",
-         "loop_spaces"]
+         "loop_spaces", "cohomology", "whitehead"]
 DEFINERS = ("new_definition", "new_recursive_definition", "define",
             "new_specification", "tail_recursive_definition",
             "measured_definition")

@@ -12,6 +12,7 @@ needs "port/tensor_products.ml";;
 needs "port/twisted_products.ml";;
 needs "port/eilenberg_maclane_spaces.ml";;
 needs "port/loop_spaces.ml";;
+needs "port/whitehead.ml";;
 needs "tests/definitions.ml";;
 
 (* arithmetic on integer and natural number literals *)
@@ -23,6 +24,7 @@ let terzo_arith_convs =
    `(<=):int->int->bool`,2,INT_LE_CONV; `(>):int->int->bool`,2,INT_GT_CONV;
    `(>=):int->int->bool`,2,INT_GE_CONV; `(--):int->int`,1,INT_NEG_CONV;
    `int_max:int->int->int`,2,INT_MAX_CONV;
+   `int_min:int->int->int`,2,INT_MIN_CONV;
    `(+):num->num->num`,2,NUM_ADD_CONV; `(-):num->num->num`,2,NUM_SUB_CONV;
    `( * ):num->num->num`,2,NUM_MULT_CONV; `(DIV):num->num->num`,2,NUM_DIV_CONV;
    `(MOD):num->num->num`,2,NUM_MOD_CONV; `(<):num->num->bool`,2,NUM_LT_CONV;

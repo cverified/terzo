@@ -7,6 +7,7 @@
 *)
 
 open Datatypes
+open Combinations
 open Chain_complexes
 open Matrices
 open Simplicial_sets
@@ -27,6 +28,8 @@ open Loop_groups
 open Coalgebras
 open Cobar
 open Loop_spaces
+open Cohomology
+open Whitehead
 
 (* printing values as HOL Light terms *)
 let hol_int (n : int) : string =
@@ -104,6 +107,116 @@ let homology_tests (name : string) (sp : space) (degrees : int list) =
       ("space_homology (" ^ name ^ ") (" ^ hol_int n ^ ")",
        hol_group (space_homology sp n)))
     degrees
+
+(* M9: cochains and cohomology classes, cocycles as simplices of
+   K(Z/m, n), the Whitehead twisting.  The functions on faces of a
+   simplex and on simplices are written twice, as OCaml functions and as
+   HOL Light terms *)
+let whitehead_tests : (string * string) list =
+  let hrow r =
+    hol_list (fun (j, a) -> "(" ^ hol_int j ^ "," ^ hol_int a ^ ")") r in
+  let hpairs = function
+    | [] -> "[]:((int#int)list#(int#int)list)list"
+    | l -> hol_list (fun (z, w) -> "(" ^ hrow z ^ "," ^ hrow w ^ ")") l in
+  let rows = [[(0, 2); (1, 4)]; [(0, 1); (1, 2)]; [(1, 3)]] in
+  let rows2 = [[(0, 2); (1, 4); (2, 6)]; [(0, 4); (1, 2); (2, 8)]] in
+  let hsome = function
+    | Some i -> "SOME (" ^ hol_int i ^ ")" | None -> "NONE" in
+  let eff_s2 = efhm_effective (space_efhm (sphere 2)) in
+  let heff_s2 = "efhm_effective (space_efhm (sphere (&2)))" in
+  let eff_m22 = efhm_effective (space_efhm (moore 2 2)) in
+  let heff_m22 = "efhm_effective (space_efhm (moore (&2) (&2)))" in
+  let class_value e he n g =
+    let (m, coch) = cohomology_class e n in
+    [("FST (cohomology_class (" ^ he ^ ") (" ^ hol_int n ^ "))", hol_int m);
+     ("evaluate_cochain (SND (cohomology_class (" ^ he ^ ") ("
+      ^ hol_int n ^ "))) (generator_combination (" ^ hol_int n ^ ") ("
+      ^ hol_generator g ^ "))",
+      hol_int (evaluate_cochain coch (generator_combination n g)))] in
+  (* the groups K(Z/m, 1) and K(Z/m, 2) *)
+  let grp m i =
+    let (Sab g) = nerve_group m in
+    if i = 1 then g
+    else let (Sab g2) = classifying_group (Sab g) in g2 in
+  let hgrp m = "(\\i. if i = &1 then abelian_group_of (nerve_group ("
+               ^ hol_int m ^ ")) else abelian_group_of (classifying_group "
+               ^ "(nerve_group (" ^ hol_int m ^ "))))" in
+  (* cochains on Delta^3 *)
+  let c2 s = if s = [0; 1; 2] then 1 else if s = [1; 2; 3] then 2
+    else if s = [0; 2; 3] then 1 else 0 in
+  let hc2 = "(\\s. if s = [&0; &1; &2] then &1 else if s = [&1; &2; &3] "
+            ^ "then &2 else if s = [&0; &2; &3] then &1 else &0)" in
+  let c3 s = if s = [0; 1; 2; 3] then 1 else 0 in
+  let hc3 = "(\\s. if s = [&0; &1; &2; &3] then &1 else &0)" in
+  let c1 s = if s = [0; 1] then 1 else if s = [1; 2] then 2 else 0 in
+  let hc1 = "(\\s. if s = [&0; &1] then &1 else if s = [&1; &2] then &2 "
+            ^ "else &0)" in
+  let d3 = delta_set 3 in
+  let hd3 = "delta_set (&3)" in
+  let v l = Absm (Dgop [], Vertices l) in
+  let cv y = match y with
+    | Vertices [0; 1; 2] -> 1 | Vertices [1; 2; 3] -> 2 | _ -> 0 in
+  let hcv = "(\\y. if y = Vertices [&0; &1; &2] then &1 else if y = "
+            ^ "Vertices [&1; &2; &3] then &2 else &0)" in
+  let tw m = whitehead_twisting d3 (grp m) m 2 cv in
+  let htw m = "whitehead_twisting (" ^ hd3 ^ ") " ^ hgrp m ^ " ("
+              ^ hol_int m ^ ") (&2) " ^ hcv in
+  let s3 = space_simplicial_set (sphere 3) in
+  let hs3 = "space_simplicial_set (sphere (&3))" in
+  let cs3 y = match y with Cell "s3" -> 1 | _ -> 0 in
+  let hcs3 = "(\\y. if y = Cell \"s3\" then &1 else &0)" in
+  [("dot_product [(&0,&2); (&2,&3); (&5,-- &1)] [(&2,&4); (&3,&1); "
+    ^ "(&5,&2)]",
+    hol_int (dot_product [(0, 2); (2, 3); (5, -1)] [(2, 4); (3, 1); (5, 2)]));
+   ("kernel_with_coordinates " ^ hol_rows rows,
+    hpairs (kernel_with_coordinates rows));
+   ("kernel_with_coordinates " ^ hol_rows rows2,
+    hpairs (kernel_with_coordinates rows2));
+   ("FST (diagonalize_with_columns (Mtrx (&3) " ^ hol_rows rows2 ^ "))",
+    hrow (fst (diagonalize_with_columns (Mtrx (3, rows2)))));
+   ("MAP (SND (diagonalize_with_columns (Mtrx (&3) " ^ hol_rows rows2
+    ^ "))) [&0; &1; &2]",
+    hol_list hrow
+      (List.map (snd (diagonalize_with_columns (Mtrx (3, rows2))))
+         [0; 1; 2]));
+   ("basis_position [Symbol \"a\"; Symbol \"b\"; Symbol \"c\"] "
+    ^ "(Symbol \"b\")",
+    hsome (basis_position [Symbol "a"; Symbol "b"; Symbol "c"]
+             (Symbol "b")))]
+  @ class_value eff_s2 heff_s2 2 (Gmsm (Cell "s2"))
+  @ class_value eff_m22 heff_m22 2 (Gmsm (Cell "m2"))
+  @ [("fundamental_simplex (&3) (&1)",
+      hol_simplex (fundamental_simplex 3 1));
+     ("head_cocycle (&3) (&3) " ^ hc2 ^ " [&0; &1]",
+      hol_int (head_cocycle 3 3 c2 [0; 1]));
+     ("head_cocycle (&3) (&3) " ^ hc2 ^ " [&0; &2]",
+      hol_int (head_cocycle 3 3 c2 [0; 2]));
+     ("cocycle_simplex " ^ hgrp 3 ^ " (&3) (&1) (&3) " ^ hc1,
+      hol_abstract_simplex (cocycle_simplex (grp 3) 3 1 3 c1));
+     ("cocycle_simplex " ^ hgrp 3 ^ " (&3) (&2) (&3) " ^ hc2,
+      hol_abstract_simplex (cocycle_simplex (grp 3) 3 2 3 c2));
+     ("cocycle_simplex " ^ hgrp 2 ^ " (&2) (&3) (&3) " ^ hc3,
+      hol_abstract_simplex (cocycle_simplex (grp 2) 2 3 3 c3));
+     ("cocycle_head " ^ hgrp 3 ^ " (&3) (&2) (&3) " ^ hc2,
+      hol_abstract_simplex (cocycle_head (grp 3) 3 2 3 c2));
+     ("simplex_face (" ^ hd3 ^ ") (&3) " ^ "(Absm (Dgop []) (Vertices "
+      ^ "[&0; &1; &2; &3])) [&0; &2]",
+      hol_abstract_simplex (simplex_face d3 3 (v [0; 1; 2; 3]) [0; 2]));
+     ("twist (" ^ htw 3 ^ ") (&3) (Absm (Dgop []) (Vertices "
+      ^ "[&0; &1; &2; &3]))",
+      hol_abstract_simplex (twist (tw 3) 3 (v [0; 1; 2; 3])));
+     ("twist (" ^ htw 3 ^ ") (&2) (Absm (Dgop []) (Vertices "
+      ^ "[&1; &2; &3]))",
+      hol_abstract_simplex (twist (tw 3) 2 (v [1; 2; 3])));
+     ("twist (" ^ htw 3 ^ ") (&1) (Absm (Dgop []) (Vertices [&1; &2]))",
+      hol_abstract_simplex (twist (tw 3) 1 (v [1; 2])));
+     ("twist (whitehead_twisting (" ^ hs3 ^ ") " ^ hgrp 0 ^ " (&0) (&3) "
+      ^ hcs3 ^ ") (&3) (Absm (Dgop []) (Cell \"s3\"))",
+      hol_abstract_simplex
+        (twist (whitehead_twisting s3 (grp 0) 0 3 cs3) 3
+           (Absm (Dgop [], Cell "s3"))));
+     ("is_zero_group (Ab (&0) [])", "T");
+     ("is_zero_group (Ab (&0) [&2])", "F")]
 
 let tests : (string * string) list =
   [("differential (chains (space_simplicial_set (sphere (&2)))) (&2) \
@@ -519,6 +632,7 @@ let tests : (string * string) list =
           hol_combination
             (apply_map_generator (twisted_product_contraction m total) n t)))
          contraction_tests)
+  @ whitehead_tests
 
 let () =
   print_string
