@@ -460,9 +460,10 @@ Further points:
   The classes of the tests and the benchmarks are unchanged, and so is
   the time (`pi_6(S^3)` 0.51, 0.52 and 0.49 s before and 0.52, 0.50 and
   0.49 s after; `pi_6(S^2)` 2.17, 2.07 and 2.08 s before and 2.10,
-  2.08 and 2.27 s after).  The simplices of `K(Z/m, n)` given by cocycles and the
-  Whitehead twisting are written for every `m` (Kenzo has separate `Z`
-  and `Z/2` versions), so the tower already goes through any cyclic
+  2.08 and 2.27 s after).  The simplices of `K(Z/m, n)` given by
+  cocycles and the Whitehead twisting are written for every `m` (Kenzo
+  has separate `Z` and `Z/2` versions), so the tower already goes
+  through any cyclic
   group.
 - **No inheritance**: explicit functions such as `chains` (the normalized
   chain complex of a simplicial set) and the coalgebra structure
