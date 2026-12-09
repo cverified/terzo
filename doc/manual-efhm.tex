@@ -1,0 +1,388 @@
+\chapter{Effective homology}\label{ch:efhm}
+
+This chapter describes reductions, perturbations, equivalences and
+effective homologies, and the constructions on them: cones, bicones
+and tensor products.  The constructions of the later chapters use them
+internally, and a user who only computes homology of the predefined
+spaces does not need them.  They are needed to give effective homology
+to a complex of one's own, or to combine complexes in new ways.
+
+\section{Reductions}\label{sec:reductions}
+
+A reduction $C \rred D$ (Section~\ref{sec:nutshell}) is a value
+\con{Rdct}~\texttt{(top, bottom, f, g, h)} of type \ty{reduction},
+built with \fn{reduction}: \texttt{f} is a map of degree 0 from top to
+bottom, \texttt{g} one of degree 0 from bottom to top, and \texttt{h}
+one of degree 1 from top to top, with
+\[
+  f g = 1, \quad d h + h d = 1 - g f, \quad f h = 0, \quad h g = 0,
+  \quad h h = 0,
+\]
+and $f$ and $g$ chain maps.  These identities are not checked.  As an
+example, let $C$ have the generators $v$, $a$ in degree 0 and $b$, $w$
+in degree 1, with $d b = a$, and let $D$ have only $v$ and $w$, with
+zero differential.  The pair $a$, $b$ is acyclic, and $C$ reduces to
+$D$ by the projection $f$, the inclusion $g$, and the homotopy $h$
+with $h a = b$:
+\begin{lstlisting}
+# let big_e =
+    symbolic_complex "C" [(0, "v"); (0, "a"); (1, "b"); (1, "w")]
+      [(1, "b", [(1, "a")])];;
+val big_e : effective_chain_complex = Eff (Chcm ("C", <fun>, <fun>), <fun>)
+# let small_e = symbolic_complex "D" [(0, "v"); (1, "w")] [];;
+val small_e : effective_chain_complex =
+  Eff (Chcm ("D", <fun>, <fun>), <fun>)
+# let big = effective_complex big_e and small = effective_complex small_e;;
+val big : chain_complex = Chcm ("C", <fun>, <fun>)
+val small : chain_complex = Chcm ("D", <fun>, <fun>)
+\end{lstlisting}
+\begin{lstlisting}
+# let f =
+    map_on_generators big small 0 (fun n x ->
+        match x with
+        | Symbol ("v" | "w") -> generator_combination n x
+        | _ -> zero_combination n);;
+val f : linear_map =
+  Mrph (Chcm ("C", <fun>, <fun>), Chcm ("D", <fun>, <fun>), 0,
+   On_generators <fun>)
+# let g = map_on_generators small big 0 generator_combination;;
+val g : linear_map =
+  Mrph (Chcm ("D", <fun>, <fun>), Chcm ("C", <fun>, <fun>), 0,
+   On_generators <fun>)
+# let h =
+    map_on_generators big big 1 (fun n x ->
+        match x with
+        | Symbol "a" -> generator_combination (n + 1) (Symbol "b")
+        | _ -> zero_combination (n + 1));;
+val h : linear_map =
+  Mrph (Chcm ("C", <fun>, <fun>), Chcm ("C", <fun>, <fun>), 1,
+   On_generators <fun>)
+# let r = reduction big small f g h;;
+val r : reduction =
+  Rdct (Chcm ("C", <fun>, <fun>), Chcm ("D", <fun>, <fun>),
+   Mrph (Chcm ("C", <fun>, <fun>), Chcm ("D", <fun>, <fun>), 0,
+    On_generators <fun>),
+   Mrph (Chcm ("D", <fun>, <fun>), Chcm ("C", <fun>, <fun>), 0,
+    On_generators <fun>),
+   Mrph (Chcm ("C", <fun>, <fun>), Chcm ("C", <fun>, <fun>), 1,
+    On_generators <fun>))
+\end{lstlisting}
+\noindent
+Note that each map returns a combination of the right degree also
+where it is zero: \texttt{zero\_combination (n + 1)} for the homotopy,
+which has degree 1.  The identities can be checked on the basis with a
+few lines of code; here the second one, $d h + h d = 1 - g f$:
+\begin{lstlisting}
+# let homotopy_identity r n x =
+    let (Rdct (c, _, f, g, h)) = r in
+    let y = generator_combination n x in
+    equal_combination
+      (add_combinations (differential_combination c (apply_map h y))
+         (apply_map h (differential_combination c y)))
+      (subtract_combinations y (apply_map g (apply_map f y)));;
+val homotopy_identity : reduction -> int -> generator -> bool = <fun>
+# List.for_all (fun n -> List.for_all (homotopy_identity r n) (basis big_e n))
+    [0; 1];;
+- : bool = true
+\end{lstlisting}
+The function \fn{trivial_reduction} gives the reduction of a complex
+to itself, and \fn{compose_reductions}~\texttt{r2 r1} the composite of
+$r_1 : C \rred D$ and $r_2 : D \rred E$.  The parts are
+taken by \fn{reduction_top}, \fn{reduction_bottom}, \fn{reduction_f},
+\fn{reduction_g} and \fn{reduction_h}.
+
+\section{Perturbations and the perturbation lemmas}
+\label{sec:perturbation}
+
+A perturbation is a value \con{Pert}~\texttt{(delta, bound)} of type
+\ty{perturbation}: a map \texttt{delta} of degree $-1$ with
+$(d + \delta)^2 = 0$, and a \emph{bound}, a function
+\texttt{bound n x} of a degree and a generator.  The basic perturbation
+lemma sums the series $\sigma x = \sum_i (-1)^i (h \delta)^i x$; the
+bound says that this series has at most \texttt{bound n x} nonzero
+terms on a generator $x$ of degree $n$, that is,
+$(h \delta)^{\mathtt{bound}\ n\ x} x = 0$.  The series is summed
+term by term, and a nonzero term beyond the bound raises
+\texttt{Invalid\_argument}.  A bound usually comes from a filtration:
+if $\delta$ lowers a filtration by at least 1 that $h$ does not raise,
+and the filtration of $x$ is between 0 and $p$, then $p + 1$ terms
+suffice.  The function \fn{degree_bound} is the bound $n + 1$, for a
+filtration between 0 and the degree.  Any larger bound is also
+correct, so for a small example a generous constant will do.
+
+\paragraph{The basic perturbation lemma.}
+\fn{basic_perturbation_lemma}~\texttt{r p bottom\_bound top\_name
+bottom\_name} takes a reduction $r : C \rred D$ and a perturbation
+$\delta$ of $C$, and returns the reduction
+$(C, d + \delta) \rred (D, d + \delta')$ of
+Section~\ref{sec:nutshell} together with the perturbation $\delta'$ of
+$D$, to which it attaches the given bound \texttt{bottom\_bound}.  The
+two names are those of the new complexes.  Continuing the example,
+perturb $C$ by $\delta w = a + 2 v$.  In the perturbed complex
+$H_0 = \Z/2$ and $H_1 = 0$; the lemma transfers this to $D$, where the
+new differential is $d w = 2 v$, and the new $g$ maps $w$ to the
+cycle $w - b$:
+\begin{lstlisting}
+# let delta =
+    map_on_generators big big (-1) (fun n x ->
+        match x with
+        | Symbol "w" ->
+          combination_of_terms (n - 1) [(1, Symbol "a"); (2, Symbol "v")]
+        | _ -> zero_combination (n - 1));;
+val delta : linear_map =
+  Mrph (Chcm ("C", <fun>, <fun>), Chcm ("C", <fun>, <fun>), -1,
+   On_generators <fun>)
+# let (r', delta') =
+    basic_perturbation_lemma r (Pert (delta, degree_bound)) degree_bound
+      "C'" "D'";;
+val r' : reduction =
+  Rdct (Chcm ("C'", <fun>, <fun>), Chcm ("D'", <fun>, <fun>),
+   Mrph (Chcm ("C'", <fun>, <fun>), Chcm ("D'", <fun>, <fun>), 0,
+    On_generators <fun>),
+   Mrph (Chcm ("D'", <fun>, <fun>), Chcm ("C'", <fun>, <fun>), 0,
+    On_generators <fun>),
+   Mrph (Chcm ("C'", <fun>, <fun>), Chcm ("C'", <fun>, <fun>), 1,
+    On_generators <fun>))
+val delta' : perturbation =
+  Pert
+   (Mrph (Chcm ("D'", <fun>, <fun>), Chcm ("D'", <fun>, <fun>), -1,
+     On_generators <fun>),
+   <fun>)
+# differential (reduction_top r') 1 (Symbol "w");;
+- : combination = Cmbn (0, [(1, Symbol "a"); (2, Symbol "v")])
+# differential (reduction_bottom r') 1 (Symbol "w");;
+- : combination = Cmbn (0, [(2, Symbol "v")])
+# apply_map_generator (reduction_g r') 1 (Symbol "w");;
+- : combination = Cmbn (1, [(-1, Symbol "b"); (1, Symbol "w")])
+# smith_homology_groups
+    (effective_chain_complex (reduction_bottom r') (basis small_e)) 0 1;;
+- : abelian_group list = [Ab (0, [2]); Ab (0, [])]
+\end{lstlisting}
+\noindent
+With a bound that is too small, the error appears when the series is
+summed, at the first evaluation:
+\begin{lstlisting}
+# let (r2, _) =
+    basic_perturbation_lemma r (Pert (delta, fun _ _ -> 1)) degree_bound
+      "C2" "D2";;
+val r2 : reduction =
+  Rdct (Chcm ("C2", <fun>, <fun>), Chcm ("D2", <fun>, <fun>),
+   Mrph (Chcm ("C2", <fun>, <fun>), Chcm ("D2", <fun>, <fun>), 0,
+    On_generators <fun>),
+   Mrph (Chcm ("D2", <fun>, <fun>), Chcm ("C2", <fun>, <fun>), 0,
+    On_generators <fun>),
+   Mrph (Chcm ("C2", <fun>, <fun>), Chcm ("C2", <fun>, <fun>), 1,
+    On_generators <fun>))
+# apply_map_generator (reduction_g r2) 1 (Symbol "w");;
+Exception:
+Invalid_argument "alternating_series: the perturbation bound is violated".
+\end{lstlisting}
+\noindent
+The variant \fn{basic_perturbation_lemma_with_top} takes the perturbed
+top complex as an argument instead of building it; this matters when
+that complex already exists, for instance as the chain complex of a
+simplicial set, which should not be built twice
+(Section~\ref{sec:memory}).
+
+\paragraph{The easy perturbation lemma.}  The function
+\fn{easy_perturbation_lemma}, with the arguments \texttt{r p
+top\_bound top\_name bottom\_name}, takes a perturbation $\delta$ of
+the bottom $D$ and gives
+the reduction $(C, d + g \delta f) \rred (D, d + \delta)$ with the same
+$f$, $g$ and $h$, and the perturbation $g \delta f$ of $C$ with the
+bound \texttt{top\_bound}.  Its variant
+\fn{easy_perturbation_lemma_with_bottom} takes the perturbed bottom.
+\begin{lstlisting}
+# let delta_d =
+    map_on_generators small small (-1) (fun n x ->
+        match x with
+        | Symbol "w" -> Cmbn (n - 1, [(3, Symbol "v")])
+        | _ -> zero_combination (n - 1));;
+val delta_d : linear_map =
+  Mrph (Chcm ("D", <fun>, <fun>), Chcm ("D", <fun>, <fun>), -1,
+   On_generators <fun>)
+# let (re, _) =
+    easy_perturbation_lemma r (Pert (delta_d, degree_bound)) degree_bound
+      "Ce" "De";;
+val re : reduction =
+  Rdct (Chcm ("Ce", <fun>, <fun>), Chcm ("De", <fun>, <fun>),
+   Mrph (Chcm ("Ce", <fun>, <fun>), Chcm ("De", <fun>, <fun>), 0,
+    On_generators <fun>),
+   Mrph (Chcm ("De", <fun>, <fun>), Chcm ("Ce", <fun>, <fun>), 0,
+    On_generators <fun>),
+   Mrph (Chcm ("Ce", <fun>, <fun>), Chcm ("Ce", <fun>, <fun>), 1,
+    On_generators <fun>))
+# differential (reduction_top re) 1 (Symbol "w");;
+- : combination = Cmbn (0, [(3, Symbol "v")])
+\end{lstlisting}
+
+\paragraph{Special cases.}  If $\delta g = 0$, the basic lemma gives
+$\delta' = 0$ and $g' = g$: \fn{special_perturbation_lemma}~\texttt{r
+p c'} returns the reduction from the given perturbed top complex
+\texttt{c'} to the unchanged bottom.  If $f \delta = 0$, then
+$\delta' = 0$ and $f' = f$: \fn{special_perturbation_lemma_2}.  Kenzo
+calls these \texttt{special-bpl} and \texttt{special-bpl-2}.  The
+function \fn{perturbed_complex}~\texttt{name c delta} is the complex
+$(C, d + \delta)$, with the generators of $C$.
+
+\section{Equivalences and effective homology}\label{sec:equivalences}
+
+An equivalence $C \lred D \rred E$ is a value
+\con{Hmeq}~\texttt{(left, right)} of type \ty{equivalence}, two
+reductions with the same top $D$, built with \fn{equivalence}.  Its
+parts are given by \fn{left_reduction}, \fn{right_reduction},
+\fn{equivalence_left} ($C$), \fn{equivalence_top} ($D$) and
+\fn{equivalence_right} ($E$).  The trivial equivalence of a complex is
+\fn{trivial_equivalence}, and \fn{equivalence_of_reduction} makes a
+reduction $C \rred E$ into the equivalence $C \lred C \rred E$.
+
+An effective homology of a chain complex $C$ is a value
+\con{Efhm}~\texttt{(e, b)} of type \ty{effective_homology}: an
+equivalence $e : C \lred D \rred E$ and the effective complex
+\texttt{b} with the chain complex $E$ and its basis.  The functions
+\fn{efhm_complex} ($C$), \fn{efhm_equivalence}, \fn{efhm_effective}
+and \fn{efhm_homology}~\texttt{efhm n} ($H_n(C)$, computed in $E$)
+take it apart.  The effective homology of an effective complex is
+\fn{effective_homology_of_effective}, with the trivial equivalence.
+
+Equivalences compose through bicones (Section~\ref{sec:bicones}):
+\fn{compose_equivalences}~\texttt{name e1 e2} composes
+$A \lred B \rred C$ and $C \lred D \rred E$, and
+\fn{reduction_then_efhm}~\texttt{name r efhm} gives the effective
+homology of $C$ from a reduction $C \rred C'$ and an effective
+homology of $C'$.  For the reduction $r : C \rred D$ above, this
+gives the complex $C$ an effective homology whose effective complex is
+$D$; the top of the equivalence is a bicone:
+\begin{lstlisting}
+# let efhm_c =
+    reduction_then_efhm "C" r (effective_homology_of_effective small_e);;
+val efhm_c : effective_homology =
+  Efhm
+   (Hmeq
+     (Rdct (Chcm (...), Chcm (...), Mrph (...), Mrph (...), Mrph (...)),
+     Rdct (Chcm (...), Chcm (...), Mrph (...), Mrph (...), Mrph (...))),
+   Eff (Chcm ("D", <fun>, <fun>), <fun>))
+# List.map (efhm_homology efhm_c) [0; 1; 2];;
+- : abelian_group list = [Ab (1, []); Ab (1, []); Ab (0, [])]
+# let top = equivalence_top (efhm_equivalence efhm_c);;
+val top : chain_complex = Chcm ("C", <fun>, <fun>)
+# differential top 1 (Bcnb (Symbol "w"));;
+- : combination = Cmbn (0, [(1, Bcnc (Symbol "w"))])
+# differential top 0 (Bcnd (Symbol "v"));;
+- : combination = Cmbn (-1, [(1, Bcnc (Symbol "v"))])
+\end{lstlisting}
+\noindent
+A perturbation of the left complex of an equivalence gives a new
+equivalence, with the easy lemma on the left and the basic lemma on
+the right: \fn{perturb_equivalence}~\texttt{e p top\_bound
+right\_bound name}, and its variant
+\fn{perturb_equivalence_with_left}, which takes the perturbed left
+complex.  The perturbation lemma on the right reduction uses the
+perturbation of the top produced by the easy lemma, with the bound
+\texttt{top\_bound}; \texttt{right\_bound} is attached to the
+resulting perturbation of the right complex.
+
+\section{Cones}\label{sec:cones}
+
+The cone of a chain map $\phi : A \to B$ of degree 0 is
+$B_n \oplus A_{n-1}$, with the generators \con{Con0}~\texttt{b} and
+\con{Con1}~\texttt{a} and the differential
+$d(b, a) = (d b + \phi a, -d a)$.  It is built with
+\fn{cone}~\texttt{name phi}, or, for a map between effective complexes,
+with \fn{effective_cone}~\texttt{name phi ea eb}, which also gives the
+basis.  The cone of multiplication by 2 on $\Z$ has the homology of
+$\Z/2$:
+\begin{lstlisting}
+# let z = effective_complex unit_complex;;
+val z : chain_complex = Chcm ("Z", <fun>, <fun>)
+# let cone2 =
+    effective_cone "Cone(2)" (scale_map 2 (identity_map z)) unit_complex
+      unit_complex;;
+val cone2 : effective_chain_complex =
+  Eff (Chcm ("Cone(2)", <fun>, <fun>), <fun>)
+# basis cone2 1;;
+- : generator list = [Con1 (Symbol "Z")]
+# differential (effective_complex cone2) 1 (Con1 (Symbol "Z"));;
+- : combination = Cmbn (0, [(2, Con0 (Symbol "Z"))])
+# smith_homology_groups cone2 0 1;;
+- : abelian_group list = [Ab (0, [2]); Ab (0, [])]
+\end{lstlisting}
+\noindent
+The function \fn{cone_efhm}~\texttt{name cone\_phi phi efhm\_a
+efhm\_b} gives the cone \texttt{cone\_phi} of $\phi : A \to B$ an
+effective homology from effective homologies of $A$ and $B$ (Kenzo's
+\texttt{cone-efhm}).  The functions \fn{cone_combination},
+\fn{split_cone_combination}, \fn{cone_diagonal_map} and
+\fn{cone_triangle_map} build elements of cones and maps between them.
+
+\section{Bicones}\label{sec:bicones}
+
+The bicone of two reductions $B \rred C$ and $D \rred C$ with the same
+bottom is $B_n \oplus C_{n+1} \oplus D_n$, with the generators
+\con{Bcnb}, \con{Bcnc} and \con{Bcnd} and the differential
+$d(b, c, e) = (d b, f_1 b + f_2 e - d c, d e)$.  It is built with
+\fn{bicone}~\texttt{name r1 r2}; it reduces to $B$ and to $D$, and so
+makes the two equivalences composable.  This is how
+\fn{compose_equivalences} works (Kenzo composes equivalences the same
+way).  The transcript of Section~\ref{sec:equivalences} shows the
+differential of two generators of a bicone.  Elements of a bicone are
+built with \fn{bicone_combination} and taken apart with
+\fn{split_bicone_combination}.
+
+\section{Tensor products}\label{sec:tensor}
+
+The tensor product $C \otimes D$ has the generators
+\con{Tnpr}~\texttt{(Deg (p, a), Deg (q, b))} of degree $p + q$, and the
+differential $d(a \otimes b) = d a \otimes b + (-1)^p a \otimes d b$.
+It is built with \fn{tensor_product}~\texttt{name c d}, and for
+effective complexes, which must have no generators in negative degrees,
+with \fn{effective_tensor_product}.  The Künneth formula for
+$\mathbb{R}P^2 \times \mathbb{R}P^2$:
+\begin{lstlisting}
+# let rp2 =
+    symbolic_complex "RP2" [(0, "e0"); (1, "e1"); (2, "e2")]
+      [(2, "e2", [(2, "e1")])];;
+val rp2 : effective_chain_complex = Eff (Chcm ("RP2", <fun>, <fun>), <fun>)
+# let rp2_rp2 = effective_tensor_product "RP2 (x) RP2" rp2 rp2;;
+val rp2_rp2 : effective_chain_complex =
+  Eff (Chcm ("RP2 (x) RP2", <fun>, <fun>), <fun>)
+# basis rp2_rp2 1;;
+- : generator list =
+[Tnpr (Deg (0, Symbol "e0"), Deg (1, Symbol "e1"));
+ Tnpr (Deg (1, Symbol "e1"), Deg (0, Symbol "e0"))]
+# List.map abelian_group_string (smith_homology_groups rp2_rp2 0 4);;
+- : string list = ["Z"; "Z/2 + Z/2"; "Z/2"; "Z/2"; "0"]
+\end{lstlisting}
+\noindent
+Tensor products of maps have the Koszul sign,
+$(f \otimes g)(a \otimes b) = (-1)^{|g| p} f a \otimes g b$:
+\fn{tensor_maps}~\texttt{source target f g}, between the given tensor
+products.  The tensor product of two reductions (\fn{tensor_reductions})
+has $f_1 \otimes f_2$, $g_1 \otimes g_2$ and
+$h_1 \otimes g_2 f_2 + 1 \otimes h_2$; there are also
+\fn{tensor_equivalences} and \fn{tensor_efhm}, which gives
+$C \otimes D$ an effective homology from effective homologies of $C$
+and $D$.  For example, the chains of $\Omega S^3$ (a locally effective
+complex) tensored with those of $S^2$:
+\begin{lstlisting}
+# let os3 = loop_space (sphere 3) and s2 = sphere 2;;
+val os3 : space =
+  Space (Smst ("GS3", <fun>, Loop [], <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+val s2 : space =
+  Space (Smst ("S2", <fun>, Cell "*", <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# let t =
+    tensor_product "C(GS3) (x) C(S2)" (space_chains os3) (space_chains s2);;
+val t : chain_complex = Chcm ("C(GS3) (x) C(S2)", <fun>, <fun>)
+# let efhm_t = tensor_efhm "T" t (space_efhm os3) (space_efhm s2);;
+val efhm_t : effective_homology =
+  Efhm
+   (Hmeq
+     (Rdct (Chcm (...), Chcm (...), Mrph (...), Mrph (...), Mrph (...)),
+     Rdct (Chcm (...), Chcm (...), Mrph (...), Mrph (...), Mrph (...))),
+   Eff (Chcm ("T-effective", <fun>, <fun>), <fun>))
+# List.map (fun n -> abelian_group_string (efhm_homology efhm_t n))
+    [0; 1; 2; 3; 4; 5];;
+- : string list = ["Z"; "0"; "Z + Z"; "0"; "Z + Z"; "0"]
+\end{lstlisting}

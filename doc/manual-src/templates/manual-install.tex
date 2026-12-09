@@ -1,0 +1,172 @@
+\chapter{Installation and running}\label{ch:install}
+
+\section{Requirements}
+
+Terzo needs OCaml 4.14 or later and dune 3.0 or later.  It uses only
+the standard library of OCaml: no other packages and no preprocessors.
+It was developed with OCaml 4.14.0 and dune 3.20, and is distributed
+under the BSD 2-clause license (the file \texttt{LICENSE}).  The code
+is in the directory \texttt{terzo-ocaml}, a dune project with the
+library \texttt{terzo} in \texttt{src}, the tests in \texttt{test},
+the benchmark program in \texttt{bench}, and the file \texttt{top.ml}
+for the toplevel.  All commands of this chapter are given in that
+directory.
+
+\section{Building and testing}
+
+The library, the tests and the benchmark program are built with
+\begin{shell}
+dune build
+\end{shell}
+and the tests are run with \texttt{dune test}.  There are six test
+programs; each prints the number of its checks and of the failures,
+and the last one also prints the homotopy groups it computes with
+their CPU times.  The whole run takes about five seconds; with
+\texttt{dune test -j 1}, which runs the programs one after the other,
+the output is:
+\begin{shell}
+linear algebra: 48 tests, 0 failures
+effective homology: 70 tests, 0 failures
+simplicial sets: 42 tests, 0 failures
+fibrations: 32 tests, 0 failures
+classifying spaces: 25 tests, 0 failures
+pi_2(S2) = Z (0.00s)
+pi_3(S2) = Z (0.00s)
+pi_4(S2) = Z/2 (0.00s)
+pi_5(S2) = Z/2 (0.03s)
+pi_3(S3) = Z (0.00s)
+pi_4(S3) = Z/2 (0.00s)
+pi_5(S3) = Z/2 (0.01s)
+pi_6(S3) = Z/12 (0.63s)
+pi_5(S4) = Z/2 (0.00s)
+pi_6(S4) = Z/2 (0.05s)
+pi_4(M(Z/2,4)) = Z/2 (0.00s)
+pi_5(M(Z/2,4)) = Z/2 (0.00s)
+faces of S3 evaluated for pi_5(S3): 118
+homotopy groups: 59 tests, 0 failures
+\end{shell}
+A failing check is reported by its name.  The tests check the
+identities of the structures on samples ($d \circ d = 0$, the
+identities of reductions, the simplicial identities) and the results
+against known values from the literature and from Kenzo.
+
+\section{The toplevel}\label{sec:toplevel}
+
+The file \texttt{top.ml} loads the library into the OCaml toplevel and
+opens all its files.  Start the toplevel in \texttt{terzo-ocaml} with
+\begin{shell}
+ocaml -short-paths -init top.ml
+\end{shell}
+The library is built and loaded by the line
+\texttt{\#use\_output "dune ocaml top"} of \texttt{top.ml}, so the
+first start takes a few seconds.  The option \texttt{-short-paths}
+makes the toplevel print types without the names of the files that
+define them (\texttt{space} instead of \texttt{Spaces.space}).  Every
+function of Chapter~\ref{ch:reference} can then be called by its name,
+and \texttt{\#show} prints the type of a name:
+%SESSION top-first
+
+\paragraph{Printing structures.}  Data (simplices, combinations,
+groups) print in full.  Structures (chain complexes, reductions,
+spaces, \dots) contain functions, which print as \texttt{<fun>}, and
+nested structures, so their values can be long:
+%SESSION top-depth-full
+The directive \texttt{\#print\_depth} limits the depth to which values
+are printed, and the parts below are shown as \texttt{...}.  With
+depth 3 a space takes three lines:
+%SESSION top-depth
+Depth 3 is too small for data, which is nested deeper (a simplex of a
+product is already at depth 4).  In this manual the definitions of
+structures are shown as they print with \texttt{\#print\_depth 3}, and
+all other values with the default depth 100; the directives that switch
+between the two are not shown.
+
+\paragraph{Speed.}  The toplevel runs bytecode, which is about ten
+times slower than native code: $\pi_6(S^3)$ takes 5.0 seconds in the
+toplevel (Section~\ref{sec:homotopy-group}) and 0.55 seconds in a
+native program (Section~\ref{sec:program}).  Use the toplevel to
+explore, and a compiled program for long computations.
+
+\section{The benchmark program}\label{sec:bench}
+
+The program \texttt{bench} computes homology groups and homotopy
+groups of a few spaces and prints them with their CPU times.  After
+\texttt{dune build} it is run as
+\begin{shell}
+./_build/default/bench/bench.exe space first last
+./_build/default/bench/bench.exe pi sphere k
+\end{shell}
+The first form computes $H_n$ for $n$ from \texttt{first} to
+\texttt{last} of one of the spaces \texttt{omega-s3} ($\Omega S^3$),
+\texttt{omega2-s3} ($\Omega^2 S^3$), \texttt{kz2}, \texttt{kz3},
+\texttt{kz4} ($K(\Z, n)$ for $n = 2, 3, 4$) and \texttt{kz2-2},
+\texttt{kz2-3}, \texttt{kz2-4} ($K(\Z/2, n)$); the times are
+cumulative, from the start of the first group.  The second form
+computes $\pi_k$ of \texttt{s2}, \texttt{s3}, \texttt{s4} ($S^2$,
+$S^3$, $S^4$) or \texttt{m24} ($M(\Z/2, 4)$).  For example:
+\begin{shell}
+$ ./_build/default/bench/bench.exe pi s3 6
+pi_6(S3) = Z/12  (0.55s)
+$ ./_build/default/bench/bench.exe kz3 0 10
+kz3 H_0 = Z  (0.00s)
+kz3 H_1 = 0  (0.00s)
+kz3 H_2 = 0  (0.00s)
+kz3 H_3 = Z  (0.00s)
+kz3 H_4 = 0  (0.00s)
+kz3 H_5 = Z/2  (0.00s)
+kz3 H_6 = 0  (0.00s)
+kz3 H_7 = Z/3  (0.00s)
+kz3 H_8 = Z/2  (0.00s)
+kz3 H_9 = Z/2  (0.02s)
+kz3 H_10 = Z/3  (0.05s)
+\end{shell}
+
+\section{Using Terzo in a program}\label{sec:program}
+
+A program that uses Terzo is a dune executable with
+\texttt{(libraries terzo)}.  The simplest way is to put it in a new
+directory of the dune project \texttt{terzo-ocaml}, say
+\texttt{example}, with the file \texttt{example/dune}
+\begin{shell}
+(executable
+ (name pi)
+ (libraries terzo))
+\end{shell}
+and the program \texttt{example/pi.ml}:
+\begin{lstlisting}
+(* The homotopy groups pi_2, ..., pi_6 of S^3, with CPU times. *)
+open Homology
+open Finite_simplicial_sets
+open Whitehead
+
+let () =
+  let s3 = sphere 3 in
+  List.iter
+    (fun k ->
+      let t = Sys.time () in
+      let g = homotopy_group s3 k in
+      Printf.printf "pi_%d(S^3) = %s  (%.2f s)\n" k
+        (abelian_group_string g) (Sys.time () -. t))
+    [2; 3; 4; 5; 6]
+\end{lstlisting}
+The library is not wrapped, so its files are modules of their own
+(\texttt{Homology}, \texttt{Whitehead}, \dots), which the program
+opens; the reference (Chapter~\ref{ch:reference}) says which file
+defines which function.  Then \texttt{dune build ./example/pi.exe}
+compiles the program to native code, and
+\texttt{dune exec ./example/pi.exe} runs it:
+\begin{shell}
+pi_2(S^3) = 0  (0.00 s)
+pi_3(S^3) = Z  (0.00 s)
+pi_4(S^3) = Z/2  (0.00 s)
+pi_5(S^3) = Z/2  (0.01 s)
+pi_6(S^3) = Z/12  (0.55 s)
+\end{shell}
+Each call of \fn{homotopy_group} builds its own tower and forgets it
+afterwards (Section~\ref{sec:memory}), so the times do not add up.
+
+A program outside the project needs the library installed: the
+command \texttt{dune install}, given in \texttt{terzo-ocaml}, installs
+the library \texttt{terzo} (the directory also has an opam file,
+\texttt{terzo.opam}).  Any dune project can then use
+\texttt{(libraries terzo)} in the same way.

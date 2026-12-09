@@ -1,0 +1,208 @@
+\chapter{For Kenzo users}\label{app:kenzo}
+
+This appendix lists Kenzo's main functions with their counterparts in
+Terzo, and the differences between the two systems that a Kenzo user
+must know.  The Kenzo names are those of the classic code (version
+1.1.7, package \texttt{cat-7}), which are also in version 1.1.9.
+
+\section{Kenzo functions and their counterparts}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.42\linewidth}
+  >{\raggedright\arraybackslash}p{0.54\linewidth}@{}}
+\toprule
+Kenzo & Terzo \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{2}{@{}l}{\emph{Combinations and chain complexes}} \\
+\kenzo{cmbn} & \texttt{Cmbn}, \texttt{combination\_of\_terms} \\
+\kenzo{2cmbn-add}, \kenzo{2cmbn-sbtr} & \texttt{add\_combinations},
+  \texttt{subtract\_combinations} \\
+\kenzo{n-cmbn}, \kenzo{cmbn-opps} & \texttt{scale\_combination},
+  \texttt{negate\_combination} \\
+\kenzo{build-chcm} & \texttt{chain\_complex},
+  \texttt{effective\_chain\_complex} \\
+\kenzo{dffr} & \texttt{differential},
+  \texttt{differential\_combination} \\
+\kenzo{basis} & \texttt{basis} \\
+\kenzo{cmpr} & the canonical order: \texttt{compare\_generator},
+  \dots \\
+\kenzo{z-chcm} & \texttt{unit\_complex} \\
+\kenzo{chcm-mat} & \texttt{differential\_matrix} \\
+\kenzo{homology} & \texttt{smith\_homology\_groups},
+  \texttt{efhm\_homology}, \texttt{space\_homology} \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Morphisms}} \\
+\kenzo{build-mrph} with \texttt{:gnrt} & \texttt{map\_on\_generators}
+  \\
+\kenzo{build-mrph} with \texttt{:cmbn} &
+  \texttt{map\_on\_combinations} \\
+\kenzo{?} & \texttt{apply\_map}, \texttt{apply\_map\_generator} \\
+\kenzo{zero-mrph}, \kenzo{idnt-mrph} & \texttt{zero\_map},
+  \texttt{identity\_map} \\
+\kenzo{add}, \kenzo{sbtr}, \kenzo{opps} & \texttt{add\_maps},
+  \texttt{subtract\_maps}, \texttt{negate\_map} \\
+\kenzo{cmps} & \texttt{compose\_maps}, \texttt{compose\_reductions},
+  \texttt{compose\_equivalences} \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Effective homology}} \\
+\kenzo{build-rdct} & \texttt{reduction} \\
+\kenzo{build-hmeq} & \texttt{equivalence} \\
+\kenzo{trivial-rdct}, \kenzo{trivial-hmeq} &
+  \texttt{trivial\_reduction}, \texttt{trivial\_equivalence} \\
+\kenzo{lbcc}, \kenzo{tcc}, \kenzo{rbcc} & \texttt{equivalence\_left},
+  \texttt{equivalence\_top}, \texttt{equivalence\_right} \\
+\kenzo{lf}, \kenzo{lg}, \kenzo{lh}, \kenzo{rf}, \kenzo{rg}, \kenzo{rh}
+  & \texttt{reduction\_f}, \dots{} of \texttt{left\_reduction} and
+  \texttt{right\_reduction} \\
+the slot \texttt{efhm} & \texttt{space\_efhm} \\
+\kenzo{basic-perturbation-lemma} &
+  \texttt{basic\_perturbation\_lemma} \\
+\kenzo{easy-perturbation-lemma} & \texttt{easy\_perturbation\_lemma}
+  \\
+\kenzo{special-bpl}, \kenzo{special-bpl-2} &
+  \texttt{special\_perturbation\_lemma},
+  \texttt{special\_perturbation\_lemma\_2} \\
+\kenzo{cone}, \kenzo{cone-efhm} & \texttt{cone},
+  \texttt{effective\_cone}, \texttt{cone\_efhm} \\
+\kenzo{bicone} & \texttt{bicone} \\
+\kenzo{tnsr-prdc} & \texttt{tensor\_product},
+  \texttt{effective\_tensor\_product}, \texttt{tensor\_maps},
+  \texttt{tensor\_reductions}, \texttt{tensor\_efhm} \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Simplicial sets}} \\
+\kenzo{absm}, \kenzo{crpr} & \texttt{Absm}, \texttt{Crpr},
+  \texttt{product\_simplex} \\
+\kenzo{dgop*dgop} & \texttt{compose\_degeneracies} \\
+\kenzo{build-smst} & \texttt{simplicial\_set},
+  \texttt{effective\_space} \\
+\kenzo{build-finite-ss} & \texttt{finite\_simplicial\_set},
+  \texttt{finite\_space} \\
+\kenzo{face} & \texttt{face}, \texttt{abstract\_face} \\
+\kenzo{bspn} & \texttt{base\_point} \\
+\kenzo{sphere}, \kenzo{moore} & \texttt{sphere}, \texttt{moore} \\
+\kenzo{delta} & \texttt{delta}, \texttt{delta\_set} \\
+\kenzo{crts-prdc} & \texttt{product\_set}, \texttt{product\_space} \\
+\kenzo{ez}, \kenzo{aw}, \kenzo{eml}, \kenzo{phi} &
+  \texttt{eilenberg\_zilber}, \texttt{alexander\_whitney},
+  \texttt{eilenberg\_maclane}, \texttt{shih\_homotopy} \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Fibrations, loop spaces, classifying
+  spaces}} \\
+\kenzo{build-smgr} & \texttt{simplicial\_group} \\
+\kenzo{fibration-total} & \texttt{twisted\_product},
+  \texttt{fibration\_total\_space} \\
+\kenzo{brown-reduction} & \texttt{twisted\_eilenberg\_zilber} \\
+\kenzo{loop-space} & \texttt{loop\_group}, \texttt{loop\_space}
+  (applied $n$ times for \texttt{(loop-space x n)}) \\
+\kenzo{cobar}, \kenzo{vrtc-cobar} & \texttt{cobar},
+  \texttt{vertical\_cobar} \\
+\kenzo{bar}, \kenzo{vrtc-bar} & \texttt{bar}, \texttt{vertical\_bar} \\
+\kenzo{classifying-space} & \texttt{classifying\_simplicial\_set},
+  \texttt{classifying\_space} \\
+\kenzo{k-z-1}, \kenzo{k-z2-1} & \texttt{nerve\_space 0},
+  \texttt{nerve\_space 2} \\
+\kenzo{k-z}, \kenzo{k-z2} & \texttt{eilenberg\_maclane\_space 0 n},
+  \texttt{eilenberg\_maclane\_space 2 n} \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Homotopy groups}} \\
+\kenzo{chml-clss} & \texttt{cohomology\_class} \\
+\kenzo{z-whitehead}, \kenzo{z2-whitehead} &
+  \texttt{whitehead\_fibration}, \texttt{whitehead\_twisting} \\
+\kenzo{fibration-total} on a Whitehead fibration &
+  \texttt{whitehead\_stage} \\
+the procedure of the handbook & \texttt{homotopy\_group} \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Not needed}} \\
+\kenzo{cat-init} & nothing: there are no global tables \\
+\kenzo{+maximal-dimension+} & nothing: there is no maximal dimension
+  \\
+\end{longtable}
+
+\section{Differences}
+
+\paragraph{Data.}  Generators are values of the type
+\texttt{generator}, and simplices of the type \texttt{simplex}, with
+constructors that say where they come from
+(Chapter~\ref{ch:data}); there are no generators of arbitrary Lisp
+type, and simplices of $\Delta^k$ and degeneracy operators are lists,
+not bit masks.  A simplex is a generator only through \texttt{Gmsm}:
+the generator of the 3-simplex of $S^3$ is
+\texttt{Gmsm (Cell "s3")}, where Kenzo has the symbol \texttt{S3}.
+
+\paragraph{Degrees in bar and cobar words.}  In \texttt{Abar} and
+\texttt{Allp} the degree stored with a letter is its degree in its own
+complex.  Kenzo's \texttt{abar} stores the degree plus 1 and its
+\texttt{allp} the degree minus 1.  So Kenzo's cobar word
+\texttt{<<AlLp[2 S3][2 S3]>>} of $\Omega S^3$ is
+\texttt{Allp [Deg (3, Gmsm (Cell "s3")); Deg (3, Gmsm (Cell "s3"))]}.
+
+\paragraph{The order of terms.}  The terms of a combination are sorted
+by the canonical order of Section~\ref{sec:order}, not by the
+comparison function of a chain complex as in Kenzo.  Combinations of
+the two systems must be compared as sets of terms.
+
+\paragraph{Degrees are explicit.}  Every function on generators and
+simplices takes the degree or dimension as an argument, first: the
+differential is \texttt{differential c n g}, the face is
+\texttt{face x i n s}.  Combinations carry their degree, as in Kenzo.
+
+\paragraph{The range of degrees.}  Kenzo's \texttt{(homology x 0 5)}
+computes $H_0$ to $H_4$: the upper bound is excluded.  Terzo's
+\texttt{smith\_homology\_groups e 0 5} gives $H_0$ to $H_5$.  Kenzo's
+function prints the groups; Terzo's functions return them as values.
+
+\paragraph{Groups.}  Groups are printed as invariant factors:
+$\Z/2 \oplus \Z/3$ is \texttt{Ab (0, [6])}, printed \texttt{Z/6} by
+\texttt{abelian\_group\_string}.  Kenzo prints the components of the
+diagonal of its Smith normal form, so that $H_8(\Omega^2 S^3)$ is
+\texttt{Z/6 + Z/5 + Z/2} in Kenzo and \texttt{Z/2 + Z/30} in Terzo.
+
+\paragraph{No global state.}  Objects are not registered or unique: a
+construction applied twice gives two objects, and there is no
+\texttt{cat-init}, no object numbering (\texttt{idnm}) and no
+\texttt{orgn}.  The caches belong to the objects
+(Section~\ref{sec:memory}).  A name is only used for printing.
+
+\paragraph{Effective homology.}  The effective homology of a space is
+built with the space, by the construction that returns it, and is not
+searched for on first access.  A chain complex has no effective
+homology slot; a \texttt{space} is the pair of a simplicial set and
+the effective homology of its chains, and a complex of one's own gets
+an effective homology as a value of type
+\texttt{effective\_homology}.
+
+\paragraph{Perturbations carry a bound.}  The series of the basic
+perturbation lemma is summed up to a bound given with the perturbation,
+not until a term is zero (Section~\ref{sec:perturbation}).  A
+perturbation of one's own needs a bound.
+
+\paragraph{Morphisms.}  A morphism is zero, given on generators
+(cached) or given on combinations (not cached), as three constructors
+of \texttt{action}; there are no strategy keywords.  That a map is zero
+is a fact of its construction, not something found by inspecting the
+origin.
+
+\paragraph{Partial functions.}  The functions of a construction accept
+only its own generators and raise \texttt{Invalid\_argument} on others,
+where Kenzo would often run with wrong data.  Coefficients are native
+integers, and an integer overflow raises \texttt{Overflow}
+(Section~\ref{sec:overflow}).
+
+\paragraph{Iterated loop spaces.}  Kenzo's \texttt{(loop-space x 2)}
+is \texttt{loop\_space (loop\_space sx)} in Terzo, and its simplices
+are words of words; the space is named \texttt{"GGS3"}.
+
+\paragraph{Whitehead tower.}  Kenzo's tower goes through $\Z$ and
+$\Z/2$ only (\texttt{z-whitehead}, \texttt{z2-whitehead}), and its
+cohomology class \texttt{chml-clss} takes the first diagonal entry
+of the Smith normal form that is not 1, which is correct only in some
+cases.  Terzo's tower goes through any $\Z/m$, and its cohomology class
+is computed properly in all cases (Section~\ref{sec:cohomology}).
+
+\paragraph{Moore spaces and $K(\Z/2, 1)$.}  \texttt{moore m n} has the
+same simplices as Kenzo's \texttt{(moore m n)}, and needs
+$2m \le n + 2$ like it.  Kenzo represents the simplices of
+$K(\Z/2, 1)$ by integers; in Terzo they are
+\texttt{Nerve [1; \dots; 1]}, as for any $\Z/m$.

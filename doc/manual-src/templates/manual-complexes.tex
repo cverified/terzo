@@ -1,0 +1,142 @@
+\chapter{Chain complexes and their homology}\label{ch:complexes}
+
+This chapter is about linear algebra: combinations, chain complexes,
+effective chain complexes, their homology, and linear maps.
+
+\section{Combinations}\label{sec:combinations}
+
+Combinations (Section~\ref{sec:combinations-data}) are added with
+\fn{add_combinations}, multiplied by an integer with
+\fn{scale_combination}, and so on; \fn{generator_combination} makes a
+generator into a combination, \fn{zero_combination} gives the zero of
+$C_n$, and \fn{coefficient} reads off a coefficient.  The degree is
+part of a combination, and the sum of combinations of different
+degrees is an error:
+%SESSION ch-comb
+There are also functions for the negation (\fn{negate_combination}),
+the sum of a list (\fn{sum_combinations}), the degree
+(\fn{combination_degree}), the terms (\fn{combination_terms}), the
+test for zero (\fn{combination_is_zero}) and the generators
+(\fn{combination_generators}) of combinations, and
+\fn{linear_extension} extends a map on generators linearly.
+All arithmetic on coefficients is checked: a coefficient that does
+not fit in a native integer raises \texttt{Overflow}
+(Section~\ref{sec:overflow}).
+
+\section{Chain complexes}\label{sec:complexes}
+
+A chain complex is a value \con{Chcm}~\texttt{(name, member, d)} of
+type \ty{chain_complex}:
+\begin{itemize}
+\item \texttt{member n g} says whether the generator \texttt{g} is a
+  generator of $C_n$: the set $C_n$ is given by a predicate, which
+  need not be finite;
+\item \texttt{d n g} is the differential of a generator \texttt{g} of
+  $C_n$, a combination of degree $n - 1$.
+\end{itemize}
+The degree always comes first and is always given, also where the
+generator determines it.  The differential is a partial function: it
+need only be defined on the generators of the complex, and raises
+\texttt{Invalid\_argument} on others.  It must satisfy
+$d \circ d = 0$; this is not checked.  A chain complex is built with
+\fn{chain_complex}~\texttt{name member d}, which caches the values of
+the differential.  The name is only for printing.  The functions
+\fn{differential} and \fn{complex_member} apply the parts, and
+\fn{differential_combination} applies the differential to a
+combination.
+
+\section{Effective chain complexes}\label{sec:effective}
+
+An effective chain complex is a value \con{Eff}~\texttt{(c, basis)} of
+type \ty{effective_chain_complex}: a chain complex \texttt{c} with a
+function \texttt{basis} that gives the finite list of the generators
+of each $C_n$.  It is built with \fn{effective_chain_complex}, which
+sorts the basis into the canonical order; \fn{basis} and
+\fn{effective_complex} take it apart.  The basis must list exactly the
+generators accepted by the membership predicate.
+
+\paragraph{Complexes from tables.}  The function \fn{symbolic_complex}
+builds a finite complex with generators \texttt{Symbol s} from two
+tables: the generators as pairs (degree, name), and the differentials
+as triples (degree, name, terms), the terms being pairs (coefficient,
+name).  Generators without an entry in the second table are cycles.
+The cellular chain complex of the real projective plane, with one cell
+in each of the dimensions 0, 1 and 2 and $d e_2 = 2 e_1$:
+%SESSION ch-rp2
+Again, $d \circ d = 0$ is not checked.  Two complexes are predefined:
+\fn{zero_complex}, without generators, and \fn{unit_complex}, the
+complex $\Z$ with the generator \texttt{Symbol "Z"} in degree 0
+(Kenzo's \texttt{z-chcm}).
+
+\paragraph{Complexes from functions.}  An effective complex can have
+generators in infinitely many degrees, as long as each degree has a
+finite basis.  The cellular complex of $\mathbb{R}P^\infty$ has one
+generator $e_n$ in each degree $n \ge 0$, with $d e_n = 2 e_{n-1}$ for
+$n$ even and positive, and $d e_n = 0$ otherwise:
+%SESSION ch-rpinf
+The differential here ignores its generator argument, since every
+$C_n$ has only one generator; in general it should check it.
+
+\section{Homology}\label{sec:homology}
+
+The homology groups of an effective complex are computed by
+\fn{smith_homology_group}~\texttt{e n} ($H_n$) and
+\fn{smith_homology_groups}~\texttt{e m n} ($H_m$ to $H_n$, both
+included).  The rank of $H_n$ is
+$\dim C_n - \operatorname{rank} d_n - \operatorname{rank} d_{n+1}$,
+and the torsion comes from the diagonal of a diagonalization of
+$d_{n+1}$ by row and column operations, made into invariant factors.
+
+The matrices are values \con{Mtrx}~\texttt{(columns, rows)} of type
+\ty{matrix}: the number of columns and the list of the rows, each row
+the sparse list of its nonzero entries (column, value), increasing in
+the column.  The function \fn{differential_matrix}~\texttt{e n} gives
+the matrix of $d_n : C_n \to C_{n-1}$ with one row for each generator
+of $C_n$ (in the order of the basis) and one column for each generator
+of $C_{n-1}$; this is the transpose of the usual matrix.  The function
+\fn{diagonal_entries} gives the absolute values of the nonzero entries
+of a diagonalization, \fn{matrix_rank} the rank, and
+\fn{invariant_factors} the invariant factors of
+$\Z/d_1 \oplus \dots \oplus \Z/d_k$:
+%SESSION ch-matrix
+The matrix $\begin{pmatrix} 2 & 4 & 0 \\ 6 & 0 & 8 \end{pmatrix}$ has
+the Smith normal form with diagonal $2, 4$, and
+$\Z/4 \oplus \Z/6 \oplus \Z/3 \cong \Z/6 \oplus \Z/12$.
+
+\section{Linear maps}\label{sec:maps}
+
+A linear map of degree $k$ from $C$ to $D$, mapping $C_n$ to
+$D_{n+k}$, is a value \con{Mrph}~\texttt{(source, target, k, action)}
+of type \ty{linear_map}, where the \ty{action} is one of
+\begin{itemize}
+\item \con{Zero}: the zero map;
+\item \con{On_generators}~\texttt{f}: \texttt{f n g} is the image of
+  the generator \texttt{g} of $C_n$, and the map is extended linearly;
+\item \con{On_combinations}~\texttt{f}: \texttt{f} is applied to
+  combinations directly.
+\end{itemize}
+A map given on generators is built with
+\fn{map_on_generators}~\texttt{source target k f}, which caches the
+images of the generators; use it for maps that are expensive or
+evaluated often.  A map given on combinations is built with
+\fn{map_on_combinations}, and is not cached; sums and compositions of
+maps are of this kind.  The zero map (\fn{zero_map}) is recognized as
+zero by the constructions, which then skip work.  A map is applied with
+\fn{apply_map} (to a combination) and \fn{apply_map_generator} (to a
+generator of a given degree).  The images must have the degree
+$n + k$.  For a map given on generators, \texttt{apply\_map} checks
+this and raises \texttt{Invalid\_argument "linear\_extension:
+degree"} otherwise (Section~\ref{sec:errors});
+\texttt{apply\_map\_generator} returns the image as it is.
+
+Maps are combined with \fn{add_maps}, \fn{subtract_maps},
+\fn{negate_map}, \fn{scale_map}, \fn{sum_maps} and
+\fn{compose_maps}~\texttt{g f} ($g \circ f$, of degree the sum of the
+degrees).  The sums need maps with the same source, target and degree;
+this is not checked, and a sum of maps of different degrees raises
+\texttt{Invalid\_argument} only when it is applied.
+\fn{compose_maps_memoized} and \fn{memoize_map} give the same maps
+given on generators, with their results cached.  The differential of a
+complex is the map \fn{differential_map}~\texttt{c} of degree $-1$, and
+\fn{identity_map}~\texttt{c} is the identity:
+%SESSION ch-maps

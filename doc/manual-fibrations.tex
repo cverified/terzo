@@ -1,0 +1,296 @@
+\chapter{Fibrations and loop spaces}\label{ch:fibrations}
+
+This chapter describes simplicial groups, twisting operators and the
+total spaces of fibrations, Kan's loop group, and the effective
+homology of loop spaces.  The transcripts use two small functions of
+our own: \texttt{homology s m n} gives $H_m$ to $H_n$ of a space
+\texttt{s} as strings, and \texttt{time f} prints the CPU time taken
+by \texttt{f ()}.  They are used in the next chapters too.
+\begin{lstlisting}
+# let homology s m n =
+    List.init (n - m + 1) (fun k ->
+        abelian_group_string (space_homology s (m + k)));;
+val homology : space -> int -> int -> string list = <fun>
+# let time f =
+    let t = Sys.time () in
+    let r = f () in
+    Printf.printf "%.2f s\n" (Sys.time () -. t);
+    r;;
+val time : (unit -> 'a) -> 'a = <fun>
+\end{lstlisting}
+
+\section{Simplicial groups and twisting operators}\label{sec:groups}
+
+A simplicial group is a value \con{Smgr}~\texttt{(x, product,
+inverse)} of type \ty{simplicial_group}, built with
+\fn{simplicial_group}: a simplicial set \texttt{x} with the group law
+\texttt{product n a b} and the inverse \texttt{inverse n a} on the
+abstract $n$-simplices, whose unit is the degenerate base point.  The
+group axioms must hold in each dimension, and the faces and
+degeneracies must be homomorphisms (not checked).  The functions
+\fn{simplicial_product}, \fn{simplicial_inverse}, \fn{simplicial_unit}
+and \fn{group_simplicial_set} use it.  A commutative simplicial group
+is wrapped as \con{Sab}~\texttt{g}, of type
+\ty{abelian_simplicial_group}, for the constructions that need
+commutativity (classifying spaces that are groups again,
+Chapter~\ref{ch:classifying}).
+
+A twisting operator $\tau : B \to G$ from a simplicial set to a
+simplicial group is a value \con{Twist}~\texttt{(b, g, tau)} of type
+\ty{twisting_operator}: \texttt{tau n x} is an abstract
+$(n-1)$-simplex of $G$ for each non-degenerate $n$-simplex \texttt{x}
+of $B$, $n \ge 1$.  It must satisfy the twisting identities
+\[
+  d_i \tau x = \tau d_i x \quad (i < n - 1), \qquad
+  d_{n-1} \tau x = (\tau d_n x)^{-1} \cdot \tau d_{n-1} x,
+\]
+and $\tau$ of a degeneracy of the base point is the unit (not
+checked).  \fn{twist}~\texttt{t n a} applies it to an abstract
+$n$-simplex, and \fn{twisting_base} and \fn{twisting_group} give $B$
+and $G$.
+
+\section{Kan's loop group}\label{sec:loopgroup}
+
+Kan's loop group $GX$ of a reduced simplicial set $X$ (one
+vertex)~\cite{kan,may} is \fn{loop_group}~\texttt{x}.  Its
+$n$-simplices are the reduced words $x_1^{e_1} \cdots x_k^{e_k}$ of
+$(n+1)$-simplices of $X$ that are not in the image of $s_n$, written
+\texttt{Loop [($x_1$, $e_1$); \dots; ($x_k$, $e_k$)]}; the product is
+concatenation followed by reduction, and $d_n$ of a letter $x$ is
+$(d_{n+1} x)^{-1} d_n x$.  The base point is \texttt{Loop []}.  For
+$S^3$:
+\begin{lstlisting}
+# let x3 = space_simplicial_set s3;;
+val x3 : simplicial_set = Smst ("S3", <fun>, Cell "*", <fun>)
+# let g = loop_group x3;;
+val g : simplicial_group =
+  Smgr (Smst ("GS3", <fun>, Loop [], <fun>), <fun>, <fun>)
+# let gx = group_simplicial_set g;;
+val gx : simplicial_set = Smst ("GS3", <fun>, Loop [], <fun>)
+# let w = Absm (Dgop [], Loop [(Absm (Dgop [], Cell "s3"), 1)]);;
+val w : abstract_simplex =
+  Absm (Dgop [], Loop [(Absm (Dgop [], Cell "s3"), 1)])
+# simplicial_product g 2 w w;;
+- : abstract_simplex =
+Absm (Dgop [], Loop [(Absm (Dgop [], Cell "s3"), 2)])
+# simplicial_product g 2 w (simplicial_inverse g 2 w);;
+- : abstract_simplex = Absm (Dgop [1; 0], Loop [])
+\end{lstlisting}
+\noindent
+The product of a word with its inverse is the unit, the degenerate
+base point $s_1 s_0$ of \texttt{Loop []}.  A non-degenerate 3-simplex
+of $GS^3$ and its faces:
+\begin{lstlisting}
+# let l =
+    Loop [(Absm (Dgop [1], Cell "s3"), 1); (Absm (Dgop [0], Cell "s3"), -1)];;
+val l : simplex =
+  Loop [(Absm (Dgop [1], Cell "s3"), 1); (Absm (Dgop [0], Cell "s3"), -1)]
+# simplicial_member gx 3 l;;
+- : bool = true
+# List.map (fun i -> face gx i 3 l) [0; 1; 2; 3];;
+- : abstract_simplex list =
+[Absm (Dgop [], Loop [(Absm (Dgop [], Cell "s3"), -1)]);
+ Absm (Dgop [1; 0], Loop []);
+ Absm (Dgop [], Loop [(Absm (Dgop [], Cell "s3"), 1)]);
+ Absm (Dgop [1; 0], Loop [])]
+\end{lstlisting}
+\noindent
+The functions \fn{reduce_word}, \fn{normalize_loop} (the abstract
+simplex of a word, with the common degeneracy extracted) and
+\fn{loop_word} handle words.  The canonical twisting operator
+$X \to GX$, which maps $x$ to the one-letter word $x$, is
+\fn{canonical_twisting}~\texttt{x g}.
+
+\section{Twisted products and fibrations}\label{sec:twisted}
+
+The twisted Cartesian product $B \times_\tau G$ of a twisting operator
+$\tau : B \to G$ is \fn{twisted_product}~\texttt{tau}: the simplices
+are those of $B \times G$, written \texttt{Crpr (b, g)} with the base
+first, and the faces are those of the product except
+$d_n (b, g) = (d_n b, \tau(b) \cdot d_n g)$.  It is the total space of
+a fibration with base $B$ and fibre $G$.  When $B$ and $G$ are spaces,
+\fn{fibration_total_space}~\texttt{tau sb sg} gives the total space
+with its effective homology: the twisted Eilenberg--Zilber
+theorem~\cite{brown,shih} gives a reduction of
+$C(B \times_\tau G)$ to a twisted tensor product
+$C(B) \otimes_t C(G)$, which the effective homologies of $B$ and $G$
+reduce further, by the perturbation lemma (Kenzo's
+\texttt{fibration-total}).
+
+\emph{Precondition:} $\tau$ must be trivial on 1-simplices, $\tau$ of
+an edge being the unit.  This holds when $G$ has one vertex, when $B$
+has no non-degenerate 1-simplices, and for all twisting operators that
+Terzo builds.  It is not checked.
+
+The canonical twisting $S^3 \to GS^3$ gives the path fibration
+$GS^3 \to PS^3 \to S^3$, whose total space is contractible:
+\begin{lstlisting}
+# let tau = canonical_twisting x3 g;;
+val tau : twisting_operator =
+  Twist (Smst ("S3", <fun>, Cell "*", <fun>),
+   Smgr (Smst ("GS3", <fun>, Loop [], <fun>), <fun>, <fun>), <fun>)
+# twist tau 3 (Absm (Dgop [], Cell "s3"));;
+- : abstract_simplex =
+Absm (Dgop [], Loop [(Absm (Dgop [], Cell "s3"), 1)])
+# let os3 = loop_space s3;;
+val os3 : space =
+  Space (Smst ("GS3", <fun>, Loop [], <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# let path = fibration_total_space tau s3 os3;;
+val path : space =
+  Space
+   (Smst ("(S3 x_tau GS3)", <fun>, Crpr (Absm (...), Absm (...)), <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# space_simplicial_set path;;
+- : simplicial_set =
+Smst ("(S3 x_tau GS3)", <fun>,
+ Crpr (Absm (Dgop [], Cell "*"), Absm (Dgop [], Loop [])), <fun>)
+# homology path 0 6;;
+- : string list = ["Z"; "0"; "0"; "0"; "0"; "0"; "0"]
+\end{lstlisting}
+\noindent
+A twisting operator that maps everything to the unit gives the product
+$S^2 \times GS^3 \simeq S^2 \times \Omega S^3$:
+\begin{lstlisting}
+# let trivial =
+    Twist (space_simplicial_set s2, g, fun n _ -> simplicial_unit g (n - 1));;
+val trivial : twisting_operator =
+  Twist (Smst ("S2", <fun>, Cell "*", <fun>),
+   Smgr (Smst ("GS3", <fun>, Loop [], <fun>), <fun>, <fun>), <fun>)
+# let total = fibration_total_space trivial s2 os3;;
+val total : space =
+  Space
+   (Smst ("(S2 x_tau GS3)", <fun>, Crpr (Absm (...), Absm (...)), <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# homology total 0 6;;
+- : string list = ["Z"; "0"; "Z + Z"; "0"; "Z + Z"; "0"; "Z + Z"]
+\end{lstlisting}
+\noindent
+The functions \fn{twisted_eilenberg_zilber}, \fn{twisting_perturbation}
+and the bounds \fn{base_dimension_bound} and \fn{left_degree_bound}
+are the steps of this construction.
+
+\section{Loop spaces}\label{sec:loopspaces}
+
+\fn{loop_space}~\texttt{sx} is the space $GX$, a simplicial model of
+the loop space $\Omega X$, with its effective homology, computed by the
+method of Kenzo through the cobar construction
+(Section~\ref{sec:cobar}): the effective complex is the cobar
+construction on the effective complex of $X$, with letters of degree
+at least 2.  For $\Omega S^3$ and $\Omega^2 S^3$:
+\begin{lstlisting}
+# homology os3 0 6;;
+- : string list = ["Z"; "0"; "Z"; "0"; "Z"; "0"; "Z"]
+# let o2s3 = loop_space os3;;
+val o2s3 : space =
+  Space (Smst ("GGS3", <fun>, Loop [], <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# time (fun () -> homology o2s3 0 6);;
+1.10 s
+- : string list = ["Z"; "Z"; "Z/2"; "Z/2"; "Z/6"; "Z/6"; "Z/2 + Z/2"]
+\end{lstlisting}
+\noindent
+\emph{Preconditions:} $X$ must be 1-reduced:
+\begin{itemize}
+\item $X$ has one vertex and no non-degenerate 1-simplices;
+\item the effective complex $E$ of $X$ has $E_1 = 0$;
+\item the differential of the top complex of the equivalence of $X$
+  vanishes in degree 1.
+\end{itemize}
+Only the second condition is checked, with the error
+\texttt{"effective\_vertical\_cobar: not simply connected"}.  The
+spaces of Chapter~\ref{ch:simplicial} with one vertex and no
+1-simplices ($S^n$ and $M(\Z/m, n)$ for $n \ge 2$, and tables of that
+kind) satisfy all three.  The loop space satisfies them again when $X$
+also has them in degree 2 (no non-degenerate 2-simplices, $E_2 = 0$, and
+the differential of the top vanishing in degree 2).  More generally,
+if $X$ has no non-degenerate simplices in the dimensions 1 to $m$ (and
+the same for $E$ and the top), then \texttt{loop\_space} can be applied
+$m$ times; so $\Omega^{n-1} S^n$ can be computed.  For $\Omega^3 S^4$:
+\begin{lstlisting}
+# let o3s4 = loop_space (loop_space (loop_space (sphere 4)));;
+val o3s4 : space =
+  Space (Smst ("GGGS4", <fun>, Loop [], <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# time (fun () -> homology o3s4 0 4);;
+0.10 s
+- : string list = ["Z"; "Z"; "Z/2"; "Z/2"; "Z + Z/6"]
+\end{lstlisting}
+\noindent
+$\Omega S^2$ has a 1-simplex, so $\Omega^2 S^2$ cannot be computed this
+way; nor can the loop space of a simplicial complex, which has more
+than one vertex:
+\begin{lstlisting}
+# loop_space (loop_space s2);;
+Exception:
+Invalid_argument "effective_vertical_cobar: not simply connected".
+# loop_space (complex_space [[0; 1; 2; 3]]);;
+Exception:
+Invalid_argument "effective_vertical_cobar: not simply connected".
+\end{lstlisting}
+\noindent
+For $\Omega S^2$ itself, $H_n(\Omega S^2) = \Z$ for all $n \ge 0$ is
+computed as usual.  The contraction of the path space and the twisting
+perturbation that the construction uses are
+\fn{twisted_product_contraction} and \fn{cobar_twisting_perturbation}.
+
+\section{Coalgebras and the cobar construction}\label{sec:cobar}
+
+A coalgebra is a value \con{Clgb}~\texttt{(c, delta)} of type
+\ty{coalgebra}: a chain complex with a coproduct, a chain map
+$C \to C \otimes C$ of degree 0.  The chains of a simplicial set are a
+coalgebra with the Alexander--Whitney coproduct, which maps an
+$n$-simplex $x$ to the sum over $p$ of its front $p$-face tensor its
+back $(n-p)$-face: \fn{simplicial_coalgebra}~\texttt{x c}, for the
+given chain complex \texttt{c} of \texttt{x}.
+\fn{coalgebra_complex} and \fn{coproduct} take it apart.
+
+The cobar construction of a coalgebra $C$ (Adams) has the generators
+\con{Allp}~\texttt{[Deg ($d_1$, $c_1$); \dots; Deg ($d_k$, $c_k$)]},
+the cobar words $[c_1 | \dots | c_k]$ with $c_i \in C_{d_i}$ and
+$d_i \ge 1$, of degree $\sum (d_i - 1)$; its differential is the sum of
+the vertical part, from the differential of $C$, and the horizontal
+part, from the reduced coproduct.  \fn{cobar}~\texttt{name clgb}
+builds it, \fn{vertical_cobar} gives the vertical part alone, and
+\fn{cobar_words} lists the words on a basis.  On $\Delta^2$:
+\begin{lstlisting}
+# let d2 = delta_set 2;;
+val d2 : simplicial_set = Smst ("Delta2", <fun>, Vertices [0], <fun>)
+# let c2 = chains d2;;
+val c2 : chain_complex = Chcm ("Delta2", <fun>, <fun>)
+# let clgb = simplicial_coalgebra d2 c2;;
+val clgb : coalgebra =
+  Clgb (Chcm ("Delta2", <fun>, <fun>),
+   Mrph (Chcm ("Delta2", <fun>, <fun>),
+    Chcm ("Delta2 (x) Delta2", <fun>, <fun>), 0, On_generators <fun>))
+# apply_map_generator (coproduct clgb) 2 (Gmsm (Vertices [0; 1; 2]));;
+- : combination =
+Cmbn (2,
+ [(1,
+   Tnpr (Deg (0, Gmsm (Vertices [0])), Deg (2, Gmsm (Vertices [0; 1; 2]))));
+  (1,
+   Tnpr (Deg (1, Gmsm (Vertices [0; 1])), Deg (1, Gmsm (Vertices [1; 2]))));
+  (1,
+   Tnpr (Deg (2, Gmsm (Vertices [0; 1; 2])), Deg (0, Gmsm (Vertices [2]))))])
+# let cob = cobar "Cobar C(Delta2)" clgb;;
+val cob : chain_complex = Chcm ("Cobar C(Delta2)", <fun>, <fun>)
+# differential cob 1 (Allp [Deg (2, Gmsm (Vertices [0; 1; 2]))]);;
+- : combination =
+Cmbn (0,
+ [(-1, Allp [Deg (1, Gmsm (Vertices [0; 1]))]);
+  (-1,
+   Allp [Deg (1, Gmsm (Vertices [0; 1])); Deg (1, Gmsm (Vertices [1; 2]))]);
+  (1, Allp [Deg (1, Gmsm (Vertices [0; 2]))]);
+  (-1, Allp [Deg (1, Gmsm (Vertices [1; 2]))])])
+\end{lstlisting}
+\noindent
+The terms of the differential with one letter come from the
+differential of $\Delta^2$, and the term with two letters from the
+coproduct.  The functions \fn{cobar_map}, \fn{cobar_homotopy},
+\fn{cobar_reduction} and \fn{cobar_equivalence} are the vertical cobar
+of maps, homotopies, reductions and equivalences;
+\fn{effective_vertical_cobar} is the vertical cobar of an effective
+complex with $E_1 = 0$, and \fn{cobar_efhm} the effective homology of
+a cobar construction, obtained by perturbing the vertical cobar of an
+equivalence with the bound \fn{cobar_bound} (the length of the
+words).

@@ -1,0 +1,100 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{underscore}
+\usepackage{makeidx}
+\usepackage[hidelinks]{hyperref}
+
+\lstdefinelanguage{ocamlplain}{
+  morekeywords={type,of,and,let,rec,in,match,with,fun,if,then,else,
+    open,when,val,exception},
+  sensitive=true,
+  morecomment=[s]{(*}{*)},
+  morestring=[b]"
+}
+\lstset{
+  language=ocamlplain,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!70},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=1em,
+  aboveskip=0.6\baselineskip,
+  belowskip=0.6\baselineskip
+}
+\lstnewenvironment{shell}{\lstset{language={},keywordstyle={}}}{}
+\lstnewenvironment{refcode}{\lstset{xleftmargin=0pt,aboveskip=0pt,
+  belowskip=0pt}}{}
+\newenvironment{refentry}{\par\addvspace{0.5\baselineskip}%
+  \noindent\begin{minipage}{\linewidth}}{\end{minipage}\par}
+\newcommand{\refdesc}[1]{\par\noindent\hspace*{2em}%
+  \parbox[t]{\dimexpr\linewidth-2em}{\raggedright #1}}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\lred}{\mathrel{\Lleftarrow}}
+\newcommand{\rred}{\mathrel{\Rrightarrow}}
+\newcommand{\Wbar}{\overline{W}}
+\newcommand{\fn}[1]{\texttt{#1}\index{#1@\texttt{#1}}}
+\newcommand{\ty}[1]{\texttt{#1}\index{#1@\texttt{#1} (type)}}
+\newcommand{\con}[1]{\texttt{#1}\index{#1@\texttt{#1} (constructor)}}
+\newcommand{\refindex}[2][]{\index{#2@\texttt{#2}#1|textbf}}
+\newcommand{\kenzo}[1]{\texttt{#1}\index{#1@\texttt{#1} (Kenzo)}}
+
+\makeatletter
+\g@addto@macro\theindex{\raggedright}
+\renewcommand*{\l@section}{\@dottedtocline{1}{1.5em}{2.8em}}
+\makeatother
+\makeindex
+
+\title{Terzo: User's Manual\\[0.5ex]
+  \large Effective homology in OCaml\\[0.3ex]
+  \large Version 1.0}
+\author{Freek Wiedijk}
+\date{December 2026}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\maketitle
+\hypersetup{pageanchor=true}
+
+\tableofcontents
+
+\input{manual-intro}
+\input{manual-install}
+\input{manual-data}
+\input{manual-complexes}
+\input{manual-efhm}
+\input{manual-simplicial}
+\input{manual-fibrations}
+\input{manual-classifying}
+\input{manual-homotopy}
+\input{manual-limits}
+\input{manual-reference}
+
+\appendix
+\input{manual-kenzo}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Bibliography}
+\input{manual-bibliography}
+
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{Index}
+\printindex
+
+\end{document}

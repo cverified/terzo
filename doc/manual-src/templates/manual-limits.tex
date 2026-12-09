@@ -1,0 +1,190 @@
+\chapter{Errors, limits and performance}\label{ch:limits}
+
+\section{Exceptions}\label{sec:errors}
+
+Terzo raises two kinds of exceptions, and no others on purpose:
+\begin{itemize}
+\item \texttt{Invalid\_argument} with a message, for a violated
+  precondition: a function applied outside its domain, such as the
+  differential of a tensor product applied to a generator that is not
+  a tensor, or a construction applied to a space that does not satisfy
+  its hypotheses.  The message names the function that found the
+  problem, which is often not the function that was called;
+\item \fn{Overflow}, for an integer overflow (Section~\ref{sec:overflow}).
+\end{itemize}
+Exceptions from the standard library (\texttt{Not\_found},
+\texttt{Failure}, \texttt{Invalid\_argument "List.init"}, \dots) and
+\texttt{Stack\_overflow} or \texttt{Out\_of\_memory} indicate an
+argument outside the domain that was not detected as such, or a
+computation beyond the limits of the machine.
+
+A map of the wrong degree is detected when it is applied: here a map
+declared of degree 1 that is really of degree 0:
+%SESSION er-degree
+
+\section{Integer overflow}\label{sec:overflow}
+
+Coefficients are native OCaml integers ($63$ bits on a 64-bit machine),
+not arbitrary-precision integers.  All arithmetic on coefficients is
+checked, and a result that does not fit raises the exception
+\texttt{Overflow} (printed \texttt{Integers.Overflow}), instead of
+wrapping around silently as OCaml's own arithmetic does:
+%SESSION er-overflow
+\noindent
+The checked operations are available to users: \fn{add_int},
+\fn{subtract_int}, \fn{multiply_int}, \fn{negate_int},
+\fn{quotient_int}, \fn{remainder_int} and others (Section~\ref{ref:integers}).
+An \texttt{Overflow} means that the computation failed, not that the
+result is wrong.  The Smith normal form keeps the entries small, and in
+the computations of this manual and of the tests no overflow occurs;
+the cohomology class of a free summand of $H_n$ is computed without
+reduction and can overflow on matrices with large entries where the
+homology itself does not.
+
+\section{What is not checked}\label{sec:unchecked}
+
+Most invariants of the structures are not checked, because checking
+them is expensive or impossible (a membership predicate can describe
+an infinite set).  Data that violate them give wrong results, or
+errors far from the cause.  The user is responsible for:
+\begin{itemize}
+\item $d \circ d = 0$ in chain complexes built with
+  \fn{chain_complex} or \fn{symbolic_complex}, and that the basis of an
+  effective complex lists exactly its generators;
+\item the identities of reductions and of perturbations, and the
+  bounds of perturbations (a bound that is too small is detected when
+  it matters; Section~\ref{sec:perturbation});
+\item the simplicial identities, and the consistency of the tables of
+  \fn{finite_simplicial_set} and \fn{finite_space};
+\item that a list of facets for \fn{complex_space} is valid
+  (\fn{valid_facets} checks it);
+\item the group axioms of simplicial groups, the twisting identities,
+  and the preconditions of \fn{fibration_total_space},
+  \fn{loop_space}, \fn{classifying_space} and \fn{homotopy_group}
+  stated in Chapters~\ref{ch:fibrations} to~\ref{ch:homotopy}.
+\end{itemize}
+A table that violates the simplicial identities is accepted, and gives
+a chain complex with $d \circ d \ne 0$ and a homology group of negative
+rank.  Here $d_0 d_1 t = v$ but $d_0 d_0 t = w$:
+%SESSION er-table
+\noindent
+A table in which a face refers to a simplex that is not in the table is
+accepted too, and the error appears only when the homology is
+computed, from the function that builds the matrices:
+%SESSION er-missing
+\noindent
+The test programs of \texttt{test} contain functions that check the
+identities on samples ($d \circ d = 0$ on a basis, the reduction
+identities, the simplicial identities); they are a good model for
+checking a structure of one's own, as in Section~\ref{sec:reductions}.
+
+\section{Memory and sharing}\label{sec:memory}
+
+The constructions of effective homology evaluate the same maps on the
+same generators many times, and Terzo caches results: every chain
+complex built with \fn{chain_complex} and every map built with
+\fn{map_on_generators} remembers the values it has computed, as long as
+the object exists.  The caches are invisible in the results, but they
+determine the running time, and the user must take two things into
+account.
+
+\paragraph{Build objects once.}  Results are cached in the objects, not
+globally.  Building the same space twice gives two objects with two
+caches, and the second does all the work again.  So build an object
+once, give it a name, and pass it around; in particular, do not call a
+construction inside a function that is called often.  The second
+computation of $H_6(\Omega^2 S^3)$ below takes no time, but building
+the space again costs the full time again:
+%SESSION er-sharing
+\noindent
+The same holds within constructions: a reduction or a space of one's
+own should use the very chain complex that the rest of the computation
+uses (the \texttt{\_with\_top} and \texttt{\_with\_left} variants of
+the perturbation lemmas exist for this), and a classifying space or a
+total space should be given the spaces that were built before.
+
+\paragraph{Free memory by building inside a function.}  The cached
+results take memory, which is freed only when the object is no longer
+reachable.  An object bound to a name in the toplevel stays reachable
+for the rest of the session.  To free the memory of a large
+computation, build the objects inside the function that does it, so
+that they become garbage when it returns; this is what
+\fn{homotopy_group} does with its tower.
+
+\section{Running times}\label{sec:timings}
+
+The following CPU times were measured on 2 December 2026 on a machine
+with 4 ARM cores and 8 GB of memory, for Terzo compiled to native code
+and for Kenzo under SBCL 2.5 compiled with \texttt{(safety 0)}: both
+the classic code of Kenzo 1.1.7 (package \texttt{cat-7}) and the
+current Kenzo 1.1.9 (package \texttt{cat-9}), which uses reductions
+by discrete vector fields for Eilenberg--Zilber and $K(\pi, n)$.  Each
+computation ran in a fresh process.
+
+\medskip
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Computation & Terzo & Kenzo 1.1.7 & Kenzo 1.1.9 \\
+\midrule
+$H_{0..6}(\Omega^2 S^3)$ & 0.16 s & 0.22 s & 0.13 s \\
+$H_{0..8}(\Omega^2 S^3)$ & 15.3 s & 66 s & 249 s \\
+$H_{0..9}(K(\Z/2, 3))$ & 0.16 s & 0.29 s & 0.013 s \\
+$H_{0..10}(K(\Z, 3))$ & 0.05 s & 0.07 s & 0.0013 s \\
+$\pi_5(S^3)$ & 0.01 s & 0.02 s & $>$ 50 min \\
+$\pi_6(S^3)$ & 0.56 s & 1.3 s & $>$ 50 min \\
+$\pi_6(S^2)$ & 2.2 s & 9.1 s & \\
+\bottomrule
+\end{tabular}
+\end{center}
+\medskip
+
+\noindent
+The results agree: for instance $H_8(\Omega^2 S^3) = \Z/2 \oplus
+\Z/30$, which Kenzo prints as \texttt{Z/6 + Z/5 + Z/2}.  Terzo is 1.4
+to 4 times faster than Kenzo 1.1.7, which uses the same formulas.
+Kenzo 1.1.9 is 10 to 40 times faster on $K(\pi, n)$, where it uses the
+discrete vector fields, and slower on the rest; on the Whitehead tower
+of $S^3$ it did not finish $H_5$ of the second stage within 50 minutes.
+The peak memory (resident set) on three of the computations, for Kenzo
+also without the 118 MB that SBCL with Kenzo loaded takes:
+
+\medskip
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Computation & Terzo & Kenzo 1.1.7 \\
+\midrule
+$\pi_6(S^3)$ & 33 MB & 258 MB (140 MB) \\
+$\pi_6(S^2)$ & 101 MB & 294 MB (176 MB) \\
+$H_{0..8}(\Omega^2 S^3)$ & 860 MB & 444 MB (326 MB) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\medskip
+
+\noindent
+The times in the transcripts of this manual are for the bytecode
+toplevel on the same machine, about ten times slower than native code.
+For timings of one's own, use the \texttt{bench} program
+(Section~\ref{sec:bench}) or a compiled program
+(Section~\ref{sec:program}).
+
+\section{Limits}\label{sec:limits}
+
+\begin{itemize}
+\item \emph{Time and memory.}  The effective complexes of iterated
+  constructions grow quickly with the degree: $H_8(\Omega^2 S^3)$
+  takes 15 seconds and 860 MB, and $\pi_7(S^3)$ more than 3 GB.  There
+  is no limit on the dimension (Kenzo's \texttt{+maximal-dimension+}
+  is 15), but in practice the degrees are bounded by time and memory.
+\item \emph{Coefficients.}  Homology is with integer coefficients
+  only.
+\item \emph{Fundamental group.}  Loop spaces need 1-reduced spaces,
+  and homotopy groups simply connected ones; spaces with a nontrivial
+  fundamental group are out of reach except for their homology.
+\item \emph{Constructions.}  The constructions are those of this
+  manual; Kenzo's suspensions, disk pasting, spectral sequences,
+  Postnikov towers and reductions by discrete vector fields are not
+  implemented.
+\end{itemize}

@@ -1,0 +1,217 @@
+\chapter{Classifying spaces and Eilenberg--MacLane spaces}
+\label{ch:classifying}
+
+This chapter describes the nerves of the cyclic groups, the classifying
+spaces $\Wbar G$ of simplicial groups with the bar construction, and
+the Eilenberg--MacLane spaces $K(\Z, n)$ and $K(\Z/m, n)$.  The
+transcripts use the functions \texttt{homology} and \texttt{time} of
+Chapter~\ref{ch:fibrations}.
+
+\section{Nerves of cyclic groups}\label{sec:nerves}
+
+The nerve of the cyclic group $\pi = \Z/m$, or $\pi = \Z$ for $m = 0$,
+is the simplicial set $K(\pi, 1)$ whose $n$-simplices are the lists
+$[a_1 | \dots | a_n]$ of elements of $\pi$ (bar notation), with
+\begin{gather*}
+  d_0 [a_1 | \dots | a_n] = [a_2 | \dots | a_n], \qquad
+  d_n [a_1 | \dots | a_n] = [a_1 | \dots | a_{n-1}], \\
+  d_i [a_1 | \dots | a_i | a_{i+1} | \dots | a_n]
+  = [a_1 | \dots | a_i + a_{i+1} | \dots | a_n] \quad (0 < i < n).
+\end{gather*}
+A simplex is degenerate when some $a_i$ is 0, so the non-degenerate
+ones are written \texttt{Nerve [$a_1$; \dots; $a_n$]} with all
+$a_i \neq 0$ (and $0 < a_i < m$ for $m > 0$).  The nerve is an abelian
+simplicial group under addition.  The modulus always comes first and
+is 0 for $\Z$:
+\begin{itemize}
+\item \fn{nerve_group}~\texttt{m} is $K(\pi, 1)$ as an abelian
+  simplicial group;
+\item \fn{nerve_space}~\texttt{m} is the pair of the group and the
+  space $K(\pi, 1)$.  For $m = 0$ the effective homology is the
+  reduction of $C K(\Z, 1)$ to the chains of the circle $S^1$
+  (\fn{circle_reduction}, Kenzo's \texttt{kz1-rdct}); for $m > 0$ the
+  space is effective, with $(m-1)^n$ simplices in dimension $n$;
+\item \fn{nerve_simplex} gives the abstract simplex of any list
+  (the zeros become degeneracies), and \fn{nerve_list} the list of an
+  abstract simplex; \fn{reduce_modulo} reduces an element modulo $m$.
+\end{itemize}
+\begin{lstlisting}
+# let (Sab kz1_group, kz1) = nerve_space 0;;
+val kz1_group : simplicial_group =
+  Smgr (Smst ("K(Z,1)", <fun>, Nerve [], <fun>), <fun>, <fun>)
+val kz1 : space =
+  Space (Smst ("K(Z,1)", <fun>, Nerve [], <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# let n1 = group_simplicial_set kz1_group;;
+val n1 : simplicial_set = Smst ("K(Z,1)", <fun>, Nerve [], <fun>)
+# List.map (fun i -> face n1 i 3 (Nerve [2; 3; -1])) [0; 1; 2; 3];;
+- : abstract_simplex list =
+[Absm (Dgop [], Nerve [3; -1]); Absm (Dgop [], Nerve [5; -1]);
+ Absm (Dgop [], Nerve [2; 2]); Absm (Dgop [], Nerve [2; 3])]
+# simplicial_product kz1_group 2 (Absm (Dgop [], Nerve [2; 3]))
+    (Absm (Dgop [], Nerve [-2; 1]));;
+- : abstract_simplex = Absm (Dgop [0], Nerve [4])
+# nerve_simplex [2; 0; 5];;
+- : abstract_simplex = Absm (Dgop [1], Nerve [2; 5])
+# homology kz1 0 3;;
+- : string list = ["Z"; "Z"; "0"; "0"]
+\end{lstlisting}
+\noindent
+For $m = 2$ the nerve is $K(\Z/2, 1) = \mathbb{R}P^\infty$, with one
+non-degenerate simplex in each dimension (Kenzo has a separate
+representation for it; in Terzo it is the same construction):
+\begin{lstlisting}
+# let (_, rp_infinity) = nerve_space 2;;
+val rp_infinity : space =
+  Space (Smst ("K(Z/2,1)", <fun>, Nerve [], <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# basis (efhm_effective (space_efhm rp_infinity)) 3;;
+- : generator list = [Gmsm (Nerve [1; 1; 1])]
+# homology rp_infinity 0 6;;
+- : string list = ["Z"; "Z/2"; "0"; "Z/2"; "0"; "Z/2"; "0"]
+\end{lstlisting}
+
+\section{Classifying spaces}\label{sec:classifying}
+
+The classifying space $\Wbar G$ of a reduced simplicial group $G$ (one
+vertex)~\cite{may} is \fn{classifying_simplicial_set}~\texttt{g}.  Its
+$n$-simplices are the lists $[g_{n-1}, \dots, g_0]$ with $g_i$ an
+abstract $i$-simplex of $G$, written
+\texttt{Gbar [$g_{n-1}$; \dots; $g_0$]} when non-degenerate;
+\fn{normalize_gbar} gives the abstract simplex of any list, and
+\fn{gbar_list} the list of an abstract simplex.  The base point is
+\texttt{Gbar []}.  For an abelian group $G$, $\Wbar G$ is an abelian
+simplicial group again: \fn{classifying_group}~\texttt{(Sab g)}.  The
+universal twisting operator $\Wbar G \to G$ (Kenzo's
+\texttt{smgr-fibration}) is \fn{universal_twisting}.
+
+\fn{classifying_space}~\texttt{g sg} is the space $\Wbar G$ with its
+effective homology, from the group $G$ and the space \texttt{sg} of
+the same simplicial set.  The effective homology goes through the bar
+construction of the algebra $C(G)$ (Section~\ref{sec:bar}), like that
+of loop spaces through the cobar construction.
+
+\emph{Preconditions:} $G$ is reduced, \texttt{sg} is a space whose
+simplicial set is that of $G$, and the differential of the top complex
+of the equivalence of \texttt{sg} vanishes in degree 1.  None of this
+is checked.  The nerves of \texttt{nerve\_space} satisfy the
+preconditions, and so does the result of \texttt{classifying\_space}
+when $G$ is abelian, so the construction can be iterated.  Also the
+loop group of $S^3$ with the space \texttt{loop\_space (sphere 3)} is
+a valid argument, and $\Wbar G S^3$ has the homology of $S^3$, as
+$\Wbar G X \simeq X$:
+\begin{lstlisting}
+# let x3 = space_simplicial_set (sphere 3);;
+val x3 : simplicial_set = Smst ("S3", <fun>, Cell "*", <fun>)
+# let w = classifying_space (loop_group x3) (loop_space (sphere 3));;
+val w : space =
+  Space (Smst ("WGS3", <fun>, Gbar [], <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# homology w 0 5;;
+- : string list = ["Z"; "0"; "0"; "Z"; "0"; "0"]
+\end{lstlisting}
+\noindent
+In this example the group \texttt{loop\_group x3} and the space
+\texttt{loop\_space (sphere 3)} are built separately, which is
+allowed because the two simplicial sets are equal: they have the same
+simplices and the same faces.  Terzo has no function that gives a
+group together with its space, except for the nerves and the
+Eilenberg--MacLane spaces below.
+
+\section{The bar construction}\label{sec:bar}
+
+An algebra is a value \con{Algb}~\texttt{(a, mu)} of type
+\ty{algebra}: a chain complex with a product, a chain map
+$A \otimes A \to A$ of degree 0.  The chains of a simplicial group are
+an algebra with the product given by the shuffle map followed by the
+group law: \fn{simplicial_group_algebra}~\texttt{g c}, for the given
+chain complex \texttt{c} of the group.  \fn{algebra_complex} and
+\fn{algebra_product} take it apart.
+
+The bar construction of an algebra $A$ has the generators
+\con{Abar}~\texttt{[Deg ($d_1$, $a_1$); \dots; Deg ($d_k$, $a_k$)]},
+the bar words $[a_1 | \dots | a_k]$ with $a_i \in A_{d_i}$ and
+$d_i \ge 1$, of degree $\sum (d_i + 1)$; the differential is the sum of
+a vertical part, from the differential of $A$, and a horizontal part,
+from the product.  \fn{bar}~\texttt{name algb} builds it.  The other
+functions are those of the cobar construction with \texttt{bar} for
+\texttt{cobar}: \fn{vertical_bar}, \fn{bar_words}, \fn{bar_map},
+\fn{bar_homotopy}, \fn{bar_reduction}, \fn{bar_equivalence},
+\fn{effective_vertical_bar}, \fn{bar_bound} and \fn{bar_efhm}.  The
+construction of \texttt{classifying\_space} also uses
+\fn{universal_contraction} and \fn{bar_twisting_perturbation}.
+
+\section{Eilenberg--MacLane spaces}\label{sec:kpin}
+
+The Eilenberg--MacLane space $K(\pi, n)$, with $\pi_n = \pi$ and all
+other homotopy groups zero, is $\Wbar^{n-1}$ of the nerve
+$K(\pi, 1)$:
+\begin{itemize}
+\item \fn{eilenberg_maclane_space}~\texttt{m n} is the space
+  $K(\Z/m, n)$, or $K(\Z, n)$ for $m = 0$, for $n \ge 1$ (Kenzo's
+  \texttt{k-z} and \texttt{k-z2});
+\item \fn{eilenberg_maclane_group_space}~\texttt{m n} is the same with
+  its abelian simplicial group;
+\item \fn{eilenberg_maclane_tower}~\texttt{m n} gives the groups and
+  the spaces $K(\pi, 1), \dots, K(\pi, n)$, as a list of pairs.
+\end{itemize}
+The spaces are named after the construction: $K(\Z, 2)$ is
+\texttt{"WK(Z,1)"}, that is, $\Wbar K(\Z, 1)$.  The homology of
+$K(\Z, 2) = \mathbb{C}P^\infty$, of $K(\Z/2, 2)$ and of $K(\Z, 3)$:
+\begin{lstlisting}
+# let kz2 = eilenberg_maclane_space 0 2;;
+val kz2 : space =
+  Space (Smst ("WK(Z,1)", <fun>, Gbar [], <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# let kz2_2 = eilenberg_maclane_space 2 2;;
+val kz2_2 : space =
+  Space (Smst ("WK(Z/2,1)", <fun>, Gbar [], <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# let kz3 = eilenberg_maclane_space 0 3;;
+val kz3 : space =
+  Space (Smst ("WWK(Z,1)", <fun>, Gbar [], <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# homology kz2 0 8;;
+- : string list = ["Z"; "0"; "Z"; "0"; "Z"; "0"; "Z"; "0"; "Z"]
+# homology kz2_2 0 8;;
+- : string list =
+["Z"; "0"; "Z/2"; "0"; "Z/4"; "Z/2"; "Z/2"; "Z/2"; "Z/2 + Z/8"]
+# time (fun () -> homology kz3 0 10);;
+0.38 s
+- : string list =
+["Z"; "0"; "0"; "Z"; "0"; "Z/2"; "0"; "Z/3"; "Z/2"; "Z/2"; "Z/3"]
+\end{lstlisting}
+\noindent
+These agree with Kenzo and with the computations of Cartan and Serre.
+A simplex of $K(\Z, 2)$ is a list of simplices of the nerve, and its
+faces follow the formulas of $\Wbar$:
+\begin{lstlisting}
+# let (Sab kz2_group, _) = eilenberg_maclane_group_space 0 2;;
+val kz2_group : simplicial_group =
+  Smgr (Smst ("WK(Z,1)", <fun>, Gbar [], <fun>), <fun>, <fun>)
+# let x =
+    Gbar [Absm (Dgop [], Nerve [1; 2]); Absm (Dgop [], Nerve [3]);
+          Absm (Dgop [], Nerve [])];;
+val x : simplex =
+  Gbar
+   [Absm (Dgop [], Nerve [1; 2]); Absm (Dgop [], Nerve [3]);
+    Absm (Dgop [], Nerve [])]
+# simplicial_member (group_simplicial_set kz2_group) 3 x;;
+- : bool = true
+# face (group_simplicial_set kz2_group) 1 3 x;;
+- : abstract_simplex =
+Absm (Dgop [], Gbar [Absm (Dgop [], Nerve [3]); Absm (Dgop [], Nerve [])])
+\end{lstlisting}
+\noindent
+The names of a tower:
+\begin{lstlisting}
+# List.map (fun (_, s) -> simplicial_set_name (space_simplicial_set s))
+    (eilenberg_maclane_tower 2 4);;
+- : string list = ["K(Z/2,1)"; "WK(Z/2,1)"; "WWK(Z/2,1)"; "WWWK(Z/2,1)"]
+\end{lstlisting}
+\noindent
+Any modulus $m \ge 2$ can be used, not only 2; the number of
+simplices of the nerve, $(m-1)^n$ in dimension $n$, grows quickly
+with $m$, and so does the time.  The modulus $m = 1$ gives the trivial
+group.  A negative modulus is not rejected: the space is built, and
+computing its homology raises \texttt{Invalid\_argument "List.init"}.

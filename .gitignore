@@ -12,3 +12,5 @@ _dist/
 *.idx
 *.ilg
 *.ind
+doc/manual-src/cache/
+__pycache__/

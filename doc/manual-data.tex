@@ -1,0 +1,265 @@
+\chapter{The data}\label{ch:data}
+
+Everything Terzo computes with is a value of a few OCaml variant types:
+degeneracy operators, simplices, generators of chain complexes,
+combinations and abelian groups.  There is one type for each kind of
+mathematical object, and its constructors say which construction a
+value comes from.  The values print readably in the toplevel, and can
+be written in the same notation.  The constructors have the four-letter
+names of Kenzo where Kenzo has a name for the kind of object.
+
+\section{Degeneracy operators and simplices}\label{sec:simplices}
+
+A simplicial set has, in each dimension $n$, a set of $n$-simplices
+with face operators $d_0, \dots, d_n$ and degeneracy operators
+$s_0, \dots, s_n$.  Every simplex is uniquely a degeneracy of a
+non-degenerate simplex, and Terzo represents it so.
+
+\paragraph{Degeneracy operators.}  A value
+\con{Dgop}~\texttt{[$i_1$; \dots; $i_k$]} of type \ty{degeneracy},
+with $i_1 > \dots > i_k \ge 0$, is the operator
+$s_{i_1} s_{i_2} \cdots s_{i_k}$; \texttt{Dgop []} is the identity.
+Every composite of degeneracy operators has exactly one such normal
+form, which \fn{compose_degeneracies} computes: $s_1 s_1 = s_2 s_1$.
+
+\paragraph{Simplices.}  A value of type \ty{simplex} is a
+\emph{non-degenerate} simplex, and a value
+\con{Absm}~\texttt{(d, x)} of type \ty{abstract_simplex} is the
+degeneracy \texttt{d} applied to the non-degenerate simplex
+\texttt{x}: any simplex.  An abstract simplex
+\texttt{Absm (d, x)} has the dimension of \texttt{x} plus the length
+of \texttt{d}.
+\begin{lstlisting}
+# Absm (Dgop [3; 1], Cell "s3");;
+- : abstract_simplex = Absm (Dgop [3; 1], Cell "s3")
+# compose_degeneracies (Dgop [1]) (Dgop [1]);;
+- : degeneracy = Dgop [2; 1]
+# degenerate (Dgop [0]) (Absm (Dgop [3; 1], Cell "s3"));;
+- : abstract_simplex = Absm (Dgop [4; 2; 0], Cell "s3")
+\end{lstlisting}
+The constructors of \texttt{simplex} are the kinds of non-degenerate
+simplices of the simplicial sets of Terzo; in dimension $n$:
+
+\medskip
+\noindent
+\begin{tabular}{@{}>{\ttfamily}l p{0.66\linewidth}@{}}
+\toprule
+\normalfont Constructor & Meaning \\
+\midrule
+Cell name & a named simplex of a finite simplicial set given by a
+  table: \texttt{Cell "*"} and \texttt{Cell "s3"} in $S^3$ \\
+Vertices [$v_0$; \dots; $v_n$] & a simplex of $\Delta^k$ or of a
+  simplicial complex, $0 \le v_0 < \dots < v_n$ \\
+Nerve [$a_1$; \dots; $a_n$] & the simplex $[a_1 | \dots | a_n]$ of the
+  nerve of $\Z$ or $\Z/m$, all $a_i \ne 0$ ($0 < a_i < m$ for
+  $\Z/m$) \\
+Crpr (a, b) & a simplex of a Cartesian or twisted product; \texttt{a}
+  and \texttt{b} are abstract $n$-simplices of the factors (base
+  first) whose degeneracies have no index in common \\
+Loop [($x_1$, $e_1$); \dots] & the reduced word
+  $x_1^{e_1} \cdots x_k^{e_k}$ of Kan's loop group $GX$: the letters
+  are abstract $(n+1)$-simplices of $X$ \\
+Gbar [$g_{n-1}$; \dots; $g_0$] & a simplex of the classifying space
+  $\Wbar G$: $g_i$ is an abstract $i$-simplex of $G$ \\
+\bottomrule
+\end{tabular}
+\medskip
+
+\noindent
+The simplicial set of a simplex is not part of the value: the faces of
+\texttt{Cell "s3"} are those of the simplicial set in which it is
+used.  Faces are computed by the simplicial set, with the dimension
+given explicitly (Section~\ref{sec:smst}).  The base point of $S^3$
+is \texttt{Cell "*"}, and every face of the 3-simplex is the
+degenerate base point $s_1 s_0 {*}$; the face $d_3$ of $s_3 x$ is $x$,
+and $d_1 s_3 x = s_2 d_1 x$:
+\begin{lstlisting}
+# let x = space_simplicial_set s3;;
+val x : simplicial_set = Smst ("S3", <fun>, Cell "*", <fun>)
+# face x 0 3 (Cell "s3");;
+- : abstract_simplex = Absm (Dgop [1; 0], Cell "*")
+# abstract_face x 3 4 (Absm (Dgop [3], Cell "s3"));;
+- : abstract_simplex = Absm (Dgop [], Cell "s3")
+# abstract_face x 1 4 (Absm (Dgop [3], Cell "s3"));;
+- : abstract_simplex = Absm (Dgop [2; 1; 0], Cell "*")
+\end{lstlisting}
+\noindent
+The simplex of a product is built with \fn{product_simplex}, which
+extracts the common degeneracy: here
+$(s_2 s_0 x, s_2 s_1 y) = s_2 (s_0 x, s_1 y)$.
+\begin{lstlisting}
+# product_simplex (Absm (Dgop [2; 0], Cell "s2"))
+    (Absm (Dgop [2; 1], Cell "s2"));;
+- : abstract_simplex =
+Absm (Dgop [2],
+ Crpr (Absm (Dgop [0], Cell "s2"), Absm (Dgop [1], Cell "s2")))
+\end{lstlisting}
+
+\section{Generators}\label{sec:generators}
+
+A value of type \ty{generator} is a generator of a chain complex, and
+a value \con{Deg}~\texttt{(d, g)} of type \ty{graded_generator} is
+the generator \texttt{g} of degree \texttt{d} of its own complex.  In
+degree $n$:
+
+\medskip
+\noindent
+\begin{tabular}{@{}>{\ttfamily}l p{0.6\linewidth}@{}}
+\toprule
+\normalfont Constructor & Meaning \\
+\midrule
+Symbol name & a generator of a chain complex given directly, by tables
+  or functions \\
+Gmsm x & the non-degenerate $n$-simplex \texttt{x} as a generator of
+  the normalized chain complex of its simplicial set \\
+Tnpr (Deg (p, a), Deg (q, b)) & the tensor $a \otimes b$ of
+  $a \in C_p$ and $b \in D_q$, $p + q = n$ \\
+Con0 b, Con1 a & in the cone $B_n \oplus A_{n-1}$ of
+  $\phi : A \to B$: $b \in B_n$, $a \in A_{n-1}$ \\
+Bcnb b, Bcnc c, Bcnd d & in the bicone $B_n \oplus C_{n+1} \oplus D_n$
+  of two reductions $B \rred C$ and $D \rred C$ \\
+Abar [Deg ($d_1$, $a_1$); \dots] & the bar word
+  $[a_1 | \dots | a_k]$, $a_i \in A_{d_i}$, $d_i \ge 1$,
+  $n = \sum (d_i + 1)$ \\
+Allp [Deg ($d_1$, $c_1$); \dots] & the cobar word
+  $[c_1 | \dots | c_k]$, $c_i \in C_{d_i}$, $d_i \ge 1$,
+  $n = \sum (d_i - 1)$ \\
+\bottomrule
+\end{tabular}
+\medskip
+
+\noindent
+Simplices and generators are different types: \texttt{Gmsm} is the
+passage from a simplicial set to its chain complex.  The differential
+of the 3-simplex of $S^3$ is zero, since all its faces are degenerate,
+and a tensor of two simplices is written as follows:
+\begin{lstlisting}
+# differential (space_chains s3) 3 (Gmsm (Cell "s3"));;
+- : combination = Cmbn (2, [])
+# Tnpr (Deg (2, Gmsm (Cell "s2")), Deg (3, Gmsm (Cell "s3")));;
+- : generator = Tnpr (Deg (2, Gmsm (Cell "s2")), Deg (3, Gmsm (Cell "s3")))
+\end{lstlisting}
+\noindent
+In \texttt{Abar} and \texttt{Allp} the degree stored with a letter is
+its degree in its own complex, not the shifted degree $d_i + 1$ or
+$d_i - 1$ that Kenzo stores.  The effective complex of $\Omega S^3$
+has one generator in degree 4, the cobar word $[s_3 | s_3]$ of two
+letters of degree 3:
+\begin{lstlisting}
+# basis (efhm_effective (space_efhm (loop_space s3))) 4;;
+- : generator list =
+[Allp [Deg (3, Gmsm (Cell "s3")); Deg (3, Gmsm (Cell "s3"))]]
+\end{lstlisting}
+
+\section{Combinations}\label{sec:combinations-data}
+
+A value \con{Cmbn}~\texttt{(n, terms)} of type \ty{combination} is an
+element of $C_n$, the free abelian group on the generators of
+degree~$n$: the terms are pairs (coefficient, generator), sorted by the
+canonical order of the generators (Section~\ref{sec:order}), without
+repeated generators and with nonzero coefficients.  The function
+\fn{combination_of_terms} builds a combination from terms in any
+order; the operations of Section~\ref{sec:combinations} keep the
+invariant.  A combination written directly with \texttt{Cmbn} must
+already satisfy it.
+\begin{lstlisting}
+# combination_of_terms 2
+    [(1, Symbol "b"); (2, Symbol "a"); (-1, Symbol "b"); (3, Symbol "c")];;
+- : combination = Cmbn (2, [(2, Symbol "a"); (3, Symbol "c")])
+\end{lstlisting}
+
+\section{Abelian groups}\label{sec:groups-data}
+
+Homology groups and homotopy groups are values \con{Ab}~\texttt{(r,
+[$t_1$; \dots; $t_k$])} of type \ty{abelian_group}, the group
+$\Z^r \oplus \Z/t_1 \oplus \dots \oplus \Z/t_k$ with
+$1 < t_1 \mid t_2 \mid \dots \mid t_k$ (the invariant factors).  So
+$\Z/2 \oplus \Z/3$ is \texttt{Ab (0, [6])}.  The function
+\fn{abelian_group_string} writes a group in the usual notation.
+\begin{lstlisting}
+# space_homology (loop_space (loop_space s3)) 6;;
+- : abelian_group = Ab (0, [2; 2])
+# abelian_group_string (Ab (1, [2; 12]));;
+- : string = "Z + Z/2 + Z/12"
+\end{lstlisting}
+
+\section{Structures}\label{sec:structures}
+
+Chain complexes, maps, reductions, simplicial sets, spaces and so on
+are values of types with one constructor, whose arguments are data and
+functions.  They print with \texttt{<fun>} for the functions and with
+the name of the object first, where there is one:
+
+\medskip
+\noindent
+\begin{tabular}{@{}>{\ttfamily}l l l@{}}
+\toprule
+\normalfont Type & \normalfont Constructor & Section \\
+\midrule
+chain_complex & \texttt{Chcm (name, member, d)} &
+  \ref{sec:complexes} \\
+effective_chain_complex & \texttt{Eff (c, basis)} &
+  \ref{sec:effective} \\
+linear_map & \texttt{Mrph (source, target, k, action)} &
+  \ref{sec:maps} \\
+perturbation & \texttt{Pert (delta, bound)} & \ref{sec:perturbation} \\
+reduction & \texttt{Rdct (top, bottom, f, g, h)} &
+  \ref{sec:reductions} \\
+equivalence & \texttt{Hmeq (left, right)} & \ref{sec:equivalences} \\
+effective_homology & \texttt{Efhm (e, b)} & \ref{sec:equivalences} \\
+simplicial_set & \texttt{Smst (name, member, base, face)} &
+  \ref{sec:smst} \\
+simplicial_map & \texttt{Smmr (source, target, f)} &
+  \ref{sec:simplicial-maps} \\
+space & \texttt{Space (x, efhm)} & \ref{sec:spaces} \\
+simplicial_group & \texttt{Smgr (x, product, inverse)} &
+  \ref{sec:groups} \\
+abelian_simplicial_group & \texttt{Sab g} & \ref{sec:groups} \\
+twisting_operator & \texttt{Twist (base, group, tau)} &
+  \ref{sec:twisted} \\
+coalgebra & \texttt{Clgb (c, coproduct)} & \ref{sec:cobar} \\
+algebra & \texttt{Algb (a, product)} & \ref{sec:classifying} \\
+cochain & \texttt{Coch (c, n, v)} & \ref{sec:cohomology} \\
+matrix & \texttt{Mtrx (columns, rows)} & \ref{sec:homology} \\
+\bottomrule
+\end{tabular}
+\medskip
+
+\noindent
+The components of a structure are taken by functions
+(\fn{reduction_f}, \fn{space_efhm}, \dots) or by pattern matching:
+\texttt{let (Rdct (c, d, f, g, h)) = r in \dots}.  Build structures
+with the functions provided (\fn{chain_complex}, \fn{map_on_generators},
+\fn{simplicial_set}, \dots) rather than with the constructors, since
+these functions arrange that results are cached
+(Section~\ref{sec:memory}); the exceptions are the constructors that
+only bundle other structures, such as \texttt{Pert}, \texttt{Twist} and
+\texttt{Smmr}.
+
+\section{The canonical order}\label{sec:order}
+
+Each type of data has one total order, defined by structural
+recursion: constructors in the order of the type definition, then the
+arguments from left to right, with integers by value, strings as by
+\texttt{String.compare}, and lists lexicographically with a proper
+prefix first.  The functions \fn{compare_generator},
+\fn{compare_simplex}, \fn{compare_degeneracy}, \dots{} implement
+it, and \fn{equal_generator}, \fn{equal_simplex}, \dots{} test
+equality.  The terms of a combination are sorted by it, and the basis
+of an effective complex is sorted by it.  So \texttt{Symbol} comes
+before \texttt{Gmsm}, a \texttt{Con0} term before a \texttt{Con1} term,
+and \texttt{Dgop [3]} before \texttt{Dgop [3; 1]}:
+\begin{lstlisting}
+# compare_generator (Symbol "z") (Gmsm (Cell "a"));;
+- : int = -1
+# compare_degeneracy (Dgop [3]) (Dgop [3; 1]);;
+- : int = -1
+# combination_of_terms 0 [(1, Con1 (Symbol "a")); (1, Con0 (Symbol "b"))];;
+- : combination =
+Cmbn (0, [(1, Con0 (Symbol "b")); (1, Con1 (Symbol "a"))])
+\end{lstlisting}
+This order is not Kenzo's (Kenzo has a comparison function for each
+chain complex), so the terms of a combination are listed in another
+order than in Kenzo, and combinations of the two systems should be
+compared as sets of terms.  On degeneracy operators the order is the
+numeric order of Kenzo's bit masks.

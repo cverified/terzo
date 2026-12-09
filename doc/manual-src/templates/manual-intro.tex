@@ -1,0 +1,164 @@
+\chapter{Introduction}\label{ch:intro}
+
+\section{What Terzo computes}
+
+Terzo is an OCaml library for computing homology groups and homotopy
+groups of spaces given by simplicial sets, including simplicial sets
+with infinitely many simplices in each dimension.  It computes
+\begin{itemize}
+\item the homology of chain complexes given by tables or by functions,
+  and of finite simplicial sets: spheres, Moore spaces, standard
+  simplices, simplicial complexes given by their facets, and simplicial
+  sets given by a table of their simplices and faces;
+\item the homology of Cartesian products, of total spaces of
+  fibrations, of loop spaces $\Omega X$ and iterated loop spaces
+  $\Omega^n X$, of classifying spaces, and of the Eilenberg--MacLane
+  spaces $K(\Z, n)$ and $K(\Z/m, n)$;
+\item the homotopy groups $\pi_n(X)$ of simply connected spaces, by
+  the Whitehead tower.
+\end{itemize}
+All of this is done with the method of \emph{effective homology} of
+Sergeraert and Rubio, which Section~\ref{sec:nutshell} summarizes.
+Terzo is a reimplementation in OCaml of the basic functionality of
+Kenzo~\cite{kenzo}, the Common Lisp program of Sergeraert and his
+collaborators that is built on this method.  The name is Italian for
+``third'': after EAT and Kenzo, it is the third system of the family.
+
+A first example, in the OCaml toplevel (Chapter~\ref{ch:install} says
+how to start it): the 3-sphere, the homology of its loop space in
+degrees 0 to 4, and its homotopy group $\pi_4(S^3) = \Z/2$.
+%SESSION intro
+The groups are printed as values \texttt{Ab (r, torsion)}:
+\texttt{Ab (1, [])} is $\Z$, \texttt{Ab (0, [])} is $0$ and
+\texttt{Ab (0, [2])} is $\Z/2$ (Section~\ref{sec:groups-data}).  The
+value of \texttt{s3} is a \emph{space}: the simplicial set $S^3$ with
+the effective homology of its chain complex.  The value of
+\texttt{loop\_space s3} is again a space, whose simplicial set, Kan's
+loop group $GS^3$, has infinitely many simplices in every positive
+dimension.
+
+\section{Effective homology in a nutshell}\label{sec:nutshell}
+
+This section gives as much of the theory as a user needs.  The
+standard references are Sergeraert~\cite{sergeraert-computability},
+Rubio and Sergeraert~\cite{rubio-sergeraert,rubio-sergeraert-notes},
+and the Kenzo handbook~\cite{kenzo}; for simplicial sets see
+May~\cite{may}.
+
+\paragraph{Chain complexes.}  All chain complexes are free
+$\Z$-modules $C_n$ with a differential $d : C_n \to C_{n-1}$,
+$d \circ d = 0$.  A chain complex is \emph{locally effective} if its
+generators can be represented, compared and given their differential,
+but the set of generators of $C_n$ may be infinite, or too large to be
+listed.  The normalized chain complex of the loop group $GS^3$ is
+locally effective: its generators in degree $n$ are the infinitely many
+reduced words of $(n+1)$-simplices of $S^3$.  A chain complex is
+\emph{effective} if, moreover, every $C_n$ has a finite basis that can
+be listed.  The homology of an effective complex is computed by
+diagonalizing the matrices of its differentials (the Smith normal
+form).
+
+\paragraph{Reductions.}  A \emph{reduction} $C \rred D$ consists of
+chain maps $f : C \to D$ and $g : D \to C$ and a homotopy
+$h : C_n \to C_{n+1}$ with
+\[
+  f g = 1, \quad d h + h d = 1 - g f, \quad f h = 0, \quad h g = 0,
+  \quad h h = 0.
+\]
+Then $C$ is the direct sum of $g(D)$ and an acyclic complex, and
+$H_*(C) \cong H_*(D)$.  Usually $C$ is big (locally effective) and
+$D$ is small.
+
+\paragraph{Equivalences and effective homology.}  An
+\emph{equivalence} $C \lred D \rred E$ is a pair of reductions with
+the same top $D$; then $H_*(C) \cong H_*(D) \cong H_*(E)$.  An
+\emph{effective homology} of a chain complex $C$ is an equivalence
+$C \lred D \rred E$ with $E$ effective.  The homology of $C$ is then
+computed as that of $E$.  An object with effective homology is a
+locally effective complex together with such an equivalence; the
+equivalence also maps cycles and cocycles back and forth, which the
+Whitehead tower needs.
+
+\paragraph{The perturbation lemmas.}  The main tool to build new
+effective homologies from old ones is the \emph{basic perturbation
+lemma}.  Let $(f, g, h) : C \rred D$ be a reduction and $\delta$ a
+\emph{perturbation} of the differential of $C$: a map of degree $-1$
+with $(d + \delta)^2 = 0$.  If $h \delta$ is locally nilpotent, that
+is, for every generator $x$ some power $(h \delta)^k x$ is zero, then
+with $\sigma = \sum_{i \ge 0} (-1)^i (h \delta)^i$ there is a reduction
+$(C, d + \delta) \rred (D, d + \delta')$ with
+\[
+  \delta' = f \delta \sigma g, \quad f' = f (1 - \delta \sigma h),
+  \quad g' = \sigma g, \quad h' = \sigma h.
+\]
+The \emph{easy perturbation lemma} transfers a perturbation $\delta$
+of $D$ to the perturbation $g \delta f$ of $C$, with the same $f$,
+$g$, $h$.  Twisted products, loop spaces and classifying spaces are
+obtained from simpler complexes (tensor products, products) by
+perturbing the differential, and the perturbation lemmas carry their
+effective homology along.  In Terzo a perturbation comes with a
+\emph{bound} on the number of nonzero terms of the series
+(Section~\ref{sec:perturbation}).
+
+\paragraph{Constructions.}  The theorems of algebraic topology become
+programs: if $X$ has effective homology, then so do $\Omega X$ (when
+$X$ is 1-reduced), $\Wbar G$, $X \times Y$, and the total space of a
+fibration.  In Terzo the type \ty{space} holds a simplicial set
+together with an effective homology of its chain complex, and the
+constructions take and return values of type \texttt{space}.
+
+\section{Relation to Kenzo}\label{sec:kenzo-relation}
+
+Terzo follows the classic code of Kenzo (version 1.1.7): the same
+constructions with the same formulas, the same signs, and the
+four-letter names of Kenzo for the constructors of its data
+(\texttt{Absm}, \texttt{Crpr}, \texttt{Tnpr}, \texttt{Allp}, \dots).
+Its results agree with those of Kenzo, which served as the test oracle
+for everything not in the literature, and on most computations it is
+faster than Kenzo 1.1.7 (Section~\ref{sec:timings}).  The main
+differences for a Kenzo user:
+\begin{itemize}
+\item the data are values of a few OCaml variant types, which print
+  readably; there are no comparison functions attached to complexes,
+  but one canonical order for each type;
+\item objects are not unique and not registered globally: building an
+  object twice gives two objects, each with its own cache, and there
+  is no \texttt{cat-init};
+\item the effective homology is not a slot that is filled on demand,
+  but part of a \texttt{space}; a construction returns the space with
+  its effective homology;
+\item a perturbation carries a bound, so the series of the
+  perturbation lemma is not summed ``until zero'';
+\item the Whitehead tower goes through any cyclic group, not only
+  $\Z$ and $\Z/2$, and the cohomology classes are computed exactly.
+\end{itemize}
+Appendix~\ref{app:kenzo} has a table of Kenzo's functions with their
+counterparts in Terzo, and the details of the differences.
+
+Terzo implements only the basic functionality of Kenzo.  It has no
+reductions by discrete vector fields (Kenzo~1.1.9), no suspensions, no
+disk pasting, no spectral sequences, no Postnikov towers, and no
+homology with other coefficients than $\Z$.
+
+\section{About this manual}
+
+Chapter~\ref{ch:install} tells how to build Terzo and run it.
+Chapters~\ref{ch:data} to~\ref{ch:homotopy} describe the data and the
+constructions, from chain complexes to homotopy groups.
+Chapter~\ref{ch:limits} is about errors, limits and running times,
+and Chapter~\ref{ch:reference} lists the functions with their types.
+Appendix~\ref{app:kenzo} is for Kenzo users.
+
+The examples are transcripts of sessions in the OCaml toplevel under
+OCaml 4.14.0, started in the directory \texttt{terzo-ocaml} by the
+command \texttt{ocaml -short-paths -init top.ml}, with the right margin of the
+printer set to 76 columns (so that the lines fit on the page; your
+terminal may break lines elsewhere).  A line starting with
+\texttt{\#} is input; the rest is the output of the toplevel, copied
+unchanged.  Within a chapter the examples form one session, so a name
+defined in one example may be used in the next.  The long values that
+the toplevel prints for structures are shown as they print with
+\texttt{\#print\_depth 3} (Section~\ref{sec:toplevel}).  The CPU times
+in the transcripts were measured on the machine described in
+Section~\ref{sec:timings}, in the toplevel, which runs bytecode and is
+about ten times slower than native code.

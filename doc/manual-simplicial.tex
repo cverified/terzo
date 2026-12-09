@@ -1,0 +1,428 @@
+\chapter{Simplicial sets and spaces}\label{ch:simplicial}
+
+\section{Simplicial sets}\label{sec:smst}
+
+A simplicial set is a value \con{Smst}~\texttt{(name, member, base,
+face)} of type \ty{simplicial_set}, built with
+\fn{simplicial_set}~\texttt{name member base face}:
+\begin{itemize}
+\item \texttt{member n x} says whether \texttt{x} is a non-degenerate
+  $n$-simplex;
+\item \texttt{base} is the base point, a non-degenerate 0-simplex;
+\item \texttt{face i n x} is the face $d_i x$, $0 \le i \le n$, of a
+  non-degenerate $n$-simplex \texttt{x}, as an abstract
+  $(n-1)$-simplex.
+\end{itemize}
+Only the faces of non-degenerate simplices are given: the degeneracies
+are kept symbolically in abstract simplices, and the faces of a
+degenerate simplex follow from the simplicial identities.  The
+function \fn{abstract_face}~\texttt{x i n a} computes $d_i$ of any
+abstract $n$-simplex \texttt{a}, \fn{abstract_member} tests whether an
+abstract simplex belongs to the simplicial set, and
+\fn{degenerate_once}~\texttt{i a} and \fn{degenerate}~\texttt{d a}
+apply degeneracy operators.  The faces must satisfy the simplicial
+identities $d_i d_j = d_{j-1} d_i$ for $i < j$, and the faces of
+members must be members; this is not checked.  The functions
+\fn{simplicial_member}, \fn{base_point}, \fn{face} and
+\fn{simplicial_set_name} take a simplicial set apart, and
+\fn{degenerate_base_point}~\texttt{x n} is $s_{n-1} \cdots s_0$ of the
+base point.
+\begin{lstlisting}
+# let s3 = sphere 3;;
+val s3 : space =
+  Space (Smst ("S3", <fun>, Cell "*", <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# let x3 = space_simplicial_set s3;;
+val x3 : simplicial_set = Smst ("S3", <fun>, Cell "*", <fun>)
+# simplicial_member x3 3 (Cell "s3");;
+- : bool = true
+# base_point x3;;
+- : simplex = Cell "*"
+# List.map (fun i -> face x3 i 3 (Cell "s3")) [0; 1; 2; 3];;
+- : abstract_simplex list =
+[Absm (Dgop [1; 0], Cell "*"); Absm (Dgop [1; 0], Cell "*");
+ Absm (Dgop [1; 0], Cell "*"); Absm (Dgop [1; 0], Cell "*")]
+# abstract_member x3 4 (Absm (Dgop [3], Cell "s3"));;
+- : bool = true
+# abstract_member x3 4 (Absm (Dgop [4], Cell "s3"));;
+- : bool = false
+\end{lstlisting}
+\noindent
+The 4-simplex $s_4 x$ does not exist for a 3-simplex $x$, since the
+degeneracies of an $n$-simplex are $s_0, \dots, s_n$.
+
+\paragraph{Chains.}  The normalized chain complex of a simplicial set
+\texttt{x} is \fn{chains}~\texttt{x}: its generators in degree $n$ are
+the \texttt{Gmsm y} for the non-degenerate $n$-simplices \texttt{y},
+and $d y = \sum_i (-1)^i d_i y$, the degenerate faces left out.  With a
+function that lists the non-degenerate simplices of each dimension,
+\fn{effective_chains} gives an effective complex.  The function
+\fn{abstract_chain}~\texttt{n a} is the generator of an abstract
+simplex, or 0 if it is degenerate.
+
+\section{Finite simplicial sets given by tables}\label{sec:tables}
+
+The simplest way to define a simplicial set of one's own is by a
+table of its non-degenerate simplices.  An entry
+\texttt{(n, name, faces)} describes the $n$-simplex
+\texttt{Cell name} with the faces $d_0, \dots, d_n$, a list of $n + 1$
+abstract $(n-1)$-simplices; a vertex has the empty list of faces.  The
+function \fn{finite_simplicial_set}~\texttt{name table} gives the
+simplicial set, and \fn{finite_space}~\texttt{name table} the space
+(Section~\ref{sec:spaces}).  The base point is the first vertex of the
+table.  The function \fn{degenerate_vertex}~\texttt{n v} gives
+$s_{n-1} \cdots s_0$ of the vertex \texttt{Cell v}, the face of a
+simplex that is collapsed to a point.
+
+\paragraph{A torus.}  The torus as a square with a diagonal, its sides
+identified: one vertex, three edges $a$, $b$, $c$ (the two sides and
+the diagonal) and two triangles $u$ and $l$:
+\begin{lstlisting}
+# let v = Absm (Dgop [], Cell "*");;
+val v : abstract_simplex = Absm (Dgop [], Cell "*")
+# let edge name = Absm (Dgop [], Cell name);;
+val edge : string -> abstract_simplex = <fun>
+# let torus_table =
+    [(0, "*", []);
+     (1, "a", [v; v]); (1, "b", [v; v]); (1, "c", [v; v]);
+     (2, "u", [edge "a"; edge "c"; edge "b"]);
+     (2, "l", [edge "b"; edge "c"; edge "a"])];;
+val torus_table : (int * string * abstract_simplex list) list =
+  [(0, "*", []);
+   (1, "a", [Absm (Dgop [], Cell "*"); Absm (Dgop [], Cell "*")]);
+   (1, "b", [Absm (Dgop [], Cell "*"); Absm (Dgop [], Cell "*")]);
+   (1, "c", [Absm (Dgop [], Cell "*"); Absm (Dgop [], Cell "*")]);
+   (2, "u",
+    [Absm (Dgop [], Cell "a"); Absm (Dgop [], Cell "c");
+     Absm (Dgop [], Cell "b")]);
+   (2, "l",
+    [Absm (Dgop [], Cell "b"); Absm (Dgop [], Cell "c");
+     Absm (Dgop [], Cell "a")])]
+# let torus = finite_space "T2" torus_table;;
+val torus : space =
+  Space (Smst ("T2", <fun>, Cell "*", <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# List.map (space_homology torus) [0; 1; 2; 3];;
+- : abelian_group list = [Ab (1, []); Ab (2, []); Ab (1, []); Ab (0, [])]
+# differential (space_chains torus) 2 (Gmsm (Cell "u"));;
+- : combination =
+Cmbn (1,
+ [(1, Gmsm (Cell "a")); (1, Gmsm (Cell "b")); (-1, Gmsm (Cell "c"))])
+\end{lstlisting}
+
+\paragraph{The projective plane.}  One vertex, one edge $a$, and one
+triangle $t$ with the faces $a$, $s_0 {*}$, $a$, so that
+$d t = a + a = 2 a$:
+\begin{lstlisting}
+# let rp2 =
+    finite_space "RP2"
+      [(0, "*", []); (1, "a", [v; v]);
+       (2, "t", [edge "a"; degenerate_vertex 1 "*"; edge "a"])];;
+val rp2 : space =
+  Space (Smst ("RP2", <fun>, Cell "*", <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# degenerate_vertex 1 "*";;
+- : abstract_simplex = Absm (Dgop [0], Cell "*")
+# List.map (space_homology rp2) [0; 1; 2];;
+- : abelian_group list = [Ab (1, []); Ab (0, [2]); Ab (0, [])]
+\end{lstlisting}
+
+\paragraph{A wedge of spheres.}  $S^2 \vee S^3$, with all faces of the
+two simplices at the base point:
+\begin{lstlisting}
+# let wedge =
+    finite_space "S2vS3"
+      [(0, "*", []);
+       (2, "s2", List.init 3 (fun _ -> degenerate_vertex 1 "*"));
+       (3, "s3", List.init 4 (fun _ -> degenerate_vertex 2 "*"))];;
+val wedge : space =
+  Space (Smst ("S2vS3", <fun>, Cell "*", <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# List.map abelian_group_string
+    (List.map (space_homology wedge) [0; 1; 2; 3; 4]);;
+- : string list = ["Z"; "0"; "Z"; "Z"; "0"]
+\end{lstlisting}
+\noindent
+The table must be consistent: no two entries with the same dimension
+and name, a vertex in it, $n + 1$ faces for an $n$-simplex, faces
+that are abstract $(n-1)$-simplices of the table, and the simplicial
+identities.  None of this is checked when the table is given;
+Section~\ref{sec:unchecked} shows what happens otherwise.
+
+\section{Spheres, Moore spaces and standard simplices}
+\label{sec:standard}
+
+\paragraph{Spheres.}  \fn{sphere}~\texttt{n}, for $n \ge 1$, is the
+space $S^n$ with two non-degenerate simplices, the base point
+\texttt{Cell "*"} and \texttt{Cell "s$n$"} in dimension $n$, all of
+whose faces are the degenerate base point (Kenzo's \texttt{sphere}).
+
+\paragraph{Moore spaces.}  \fn{moore}~\texttt{m n} is the Moore space
+$M(\Z/m, n)$, with $H_n = \Z/m$ and $\tilde H_i = 0$ for $i \ne n$:
+the base point, an $n$-simplex \texttt{Cell "m$n$"} and an
+$(n+1)$-simplex \texttt{Cell "n$(n+1)$"} with $d\, n_{n+1} = m\,
+m_n$.  As in Kenzo, the faces $d_0, d_2, \dots, d_{2m-2}$ of the
+$(n+1)$-simplex are the $n$-simplex and the others are the base point,
+and the arguments must satisfy $n \ge 2$ and $2 \le 2m \le n + 2$:
+\begin{lstlisting}
+# let m = moore 2 4;;
+val m : space =
+  Space (Smst ("M(Z/2,4)", <fun>, Cell "*", <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# List.map (fun i -> face (space_simplicial_set m) i 5 (Cell "n5"))
+    [0; 1; 2; 3; 4; 5];;
+- : abstract_simplex list =
+[Absm (Dgop [], Cell "m4"); Absm (Dgop [3; 2; 1; 0], Cell "*");
+ Absm (Dgop [], Cell "m4"); Absm (Dgop [3; 2; 1; 0], Cell "*");
+ Absm (Dgop [3; 2; 1; 0], Cell "*"); Absm (Dgop [3; 2; 1; 0], Cell "*")]
+# differential (space_chains m) 5 (Gmsm (Cell "n5"));;
+- : combination = Cmbn (4, [(2, Gmsm (Cell "m4"))])
+# List.map abelian_group_string
+    (List.map (space_homology m) [0; 1; 2; 3; 4; 5]);;
+- : string list = ["Z"; "0"; "0"; "0"; "Z/2"; "0"]
+\end{lstlisting}
+\begin{lstlisting}
+# moore 3 2;;
+Exception: Invalid_argument "moore: arguments".
+\end{lstlisting}
+\noindent
+A Moore space for a larger $m$ needs more simplices; it can be given
+by a table, or as a simplicial complex.
+
+\paragraph{Standard simplices.}  \fn{delta}~\texttt{k} is the standard
+simplex $\Delta^k$, whose non-degenerate $n$-simplices are the
+\texttt{Vertices [$v_0$; \dots; $v_n$]} with
+$0 \le v_0 < \dots < v_n \le k$; \fn{delta_set} is its simplicial set.
+\begin{lstlisting}
+# let d2 = delta 2;;
+val d2 : space =
+  Space (Smst ("Delta2", <fun>, Vertices [...], <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# basis (efhm_effective (space_efhm d2)) 1;;
+- : generator list =
+[Gmsm (Vertices [0; 1]); Gmsm (Vertices [0; 2]); Gmsm (Vertices [1; 2])]
+# differential (space_chains d2) 2 (Gmsm (Vertices [0; 1; 2]));;
+- : combination =
+Cmbn (1,
+ [(1, Gmsm (Vertices [0; 1])); (-1, Gmsm (Vertices [0; 2]));
+  (1, Gmsm (Vertices [1; 2]))])
+# List.map (space_homology d2) [0; 1; 2];;
+- : abelian_group list = [Ab (1, []); Ab (0, []); Ab (0, [])]
+\end{lstlisting}
+
+\section{Simplicial complexes}\label{sec:complexes-facets}
+
+A finite simplicial complex is given by the list of its facets (its
+maximal simplices, or any simplices that generate it), each a strictly
+increasing list of nonnegative vertices.  \fn{complex_space}~\texttt{fs}
+is its space and \fn{complex_set}~\texttt{fs} its simplicial set: the
+non-degenerate $n$-simplices are the \texttt{Vertices l} with
+\texttt{l} an increasing list of $n + 1$ vertices of one facet, and
+the base point is the first vertex of the first facet.  The function
+\fn{valid_facets} checks that a list of facets is valid (not empty,
+and every facet a nonempty strictly increasing list of nonnegative
+integers); \texttt{complex\_space} does not check it.  The
+6-vertex projective plane:
+\begin{lstlisting}
+# let rp2_6 =
+    [[1; 2; 4]; [1; 2; 6]; [1; 3; 4]; [1; 3; 5]; [1; 5; 6]; [2; 3; 5];
+     [2; 3; 6]; [2; 4; 5]; [3; 4; 6]; [4; 5; 6]];;
+val rp2_6 : int list list =
+  [[1; 2; 4]; [1; 2; 6]; [1; 3; 4]; [1; 3; 5]; [1; 5; 6]; [2; 3; 5];
+   [2; 3; 6]; [2; 4; 5]; [3; 4; 6]; [4; 5; 6]]
+# valid_facets rp2_6;;
+- : bool = true
+# let p = complex_space rp2_6;;
+val p : space =
+  Space (Smst ("complex", <fun>, Vertices [...], <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# List.map (space_homology p) [0; 1; 2];;
+- : abelian_group list = [Ab (1, []); Ab (0, [2]); Ab (0, [])]
+# List.length (basis (efhm_effective (space_efhm p)) 1);;
+- : int = 15
+\end{lstlisting}
+
+\section{Simplicial sets of one's own}\label{sec:own}
+
+A simplicial set can also be given by functions, with
+\fn{simplicial_set}.  If its non-degenerate simplices in each dimension
+are finite in number and can be listed, \fn{effective_space}~\texttt{x
+basis} makes it a space with the trivial effective homology.  For
+example the boundary $\partial\Delta^k$ of the standard simplex, a
+model of $S^{k-1}$, with the helper functions
+\fn{increasing_vertices}~\texttt{k l} (\texttt{l} strictly increasing,
+between 0 and $k$), \fn{vertices_face}~\texttt{i l} (\texttt{l}
+without its $i$-th element) and \fn{vertex_subsets}~\texttt{k n} (the
+increasing lists of $n + 1$ elements of $\{0, \dots, k\}$):
+\begin{lstlisting}
+# let boundary_set k =
+    let member n x =
+      match x with
+      | Vertices l -> 0 <= n && n < k && List.length l = n + 1
+                      && increasing_vertices k l
+      | _ -> false in
+    let face i _ x =
+      match x with
+      | Vertices l -> Absm (Dgop [], Vertices (vertices_face i l))
+      | _ -> invalid_arg "boundary_set: not a simplex" in
+    simplicial_set ("dDelta" ^ string_of_int k) member (Vertices [0]) face;;
+val boundary_set : int -> simplicial_set = <fun>
+# let boundary k =
+    effective_space (boundary_set k) (fun n ->
+        if n < 0 || n >= k then []
+        else List.map (fun l -> Vertices l) (vertex_subsets k n));;
+val boundary : int -> space = <fun>
+# let b4 = boundary 4;;
+val b4 : space =
+  Space (Smst ("dDelta4", <fun>, Vertices [...], <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# List.map (space_homology b4) [0; 1; 2; 3; 4];;
+- : abelian_group list =
+[Ab (1, []); Ab (0, []); Ab (0, []); Ab (1, []); Ab (0, [])]
+\end{lstlisting}
+\noindent
+The face function only has to handle the members; on anything else it
+may raise \texttt{Invalid\_argument}.
+
+A simplicial set with infinitely many non-degenerate simplices in some
+dimension has no basis, and needs an effective homology from somewhere
+else: a value \texttt{Space (x, efhm)} where \texttt{efhm} is an
+effective homology of \texttt{chains x}, for instance obtained from a
+reduction with \fn{reduction_then_efhm}.  The left complex of the
+equivalence should be the very complex \texttt{chains x} that is used
+everywhere else, built once (Section~\ref{sec:memory}), and the
+effective complex must have no generators in negative degrees.
+
+\section{Spaces}\label{sec:spaces}
+
+A space is a value \con{Space}~\texttt{(x, efhm)} of type \ty{space}:
+a simplicial set \texttt{x} with an effective homology \texttt{efhm} of
+its normalized chain complex.  The constructions of the following
+chapters take spaces and return spaces.  \fn{space_homology}~\texttt{s
+n} is $H_n$; \fn{space_simplicial_set}, \fn{space_efhm} and
+\fn{space_chains} (the chain complex of the simplicial set, as it
+occurs in the effective homology) take a space apart.  For the spaces
+of this chapter the effective homology is the trivial equivalence of
+the effective chain complex; for loop spaces, classifying spaces and
+total spaces it is built by the perturbation lemmas.
+
+\section{Simplicial maps}\label{sec:simplicial-maps}
+
+A simplicial map is a value \con{Smmr}~\texttt{(source, target, f)} of
+type \ty{simplicial_map}, where \texttt{f n y} is the image of the
+non-degenerate $n$-simplex \texttt{y}, an abstract $n$-simplex of the
+target.  It must commute with the faces and map the base point to the
+base point (not checked).  \fn{apply_simplicial_map} applies it to an
+abstract simplex, and \fn{simplicial_chain_map}~\texttt{c d f} is its
+chain map between the given chain complexes of source and target.  The
+map $\Delta^1 \to S^1$ that collapses the two vertices:
+\begin{lstlisting}
+# let s1 = space_simplicial_set (sphere 1);;
+val s1 : simplicial_set = Smst ("S1", <fun>, Cell "*", <fun>)
+# let collapse =
+    Smmr (d1, s1, fun n x ->
+        match n, x with
+        | 1, Vertices [0; 1] -> Absm (Dgop [], Cell "s1")
+        | _ -> degenerate_base_point s1 n);;
+val collapse : simplicial_map =
+  Smmr (Smst ("Delta1", <fun>, Vertices [0], <fun>),
+   Smst ("S1", <fun>, Cell "*", <fun>), <fun>)
+# apply_simplicial_map collapse 2 (Absm (Dgop [1], Vertices [0; 1]));;
+- : abstract_simplex = Absm (Dgop [1], Cell "s1")
+# let collapse_chains = simplicial_chain_map (chains d1) (chains s1) collapse;;
+val collapse_chains : linear_map =
+  Mrph (Chcm ("Delta1", <fun>, <fun>), Chcm ("S1", <fun>, <fun>), 0,
+   On_generators <fun>)
+# apply_map collapse_chains
+    (combination_of_terms 1 [(3, Gmsm (Vertices [0; 1]))]);;
+- : combination = Cmbn (1, [(3, Gmsm (Cell "s1"))])
+\end{lstlisting}
+
+\section{Cartesian products}\label{sec:products}
+
+The product $X \times Y$ of two simplicial sets is
+\fn{product_set}~\texttt{x y}: its non-degenerate $n$-simplices are
+the \texttt{Crpr (a, b)} with \texttt{a} and \texttt{b} abstract
+$n$-simplices of $X$ and $Y$ whose degeneracies have no index in
+common, and $d_i (a, b) = (d_i a, d_i b)$.  The product of two spaces
+is \fn{product_space}~\texttt{sx sy}, whose effective homology is the
+Eilenberg--Zilber reduction $C(X \times Y) \rred C(X) \otimes C(Y)$
+followed by the tensor product of the effective homologies of $X$ and
+$Y$.  For $S^2 \times S^3$ and $\mathbb{R}P^2 \times \mathbb{R}P^2$:
+\begin{lstlisting}
+# let s2 = sphere 2;;
+val s2 : space =
+  Space (Smst ("S2", <fun>, Cell "*", <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# let s2s3 = product_space s2 s3;;
+val s2s3 : space =
+  Space (Smst ("(S2 x S3)", <fun>, Crpr (Absm (...), Absm (...)), <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# List.map abelian_group_string
+    (List.map (space_homology s2s3) [0; 1; 2; 3; 4; 5; 6]);;
+- : string list = ["Z"; "0"; "Z"; "Z"; "0"; "Z"; "0"]
+# basis (efhm_effective (space_efhm s2s3)) 5;;
+- : generator list =
+[Tnpr (Deg (2, Gmsm (Cell "s2")), Deg (3, Gmsm (Cell "s3")))]
+\end{lstlisting}
+\begin{lstlisting}
+# let rp2_rp2 = product_space rp2 rp2;;
+val rp2_rp2 : space =
+  Space (Smst ("(RP2 x RP2)", <fun>, Crpr (Absm (...), Absm (...)), <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# List.map abelian_group_string
+    (List.map (space_homology rp2_rp2) [0; 1; 2; 3; 4]);;
+- : string list = ["Z"; "Z/2 + Z/2"; "Z/2"; "Z/2"; "0"]
+\end{lstlisting}
+
+\paragraph{The Eilenberg--Zilber reduction.}
+\fn{eilenberg_zilber}~\texttt{x y cxy t} is the reduction from the
+given complex \texttt{cxy} $= C(X \times Y)$ to the given complex
+\texttt{t} $= C(X) \otimes C(Y)$, with the Alexander--Whitney map
+(\fn{alexander_whitney}) as $f$, the shuffle map of Eilenberg and
+MacLane (\fn{eilenberg_maclane}) as $g$, and the homotopy of Shih
+(\fn{shih_homotopy}) as $h$.  For the square $\Delta^1 \times
+\Delta^1$, the shuffle map sends the tensor of the two edges to the
+difference of the two triangles, and Alexander--Whitney sends the
+diagonal to the sum of the two paths along the sides:
+\begin{lstlisting}
+# let d1 = delta_set 1;;
+val d1 : simplicial_set = Smst ("Delta1", <fun>, Vertices [0], <fun>)
+# let square = product_set d1 d1;;
+val square : simplicial_set =
+  Smst ("(Delta1 x Delta1)", <fun>,
+   Crpr (Absm (Dgop [], Vertices [0]), Absm (Dgop [], Vertices [0])),
+   <fun>)
+# let ez =
+    eilenberg_zilber d1 d1 (chains square)
+      (tensor_product "C(D1) (x) C(D1)" (chains d1) (chains d1));;
+val ez : reduction =
+  Rdct (Chcm ("(Delta1 x Delta1)", <fun>, <fun>),
+   Chcm ("C(D1) (x) C(D1)", <fun>, <fun>),
+   Mrph (Chcm ("(Delta1 x Delta1)", <fun>, <fun>),
+    Chcm ("C(D1) (x) C(D1)", <fun>, <fun>), 0, On_generators <fun>),
+   Mrph (Chcm ("C(D1) (x) C(D1)", <fun>, <fun>),
+    Chcm ("(Delta1 x Delta1)", <fun>, <fun>), 0, On_generators <fun>),
+   Mrph (Chcm ("(Delta1 x Delta1)", <fun>, <fun>),
+    Chcm ("(Delta1 x Delta1)", <fun>, <fun>), 1, On_generators <fun>))
+# let e = Gmsm (Vertices [0; 1]);;
+val e : generator = Gmsm (Vertices [0; 1])
+# apply_map_generator (reduction_g ez) 2 (Tnpr (Deg (1, e), Deg (1, e)));;
+- : combination =
+Cmbn (2,
+ [(-1,
+   Gmsm
+    (Crpr (Absm (Dgop [0], Vertices [0; 1]),
+      Absm (Dgop [1], Vertices [0; 1]))));
+  (1,
+   Gmsm
+    (Crpr (Absm (Dgop [1], Vertices [0; 1]),
+      Absm (Dgop [0], Vertices [0; 1]))))])
+# apply_map_generator (reduction_f ez) 1
+    (Gmsm (Crpr (Absm (Dgop [], Vertices [0; 1]),
+                 Absm (Dgop [], Vertices [0; 1]))));;
+- : combination =
+Cmbn (1,
+ [(1, Tnpr (Deg (0, Gmsm (Vertices [0])), Deg (1, Gmsm (Vertices [0; 1]))));
+  (1, Tnpr (Deg (1, Gmsm (Vertices [0; 1])), Deg (0, Gmsm (Vertices [1]))))])
+\end{lstlisting}

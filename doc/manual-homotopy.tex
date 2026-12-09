@@ -1,0 +1,212 @@
+\chapter{Homotopy groups}\label{ch:homotopy}
+
+The homotopy groups of a simply connected space with effective homology
+are computed with the Whitehead tower, by the method of the Kenzo
+handbook~\cite{kenzo}: the lowest homology group is killed by a
+fibration with an Eilenberg--MacLane space as fibre, one cyclic summand
+at a time, until the Hurewicz theorem gives the homotopy group as a
+homology group.  The transcripts use the functions \texttt{homology}
+and \texttt{time} of Chapter~\ref{ch:fibrations}.
+
+\section{Computing homotopy groups}\label{sec:homotopy-group}
+
+\fn{homotopy_group}~\texttt{sx k} is $\pi_k(X)$ for $k \ge 2$.  The
+homotopy groups of spheres~\cite{toda}, $\pi_3(S^2) = \Z$,
+$\pi_5(S^3) = \Z/2$ and $\pi_6(S^3) = \Z/12$, and
+$\pi_5(M(\Z/2, 4)) = \Z/2$ (as in the Kenzo handbook):
+\begin{lstlisting}
+# time (fun () -> homotopy_group s2 3);;
+0.00 s
+- : abelian_group = Ab (1, [])
+# time (fun () -> homotopy_group s3 5);;
+0.06 s
+- : abelian_group = Ab (0, [2])
+# time (fun () -> homotopy_group s3 6);;
+5.04 s
+- : abelian_group = Ab (0, [12])
+# time (fun () -> homotopy_group (moore 2 4) 5);;
+0.01 s
+- : abelian_group = Ab (0, [2])
+\end{lstlisting}
+\noindent
+The computation of $\pi_6(S^3)$ takes 5 seconds in the toplevel and
+0.55 seconds in native code (Section~\ref{sec:program}).  Any simply
+connected space with effective homology can be used: the boundary of
+the tetrahedron, which is $S^2$; the wedge $S^2 \vee S^3$ of
+Chapter~\ref{ch:simplicial}, where
+$\pi_4(S^2 \vee S^3) = \pi_4(S^2) \oplus \pi_4(S^3) \oplus \pi_4(S^4)
+= \Z/2 \oplus \Z/2 \oplus \Z$ by the theorem of Hilton~\cite{hilton};
+and the product $S^2 \times S^3$:
+\begin{lstlisting}
+# let tetrahedron = [[0; 1; 2]; [0; 1; 3]; [0; 2; 3]; [1; 2; 3]];;
+val tetrahedron : int list list =
+  [[0; 1; 2]; [0; 1; 3]; [0; 2; 3]; [1; 2; 3]]
+# homotopy_group (complex_space tetrahedron) 3;;
+- : abelian_group = Ab (1, [])
+# let wedge =
+    finite_space "S2vS3"
+      [(0, "*", []);
+       (2, "s2", List.init 3 (fun _ -> degenerate_vertex 1 "*"));
+       (3, "s3", List.init 4 (fun _ -> degenerate_vertex 2 "*"))];;
+val wedge : space =
+  Space (Smst ("S2vS3", <fun>, Cell "*", <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# homotopy_group wedge 3;;
+- : abelian_group = Ab (2, [])
+# time (fun () -> homotopy_group wedge 4);;
+0.08 s
+- : abelian_group = Ab (1, [2; 2])
+# time (fun () -> homotopy_group (product_space s2 s3) 4);;
+0.10 s
+- : abelian_group = Ab (0, [2; 2])
+\end{lstlisting}
+
+\paragraph{Preconditions.}  $X$ must be simply connected and
+$k \ge 2$.  The function checks $k \ge 2$, $H_0(X) = \Z$ ($X$ is
+connected) and $H_1(X) = 0$, and raises \texttt{Invalid\_argument}
+otherwise:
+\begin{lstlisting}
+# homotopy_group (sphere 1) 3;;
+Exception: Invalid_argument "homotopy_group: H_1 is not zero".
+# homotopy_group (complex_space (tetrahedron @ [[4]])) 3;;
+Exception: Invalid_argument "homotopy_group: X is not connected".
+# homotopy_group s3 1;;
+Exception: Invalid_argument "homotopy_group: k < 2".
+\end{lstlisting}
+\noindent
+That $\pi_1(X) = 0$ is not checked, and cannot be checked from the
+homology: for a connected space with a nontrivial perfect fundamental
+group ($H_1 = 0$ but $\pi_1 \ne 0$) the result is not $\pi_k(X)$.  The
+spaces built by Terzo from spheres, Moore spaces of dimension at least
+2 and simply connected tables, by products, loop spaces of 2-connected
+spaces, classifying spaces of connected groups and Eilenberg--MacLane
+spaces $K(\pi, n)$ with $n \ge 2$, are simply connected.
+
+\section{The Whitehead tower}\label{sec:whitehead}
+
+The tower can also be climbed by hand, which shows the intermediate
+spaces and allows several homotopy groups to be read off one tower.
+For a space $X$ whose reduced homology starts in degree $n \ge 2$,
+\fn{whitehead_fibration}~\texttt{sx n} takes a cohomology class that
+maps a cyclic summand $\Z/m$ of $H_n(X) = \pi_n(X)$ onto $\Z/m$ (or
+$\Z$ for $m = 0$), and returns the twisting operator
+$X \to K(\Z/m, n - 1)$ of its cocycle together with the space
+$K(\Z/m, n - 1)$; \fn{whitehead_stage}~\texttt{sx n} is the total space
+of that fibration, which has the homotopy groups of $X$ except that the
+summand of $\pi_n(X)$ is killed.  For $S^3$, the first stage kills
+$\pi_3(S^3) = \Z$ with $K(\Z, 2)$, and has $H_4 = \pi_4(S^3) = \Z/2$;
+the second kills that with $K(\Z/2, 3)$, and has
+$H_5 = \pi_5(S^3) = \Z/2$:
+\begin{lstlisting}
+# let tau = fst (whitehead_fibration s3 3);;
+val tau : twisting_operator =
+  Twist (Smst ("S3", <fun>, Cell "*", <fun>),
+   Smgr (Smst ("WK(Z,1)", <fun>, Gbar ...), <fun>, <fun>), <fun>)
+# simplicial_set_name (group_simplicial_set (twisting_group tau));;
+- : string = "WK(Z,1)"
+# twist tau 3 (Absm (Dgop [], Cell "s3"));;
+- : abstract_simplex =
+Absm (Dgop [], Gbar [Absm (Dgop [], Nerve [1]); Absm (Dgop [], Nerve [])])
+# let x4 = whitehead_stage s3 3;;
+val x4 : space =
+  Space
+   (Smst ("(S3 x_tau WK(Z,1))", <fun>, Crpr (Absm (...), Absm (...)),
+     <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# homology x4 0 6;;
+- : string list = ["Z"; "0"; "0"; "0"; "Z/2"; "0"; "Z/3"]
+# let x5 = whitehead_stage x4 4;;
+val x5 : space =
+  Space
+   (Smst ("((S3 x_tau WK(Z,1)) x_tau WWK(Z/2,1))", <fun>,
+     Crpr (Absm (...), Absm (...)), <fun>),
+   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
+# homology x5 0 6;;
+- : string list = ["Z"; "0"; "0"; "0"; "0"; "Z/2"; "Z/6"]
+\end{lstlisting}
+\noindent
+\texttt{homotopy\_group} does the same: in each degree $j$ from 2 to
+$k - 1$ it replaces the stage by its next stage as long as $H_j$ is
+not zero, and then returns $H_k$ of the stage reached.  The tower goes
+through any cyclic group $\Z/m$, not only $\Z$ and $\Z/2$ as in Kenzo;
+this is needed for $\pi_7(S^3)$, since $H_6$ of the stage that gives
+$\pi_6(S^3)$ is $\Z/12$.  The functions \fn{whitehead_twisting},
+\fn{cocycle_simplex} and \fn{fundamental_simplex} are the steps of
+\texttt{whitehead\_fibration}, and \fn{is_zero_group} tests whether a
+group is zero.
+
+\section{Cohomology classes}\label{sec:cohomology}
+
+A cochain is a value \con{Coch}~\texttt{(c, n, v)} of type
+\ty{cochain}: an integer-valued function \texttt{v} on the generators
+of degree \texttt{n} of the complex \texttt{c}.
+\fn{evaluate_cochain} extends it linearly to combinations.  The
+function \fn{cohomology_class}~\texttt{e n} gives a pair
+\texttt{(m, c)}: a cocycle \texttt{c} of the effective complex
+\texttt{e} with values in $\Z/m$ ($\Z$ for $m = 0$) that maps a cyclic
+direct summand of $H_n$ isomorphically onto $\Z/m$ and is zero on a
+complement.  If $H_n$ has torsion, the summand is a torsion summand of
+the smallest order among the diagonal entries of $d_{n+1}$ (Kenzo
+takes the first diagonal entry different from 1, as
+\texttt{chml-clss}); otherwise it is a free summand.  It raises
+\texttt{Invalid\_argument} if $H_n = 0$.  For a complex with
+$H_2 = \Z \oplus \Z/2 \oplus \Z/2 \oplus \Z/6$:
+\begin{lstlisting}
+# let messy =
+    symbolic_complex "messy"
+      [(1, "u"); (2, "a"); (2, "b"); (2, "c"); (2, "e"); (2, "f");
+       (3, "p"); (3, "q"); (3, "r")]
+      [(2, "a", [(1, "u")]); (2, "b", [(1, "u")]); (2, "e", [(2, "u")]);
+       (3, "p", [(2, "a"); (-2, "b"); (4, "c")]); (3, "q", [(6, "c")]);
+       (3, "r", [(2, "f"); (4, "c")])];;
+val messy : effective_chain_complex =
+  Eff (Chcm ("messy", <fun>, <fun>), <fun>)
+# smith_homology_group messy 2;;
+- : abelian_group = Ab (1, [2; 2; 6])
+# let (m, Coch (_, n, v)) = cohomology_class messy 2;;
+val m : int = 2
+val n : int = 2
+val v : generator -> int = <fun>
+# List.map (fun g -> (g, v g)) (basis messy 2);;
+- : (generator * int) list =
+[(Symbol "a", 0); (Symbol "b", 0); (Symbol "c", 0); (Symbol "e", 0);
+ (Symbol "f", 1)]
+\end{lstlisting}
+\noindent
+Here the class kills a summand $\Z/2$, generated by the class of $f$
+($d r = 2 f + 4 c$).  The class of $S^3$ in degree 3 is the dual of the
+fundamental class:
+\begin{lstlisting}
+# let (m3, Coch (_, _, v3)) =
+    cohomology_class (efhm_effective (space_efhm s3)) 3;;
+val m3 : int = 0
+val v3 : generator -> int = <fun>
+# v3 (Gmsm (Cell "s3"));;
+- : int = 1
+\end{lstlisting}
+\noindent
+The functions \fn{kernel_with_coordinates} and
+\fn{diagonalize_with_columns} are the linear algebra behind
+\texttt{cohomology\_class}.
+
+\section{What can be computed}\label{sec:homotopy-limits}
+
+Terzo computes $\pi_k(X)$ for every simply connected simplicial set
+$X$ with effective homology, as long as time and memory suffice.  In
+practice the limit is reached quickly, because each stage of the tower
+is a twisted product with an Eilenberg--MacLane space, and the
+effective complexes grow with every stage:
+\begin{itemize}
+\item $\pi_6(S^3) = \Z/12$ takes 0.56 seconds and $\pi_6(S^2)$ 2.2
+  seconds in native code (Section~\ref{sec:timings});
+\item $\pi_7(S^3)$ needs more than 3 GB of memory: a run with a limit
+  of 3 GB was stopped after 44 seconds.  Kenzo cannot compute it with
+  the tower at all, since its tower only goes through $\Z$ and $\Z/2$;
+\item spaces that are not simply connected, such as $S^1$,
+  $\mathbb{R}P^2$ or the torus, are out of reach of the method.
+\end{itemize}
+Each call of \texttt{homotopy\_group} builds a new tower.  To compute
+several homotopy groups of one space, climb the tower by hand with
+\texttt{whitehead\_stage} as above, and read the groups off the stages
+with \texttt{space\_homology}: $\pi_j(X) = H_j(X_j)$ for the stage
+$X_j$ in which $H_2, \dots, H_{j-1}$ are zero.
