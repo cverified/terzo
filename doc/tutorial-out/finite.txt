@@ -1,0 +1,20 @@
+@@# let point = Absm (Dgop [], Cell "*") and a = Absm (Dgop [], Cell "a");;@@
+val point : abstract_simplex = Absm (Dgop [], Cell "*")
+val a : abstract_simplex = Absm (Dgop [], Cell "a")
+@@# let rp2_space =@@
+@@    finite_space "RP2"@@
+@@      [(0, "*", []); (1, "a", [point; point]);@@
+@@       (2, "t", [a; Absm (Dgop [0], Cell "*"); a])];;@@
+val rp2_space : space =
+...
+@@# differential (space_chains rp2_space) 2 (Gmsm (Cell "t"));;@@
+- : combination = Cmbn (1, [(2, Gmsm (Cell "a"))])
+@@# homology rp2_space 0 3;;@@
+- : string list = ["Z"; "Z/2"; "0"; "0"]
+@@# let dunce_hat =@@
+@@    finite_space "dunce hat"@@
+@@      [(0, "*", []); (1, "a", [point; point]); (2, "t", [a; a; a])];;@@
+val dunce_hat : space =
+...
+@@# homology dunce_hat 0 3;;@@
+- : string list = ["Z"; "0"; "0"; "0"]

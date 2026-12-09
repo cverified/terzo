@@ -1,0 +1,9 @@
+@@# let wrong =@@
+@@    finite_space "wrong"@@
+@@      [(0, "p", []); (0, "q", []);@@
+@@       (1, "a", [Absm (Dgop [], Cell "q"); Absm (Dgop [], Cell "p")]);@@
+@@       (2, "t", [a; a; a])];;@@
+val wrong : space =
+...
+@@# List.map (space_homology wrong) [0; 1; 2];;@@
+- : abelian_group list = [Ab (1, []); Ab (-1, []); Ab (0, [])]

@@ -1,0 +1,9 @@
+@@# let homology s m n =@@
+@@    List.init (n - m + 1)@@
+@@      (fun i -> abelian_group_string (space_homology s (m + i)));;@@
+val homology : space -> int -> int -> string list = <fun>
+@@# let timed f x =@@
+@@    let t = Sys.time () in@@
+@@    let y = f x in@@
+@@    Printf.printf "(%.2f s)\n" (Sys.time () -. t); y;;@@
+val timed : ('a -> 'b) -> 'a -> 'b = <fun>

@@ -1,0 +1,20 @@
+opam-version: "2.0"
+version: "1.0"
+synopsis: "Effective homology in pure OCaml"
+description: """
+Terzo is a reimplementation in purely functional OCaml of the basic
+functionality of Kenzo, Sergeraert's system for constructive algebraic
+topology: the homology of spheres, Moore spaces, simplicial complexes,
+products, loop spaces, classifying spaces and Eilenberg-MacLane spaces,
+and homotopy groups by the Whitehead tower."""
+maintainer: "Freek Wiedijk"
+authors: "Freek Wiedijk"
+license: "BSD-2-Clause"
+depends: [
+  "ocaml" {>= "4.14.0"}
+  "dune" {>= "3.0"}
+]
+build: [
+  ["dune" "build" "-p" name "-j" jobs]
+  ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+]

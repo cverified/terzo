@@ -1,0 +1,11 @@
+@@# let p = product_space (sphere 2) (sphere 3);;@@
+val p : space =
+...
+@@# homology p 0 6;;@@
+- : string list = ["Z"; "0"; "Z"; "Z"; "0"; "Z"; "0"]
+@@# let e = efhm_effective (space_efhm p);;@@
+val e : effective_chain_complex =
+  Eff (Chcm ("(S2 x S3)-effective", <fun>, <fun>), <fun>)
+@@# basis e 5;;@@
+- : generator list =
+[Tnpr (Deg (2, Gmsm (Cell "s2")), Deg (3, Gmsm (Cell "s3")))]

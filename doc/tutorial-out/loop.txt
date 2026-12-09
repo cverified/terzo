@@ -1,0 +1,30 @@
+@@# let o = loop_space (sphere 3);;@@
+val o : space =
+  Space (Smst ("GS3", <fun>, Loop [], <fun>),
+...
+@@# timed (homology o 0) 8;;@@
+(0.00 s)
+- : string list = ["Z"; "0"; "Z"; "0"; "Z"; "0"; "Z"; "0"; "Z"]
+@@# let e = efhm_effective (space_efhm o);;@@
+val e : effective_chain_complex =
+  Eff (Chcm ("GS3-cobar-right", <fun>, <fun>), <fun>)
+@@# basis e 4;;@@
+- : generator list =
+[Allp [Deg (3, Gmsm (Cell "s3")); Deg (3, Gmsm (Cell "s3"))]]
+@@# let o2 = loop_space o;;@@
+val o2 : space =
+  Space (Smst ("GGS3", <fun>, Loop [], <fun>),
+...
+@@# timed (homology o2 0) 7;;@@
+(1.83 s)
+- : string list =
+["Z"; "Z"; "Z/2"; "Z/2"; "Z/6"; "Z/6"; "Z/2 + Z/2"; "Z/2 + Z/2"]
+@@# List.init 9 (fun n -> List.length (basis (efhm_effective (space_efhm o2)) n));;@@
+- : int list = [1; 1; 1; 2; 3; 5; 8; 13; 21]
+@@# basis (efhm_effective (space_efhm o2)) 3;;@@
+- : generator list =
+[Allp
+  [Deg (2, Allp [Deg (3, Gmsm (Cell "s3"))]);
+   Deg (2, Allp [Deg (3, Gmsm (Cell "s3"))]);
+   Deg (2, Allp [Deg (3, Gmsm (Cell "s3"))])];
+ Allp [Deg (4, Allp [Deg (3, Gmsm (Cell "s3")); Deg (3, Gmsm (Cell "s3"))])]]

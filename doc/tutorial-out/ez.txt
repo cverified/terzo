@@ -1,0 +1,43 @@
+@@# let d1 = space_simplicial_set (delta 1);;@@
+val d1 : simplicial_set = Smst ("Delta1", <fun>, Vertices [0], <fun>)
+@@# let square = product_set d1 d1;;@@
+val square : simplicial_set =
+  Smst ("(Delta1 x Delta1)", <fun>,
+   Crpr (Absm (Dgop [], Vertices [0]), Absm (Dgop [], Vertices [0])), <fun>)
+@@# let t =@@
+@@    tensor_product "C D1 (x) C D1" (space_chains (delta 1))@@
+@@      (space_chains (delta 1));;@@
+val t : chain_complex = Chcm ("C D1 (x) C D1", <fun>, <fun>)
+@@# let ez = eilenberg_zilber d1 d1 (chains square) t;;@@
+val ez : reduction =
+...
+@@# let edge = Absm (Dgop [], Vertices [0; 1]);;@@
+val edge : abstract_simplex = Absm (Dgop [], Vertices [0; 1])
+@@# let diagonal = Gmsm (Crpr (edge, edge));;@@
+val diagonal : generator =
+  Gmsm
+   (Crpr (Absm (Dgop [], Vertices [0; 1]), Absm (Dgop [], Vertices [0; 1])))
+@@# apply_map_generator (reduction_f ez) 1 diagonal;;@@
+- : combination =
+Cmbn (1,
+ [(1, Tnpr (Deg (0, Gmsm (Vertices [0])), Deg (1, Gmsm (Vertices [0; 1]))));
+  (1, Tnpr (Deg (1, Gmsm (Vertices [0; 1])), Deg (0, Gmsm (Vertices [1]))))])
+@@# apply_map_generator (reduction_h ez) 1 diagonal;;@@
+- : combination =
+Cmbn (2,
+ [(-1,
+   Gmsm
+    (Crpr (Absm (Dgop [0], Vertices [0; 1]),
+      Absm (Dgop [1], Vertices [0; 1]))))])
+@@# apply_map_generator (reduction_g ez) 2@@
+@@    (Tnpr (Deg (1, Gmsm (Vertices [0; 1])), Deg (1, Gmsm (Vertices [0; 1]))));;@@
+- : combination =
+Cmbn (2,
+ [(-1,
+   Gmsm
+    (Crpr (Absm (Dgop [0], Vertices [0; 1]),
+      Absm (Dgop [1], Vertices [0; 1]))));
+  (1,
+   Gmsm
+    (Crpr (Absm (Dgop [1], Vertices [0; 1]),
+      Absm (Dgop [0], Vertices [0; 1]))))])

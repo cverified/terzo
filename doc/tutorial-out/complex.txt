@@ -1,0 +1,10 @@
+@@# let rp2 =@@
+@@    symbolic_complex "RP2" [(0, "v"); (1, "e"); (2, "t")]@@
+@@      [(2, "t", [(2, "e")])];;@@
+val rp2 : effective_chain_complex = Eff (Chcm ("RP2", <fun>, <fun>), <fun>)
+@@# basis rp2 1;;@@
+- : generator list = [Symbol "e"]
+@@# differential (effective_complex rp2) 2 (Symbol "t");;@@
+- : combination = Cmbn (1, [(2, Symbol "e")])
+@@# smith_homology_groups rp2 0 3;;@@
+- : abelian_group list = [Ab (1, []); Ab (0, [2]); Ab (0, []); Ab (0, [])]

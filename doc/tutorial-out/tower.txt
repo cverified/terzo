@@ -1,0 +1,35 @@
+@@# let (tau, k) = whitehead_fibration (sphere 3) 3;;@@
+val tau : twisting_operator =
+  Twist (Smst ("S3", <fun>, Cell "*", <fun>),
+   Smgr (Smst ("WK(Z,1)", <fun>, Gbar [], <fun>), <fun>, <fun>), <fun>)
+...
+@@# simplicial_set_name (space_simplicial_set k);;@@
+- : string = "WK(Z,1)"
+@@# twist tau 3 (Absm (Dgop [], Cell "s3"));;@@
+- : abstract_simplex =
+Absm (Dgop [], Gbar [Absm (Dgop [], Nerve [1]); Absm (Dgop [], Nerve [])])
+@@# let x4 = whitehead_stage (sphere 3) 3;;@@
+val x4 : space =
+...
+@@# homology x4 0 6;;@@
+- : string list = ["Z"; "0"; "0"; "0"; "Z/2"; "0"; "Z/3"]
+@@# let x5 = whitehead_stage x4 4;;@@
+val x5 : space =
+...
+@@# homology x5 0 6;;@@
+- : string list = ["Z"; "0"; "0"; "0"; "0"; "Z/2"; "Z/6"]
+@@# let x6 = whitehead_stage x5 5;;@@
+val x6 : space =
+...
+@@# timed (homology x6 0) 6;;@@
+(4.52 s)
+- : string list = ["Z"; "0"; "0"; "0"; "0"; "0"; "Z/12"]
+@@# let x7 = whitehead_stage x6 6;;@@
+val x7 : space =
+...
+@@# timed (space_homology x7) 6;;@@
+(17.42 s)
+- : abelian_group = Ab (0, [])
+@@# timed (homotopy_group (moore 3 4)) 5;;@@
+(0.05 s)
+- : abelian_group = Ab (0, [])

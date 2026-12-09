@@ -1,0 +1,8 @@
+@@# Absm (Dgop [3; 1], Cell "s3");;@@
+- : abstract_simplex = Absm (Dgop [3; 1], Cell "s3")
+@@# Cmbn (3, [(2, Symbol "a"); (-1, Symbol "b")]);;@@
+- : combination = Cmbn (3, [(2, Symbol "a"); (-1, Symbol "b")])
+@@# Ab (1, [2; 12]);;@@
+- : abelian_group = Ab (1, [2; 12])
+@@# abelian_group_string (Ab (1, [2; 12]));;@@
+- : string = "Z + Z/2 + Z/12"

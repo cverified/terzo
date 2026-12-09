@@ -1,0 +1,1166 @@
+\documentclass[a4paper,10pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,textwidth=150mm,textheight=235mm,centering]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{fancyvrb}
+\usepackage{enumitem}
+\usepackage[obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=1pt,topsep=3pt}
+
+% Numbers and spaces.
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Wbar}{\overline{W}}
+\newcommand{\lred}{\mathrel{\Lleftarrow}}
+\newcommand{\rred}{\mathrel{\Rrightarrow}}
+
+% Names of the two texts, and file names, in typewriter type.
+\DeclareUrlCommand\nm{\urlstyle{tt}}
+\renewcommand{\UrlBreaks}{\do\_\do\/}
+\Urlmuskip=0mu plus 1mu
+
+% Listings of OCaml and HOL Light, in one style.
+\DefineVerbatimEnvironment{ocaml}{Verbatim}%
+  {fontsize=\small,frame=lines,framesep=1.5mm,
+   label={\footnotesize\rmfamily OCaml},xleftmargin=1em}
+\DefineVerbatimEnvironment{hol}{Verbatim}%
+  {fontsize=\small,frame=lines,framesep=1.5mm,
+   label={\footnotesize\rmfamily HOL Light},xleftmargin=1em}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\title{Terzo: the algorithms of effective homology,\\
+  defined and verified in HOL Light}
+\author{Freek Wiedijk\\[2pt]
+  {\normalsize Radboud University Nijmegen, The Netherlands}}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Kenzo, by Sergeraert and his collaborators, computes homology and
+homotopy groups of simplicial sets that are not of finite type, such as
+iterated loop spaces and Eilenberg-MacLane spaces, by the method of
+effective homology. Terzo is a reimplementation of its basic
+functionality in purely functional OCaml, designed to be formalized:
+its data are a few closed variant types, its only mutable state is a
+memoization that is extensionally the identity, and its perturbation
+series carry their bounds as data. It computes the same groups as
+Kenzo, and is faster than Kenzo's classical version on the computations
+measured. We describe a HOL Light text that is parallel to the OCaml
+text, with the same names and the same equations, and about 99,500
+lines of proof about it. They show that for every space that Terzo
+builds, the group that it computes is isomorphic to the homology of the
+normalized chain complex of the simplicial set, that its constructions
+(products, total spaces of fibrations, classifying spaces and
+Eilenberg-MacLane spaces, iterated loop spaces of spheres, the stages
+of the Whitehead tower) build such spaces under hypotheses that are
+stated, and that for a finite simplicial complex the group is the
+singular homology of the polyhedron as defined in HOL Light's
+\nm{Multivariate/homology.ml}. For homotopy groups the result is
+partial correctness. The formalization found four bugs and five
+hypotheses that the comments of the program left implicit. Terzo,
+the blueprint and the proofs were written by an AI model, directed by
+the author, in one week; we describe how.
+\end{abstract}
+
+\noindent\textbf{Keywords:} effective homology, Kenzo, HOL Light,
+perturbation lemma, Eilenberg-Zilber theorem, simplicial sets, singular
+homology, verified computer algebra
+
+\section{Introduction}\label{sec:intro}
+
+Algebraic topology attaches groups to spaces. For a space given as a
+finite simplicial complex, the homology groups are computed by linear
+algebra over the integers. For the spaces that matter in homotopy
+theory, such as the loop space \(\Omega X\) of a sphere or an
+Eilenberg-MacLane space \(K(\Z,n)\), the natural simplicial models have
+infinitely many simplices in each dimension, and no finite computation
+applies directly. Sergeraert's method of \emph{effective homology}
+\cite{sergeraert94,rubio-sergeraert02,rubio-sergeraert-notes} solves
+this. A chain complex
+that is only \emph{locally effective} (its generators can be compared
+and its differential computed, but a degree need not have a finite
+basis) is connected by a pair of \emph{reductions} to an
+\emph{effective} complex, which has a finite basis in each degree and
+the same homology; the theorems of homological algebra that build such
+pairs (the Eilenberg-Zilber theorem, the theorems of Brown, Shih,
+Eilenberg-Moore and Serre) become algorithms, with the basic
+perturbation lemma as the main tool. Kenzo
+\cite{kenzo}, the Common Lisp program of Dousson, Rubio, Sergeraert and
+Siret, implements the method, after an earlier program,
+EAT~\cite{eat,rubio-sergeraert93}; it computes, among much else, the
+homology of iterated loop spaces and the homotopy groups of simply
+connected simplicial sets through the Whitehead
+tower~\cite{real96}.
+
+Parts of Kenzo have been verified, in ACL2, Isabelle and Coq (see
+Section~\ref{sec:related}), but Kenzo itself is a difficult target: its
+generators are of type \emph{any}, its objects form a CLOS hierarchy,
+and its caches and the effective homology of its objects live in
+mutable slots filled on demand. \emph{Terzo} (Italian for ``third'',
+after EAT and Kenzo) is a reimplementation of Kenzo's basic
+functionality in purely functional OCaml, designed from the start to be
+formalized: its data are a few closed variant types that print readably,
+every function is a mathematical construction, the only mutable state is
+a memoization that is extensionally the identity, and the perturbation
+series carry a bound on their number of terms as part of their data.
+It computes the same groups as Kenzo and, with the classical formulas,
+is 1.4 to 4 times faster than Kenzo~1.1.7 on the computations measured
+(Section~\ref{sec:terzo}).
+
+This paper is about the formalization of Terzo in HOL
+Light~\cite{harrison09}. Its contributions are:
+\begin{itemize}
+\item A HOL Light text of the functions of Terzo that is parallel to
+  the OCaml text: a file for each file, with the same names and the
+  same equations, and eight rules that list what may differ
+  (Section~\ref{sec:texts}). Correspondence is guarded by a script that
+  pairs the definitions and by 124 tests that evaluate the HOL Light
+  definitions in the logic and compare them with OCaml.
+\item Theorems (Section~\ref{sec:theorems}) that say that for every
+  \emph{space} (a simplicial set with effective homology) the group
+  that Terzo returns is isomorphic to the homology of the normalized
+  chain complex of the simplicial set; that each construction of Terzo
+  returns a space when its arguments are spaces, under hypotheses that
+  are stated; that the homotopy groups are correct in the sense of
+  partial correctness; and that for a finite simplicial complex the
+  simplicial homology is isomorphic to the singular homology of its
+  polyhedron, as defined in HOL Light's library
+  \nm{Multivariate/homology.ml}, so that Terzo's result is connected to
+  topology.
+\item A blueprint~\cite{massot-blueprint} of 127 pages with every
+  definition and statement and proofs that the formal proofs follow,
+  with arrangements of several proofs that were made for the
+  formalization (Section~\ref{sec:proofs}).
+\item A list of what the formalization found in a program that had
+  passed its tests and agreed with Kenzo: four bugs, and five hypotheses
+  that the comments of the program had only hinted at
+  (Section~\ref{sec:found}).
+\end{itemize}
+The HOL Light text of the functions is 5,800 lines, and the proofs are
+about 99,500 lines with about 2,200 theorems;\footnote{Lines as
+  counted by \texttt{wc}; theorems as the bindings
+  \texttt{let NAME = prove} in the proof files, of which there are
+  2,212.} on top of the libraries of HOL Light that it uses, everything
+loads in about 6~minutes (13 from a fresh HOL Light), and uses only
+HOL Light's three axioms.
+The OCaml system, the blueprint and the proofs were written between 2
+and 9 December 2026 by Claude, an AI model of Anthropic, working through
+the agent Claude Code and directed by the author. The work from the
+blueprint of each part to its last proof took about 37 hours in all.
+Section~\ref{sec:process} describes the process, and compares the
+outcome with an estimate made before the work.
+
+\section{Terzo}\label{sec:terzo}
+
+\subsection{Effective homology}
+
+A \emph{reduction} \(C\rred D\) between chain complexes consists of
+chain maps \(f\colon C\to D\) and \(g\colon D\to C\) and a map \(h\colon
+C\to C\) of degree~1 with
+\[
+fg = 1,\qquad dh+hd = 1-gf,\qquad fh=0,\qquad hg=0,\qquad hh=0,
+\]
+so that \(C\) is \(D\) plus a contractible part, and \(f\) induces
+isomorphisms on homology. An \emph{equivalence} \(C\lred B\rred E\) is
+a pair of reductions with the same top complex~\(B\), and an object with
+\emph{effective homology} is a locally effective complex \(C\) with an
+equivalence to an effective complex~\(E\). The \emph{basic perturbation
+lemma} says that if the differential of \(B\) is perturbed by a
+\(\delta\) for which \(h\delta\) is locally nilpotent, then the series
+\(\Phi=\sum_i(-h\delta)^i\) gives a reduction from the perturbed top to
+the bottom perturbed by \(\delta'=f\delta\Phi g\), with the maps
+\[
+f' = f(1-\delta\Phi h),\qquad g'=\Phi g,\qquad h'=\Phi h.
+\]
+The constructions of effective homology use it to carry an equivalence
+across a change of differential: the chains of a twisted product
+\(B\times_\tau G\) are those of the product with the last face twisted,
+so the Eilenberg-Zilber reduction of the product, perturbed, becomes a
+reduction to a twisted tensor product of the chains of \(B\) and~\(G\),
+whose effective homology comes from those of \(B\) and \(G\) by
+perturbing once more~\cite{rubio-sergeraert02}.
+
+\subsection{The data}
+
+The generators of the complexes of effective homology cannot have a
+different type for each construction: \(\Omega^nX\) and
+\(K(\Z,n)=\Wbar^{\,n-1}K(\Z,1)\) iterate a construction a number of times
+known only at run time. So Terzo has a few closed recursive variant
+types, one for each kind of object, whose constructors say which
+construction a value comes from (Kenzo's four-letter names where Kenzo
+has them; the comments are left out and the layout is compressed):
+\begin{ocaml}
+type degeneracy = Dgop of int list
+type simplex =                    (* a non-degenerate simplex *)
+  | Cell of string | Vertices of int list | Nerve of int list
+  | Crpr of abstract_simplex * abstract_simplex
+  | Loop of (abstract_simplex * int) list
+  | Gbar of abstract_simplex list
+and abstract_simplex = Absm of degeneracy * simplex
+type generator =                  (* a generator of a chain complex *)
+  | Symbol of string | Gmsm of simplex
+  | Tnpr of graded_generator * graded_generator
+  | Con0 of generator | Con1 of generator
+  | Bcnb of generator | Bcnc of generator | Bcnd of generator
+  | Abar of graded_generator list | Allp of graded_generator list
+and graded_generator = Deg of int * generator
+type combination = Cmbn of int * (int * generator) list
+\end{ocaml}
+A \nm{Crpr} is a simplex of a (twisted) Cartesian product, a \nm{Loop}
+a reduced word of Kan's loop group \(GX\)~\cite{kan58}, a \nm{Gbar} a
+simplex of the classifying space \(\Wbar G\), and \nm{Tnpr}, the cone
+constructors, the bicone constructors, \nm{Abar} and \nm{Allp} are
+generators of tensor products, cones, bicones, bar and cobar
+constructions. Values print as in Kenzo, for instance
+\nm{Absm (Dgop [3; 1], Cell "s3")}. There are no records and no type
+abbreviations: every type with a name is a variant type, so that the
+type checker distinguishes a degeneracy from a list of vertices. Each
+type has one canonical order, defined by structural recursion, and a
+combination is a list of terms sorted by it, with nonzero integer
+coefficients; there are no per-complex comparison functions as in
+Kenzo. Integer arithmetic goes through a few functions that raise an
+exception on overflow.
+
+Structures are types with one constructor whose arguments include
+functions. A chain complex is \nm{Chcm} of a name, a membership
+predicate (the generators of degree~\(n\)), and the differential of a
+generator; an effective complex adds a basis of each degree; a linear
+map is \nm{Zero}, given on generators, or given on combinations, so
+that being zero is a structural fact. A reduction is \nm{Rdct} of two
+complexes and three maps, an equivalence \nm{Hmeq} of two reductions,
+and a perturbation \nm{Pert} of a map and a bound (see below). A
+simplicial set is \nm{Smst} of a name, the membership of the
+non-degenerate \(n\)-simplices, a base point, and the faces. The
+central type is
+\begin{ocaml}
+type space = Space of simplicial_set * effective_homology
+\end{ocaml}
+and the constructions take and return spaces. They are
+\nm{product_space}, \nm{fibration_total_space},
+\nm{classifying_space}, \nm{eilenberg_maclane_space},
+\nm{loop_space} and \nm{whitehead_stage}, with \nm{space_homology}
+computing a homology group from the effective
+complex by Smith normal form, as a value \nm{Ab (r, [t1; ...; tk])} for
+\(\Z^r\oplus\Z/t_1\oplus\dots\oplus\Z/t_k\), and \nm{homotopy_group}
+climbing the Whitehead tower.
+
+\subsection{Memoization and bounded series}
+
+Caching is essential to effective homology: the perturbation series
+evaluate the same maps on the same generators over and over, and
+without caching a computation such as \(\pi_5(S^3)\) blows up
+exponentially. In Terzo a linear map given on generators, and every
+differential of a constructed complex, is built through a memoizer,
+\(\mathtt{memo}\colon(\mathit{key}\to v)\to\mathit{key}\to v\), whose
+specification is the identity. Two implementations were measured: lazy
+memo tries in the style of Hinze~\cite{hinze00}, which are pure but
+held about 1,370 words per key in a prototype and grew past 4.9~GB on
+\(H_8(\Omega^2S^3)\), and hash tables that are cleared at \(10^6\)
+entries, which are used. The tables are the only mutable state, in one
+file; the HOL Light text replaces every memoizer by the identity.
+
+The perturbation series is not iterated ``until zero'', as in Kenzo.
+A perturbation carries a function that bounds, for each generator, the
+number of nonzero terms of the series, obtained from the filtration
+that the perturbation lowers (the degree of the base for twisted
+products, the length of the words for bar and cobar constructions), and
+the series is a recursion on that bound that fails if a term beyond it
+is not zero:
+\begin{ocaml}
+let rec alternating_series (u : combination -> combination) (k : int)
+    (t : combination) (acc : combination) : combination =
+  if combination_is_zero t then acc
+  else if k <= 0 then
+    invalid_arg "alternating_series: the perturbation bound is violated"
+  else
+    alternating_series u (k - 1) (negate_combination (u t))
+      (add_combinations acc t)
+\end{ocaml}
+That the bound is a bound becomes a proof obligation of each
+construction.
+
+\subsection{Performance}
+
+Table~\ref{tab:times} compares Terzo (native code) with Kenzo under
+SBCL, both the classical code of version~1.1.7 and version~1.1.9, which
+uses reductions from discrete vector fields for the Eilenberg-Zilber
+theorem and \(K(\pi,n)\). The results agree. Kenzo's tower goes only
+through stages whose homology group is \(\Z\) or \(\Z/2\), so it cannot
+go on from the stage that gives \(\pi_6(S^3)=\Z/12\); Terzo's goes
+through any cyclic group, but \(\pi_7(S^3)\) needs more than the 3~GB
+that it was given.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+computation & Terzo & Kenzo 1.1.7 & Kenzo 1.1.9\\
+\midrule
+\(H_{0..6}(\Omega^2S^3)\) & 0.16 s & 0.22 s & 0.13 s\\
+\(H_{0..8}(\Omega^2S^3)\) & 15.3 s & 66 s & 249 s\\
+\(H_{0..9}(K(\Z/2,3))\) & 0.16 s & 0.29 s & 0.013 s\\
+\(H_{0..10}(K(\Z,3))\) & 0.05 s & 0.07 s & 0.0013 s\\
+\(\pi_5(S^3)\) & 0.01 s & 0.02 s & \(>50\) min\\
+\(\pi_6(S^3)\) & 0.56 s & 1.3 s & \(>50\) min\\
+\(\pi_6(S^2)\) & 2.2 s & 9.1 s & \\
+\bottomrule
+\end{tabular}
+\caption{CPU times of Terzo and of Lisp Kenzo on a machine with four
+ARM cores and 8~GB, measured on 2 December 2026, before the
+formalization.}
+\label{tab:times}
+\end{table}
+
+\section{Two parallel texts}\label{sec:texts}
+
+The OCaml text is the definition of Terzo, and the HOL Light text was
+made by hand next to it; there is no translator. For each file
+\nm{src/NAME.ml} of the OCaml text there is a file \nm{port/NAME.ml}
+with its definitions, in the same order, with the same names and the
+same equations, and a file \nm{proof/NAME.ml} with the theorems about
+them; the files of \nm{proof} without a counterpart (groups, abstract
+complexes, exact sequences, polyhedra) are mathematics that Terzo does
+not have. What may differ is listed in eight rules:
+\begin{enumerate}[label=(\arabic*)]
+\item names of objects are dropped (\nm{Chcm member d} instead of
+  \nm{Chcm (name, member, d)});
+\item there is no memoization: the memoizers are the identity;
+\item integers are those of HOL, and \nm{Overflow} does not exist, so a
+  theorem is about a run that did not overflow; division truncates
+  towards zero, as in OCaml;
+\item \nm{invalid_arg} is a fixed value of the right type, and the
+  theorems never say anything about it, because the membership
+  predicates are hypotheses wherever it could occur;
+\item constructors are curried, as \nm{define_type} makes them;
+\item the functions of OCaml's library that HOL Light lacks are defined
+  in a prelude, with OCaml's names and meanings;
+\item a local recursive function is lifted to the top level, in the
+  OCaml text too, since HOL Light has no local recursion;
+\item where a definition is awkward to verify, Terzo is changed and
+  not only the port, but only when the change is measured not to make
+  Terzo slower.
+\end{enumerate}
+The shuffle map of the Eilenberg-Zilber theorem shows what this gives.
+Its operator (Section~\ref{sec:ez}) is defined by a recursion on
+\(p+q\); the termination measure is the only addition of the HOL Light
+text:
+\begin{ocaml}
+let rec shuffle_operator (p : int) (q : int)
+  : (int * (int list * int list)) list =
+  if p < 0 || q < 0 then []
+  else if p = 0 && q = 0 then [(1, ([0], [0]))]
+  else
+    compose_operators [(1, (identity_monotone p, degeneracy_monotone q 0))]
+      (derivative_operator (shuffle_operator (p - 1) q))
+    @ compose_operators
+      [(sign_power p, (degeneracy_monotone p 0, identity_monotone q))]
+      (derivative_operator (shuffle_operator p (q - 1)))
+\end{ocaml}
+\begin{hol}
+let shuffle_operator = measured_definition ["shuffle_operator"]
+  `MEASURE (\(p:int,q:int). num_of_int (p + q))`
+  `?shuffle_operator.
+   !p q. shuffle_operator p q =
+     if p < &0 \/ q < &0 then []
+     else if p = &0 /\ q = &0 then [(&1,([&0],[&0]))]
+     else
+       APPEND
+         (compose_operators
+            [(&1,(identity_monotone p,degeneracy_monotone q (&0)))]
+            (derivative_operator (shuffle_operator (p - &1) q)))
+         (compose_operators
+            [(sign_power p,(degeneracy_monotone p (&0),
+              identity_monotone q))]
+            (derivative_operator (shuffle_operator p (q - &1))))`;;
+\end{hol}
+
+\paragraph{Datatypes and recursion.} \nm{define_type} accepts the
+datatypes of Terzo as they are, including \nm{simplex}, which nests
+through \nm{(abstract_simplex#int)list} and \nm{abstract_simplex list},
+and the structures with functions as components. Most recursions are
+structural, or are defined by two derived rules in the prelude:
+\nm{measured_definition}, which proves the termination conditions of
+\nm{prove_general_recursive_function_exists} from a given measure, and
+\nm{tail_recursive_definition}, which defines a tail-recursive function
+without a termination proof (a tail recursion always has a solution).
+The loops of the Smith normal form, of the cohomology class and of the
+Whitehead tower are defined the second way, and their termination is
+then part of what the theorems about them prove; for the climb of the
+Whitehead tower it is not proved at all (Section~\ref{sec:theorems}).
+\nm{new_recursive_definition} fails for the canonical orders, which
+recurse over \nm{simplex} through two list types, so for these few
+functions the recursion theorem is instantiated by hand.
+
+\paragraph{Guards of the correspondence.} The correspondence is checked
+by reading the pairs of definitions, and two tools help. A script,
+\nm{parallel.py}, pairs every OCaml definition with the HOL Light
+definition of the same name and reports the names that only one text
+has, apart from a short list of allowed differences with their reasons,
+and the files whose order differs. And a test executable of the OCaml
+text writes 124 small terms with their values as HOL Light terms:
+differentials, faces, products in simplicial groups, values of the
+maps of reductions, the matrix algorithms, and the homology of
+spheres, Moore spaces, simplices, products and finite simplicial
+complexes (among them the torus with seven vertices and the projective
+plane with six). A HOL Light script evaluates the same terms in the
+logic, by call-by-value reduction with \nm{compute.ml} of the
+distribution, and compares. Without memoization the evaluation in the
+logic builds every construction again and again: \(H_1\) of the
+projective plane takes 36~s, and the total space of a fibration did not
+give its homology in degree~0 within five minutes. So the fibrations,
+classifying spaces, loop spaces and the Whitehead tower are tested
+through their parts.
+
+\paragraph{Changes of Terzo for the proofs.} The largest change of
+the OCaml text for the sake of the proofs (rule~8) replaced the shuffle
+map and the Shih homotopy of the Eilenberg-Zilber reduction by their
+bivariate operators (Section~\ref{sec:ez}). Applying the recursive
+operator directly to every generator was measured and rejected
+(\(H_{0..8}(\Omega^2S^3)\) took 347~s without sharing of the faces).
+The version adopted evaluates the homotopy in blocks given by the
+unrolled recursion, and seemed as fast as the old code; three days
+later, building the old commits and measuring again showed that it was
+10 to 15\% slower on \(K(\pi,n)\). It was repaired by testing whether
+a block vanishes before consulting the table of shuffles, and the
+author then made it a rule that the formalization never makes Terzo
+slower: a change for the proofs is made only when the benchmarks, run
+three times each against a build of the code before the change, show
+that nothing is slower, and otherwise the definition stays and is
+proved as it is. After the repair all benchmarks were as fast as before
+or faster (\(H_{0..8}(\Omega^2S^3)\) in 14.1~s and 765~MB against 15.4~s and
+880~MB). Other changes were small: 33 local recursive functions were
+lifted to the top level, a few recursions were made to end also outside
+their domain (\nm{subsets_of_size} did not terminate for negative
+arguments), and four names of Terzo that are constants of the HOL Light
+library files that the port loads were renamed in both texts
+(\nm{homology_group} became \nm{smith_homology_group}), since HOL Light
+has one name space of constants.
+
+\section{The theorems}\label{sec:theorems}
+
+\subsection{Vocabulary}
+
+The theorems are stated with HOL Light's library of group theory
+(\nm{Library/grouptheory.ml}) and the free abelian groups of
+\nm{Library/frag.ml}. An abstract chain complex is a pair of a family
+of groups and a family of maps, indexed by the integers, and its
+homology is the cycles modulo the boundaries:
+\begin{hol}
+let group_complex = new_definition
+  `group_complex ((C:int->A group),(d:int->A->A)) <=>
+     (!n. abelian_group (C n)) /\
+     (!n. group_homomorphism (C n,C (n - &1)) (d n)) /\
+     (!n x. x IN group_carrier (C n)
+            ==> d (n - &1) (d n x) = group_id (C (n - &2)))`;;
+
+let complex_homology = new_definition
+  `complex_homology ((C:int->A group),(d:int->A->A)) n =
+     quotient_group
+       (subgroup_generated (C n) (group_kernel (C n,C (n - &1)) (d n)))
+       (group_image (C (n + &1),C n) (d (n + &1)))`;;
+\end{hol}
+The meaning of a Terzo chain complex is the free abelian group on the
+generators of each degree with the linear extension of the
+differential, and the meaning of a value \nm{Ab r ts} is a product of
+cyclic groups; \nm{chain_of} maps a combination to an element of the
+free abelian group:
+\begin{hol}
+let complex_of = new_recursive_definition chain_complex_RECURSION
+  `complex_of (Chcm m d) =
+     (\n. free_abelian_group {g | m n g}),
+     (\n. frag_extend (\g. chain_of (d n g)))`;;
+
+let group_of = new_recursive_definition abelian_group_RECURSION
+  `group_of (Ab r ts) =
+     product_group {i | i < num_of_int r + LENGTH ts}
+       (\i. integer_mod_group
+              (if i < num_of_int r then (0:num)
+               else num_of_int (EL (i - num_of_int r) ts)))`;;
+
+let simplicial_homology = new_definition
+  `simplicial_homology X n = complex_homology (complex_of
+    (chains X)) n`;;
+\end{hol}
+Here \nm{chains X} is Terzo's own normalized chain complex of the
+simplicial set~\(X\): its generators are the non-degenerate simplices,
+and its differential is \(\sum_i(-1)^id_i\), with the degenerate faces
+counted as zero.
+For each structure there is a predicate that makes the comment of its
+OCaml definition precise: \nm{valid_complex} (the differential maps
+members to valid combinations of members of the degree below, and
+\(d\circ d=0\)), \nm{valid_reduction} (the five identities, on the
+carriers of the groups), \nm{valid_simplicial_set} (faces of members
+are simplices of the set, and the simplicial identities), and so on. A
+space is
+\begin{hol}
+let is_space = new_recursive_definition space_RECURSION
+  `is_space (Space x q) <=>
+     valid_simplicial_set x /\ valid_efhm q
+       /\ efhm_complex q = chains x /\
+     (!n g. complex_member (effective_complex (efhm_effective q)) n g
+            ==> &0 <= n)`;;
+\end{hol}
+that is, a valid simplicial set with valid effective homology of its
+chains, whose effective complex has no generators in negative degrees.
+
+\subsection{Homology}
+
+The two main theorems are about Smith normal form and about spaces:
+\begin{hol}
+TERZO_COMPLEX_HOMOLOGY
+ `!e n. valid_effective e
+         ==> normal_abelian_group (smith_homology_group e n) /\
+             group_of (smith_homology_group e n) isomorphic_group
+             complex_homology (complex_of (effective_complex e)) n`
+
+TERZO_SPACE_HOMOLOGY
+ `!X n. is_space X
+         ==> group_of (space_homology X n) isomorphic_group
+             simplicial_homology (space_simplicial_set X) n`
+\end{hol}
+The first also says that the value is in normal form (\(r\ge0\) and
+\(1<t_1\mid\dots\mid t_k\)). To make the second a statement about
+Terzo, each construction has a theorem that it returns a space;
+Table~\ref{tab:spaces} lists them with their hypotheses. For example:
+\begin{hol}
+IS_SPACE_LOOP_SPACE
+ `!m s. &1 <= m /\ reduced_space m s
+         ==> reduced_space (m - &1) (loop_space s) /\
+             space_simplicial_set (loop_space s) =
+             group_simplicial_set (loop_group
+               (space_simplicial_set s))`
+
+IS_SPACE_ITERATED_LOOP_SPACE
+ `!n k. &1 <= n /\ &k < n
+         ==> is_space (ITER k loop_space (sphere n))`
+\end{hol}
+where \nm{reduced_space m s} says that \(s\) is a space whose simplicial
+set has one vertex and no non-degenerate simplices in the dimensions 1
+to~\(m\), whose effective complex has no generators there, and whose
+top complex has zero differential there.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{8.6cm}@{}}
+\toprule
+theorem & the result is a space when\\
+\midrule
+\nm{IS_SPACE_SPHERE}, \nm{_MOORE}, \nm{_DELTA} & the dimensions are in
+range (\(S^n\) for \(n\ge1\), \(\Delta^k\) for \(k\ge0\), Moore spaces
+\(M(\Z/m,n)\) for \(n\ge2\) and \(2\le2m\le n+2\))\\
+\nm{IS_SPACE_COMPLEX_SPACE} & the list of facets is valid\\
+\nm{IS_SPACE_PRODUCT_SPACE} & both factors are spaces\\
+\nm{IS_SPACE_FIBRATION_TOTAL_SPACE} & base and fibre are spaces of the
+twisting operator, which is valid and trivial on 1-simplices\\
+\nm{IS_SPACE_CLASSIFYING_SPACE} & the simplicial group has one vertex,
+and the top complex of its equivalence has zero differential in
+degree~1 (both are passed on to the result)\\
+\nm{IS_SPACE_EILENBERG_MACLANE_SPACE} & \(m\ge0\) and \(n\ge1\), for
+\(K(\Z/m,n)\) with \(\Z/0=\Z\)\\
+\nm{IS_SPACE_LOOP_SPACE} & the space is \(m\)-reduced for some
+\(m\ge1\), and then the result is \((m-1)\)-reduced\\
+\nm{IS_SPACE_ITERATED_LOOP_SPACE} & \(\Omega^kS^n\) with \(k<n\)\\
+\nm{IS_SPACE_WHITEHEAD_STAGE} & the space has \(H_n\ne0\) for an
+\(n\ge2\)\\
+\bottomrule
+\end{tabular}
+\caption{The theorems that the constructions of Terzo return spaces,
+with their hypotheses.}
+\label{tab:spaces}
+\end{table}
+
+\subsection{Homotopy groups}
+
+\nm{homotopy_group s k} checks that \(k\ge2\), \(H_0=\Z\) and
+\(H_1=0\), and climbs the Whitehead tower:
+\begin{ocaml}
+let rec whitehead_climb (k : int) (stage : space) (j : int) : space =
+  if j >= k then stage
+  else if is_zero_group (space_homology stage j) then
+    whitehead_climb k stage (j + 1)
+  else whitehead_climb k (whitehead_stage stage j) j
+\end{ocaml}
+Each stage kills one cyclic summand of the lowest nonzero homology
+group, by a twisted product with a \(K(\Z/m,j-1)\) given by a
+cohomology class; when the homology below~\(k\) is zero, the stage is
+\((k-1)\)-connected and \(\pi_k\) is its \(H_k\) by the Hurewicz
+theorem. The theorem is partial correctness, with the graph of the
+recursion as an inductive predicate \nm{whitehead_climbs k s j r}:
+\begin{hol}
+TERZO_HOMOTOPY_GROUP
+ `!s k r.
+     is_space s /\ &2 <= k /\
+     equal_abelian_group (space_homology s (&0)) (Ab (&1) []) /\
+     is_zero_group (space_homology s (&1)) /\
+     whitehead_climbs k s (&2) r
+     ==> homotopy_group s k = space_homology r k /\
+         is_space r /\ whitehead_tower s r /\
+         group_of (homotopy_group s k) isomorphic_group
+         simplicial_homology (space_simplicial_set r) k`
+\end{hol}
+If the climb reaches a stage \(r\), then \(r\) is a space obtained from
+\(s\) by stages of the tower, and the group returned is its~\(H_k\).
+
+\subsection{Singular homology}
+
+For a finite simplicial complex, given by a list of facets, Terzo
+builds the space \nm{complex_space fs}, with \nm{Vertices} simplices.
+The polyhedron of the complex is the union of closed simplices in
+\(\mathbb{R}^{\mathbb{N}}\) with the product topology
+(\nm{realization_topology}), as in HOL Light's singular homology, and
+\begin{hol}
+SIMPLICIAL_EQ_SINGULAR
+ `!fs n. valid_facets fs
+          ==> simplicial_homology (complex_set fs) n isomorphic_group
+              homology_group (n,
+                realization_topology (facet_simplices fs))`
+
+TERZO_SINGULAR_HOMOLOGY
+ `!fs n. valid_facets fs
+          ==> group_of (space_homology (complex_space fs) n)
+              isomorphic_group
+              homology_group (n,
+                realization_topology (facet_simplices fs))`
+\end{hol}
+where \nm{homology_group} is the singular homology of
+\nm{Multivariate/homology.ml}. With \nm{smith_homology_group} evaluated
+in the logic, this gives theorems such as
+\(H_1(\lvert\mathbb{RP}^2\rvert)\cong\Z/2\) for the projective plane
+with six vertices, in about half a minute.
+
+\subsection{What is not proved}
+
+Three things are left out by decision. First, that the climb of the
+Whitehead tower ends: this needs the exact sequence of Serre in low
+degrees for the fibration \(K(\Z/m,j-1)\to X'\to X\), which shows that
+the pair (rank, order of the torsion) of \(H_j\) goes down. Second, that
+the simplicial sets that Terzo builds are the spaces of their names:
+that \nm{loop_space} models the loop space (Kan), that the iterated
+\(\Wbar\) of a cyclic group is a \(K(\pi,n)\), and that \(H_k\) of the
+last stage is \(\pi_k\) (Hurewicz). So \nm{TERZO_HOMOTOPY_GROUP} is
+about the homology of a stage, not about homotopy. Third, the
+geometric realization of simplicial sets that are not finite simplicial
+complexes. Also not proved: anything about the memoization, which is
+the identity in the logic, and large computations in the logic.
+
+\subsection{What has to be trusted}
+
+The theorems are about the HOL Light text, not about the OCaml
+program. To conclude from them that a run of Terzo computes homology,
+a reader has to accept four things. First, that the two texts agree:
+the pairs of definitions are short and are read side by side, the
+script \nm{parallel.py} shows that no definition is missing on either
+side, and the tests by evaluation show that the two agree on the
+examples; but nothing proves it. Second, that the memoization is
+extensionally the identity: the hash tables compare keys by the
+canonical equality and only forget results, so a value is either
+computed or found, but this file is outside the proofs. Third, that a
+run that does not raise \nm{Overflow} computes with the integers of
+the logic, which is what the checked arithmetic is for. Fourth, the
+usual: the statements of the main theorems and the definitions that
+they use (the vocabulary of this section and the validity predicates
+behind \nm{is_space}), HOL Light's kernel, and the OCaml compiler.
+
+\section{Selected proofs}\label{sec:proofs}
+
+Most of the mathematics is standard, but the proofs in the literature
+are often sketches, and the formalization needed arrangements that make
+the algorithms, as written, the objects of the proofs. We describe some
+of them, in the words of the blueprint.
+
+\subsection{Smith normal form}
+
+\nm{smith_homology_group e n} computes the diagonal entries of the
+matrix of \(d_{n+1}\) and the rank of the matrix of \(d_n\), on sparse
+rows. The proof follows the recursion of Terzo's
+\nm{diagonal_entries}: two facts about row and column operations, and an
+induction on the set of columns, so that no bookkeeping of the finished
+rows is needed. With \(N\) the size of the basis of degree~\(n\),
+\(d_1,\dots,d_k\) the diagonal entries and \(r\) the rank, then
+\(C_n/B_n\cong\bigoplus_i\Z/d_i\oplus\Z^{N-k}\),
+\(C_n/Z_n\cong\Z^r\), and the exact sequence \(0\to H_n\to C_n/B_n\to
+C_n/Z_n\to0\) splits because its quotient is free
+(\nm{SPLITTING_LEMMA_FREE_ABELIAN_GROUP}); a cancellation lemma for
+finitely generated abelian groups, proved with the torsion theory of
+the library, gives \(H_n\).
+
+\subsection{The perturbation lemmas}
+
+The perturbation lemmas are proved once, for abstract families of
+additive maps on carriers, and then instantiated with the meanings of
+Terzo's maps. A perturbation is valid if \((d+\delta)^2=0\) and the
+bound annihilates the iterates of \(h\delta\) on every generator:
+\begin{hol}
+let valid_perturbation = define
+  `valid_perturbation (Rdct c d f g h) (Pert dl b) <=>
+     valid_map dl /\ map_degree dl = -- &1 /\
+     complex_member (map_source dl) = complex_member c /\
+     complex_member (map_target dl) = complex_member c /\
+     valid_complex (perturbed_complex c dl) /\
+     !n x. complex_member c n x
+           ==> &0 <= b n x /\
+               ITER (num_of_int (b n x))
+                 (\y. map_frag h (n - &1) (map_frag dl n y))
+                 (frag_of x) = frag_0`;;
+\end{hol}
+The proof of the basic perturbation lemma rests on one identity, in the
+form of Crainic~\cite{crainic04}: with \(A=\delta\Phi\),
+\[
+dA+Ad+AgfA=0,
+\]
+which follows from \((1+\delta h)A=\delta=A(1+h\delta)\), the identity
+\(dh+hd=1-gf\) and \((d+\delta)^2=0\), by multiplying out
+\((1+\delta h)(dA+Ad+AgfA)(1+h\delta)\) and using that \(h\delta\) is
+nilpotent on each chain. The new maps are \(f-fAh\), \(g-hAg\),
+\(h-hAh\) and \(\delta'=fAg\), and each identity of the new reduction
+reduces to this one. A short argument on the series gives the
+naturality of the lemma: if additive maps \(\rho\) on the top and
+\(R\) on the bottom commute with \(f,g,h,\delta\), they commute with
+the new maps. This is used twice below.
+
+\subsection{Eilenberg-Zilber by operators}\label{sec:ez}
+
+The Eilenberg-Zilber reduction from \(C(X\times Y)\) to
+\(C(X)\otimes C(Y)\) consists of the Alexander-Whitney map, the shuffle
+map of Eilenberg and MacLane, and the Shih homotopy. Its proof follows
+the ACL2 proof of Lamb\'an, Mart\'{\i}n-Mateos, Rubio and
+Ruiz-Reina~\cite{lmrr-itp11,lmrr-issac13,lmrr-igpl14}, which works
+not with simplices but with \emph{bivariate operators}, formal sums of
+pairs of simplicial operators acting on pairs of simplices. We changed
+the representation: an operator is a monotone map \([m]\to[n]\), written as the
+list of its values, so that composition is a \nm{List.map} and the derivative
+(shifting all indices by one) is \(0::(\mu+1)\); the price is a lemma
+that monotone maps act on the abstract simplices of a valid simplicial
+set. The shuffle operator is given by the recursion of
+Section~\ref{sec:texts},
+\[
+E_{p,q} = (1,s_0)\cdot E_{p-1,q}' + (-1)^p\,(s_0,1)\cdot E_{p,q-1}',
+\]
+and the Shih homotopy by the recursion of Eilenberg and MacLane,
+\(h_0=0\) and \(h_n=-(h_{n-1}'+(s_0,s_0)\cdot G_n')\), with
+\(G_n=\mathrm{AW}_n\cdot E\) the operator of \(gf\). The reduction
+identities become identities between operators, for instance
+\begin{hol}
+SHIH_HOMOTOPY_OPERATOR
+ `!n. &0 <= n
+       ==> frag_add
+             (operator_then (shih_recursion n)
+                (\p q. product_boundary_operator p))
+             (operator_then (product_boundary_operator n)
+                (\p q. shih_recursion p)) =
+           frag_sub
+             (frag_sub
+                (frag_of (identity_monotone n,identity_monotone n))
+                (gf_operator n))
+             (shih_error n)`
+\end{hol}
+that is \(h_nP+P_nh=1-G_n-e_n\), with an error term
+\(e_n=(\delta^n\sigma^{n-1},\delta^n\sigma^{n-1})\) that is degenerate
+and so vanishes on normalized chains. The identities were checked by
+computer on the operators for \(n\le7\) before they were proved. The
+remaining work is about the shapes of the terms: which terms vanish
+because a pair of simplices has a common degeneracy, or a tensor factor
+is degenerate. Terzo evaluates the homotopy by blocks that are the
+unrolled recursion, \(h_n=\sum_k(-1)^k(s_{k-1},s_{k-1})\cdot
+G^{(k)}_{n+1-k}\), and a lemma shows that the two agree.
+
+\subsection{Fibrations}
+
+For a twisted product \(B\times_\tau G\) the Eilenberg-Zilber reduction
+is perturbed twice, and Terzo bounds both series by filtrations: the
+dimension of the non-degenerate part of the base component of a
+simplex, which the twisting lowers and the Shih homotopy does not
+raise; and the left degree of a tensor, which the perturbation of the
+tensor product was supposed to lower by two while the homotopy of a
+tensor product of reductions raises it by at most one. The faces and
+degeneracies of \(\tau\) were handled with the monotone lists of the
+previous section: a twisting operator commutes with the action of the
+lists that end with a step. The second filtration needs a hypothesis
+(Section~\ref{sec:found}).
+
+\subsection{Simplicial sets presented by lists}
+
+The nerve of a cyclic group, Kan's loop group \(GX\) and \(\Wbar G\) are
+proved to be valid simplicial sets, and simplicial groups, by one lemma
+(\nm{PRESENTATION} and \nm{PRESENTATION_GROUP}): a simplicial set is
+valid if its simplices are presented by lists \(\ell\in L_n\) with the
+classical faces \(D_i\) and degeneracies \(S_j\), through a map \(N\)
+from lists to abstract simplices such that every non-degenerate simplex
+is some \(N\ell\), the faces of \(N\ell\) are the \(N(D_i\ell)\), \(N\)
+commutes with the degeneracies, an \(\ell\) whose \(N\ell\) is
+degenerate at \(k\) is \(S_kD_k\ell\), and the \(D_i\) and \(S_j\)
+satisfy the simplicial identities. The proof is an induction on the
+number of degeneracy indices of \(N\ell\). In this way the
+normalizations of Terzo (\nm{normalize_gbar}, which takes the common
+degeneracy out of a \(\Wbar\) simplex, and the reduction of words of
+\(GX\)) are proved correct against the classical list formulas. That
+the reduced words are a group is proved with the stack that Terzo's
+\nm{reduce_word} uses: pushing a letter on a reduced stack is
+associative.
+
+\subsection{Bar and cobar constructions}
+
+The effective homology of a classifying space \(\Wbar G\) goes through
+the twisted tensor product \(M_t=C(\Wbar G)\otimes_tC(G)\), which has the
+homology of a point because the total space \(\Wbar G\times_\tau G\) is
+contractible, tensored once more with the bar construction of the
+algebra \(C(G)\); that of a loop space \(GX\) is the mirror image, with
+the cobar construction of the coalgebra \(C(X)\). The twisted complex
+\(M_t\otimes_t\mathrm{Bar}\,C(G)\) is a complex only if the twisted
+differential of \(M_t\) is a derivation for the action of \(C(G)\). In
+the proofs this follows from the naturality of the perturbation lemma:
+the three maps of the Eilenberg-Zilber reduction and the twisting
+perturbation are linear over \(C(G)\), so the maps of Brown's reduction
+are too. For the loop space the same argument shows that they commute
+with the coaction of \(C(X)\), taken component by component. The
+contraction of \(X\times_\tau GX\) that Kenzo and Terzo use is defined
+by a recursion on the word of the fibre; it is proved to be a
+contraction by showing that the recursion says that it is a crossed
+homomorphism up to the homotopy \(\tilde h\) of the
+d\'ecalage. Unlike for \(WG\), the Shih homotopy
+does not vanish on the image of this contraction (\(h\chi\ne0\)); what
+holds is \(\chi h=0\), which is enough.
+
+\subsection{Cohomology classes}
+
+A stage of the Whitehead tower needs a cocycle that kills a cyclic
+summand of \(H_n\). \nm{cohomology_class} diagonalizes the matrix of
+\(d_{n+1}\) by row and column operations, keeping the column
+operations. If a pivot \(a\) has \(\lvert a\rvert=m\ge2\), take the
+smallest such: the torsion of \(H_n=Z_n/B_n\) is that of \(E_n/B_n\),
+since \(E_n/Z_n\) is free, so the column of that pivot in the column
+operations is a cocycle modulo~\(m\), and the column operations can be
+done modulo~\(m\). Otherwise \(H_n\) is free, and a basis of the cycles
+with dual coordinates is computed (\nm{kernel_with_coordinates}), the
+boundaries are written in those coordinates, and that matrix is
+diagonalized exactly. The theorem \nm{COHOMOLOGY_CLASS} says, for a valid
+effective complex with \(H_n\ne0\), that the result is an order
+\(m=0\) or \(m\ge2\) with a cochain \(\gamma\) such that
+\(\gamma(d_{n+1}x)\equiv0\pmod m\) for all \(x\), and a cycle \(z\) with
+\(\gamma(z)\equiv1\pmod m\) and \(mz\in B_n\), and that \(H_n\) is torsion
+free when \(m=0\): so \(\gamma\) is a split epimorphism from \(H_n\)
+onto \(\Z/m\). The proofs follow the recursions with invariants: for the
+kernel, that the items form a basis of \(\Z^p\) with its dual basis and
+the rows set aside are in echelon form; for the diagonalization modulo
+\(m\), the same recursion run side by side with the exact one.
+
+The simplicial half: Terzo, like Kenzo, never builds the map \(X\to
+K(\Z/m,n)\) of the cocycle, but computes its composite with the
+universal twisting directly. The proof puts the map back: a
+\(d\)-simplex of \(K(\Z/m,n)=\Wbar K(\Z/m,n-1)\) is an \(n\)-cocycle on
+\(\Delta^d\), \nm{cocycle_simplex} is this correspondence, and it
+commutes with faces and degeneracies by an induction on \(n\) and \(d\)
+with the cone construction of \(\Wbar\).
+
+\subsection{Simplicial and singular homology}
+
+The comparison map sends a simplex \([v_0,\dots,v_n]\) of a complex to
+the affine singular simplex through the unit vectors
+\(e_{v_0},\dots,e_{v_n}\) (\nm{oriented_simplex} of the library). It is
+proved to be an isomorphism on homology by induction on the number of
+simplices, removing one maximal simplex \(s\) at a time, with two uses
+of the five lemma; neither Mayer-Vietoris nor barycentric subdivision
+is needed (the library has done the subdivision once, in its excision
+axiom). With \(K=L\cup\{s\}\), the algebraic side is an excision of
+chains, and the topological side needs that \((\lvert S\rvert,\lvert
+T\rvert)\to(\lvert K\rvert,\lvert L\rvert)\) induces isomorphisms, for
+\(S\) the faces of \(s\) and \(T\) those of its boundary. The geometry is
+one radial projection from the barycentre \(b\) of \(s\), written with
+the smallest coordinate \(\mu(x)\) of \(x\) on \(s\):
+\[
+r(x)_i = \frac{x_i-\mu(x)}{1-(k+1)\mu(x)}\quad(i\in s),\qquad
+r(x)_i=0\quad(i\notin s).
+\]
+Since \(\mu=0\) on \(\lvert L\rvert\) by the maximality of \(s\), the
+projection and its homotopy to the identity are already the identity on
+the rest of the complex, so no pasting lemma is needed: \(\lvert
+L\rvert\) is a deformation retract of \(\lvert K\rvert\setminus\{b\}\),
+and the excision axiom of the library does the rest.
+
+\section{What the formalization found}\label{sec:found}
+
+Terzo had passed its tests, and its results agreed with Kenzo and the
+literature. The formalization still found four bugs, all repaired in
+both texts with a test for each:
+\begin{itemize}
+\item The membership of \(\Delta^k\) accepted \nm{Vertices []} as a
+  simplex of dimension \(-1\), so its chain complex had homology \(\Z\)
+  in degree \(-1\) while \nm{space_homology} returned~0;
+  \nm{TERZO_SPACE_HOMOLOGY} would have been false for \(\Delta^k\).
+\item The membership of the vertical cobar complex asked for letters of
+  degree at least~2. But the top complex of the effective homology of a
+  loop space has generators of degree~1 that are differentials of
+  generators of degree~2 (for \(GS^3\), \(d\,\mathtt{Bcnb}([s_3]\otimes
+  1)=\mathtt{Bcnc}[s_3]\)), so the vertical cobar complex of that top,
+  which the second loop space builds, was not closed under its
+  differential. The computations were right; membership is not used in
+  them.
+\item The contractions of the loop space construction took every
+  simplex with the name of the base point for a degeneracy of the base
+  point, which is wrong for a simplicial set in which a simplex of
+  positive dimension has that name.
+\item The nerve of a cyclic group added integers with the unchecked
+  \nm{+} instead of the checked addition that the rules of Terzo
+  require.
+\end{itemize}
+More interesting are the hypotheses that the comments of the
+constructions only hinted at, and which the theorems now state:
+\begin{itemize}
+\item \nm{fibration_total_space} needs the twisting to be trivial on
+  1-simplices. Otherwise the perturbation of the tensor product lowers
+  the left degree by only one, and the proof that Terzo's bound is a
+  bound fails, although we know no example where the bound itself
+  fails. The hypothesis holds for a group with one vertex, for a base
+  without non-degenerate 1-simplices, and for the twistings of the
+  Whitehead tower. The bound also had to be \(\max(0,p)+1\) instead of
+  \(p+1\), because of bicone generators in negative left degree.
+\item \nm{classifying_space} needs the group to have one vertex and the
+  differential of the top complex of its equivalence to vanish in
+  degree~1; otherwise the vertical bar complex of that top is not a
+  complex. Both properties are passed on to the result, so the tower of
+  the \(K(\pi,n)\) is covered.
+\item \nm{loop_space} needs four conditions, of which the comment had
+  two, and for the result to satisfy them again they must hold in one
+  degree more: this is \nm{reduced_space}, and it is why \(G\) can be
+  applied \(n-1\) times to \(S^n\) (\(GS^1\) is not reduced).
+\item The climb of the Whitehead tower needs the space to be connected.
+  For the boundary of a tetrahedron together with an isolated fifth
+  vertex, which has \(H_1=0\), the stage in degree~2 has \(H_1=\Z\), and
+  the climb does not seem to end. \nm{homotopy_group} now checks
+  \(H_0=\Z\).
+\item A space must have an effective complex without generators in
+  negative degrees, which the effective tensor product needs.
+\end{itemize}
+The connectedness, and one more point, were found by the referees of
+the blueprint of the Whitehead tower, who ran programs of their own:
+\nm{cohomology_class} computed the torsion classes through dual
+coordinates that were never reduced, and on random dense matrices it
+raised \nm{Overflow} where the homology computation did not (an
+overflow is a failed computation, not a wrong result). After the first
+formalization was finished, the author decided to compute the torsion
+classes modulo their order instead and to check \(H_0=\Z\); the new
+version was measured against the old one and formalized again, which
+added 1,400 lines of proof.
+
+\section{How the work was done}\label{sec:process}
+
+\paragraph{Roles.} The author took the decisions: the goals of the
+system and of the port, the rule that the formalization must not make
+Terzo slower, which theorems to aim at and what to leave out, and when a
+part was done. Everything else was written by Claude, Anthropic's
+language model, working through Claude Code with shell access to the
+machine (four ARM cores and 8~GB); the commits name two models of the
+Claude family as co-authors, Claude Opus~5.5 in 123 of them and Claude
+Fable~5.2 in 24. Claude wrote the design document, the OCaml text
+and its tests, the comparisons with Lisp Kenzo, the blueprint, the HOL
+Light text and the proofs. The repository records the work in 147
+commits, from 2 to 9 December 2026.
+
+\paragraph{The order of the work.} The OCaml system came first. On 2
+December the design was settled in a document of decisions, and the six
+stages of the system were committed in the evening, followed by the
+measurements against Kenzo. On 3 December the HOL Light port was
+proposed, after experiments that showed that \nm{define_type} accepts
+Terzo's datatypes, and the goals were decided. Then, for each part in
+turn (the blueprint of the first four parts in one go):
+\begin{enumerate}
+\item The blueprint of the part: every definition and statement, and
+  proofs detailed enough to formalize from, with the OCaml text
+  quoted where it is the definition.
+\item A referee: a separate agent with the blueprint, the sources and
+  programs of its own, whose report was answered by changing the
+  blueprint. For the last part, two referees found two false statements
+  outside the theorems (a remark on termination that needed a connected
+  space, and the claim that HOL Light's \nm{define} accepts two of the
+  loops) and about twenty smaller points.
+\item The HOL Light text of the OCaml files of the part, with tests by
+  evaluation, and the formal statements of all lemmas and theorems with
+  \nm{HOLE_TAC} as their proofs (a tactic that prints the goal and
+  closes it with a cheat). The statements were then reviewed against the
+  blueprint; more than once a statement written for the skeleton was
+  weaker than the blueprint, or than what a later part needed.
+\item The proofs, by the main agent and by at most three subagents at a
+  time (a limit set by the memory of the machine), each with a group of
+  lemmas, a HOL Light session of its own and a file of its own. With the
+  statements fixed, a subagent typically took 20 to 60 minutes.
+\item Landing the proofs into the main file, merging duplicate helper
+  lemmas (agents prove the same helpers under different names; they
+  were found by comparing the conclusions of all theorems up to
+  \(\alpha\)-conversion), and loading everything from scratch.
+\end{enumerate}
+The blueprint follows the formal proofs: where the formalization found a
+wrong step (in the proof of \nm{kernel_with_coordinates} the older rows
+can have entries in the pivot column of the latest row), the blueprint
+was changed to the formal proof.
+
+\paragraph{The kit.} HOL Light was driven with a small kit of shell
+commands developed for such agents in earlier work: HOL Light
+toplevels run in \nm{tmux}; \nm{hol-clone} forks a session with
+everything it has loaded in about a second, so that a session with the
+libraries and all statements of a part is made once and cloned for each
+agent; \nm{hol} sends phrases to a session and returns the answer,
+interrupting a phrase that is silent for 10~s and naming the slow
+automation; \nm{hol-land} puts the lemmas of an agent's file in place in
+the main file with the helpers they need; and \nm{hol-check} loads a
+file the way a fresh HOL Light does and reports the number of axioms.
+A part was done when \nm{hol-check} of the whole port reported HOL
+Light's three axioms, the script for the parallel texts reported
+nothing, the tests by evaluation passed, and the OCaml tests passed.
+
+\paragraph{Estimate and outcome.} Before the work, an estimate of the
+size and the time of each part was made from the lines of OCaml and from
+one earlier formalization of the same kind. Table~\ref{tab:size} gives
+it with the outcome. Together the proofs came to about 98,000 lines,
+against an estimate of 65,000 to 95,000, in about 37 hours against 150
+to 300. The time is that from the blueprint of a part to its last proof;
+the blueprints of the later parts took a few hours more each. The
+classifying spaces and the loop spaces took about twice the lines
+estimated, and most other parts fewer; these two are the parts in which
+the blueprint had to supply most of what the literature leaves to the
+reader (the twisted complexes, the linearity of the reductions over the
+algebra of the group or the coaction of the coalgebra, and the
+contractions). On 9 December the new \nm{cohomology_class} and the
+check of \(H_0\) added 1,400 lines to the Whitehead tower.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lccrr@{}}
+\toprule
+part & \multicolumn{2}{c}{estimate} & \multicolumn{2}{c}{outcome}\\
+& klines & hours & klines & hours\\
+\midrule
+linear algebra & 6--9 & 10--20 & 7.2 & \\
+simplicial sets & 3--4 & 5--10 & 2.0 & \\
+singular homology & 7--9 & 15--25 & 5.8 & 4.8 (three parts)\\
+reductions and perturbation & 9--12 & 15--30 & 6.9 & 1.8\\
+Eilenberg-Zilber & 10--15 & 30--50 & 12.4 & 11.6\\
+fibrations & 6--10 & 15--30 & 5.4 & 1.1\\
+classifying spaces & 8--12 & 20--40 & 22.0 & 2.8\\
+loop spaces & 10--15 & 25--50 & 25.6 & 8.1\\
+Whitehead tower & 6--9 & 15--30 & 10.5 & 6.3\\
+\bottomrule
+\end{tabular}
+\caption{Lines of proof (thousands) and hours of work per part:
+the estimate of 3 December and the outcome; the port of the
+definitions, estimated at 1,000 lines and 5 to 10 hours, came to 5,600
+lines.}
+\label{tab:size}
+\end{table}
+
+\paragraph{What was learned.} Some lessons are about HOL Light. Among
+30 to 50 assumptions \nm{ASM_ARITH_TAC} and \nm{ASM_MESON_TAC} can take
+seconds where explicit steps take none, and \nm{ASM_SIMP_TAC} loops when
+the group laws, or an induction principle, are among the assumptions;
+termination proofs found by HOL Light took up to 24~s for recursions
+with many arguments, and a well-founded recursion on an explicit
+measure, which takes half a second, replaced them; and bound variables
+must avoid the names of constants of the library (\nm{face} is one).
+Others are about the process. Writing all statements first and reviewing them
+before any proof caught statements that were too weak, which would otherwise
+have been found only by a later part. The machine's memory, not the agents,
+limited the parallelism: a session with \nm{Multivariate/homology.ml} loaded is
+970~MB. And keeping the blueprint in step with the formal proofs made it
+useful for the next part, whose referee and whose agents read it.
+
+\section{Related work}\label{sec:related}
+
+\paragraph{Effective homology.} The method goes back to Sergeraert's
+solution of the computability problem in algebraic
+topology~\cite{sergeraert94} and the constructive treatment of Rubio and
+Sergeraert~\cite{rubio-sergeraert93,rubio-sergeraert02}; the programs
+are EAT and Kenzo~\cite{kenzo}, and the homotopy groups by the Whitehead
+tower are due to Real~\cite{real96}. The constructions that Terzo
+implements are classical: the Eilenberg-Zilber theorem and the shuffle
+map~\cite{eilenberg-maclane53}, Shih's twisted
+Eilenberg-Zilber theorem~\cite{shih62} and Brown's twisted tensor
+products~\cite{brown59}, Kan's loop group~\cite{kan58}, and the
+simplicial background of May~\cite{may67}. Kenzo~1.1.9, in the
+repackaging that we used as the reference~\cite{heber-kenzo}, has
+faster reductions from discrete vector fields, and spectral
+sequences~\cite{romero-rubio-sergeraert06} and other modules beyond the
+scope of Terzo.
+
+\paragraph{Verification of Kenzo's algorithms.} A line of work by Rubio
+and his colleagues has verified parts of Kenzo in several systems. In
+ACL2, Mart\'{\i}n-Mateos, Rubio and Ruiz-Reina verified Kenzo's programs
+on degeneracies~\cite{mmrr-calculemus09}, and Lamb\'an,
+Mart\'{\i}n-Mateos, Rubio and Ruiz-Reina formalized simplicial
+polynomials, the normalization theorem and the Eilenberg-Zilber
+reduction~\cite{lmrr-itp11,lmrr-amai12,lmrr-issac13,lmrr-igpl14};
+our proof of the
+Eilenberg-Zilber theorem follows theirs. In Isabelle, Aransay, Ballarin
+and Rubio proved the basic perturbation lemma~\cite{abr08}. In Coq,
+Dom\'{\i}nguez and Rubio formalized the effective homology of
+bicomplexes~\cite{dominguez-rubio11}, and Heras, Coquand, Mörtberg,
+Siles, Dénès, Poza and others computed homology and persistent homology
+of digital images with verified programs in
+Coq/SSReflect~\cite{hdmmps12,hcms13,pdhr14}, with techniques for
+efficient verified linear algebra~\cite{cdm13,cohen-mortberg14}. A
+verified Smith normal form exists in Isabelle~\cite{divason-thiemann}.
+These works verify a component, or a new verified program for a part
+of the method; here an existing program for the whole basic
+functionality is verified, from the matrices to the homotopy groups,
+with the constructions composed.
+
+\paragraph{Homology in proof assistants.} Harrison's singular homology
+in HOL Light, \nm{Multivariate/homology.ml}~\cite{harrison-homology},
+proves the
+Eilenberg-Steenrod axioms; it was ported to Isabelle/HOL by
+Paulson~\cite{isabelle-homology}. Lean's Mathlib~\cite{mathlib20} has
+simplicial sets and homological complexes in a general categorical
+setting. Terzo's abstract complexes are simpler (families of groups
+over the integers), and the proofs connect them to HOL Light's singular
+homology only for finite simplicial complexes.
+
+\paragraph{Programs verified through a parallel text.} Verifying an
+existing program by writing it again in the logic is common: the
+enumeration of tame graphs of the Kepler conjecture was verified by
+rewriting it as a functional program in
+Isabelle/HOL~\cite{nbs06,hales17}, and seL4 was specified by an
+executable Haskell prototype~\cite{klein09}. The difference here is that
+the program was designed for it, so that the two texts can be kept
+equal by hand, and that the program was changed where the proofs
+wanted, under a rule that the changes must not cost speed.
+
+\section{Conclusion}\label{sec:conclusion}
+
+Effective homology is a setting where formal verification and real
+computation meet: the theorems of homological algebra are the
+algorithms. We have shown that a reimplementation of the basic
+functionality of Kenzo, written to be formalized, can be verified as it
+is, with the same names and equations in the logic, and can at the same
+time be faster than the original. The work was done in a week by an AI
+model with a human directing it; the blueprint, refereed before each
+part was formalized and kept in step with the proofs afterwards, was
+what held the parts together.
+
+Three directions remain. The design anticipates a Rocq version that is
+mostly self-contained, and HOL Light's verified implementation
+Candle~\cite{candle22}. The termination of the climb of the Whitehead
+tower needs the exact sequence of Serre in low degrees, which the
+filtration of the twisted tensor product by the degree of the base,
+already used for the bounds, makes accessible. And the theorems that
+the simplicial sets of Terzo are the spaces of their names (Kan's loop
+group, the \(K(\pi,n)\) as iterated classifying spaces, Hurewicz for the
+stages of the tower) would turn \nm{TERZO_HOMOTOPY_GROUP} into a theorem
+about homotopy groups.
+
+\bibliographystyle{plainurl}
+\bibliography{paper}
+
+\end{document}

@@ -1,7 +1,8 @@
 ; The memoization: memo_tables/memo.ml (hash tables, with eviction) or
-; memo_tries/memo.ml (pure lazy memo tries); see "Caching" in CLAUDE.md.
+; memo_tries/memo.ml (pure lazy memo tries).
 (copy_files# memo_tables/memo.ml)
 
 (library
  (name terzo)
+ (public_name terzo)
  (wrapped false))

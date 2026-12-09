@@ -1,6 +1,6 @@
 (* Memoization by hash tables, with eviction: the same interface as the
    lazy memo tries of memo_tries/memo.ml, of which this is the second
-   implementation allowed by the design (see "Caching" in CLAUDE.md).
+   implementation allowed by the design.
    The dune file of src chooses one of the two.
 
    Every memoizer here has the type (key -> 'v) -> key -> 'v, and is

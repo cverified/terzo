@@ -1,0 +1,12 @@
+@@# let g = loop_group (space_simplicial_set (sphere 3));;@@
+val g : simplicial_group =
+  Smgr (Smst ("GS3", <fun>, Loop [], <fun>), <fun>, <fun>)
+@@# let s = Absm (Dgop [], Loop [(Absm (Dgop [], Cell "s3"), 1)]);;@@
+val s : abstract_simplex =
+  Absm (Dgop [], Loop [(Absm (Dgop [], Cell "s3"), 1)])
+@@# simplicial_product g 2 s s;;@@
+- : abstract_simplex = Absm (Dgop [], Loop [(Absm (Dgop [], Cell "s3"), 2)])
+@@# simplicial_product g 2 s (simplicial_inverse g 2 s);;@@
+- : abstract_simplex = Absm (Dgop [1; 0], Loop [])
+@@# face (group_simplicial_set g) 0 2 (Loop [(Absm (Dgop [], Cell "s3"), 1)]);;@@
+- : abstract_simplex = Absm (Dgop [0], Loop [])

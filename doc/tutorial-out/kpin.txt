@@ -1,0 +1,18 @@
+@@# let kz2 = eilenberg_maclane_space 0 2;;@@
+val kz2 : space =
+...
+@@# homology kz2 0 8;;@@
+- : string list = ["Z"; "0"; "Z"; "0"; "Z"; "0"; "Z"; "0"; "Z"]
+@@# face (space_simplicial_set kz2) 0 3@@
+@@    (Gbar [Absm (Dgop [], Nerve [1; 2]); Absm (Dgop [], Nerve [3]);@@
+@@           Absm (Dgop [], Nerve [])]);;@@
+- : abstract_simplex =
+Absm (Dgop [], Gbar [Absm (Dgop [], Nerve [2]); Absm (Dgop [], Nerve [])])
+@@# timed (homology (eilenberg_maclane_space 0 3) 0) 10;;@@
+(0.37 s)
+- : string list =
+["Z"; "0"; "0"; "Z"; "0"; "Z/2"; "0"; "Z/3"; "Z/2"; "Z/2"; "Z/3"]
+@@# timed (homology (eilenberg_maclane_space 2 3) 0) 9;;@@
+(1.18 s)
+- : string list =
+["Z"; "0"; "0"; "Z/2"; "0"; "Z/2"; "Z/2"; "Z/2"; "Z/2"; "Z/2 + Z/2 + Z/2"]

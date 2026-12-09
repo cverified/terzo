@@ -1,0 +1,12 @@
+@@# let s3 = sphere 3;;@@
+val s3 : space =
+  Space (Smst ("S3", <fun>, Cell "*", <fun>),
+...
+@@# let x = space_simplicial_set s3;;@@
+val x : simplicial_set = Smst ("S3", <fun>, Cell "*", <fun>)
+@@# face x 1 3 (Cell "s3");;@@
+- : abstract_simplex = Absm (Dgop [1; 0], Cell "*")
+@@# differential (space_chains s3) 3 (Gmsm (Cell "s3"));;@@
+- : combination = Cmbn (2, [])
+@@# homology s3 0 4;;@@
+- : string list = ["Z"; "0"; "0"; "Z"; "0"]

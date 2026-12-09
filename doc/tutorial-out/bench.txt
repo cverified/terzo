@@ -1,0 +1,10 @@
+@@$ ./_build/default/bench/bench.exe pi s3 6@@
+pi_6(S3) = Z/12  (0.55s)
+@@$ ./_build/default/bench/bench.exe pi s2 6@@
+pi_6(S2) = Z/12  (2.33s)
+@@$ ./_build/default/bench/bench.exe omega2-s3 7 8@@
+omega2-s3 H_7 = Z/2 + Z/2  (0.22s)
+omega2-s3 H_8 = Z/2 + Z/30  (16.14s)
+@@$ ./_build/default/bench/bench.exe kz2-4 10 11@@
+kz2-4 H_10 = Z/2 + Z/2  (1.05s)
+kz2-4 H_11 = Z/2 + Z/2 + Z/2  (8.99s)

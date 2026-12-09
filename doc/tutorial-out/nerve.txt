@@ -1,0 +1,12 @@
+@@# let (Sab z, k1) = nerve_space 0;;@@
+val z : simplicial_group =
+...
+@@# face (group_simplicial_set z) 1 3 (Nerve [2; -5; 4]);;@@
+- : abstract_simplex = Absm (Dgop [], Nerve [-3; 4])
+@@# simplicial_product z 2 (Absm (Dgop [], Nerve [1; 2]))@@
+@@    (Absm (Dgop [], Nerve [3; -2]));;@@
+- : abstract_simplex = Absm (Dgop [1], Nerve [4])
+@@# homology k1 0 3;;@@
+- : string list = ["Z"; "Z"; "0"; "0"]
+@@# homology (snd (nerve_space 2)) 0 6;;@@
+- : string list = ["Z"; "Z/2"; "0"; "Z/2"; "0"; "Z/2"; "0"]

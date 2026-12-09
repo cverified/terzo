@@ -1,0 +1,8 @@
+@@# let c =@@
+@@    symbolic_complex "C" [(1, "a"); (1, "b"); (1, "c"); (2, "x"); (2, "y")]@@
+@@      [(2, "x", [(2, "a"); (4, "b")]); (2, "y", [(6, "b"); (12, "c")])];;@@
+val c : effective_chain_complex = Eff (Chcm ("C", <fun>, <fun>), <fun>)
+@@# differential_matrix c 2;;@@
+- : matrix = Mtrx (3, [[(0, 2); (1, 4)]; [(1, 6); (2, 12)]])
+@@# smith_homology_group c 1;;@@
+- : abelian_group = Ab (1, [2; 6])

@@ -1,0 +1,472 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\lstdefinelanguage{ocamlplain}{
+  morekeywords={type,of,and,let,rec,in,match,with,fun,if,then,else,
+    open,when},
+  sensitive=true,
+  morecomment=[s]{(*}{*)},
+  morestring=[b]"
+}
+\lstset{
+  language=ocamlplain,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!70},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=1em,
+  aboveskip=0.6\baselineskip,
+  belowskip=0.6\baselineskip
+}
+% the sessions of tutorial-out/: input between @@ and @@ in bold
+\lstdefinestyle{session}{
+  language={},
+  basicstyle=\ttfamily\small,
+  moredelim=[is][\bfseries]{@@}{@@}
+}
+\newcommand{\session}[1]{\lstinputlisting[style=session]{tutorial-out/#1.txt}}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\lred}{\mathrel{\Lleftarrow}}
+\newcommand{\rred}{\mathrel{\Rrightarrow}}
+\newcommand{\Wbar}{\overline{W}}
+
+\title{A Tutorial Introduction to Terzo}
+\author{Freek Wiedijk}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  Terzo is a reimplementation in OCaml of the basic functionality of
+  Kenzo, the Common Lisp system for effective homology by Francis
+  Sergeraert and his collaborators.  It computes the homology groups of
+  spaces given by simplicial sets, also when these have infinitely many
+  simplices in each dimension, such as loop spaces, classifying spaces
+  and Eilenberg-MacLane spaces, and from these the homotopy groups of
+  simply connected spaces.  This tutorial introduces Terzo through
+  examples in the OCaml toplevel.
+\end{abstract}
+
+\section{Introduction}
+
+Algebraic topology attaches algebraic invariants to spaces: homology
+groups and homotopy groups.  For a space that is given by finitely many
+cells or simplices the homology is a matter of linear algebra over the
+integers.  But many of the spaces that one wants to know about, even
+when they are built from finite ones, have infinitely many simplices in
+each dimension: the loop space $\Omega X$ of a sphere, the
+Eilenberg-MacLane spaces $K(\pi, n)$, the total spaces of fibrations.
+Sergeraert's method of \emph{effective homology}
+\cite{sergeraert-computability,rubio-sergeraert-2002,rubio-sergeraert-2006}
+turns the classical theorems about such spaces (Eilenberg-Zilber,
+Serre, Eilenberg-Moore) into algorithms: each construction takes spaces
+\emph{with effective homology} to a space with effective homology, and
+the homology of a space with effective homology can be computed.  Kenzo
+\cite{kenzo-handbook} implements this in Common Lisp.
+
+Terzo (Italian for ``third'': after EAT and Kenzo, the third system of
+the family) is a reimplementation of the basic functionality of Kenzo in
+purely functional OCaml.  It covers chain complexes and their homology,
+reductions and the perturbation lemmas, simplicial sets (spheres, Moore
+spaces, simplicial complexes, products), loop spaces, classifying
+spaces, Eilenberg-MacLane spaces, and homotopy groups by the Whitehead
+tower.  Its data, simplices and chains, are values of a few OCaml
+variant types that the toplevel prints as they are, in the way Kenzo
+prints its objects.
+
+This tutorial shows Terzo at work.  Every example is a session of the
+OCaml toplevel: the input, all of it in the file \code{doc/tutorial.ml},
+is set in bold, and the output is exactly what the toplevel printed.  A
+line \code{...} marks where long output was cut short.  The mathematics
+is explained only as far as the examples need; the references give the
+rest.  The timings were measured on a machine with 4~ARM cores and 8~GB
+of memory, in December 2026.
+
+\section{Getting started}
+
+Terzo needs OCaml (version 4.14) and dune, and nothing else.  The
+sources are in the directory \code{terzo-ocaml}: the library
+\code{terzo} in \code{src}, the tests in \code{test}, and a benchmark
+program in \code{bench}.  Build it and start the toplevel from that
+directory:
+\begin{lstlisting}[language={}]
+$ cd terzo-ocaml
+$ dune build
+$ ocaml -short-paths -init top.ml
+\end{lstlisting}
+The file \code{top.ml} loads the library and opens all its modules, so
+that every function of Terzo can be called by its name.  To replay the
+whole tutorial, type \code{\#use "../doc/tutorial.ml";;} at the prompt.
+
+\paragraph{Values.}  The objects of Terzo print as they are.  An
+\emph{abstract simplex} \code{Absm (d, x)} is a degeneracy operator
+\code{d} applied to a non-degenerate simplex~\code{x}: here
+$s_3 s_1 \sigma$, a degenerate 5-simplex of the sphere $S^3$, whose
+non-degenerate 3-simplex is called \code{"s3"}.  A \emph{combination}
+\code{Cmbn (n, terms)} is a chain of degree~$n$, a list of pairs of an
+integer coefficient and a generator.  A finitely generated abelian group
+$\Z^r \oplus \Z/t_1 \oplus \cdots \oplus \Z/t_k$, with
+$t_1 \mid t_2 \mid \cdots \mid t_k$, is \code{Ab (r, [t1; ...; tk])}:
+\session{values}
+Table~\ref{tab:types} lists the constructors of simplices and
+generators.  Functions that work on a simplex or a generator take its
+dimension or degree as an argument, before it.  Every function of Terzo
+is described by a comment at its definition in the sources.
+
+\begin{table}[t]
+  \centering\small
+  \begin{tabular}{@{}>{\ttfamily}l l@{}}
+    \toprule
+    \textrm{constructor} & meaning \\
+    \midrule
+    Dgop [i1; ...; ik] & the degeneracy operator
+      $s_{i_1} \cdots s_{i_k}$, with $i_1 > \cdots > i_k \ge 0$ \\
+    Absm (d, x) & the abstract simplex $d\,x$, with $x$ non-degenerate \\
+    \midrule
+    Cell name & a simplex of a finite simplicial set given by a table \\
+    Vertices [v0; ...; vn] & a simplex of $\Delta^k$ or of a simplicial
+      complex \\
+    Nerve [a1; ...; an] & the simplex $[a_1 | \cdots | a_n]$ of
+      $K(\Z, 1)$ or $K(\Z/m, 1)$ \\
+    Crpr (a, b) & a simplex of a Cartesian or twisted product \\
+    Loop [(x1, e1); ...] & the word $x_1^{e_1} \cdots$ in Kan's loop
+      group $G X$ \\
+    Gbar [g(n-1); ...; g0] & a simplex of the classifying space
+      $\Wbar G$ \\
+    \midrule
+    Symbol name & a generator of a chain complex given by hand \\
+    Gmsm x & the non-degenerate simplex $x$ as a generator of the chains \\
+    Tnpr (Deg (p, a), Deg (q, b)) & the tensor $a \otimes b$, of degree
+      $p + q$ \\
+    Con0, Con1 & generators of a cone \\
+    Bcnb, Bcnc, Bcnd & generators of a bicone \\
+    Abar [Deg (d1, a1); ...] & the bar word $[a_1 | \cdots]$ \\
+    Allp [Deg (d1, c1); ...] & the cobar word $[c_1 | \cdots]$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{The constructors of the data.  \code{Deg (d, g)} is a
+    generator \code{g} of degree \code{d} of its own complex: in
+    \code{Abar} and \code{Allp} the degree is that in the algebra or
+    coalgebra, not the shifted degree that Kenzo stores.}
+  \label{tab:types}
+\end{table}
+
+\section{Chain complexes and the Smith normal form}
+
+A chain complex with finitely many generators in each degree can be
+given by hand, by a list of its generators with their degrees and a list
+of differentials.  Here is the cellular chain complex of the real
+projective plane, with one cell in each of the degrees 0, 1 and 2, and
+$d\,t = 2e$:
+\session{complex}
+Homology is computed by the Smith normal form of the matrices of the
+differentials.  In the next complex $d\,x = 2a + 4b$ and
+$d\,y = 6b + 12c$.  The matrix of $d_2$ has a row for each generator of
+degree~2 (a list of pairs of a column and an entry), its diagonal form
+has the entries 2 and 6, and so $H_1 = \Z \oplus \Z/2 \oplus \Z/6$:
+\session{smith}
+
+\section{Simplicial sets}
+
+A simplicial set $X$ has a set $X_n$ of $n$-simplices for every
+$n \ge 0$, with faces $d_i : X_n \to X_{n-1}$ and degeneracies
+$s_i : X_n \to X_{n+1}$ for $0 \le i \le n$, which satisfy the
+simplicial identities \cite{may}.  Every simplex is uniquely a
+degeneracy operator applied to a non-degenerate simplex, and so a
+simplicial set is given in Terzo by its non-degenerate simplices and
+their faces.  Its chain complex is the \emph{normalized} chain complex,
+generated by the non-degenerate simplices, with
+$d = \sum_i (-1)^i d_i$ and the degenerate faces left out.
+
+For the examples, we define two small functions: \code{homology s m n}
+gives the homology groups of the space \code{s} in the degrees \code{m}
+to \code{n} in a readable form, and \code{timed f x} prints the
+processor time that \code{f x} takes:
+\session{helpers}
+
+\paragraph{Spheres.}  The sphere $S^n$ has two non-degenerate simplices:
+the base point \code{Cell "*"} and an $n$-simplex, all of whose faces
+are the degenerate base point.  A \emph{space} in Terzo is a simplicial
+set together with its effective homology (Section~\ref{sec:effective});
+the toplevel prints it as a large value.  The function \code{face x i n}
+gives the face $d_i$ of a non-degenerate $n$-simplex, here
+$d_1 \sigma = s_1 s_0 {*}$.  All faces of the 3-simplex are degenerate,
+so its differential is zero:
+\session{sphere}
+
+\paragraph{Moore spaces.}  The Moore space $M(\Z/m, n)$, given by
+\code{moore m n}, has one $n$-simplex \code{"m}$n$\code{"} and one
+$(n+1)$-simplex \code{"n}$(n+1)$\code{"} whose differential is $m$
+times the first, so that $H_n = \Z/m$.  (The construction needs
+$n \ge 2$ and $2m \le n + 2$.)
+\session{moore}
+
+\paragraph{Simplicial complexes.}  The standard simplex $\Delta^k$
+(\code{delta k}) has the \code{Vertices [v0; ...; vn]} with
+$0 \le v_0 < \cdots < v_n \le k$ as its non-degenerate simplices, and
+\code{complex\_space} gives the subcomplex of a simplex with the given
+facets.  Below are the boundary of $[0, 1, 3]$, the torus with 7
+vertices of M\"obius and Cs\'asz\'ar, and the projective plane with 6
+vertices:
+\session{complexes}
+
+\paragraph{Finite simplicial sets of one's own.}  A simplicial set with
+finitely many non-degenerate simplices can be given by a table of
+entries \code{(n, name, faces)}, as Kenzo's \code{build-finite-ss}
+does; the first vertex of the table is the base point.  Simplicial sets
+need far fewer simplices than simplicial complexes.  The projective
+plane needs one simplex in each dimension: an edge \code{a} from the
+base point to itself, and a triangle \code{t} with the faces
+$d_0 t = a$, $d_1 t = s_0 {*}$ and $d_2 t = a$, so that
+$d\,t = 2a$.  The triangle with the faces $a$, $a$ and $a$ is the
+dunce hat, which is contractible:
+\session{finite}
+Terzo does not check the table: it must satisfy the simplicial
+identities (Section~\ref{sec:wrong}).
+
+\section{Effective homology and products}
+\label{sec:effective}
+
+A \emph{reduction} $C \rred D$ between chain complexes consists of
+chain maps $f : C \to D$ and $g : D \to C$ and a homotopy
+$h : C \to C$ of degree $+1$, with
+\[
+  f g = 1, \qquad d h + h d = 1 - g f, \qquad
+  f h = 0, \qquad h g = 0, \qquad h h = 0,
+\]
+so that $C$ is $D$ with an acyclic part added, and $C$ and $D$ have the
+same homology.  An \emph{equivalence} $C \lred D \rred E$ is a pair of
+reductions with the same top.  A chain complex has \emph{effective
+homology} if it has an equivalence to an \emph{effective} complex $E$,
+one with a finite basis in every degree, whose homology the Smith
+normal form gives.  The complex $C$ itself may have infinitely many
+generators in each degree; it only needs to be \emph{locally
+effective}: its generators can be compared and their differentials
+computed.
+
+Every space of Terzo is a simplicial set with the effective homology
+of its chain complex, and the constructions of the following sections
+take spaces with effective homology to new ones.  For a finite
+simplicial set the equivalence is trivial.  For the product of two
+spaces it comes from the Eilenberg-Zilber reduction
+$C(X \times Y) \rred C(X) \otimes C(Y)$ followed by the effective
+homology of the factors.  The effective complex of $S^2 \times S^3$ has
+just the four tensors of the generators of the factors; in degree~5
+that is $s_2 \otimes s_3$:
+\session{product}
+The $n$-simplices of $X \times Y$ are the pairs of $n$-simplices of
+$X$ and $Y$, and such a pair is non-degenerate when the degeneracy
+operators of its components have no index in common.  The
+Eilenberg-Zilber reduction is the Alexander-Whitney map~$f$, the
+Eilenberg-MacLane (shuffle) map~$g$, and Shih's homotopy~$h$.  Here it
+is for the square $\Delta^1 \times \Delta^1$, with the diagonal
+$([0, 1], [0, 1])$ and the two triangles of the square:
+\session{ez}
+In general \code{apply\_map\_generator m n x} applies the linear map
+\code{m} to the generator \code{x} of degree \code{n}, and
+\code{apply\_map} applies it to a combination; \code{reduction\_f},
+\code{reduction\_g} and \code{reduction\_h} take a reduction apart.
+The equivalence of a space is \code{efhm\_equivalence (space\_efhm s)},
+whose reductions are given by \code{left\_reduction} and
+\code{right\_reduction}.
+
+\section{Loop spaces}
+
+For a simplicial set $X$ with one vertex, Kan's loop group $G X$
+\cite{kan,may} is a simplicial group whose realization is the loop
+space $\Omega X$.  Its $n$-simplices are the reduced words in the
+$(n+1)$-simplices of $X$, with integer exponents.  The words multiply
+by concatenation and cancellation; the unit is the base point
+\code{Loop []}, degenerated to the right dimension:
+\session{loopgroup}
+The function \code{loop\_space} takes a space $X$ with effective
+homology to the space $G X$ with effective homology; the effective
+complex is the cobar construction of the coalgebra $C(X)$, and the
+equivalence comes from the twisted Eilenberg-Zilber theorem and the
+basic perturbation lemma \cite{rubio-sergeraert-2006}.  The space $X$
+must be 1-reduced: one vertex and no non-degenerate 1-simplices.  The
+homology of $\Omega S^3$ is $\Z$ in every even degree; in degree~4 the
+effective complex has the one cobar word $[s_3 | s_3]$.  Applying
+\code{loop\_space} again gives $\Omega^2 S^3$, whose effective complex
+has a Fibonacci number of generators in each degree:
+\session{loop}
+For $S^n$ the function \code{loop\_space} can be applied $n-1$ times.
+
+\paragraph{Native code.}  The toplevel runs OCaml bytecode, which is
+about ten times slower than native code.  For larger computations the
+program \code{bench} (in native code, built by \code{dune build})
+computes homotopy groups and homology groups of loop spaces and
+Eilenberg-MacLane spaces; it prints the processor time from the start,
+so the second time of each run includes the first:
+\session{bench}
+For comparison, Kenzo~1.1.7 under SBCL took 1.3~s for $\pi_6(S^3)$,
+9.1~s for $\pi_6(S^2)$ and 66~s for $H_0, \ldots, H_8$ of $\Omega^2
+S^3$, measured on the same machine.  To use Terzo from a program of
+one's own, write a dune executable with \code{(libraries terzo)}, as
+\code{bench/dune} does.
+
+\section{Classifying spaces and Eilenberg-MacLane spaces}
+
+The nerve of a cyclic group $\pi = \Z$ or $\Z/m$ is the
+Eilenberg-MacLane space $K(\pi, 1)$.  Its $n$-simplices are the
+$[a_1 | \cdots | a_n]$ with $a_i \in \pi$, in the bar notation, and
+those with all $a_i \ne 0$ are the non-degenerate ones.  The inner
+faces add neighbours, the outer faces drop the first or the last
+element, and a zero is a degeneracy.  The nerve is an abelian
+simplicial group under componentwise addition.  The function
+\code{nerve\_space m} gives the group (marked as abelian by the
+constructor \code{Sab}) and the space, $K(\Z, 1)$ for
+$m = 0$ (with the effective homology of the circle) and $K(\Z/m, 1)$
+for $m > 0$ (effective as it is; $K(\Z/2, 1)$ is the infinite
+projective space):
+\session{nerve}
+The classifying space $\Wbar G$ of a simplicial group $G$ \cite{may}
+has the lists \code{Gbar [g(n-1); ...; g0]} as its $n$-simplices, with
+$g_i$ an $i$-simplex of~$G$; for $G$ abelian it is again an abelian
+simplicial group.  The function \code{classifying\_space} gives it with
+its effective homology, which comes from the bar construction, and
+\code{eilenberg\_maclane\_space m n} gives
+$K(\Z/m, n) = \Wbar^{\,n-1} K(\Z/m, 1)$ ($K(\Z, n)$ for $m = 0$):
+\session{kpin}
+The values agree with Kenzo and with the computations of Cartan
+\cite{cartan}.
+
+\section{Homotopy groups}
+
+If $X$ is simply connected, the first nonzero homotopy group is the
+first nonzero homology group, $\pi_n(X) = H_n(X)$ (Hurewicz).  The
+Whitehead tower kills the homotopy groups one at a time: a cohomology
+class $X \to K(\pi, n)$ that is an isomorphism on $H_n$ gives a
+fibration $K(\pi, n - 1) \to X' \to X$, and the total space $X'$ has
+the homotopy groups of $X$ except $\pi_n$, which is now zero.  The
+total space is a twisted product $X \times_\tau K(\pi, n-1)$, and has
+effective homology by the twisted Eilenberg-Zilber theorem (Serre's
+theorem made effective).  The function \code{homotopy\_group x k}
+climbs this tower, killing the homology in the degrees $2, \ldots,
+k-1$ one cyclic summand at a time, and returns $H_k$ of the space it
+reaches.  The space must be simply connected; Terzo checks that
+$H_0 = \Z$ and $H_1 = 0$.  The values below are those of Toda
+\cite{toda}, and $\pi_5 M(\Z/2, 4) = \Z/2$ is that of the Kenzo
+notebook on homotopy groups.  Simplicial complexes work as well, here
+the boundary of a tetrahedron, which is $S^2$:
+\session{homotopy}
+The stages of the tower can be looked at too.  For $S^3$ the first
+fibration comes from the fundamental class in $H^3(S^3)$: the twisting
+operator \code{tau} sends the 3-simplex to the fundamental 2-simplex of
+$K(\Z, 2) = \Wbar K(\Z, 1)$, and the first stage is
+$S^3 \times_\tau K(\Z, 2)$, which is 3-connected, so that its $H_4$
+is $\pi_4(S^3) = \Z/2$.  Each next stage kills the lowest homology, and
+$H_6$ of the stage \code{x6} is $\pi_6(S^3) = \Z/12$:
+\session{tower}
+Kenzo's tower only kills summands $\Z$ and $\Z/2$, so that it cannot
+go beyond \code{x6} towards $\pi_7(S^3)$.  Terzo kills any cyclic
+summand: the stage \code{x7} kills $\Z/12$, and the last line kills
+$H_4 = \Z/3$ of $M(\Z/3, 4)$, giving $\pi_5 M(\Z/3, 4) = 0$, which
+agrees with $\pi_{n+1} M(\Z/m, n) = \Z/m \otimes \Z/2$ for $n \ge 3$.
+(But $\pi_7(S^3)$ itself needs more memory than this machine has:
+Section~\ref{sec:wrong}.)
+
+\section{When things go wrong}
+\label{sec:wrong}
+
+\paragraph{Invalid arguments.}  A construction raises
+\code{Invalid\_argument} when its arguments violate a precondition that
+is cheap to check, and a map of a construction raises it when it is
+applied to a generator of another complex.  Note that the loop space
+of $S^1$ is refused by the function that builds the cobar complex,
+whose name appears in the message, and that a number too large for an
+OCaml integer raises \code{Overflow}:
+\session{errors}
+Coefficients are native integers (63 bits), and all arithmetic on them
+is checked, so a result is never silently wrong because of an
+overflow; but some computations cannot be done.
+
+\paragraph{Unchecked preconditions.}  Some preconditions are too
+expensive to check, and then the results are meaningless.  This is the
+case for the tables of \code{finite\_space}: below the faces of the
+triangle do not satisfy the simplicial identities, $d\,d\,t \ne 0$, and
+the homology has rank $-1$.  Similarly, \code{loop\_space} assumes one
+vertex and no non-degenerate 1-simplices, \code{classifying\_space}
+assumes a group with one vertex, and \code{homotopy\_group} assumes
+that the space is simply connected, which $H_1 = 0$ does not imply.
+\session{unchecked}
+
+\paragraph{Time and memory.}  The constructions keep the values that
+they have computed, so that the second computation of the same group is
+fast; a space and everything computed in it stay in memory as long as
+the space is reachable from a variable.  For a large computation it is
+better to build the space inside a function, such as
+\code{let h n = space\_homology (loop\_space (loop\_space (sphere 3)))
+n}, so that the memory is freed afterwards.  Some computations simply
+need too much: $\pi_7(S^3)$ needs more than 3~GB.  Under Linux,
+\code{ulimit -v} limits the memory of the toplevel, which then stops
+with an error instead of making the machine swap.
+
+\section{Where to go next}
+
+The manual of Terzo (\code{doc/manual.pdf}) describes all its
+functions, how Terzo represents its data, and how it relates to Kenzo.
+The tests in the directory \code{test} contain many more examples.  For the
+mathematics, the lecture notes of Rubio and Sergeraert
+\cite{rubio-sergeraert-2006} are the best introduction to effective
+homology; the Kenzo handbook \cite{kenzo-handbook} and its notebooks
+show the same constructions in Lisp, and most of their examples can be
+done in Terzo in the way shown here.
+
+\begin{thebibliography}{9}
+\small
+
+\bibitem{cartan}
+  H.~Cartan, Alg\`ebres d'Eilenberg-MacLane et homotopie, S\'eminaire
+  Henri Cartan 7, 1954--1955.
+
+\bibitem{kenzo-handbook}
+  X.~Dousson, J.~Rubio, F.~Sergeraert and Y.~Siret, \emph{The Kenzo
+  program}, Institut Fourier, Grenoble, 1999; the current version is
+  maintained by G.~Heber at \url{https://github.com/gheber/kenzo}.
+
+\bibitem{kan}
+  D.~M. Kan, A combinatorial definition of homotopy groups,
+  \emph{Annals of Mathematics} 67 (1958), 282--312.
+
+\bibitem{may}
+  J.~P. May, \emph{Simplicial Objects in Algebraic Topology}, Van
+  Nostrand, 1967.
+
+\bibitem{rubio-sergeraert-2002}
+  J.~Rubio and F.~Sergeraert, Constructive algebraic topology,
+  \emph{Bulletin des Sciences Math\'ematiques} 126 (2002), 389--412.
+
+\bibitem{rubio-sergeraert-2006}
+  J.~Rubio and F.~Sergeraert, Constructive homological algebra and
+  applications, lecture notes, Genova summer school, 2006,
+  \url{https://arxiv.org/abs/1208.3816}.
+
+\bibitem{sergeraert-computability}
+  F.~Sergeraert, The computability problem in algebraic topology,
+  \emph{Advances in Mathematics} 104 (1994), 1--29.
+
+\bibitem{toda}
+  H.~Toda, \emph{Composition Methods in Homotopy Groups of Spheres},
+  Princeton University Press, 1962.
+
+\end{thebibliography}
+
+\end{document}

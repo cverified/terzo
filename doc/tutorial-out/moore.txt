@@ -1,0 +1,6 @@
+@@# differential (space_chains (moore 2 4)) 5 (Gmsm (Cell "n5"));;@@
+- : combination = Cmbn (4, [(2, Gmsm (Cell "m4"))])
+@@# homology (moore 2 4) 0 6;;@@
+- : string list = ["Z"; "0"; "0"; "0"; "Z/2"; "0"; "0"]
+@@# homology (moore 3 4) 0 6;;@@
+- : string list = ["Z"; "0"; "0"; "0"; "Z/3"; "0"; "0"]

@@ -6,3 +6,9 @@ _build/
 *.log
 *.out
 *.toc
+_dist/
+*.bbl
+*.blg
+*.idx
+*.ilg
+*.ind

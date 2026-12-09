@@ -28,9 +28,9 @@ The theorems that carry this:
                    complex_homology (complex_of (effective_complex e)) n
 
     TERZO_SPACE_HOMOLOGY
-      |- !sx n. is_space sx
-                ==> group_of (space_homology sx n) isomorphic_group
-                    simplicial_homology (space_simplicial_set sx) n
+      |- !X n. is_space X
+               ==> group_of (space_homology X n) isomorphic_group
+                   simplicial_homology (space_simplicial_set X) n
 
     SIMPLICIAL_EQ_SINGULAR
       |- !fs n. valid_facets fs
@@ -303,7 +303,16 @@ changes, they have to be renamed as well.
 
 ## 6. Checking
 
-After a change, all of these hold:
+With a plain HOL Light (the opam package `hol_light`, whose `hol.sh`
+starts it), `tools/check.sh` loads `ml/terzo.ml` from nothing and
+checks that it reports 3 axioms and that no phrase fails;
+`tools/check.sh tests` also runs the tests by evaluation (124 tests).
+Both together take 19 minutes on a machine with 4 ARM cores.  The
+variable `HOL` names another command that starts HOL Light.
+
+During the development the kit of shell commands that drove the HOL
+Light sessions (not part of this distribution; `hol-check` is its
+checker) was used, and after a change all of these hold:
 
 - `hol-check ml/terzo.ml` loads everything in a fresh HOL Light (350 s)
   and reports 3 axioms (extensionality, choice and infinity); there is

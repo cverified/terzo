@@ -1,0 +1,15 @@
+@@# moore 3 3;;@@
+Exception: Invalid_argument "moore: arguments".
+@@# homotopy_group (sphere 1) 3;;@@
+Exception: Invalid_argument "homotopy_group: H_1 is not zero".
+@@# homotopy_group rp2_space 2;;@@
+Exception: Invalid_argument "homotopy_group: H_1 is not zero".
+@@# loop_space (sphere 1);;@@
+Exception: Invalid_argument "effective_vertical_cobar: not simply connected".
+@@# apply_map_generator (reduction_f ez) 1 (Gmsm (Cell "s3"));;@@
+Exception: Invalid_argument "alexander_whitney: not a product simplex".
+@@# smith_homology_group@@
+@@    (symbolic_complex "big" [(1, "a"); (1, "b"); (2, "x"); (2, "y")]@@
+@@       [(2, "x", [(1 lsl 40, "a"); (3, "b")]);@@
+@@        (2, "y", [(5, "a"); (1 lsl 40, "b")])]) 1;;@@
+Exception: Integers.Overflow.
