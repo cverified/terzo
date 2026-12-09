@@ -57,6 +57,8 @@ zero or a positive number.""", [
 (V, "equal_generator", r"Equality of generators."),
 (V, "equal_combination", r"Equality of combinations."),
 (V, "equal_abelian_group", r"Equality of abelian groups."),
+(V, "for_all_pairs", r"Whether \texttt{r x y} holds for every element "
+ r"\texttt{x} of a list and every element \texttt{y} after it."),
 ]),
 ("combinations", r"""Combinations: the elements of the free abelian
 groups $C_n$ (Section~\ref{sec:combinations}).  Kenzo:
@@ -121,7 +123,8 @@ linear maps (Sections~\ref{sec:complexes} to~\ref{sec:maps}).  Kenzo:
 (V, "apply_map_generator", r"The image of a generator of $C_n$.  Kenzo: "
  r"\texttt{?}."),
 (V, "differential_map", r"The differential as a map of degree $-1$."),
-(V, "add_maps", r"$f + g$.  Kenzo: \texttt{add}."),
+(V, "add_maps", r"$f + g$, for maps of the same degree.  Kenzo: "
+ r"\texttt{add}."),
 (V, "scale_map", r"$c f$."),
 (V, "negate_map", r"$-f$.  Kenzo: \texttt{opps}."),
 (V, "subtract_maps", r"$f - g$.  Kenzo: \texttt{sbtr}."),
@@ -160,9 +163,17 @@ diagonalization (Section~\ref{sec:homology}).  Kenzo:
 (V, "zero_complex", r"The zero complex."),
 (V, "unit_complex", r"$\mathbb{Z}$ in degree 0, with the generator "
  r'\texttt{Symbol "Z"}.  Kenzo: \texttt{z-chcm}.'),
+(V, "symbolic_differential", r"The differential of a table of "
+ r"differentials (degree, name, terms), on symbols."),
+(V, "valid_symbolic_tables", r"Whether a table of generators and a "
+ r"table of differentials give a chain complex: no generator twice, "
+ r"the entries and their terms generators of the right degrees, and "
+ r"$d \circ d = 0$."),
 (V, "symbolic_complex", r"The finite complex of a table of generators "
  r"(degree, name) and a table of differentials "
- r"(degree, name, terms)."),
+ r"(degree, name, terms), which must be valid "
+ r"(\texttt{valid\_symbolic\_tables}).  Raises "
+ r"\texttt{Invalid\_argument} otherwise."),
 ]),
 ("reductions", r"""Reductions, perturbations, the perturbation lemmas,
 equivalences and effective homology (Chapter~\ref{ch:efhm}).  Kenzo:
@@ -341,8 +352,13 @@ spheres, Moore spaces and standard simplices
 \texttt{special-smsts.lisp}, \texttt{delta.lisp}.""", [
 (V, "finite_simplicial_set", r"The simplicial set of a table of entries "
  r"(dimension, name, faces).  Kenzo: \texttt{build-finite-ss}."),
+(V, "valid_table", r"Whether a table gives a simplicial set: "
+ r"nonnegative dimensions, a vertex, no entry twice, $n + 1$ faces for "
+ r"an $n$-simplex, faces in the table, and the simplicial identities."),
 (V, "table_basis", r"The non-degenerate $n$-simplices of a table."),
-(V, "finite_space", r"The space of a table."),
+(V, "finite_space", r"The space of a table, which must be valid "
+ r"(\texttt{valid\_table}).  Raises \texttt{Invalid\_argument} "
+ r"otherwise."),
 (V, "degenerate_vertex", r"$s_{n-1} \cdots s_0$ of a vertex."),
 (V, "sphere", r"$S^n$, $n \ge 1$.  Kenzo: \texttt{sphere}."),
 (V, "moore", r"$M(\mathbb{Z}/m, n)$, $n \ge 2$, $2 \le 2m \le n + 2$.  "
@@ -365,7 +381,8 @@ their facets (Section~\ref{sec:complexes-facets}).""", [
 (V, "complex_simplex", r"Whether a vertex list is a simplex of the "
  r"complex."),
 (V, "complex_set", r"The simplicial set of the complex."),
-(V, "complex_space", r"The space of the complex."),
+(V, "complex_space", r"The space of the complex, for valid facets "
+ r"(raises \texttt{Invalid\_argument} otherwise)."),
 ]),
 ("cartesian_products", r"""Cartesian products and the
 Eilenberg--Zilber reduction (Section~\ref{sec:products}).  Kenzo:
@@ -474,7 +491,9 @@ homology of total spaces (Section~\ref{sec:twisted}).  Kenzo:
  r"$X \times_\tau GX$.  Kenzo: \texttt{crts-contraction}."),
 (V, "cobar_twisting_perturbation", r"The twisting perturbation of "
  r"$\mathrm{Cobar} \otimes (C X \otimes M)$."),
-(V, "loop_space", r"The space $GX$ of a 1-reduced space $X$.  Kenzo: "
+(V, "loop_space", r"The space $GX$ of a 1-reduced space $X$ (raises "
+ r"\texttt{Invalid\_argument} if $E_0 \ne \mathbb{Z}$ or "
+ r"$E_1 \ne 0$).  Kenzo: "
  r"\texttt{loop-space}, \texttt{loop-space-efhm}."),
 ]),
 ("algebras", r"""Algebras (Section~\ref{sec:classifying}).  Kenzo:
@@ -538,15 +557,16 @@ Eilenberg--MacLane spaces (Chapter~\ref{ch:classifying}).  Kenzo:
 (V, "nerve_list", r"The list of elements of an abstract $n$-simplex of "
  r"the nerve."),
 (V, "nerve_group", r"The nerve $K(\mathbb{Z}/m, 1)$ as an abelian "
- r"simplicial group.  Kenzo: \texttt{k-z-1}, \texttt{k-z2-1}."),
+ r"simplicial group, $m \ge 0$.  Kenzo: \texttt{k-z-1}, \texttt{k-z2-1}."),
 (V, "circle_reduction", r"The reduction of $C\,K(\mathbb{Z}, 1)$ to the "
  r"chains of $S^1$.  Kenzo: \texttt{kz1-rdct}."),
 (V, "nerve_space", r"$K(\mathbb{Z}/m, 1)$ with its group."),
 (V, "eilenberg_maclane_tower", r"$K(\mathbb{Z}/m, i)$ for "
  r"$i = 1, \dots, n$, with their groups."),
 (V, "eilenberg_maclane_group_space", r"$K(\mathbb{Z}/m, n)$ with its "
- r"group."),
-(V, "eilenberg_maclane_space", r"$K(\mathbb{Z}/m, n)$, $n \ge 1$.  "
+ r"group, $m \ge 0$, $n \ge 1$."),
+(V, "eilenberg_maclane_space", r"$K(\mathbb{Z}/m, n)$, $m \ge 0$, "
+ r"$n \ge 1$.  "
  r"Kenzo: \texttt{k-z}, \texttt{k-z2}."),
 ]),
 ("cohomology", r"""Cochains and cohomology classes

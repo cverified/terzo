@@ -1858,8 +1858,8 @@ let WHITEHEAD_CLIMBS_TOWER = prove
     ASM_MESON_TAC[whitehead_tower_RULES]]);;
 
 (* (d) for a connected space with H_1 = 0: if the climb from degree 2
-   ends, homotopy_group is the homology of the stage reached, a space of the tower, and so the simplicial
-   homology of its simplicial set *)
+   ends, homotopy_group is the homology of the stage reached, a space of
+   the tower, and so the simplicial homology of its simplicial set *)
 let TERZO_HOMOTOPY_GROUP = prove
  (`!s k r.
      is_space s /\ &2 <= k /\

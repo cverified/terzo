@@ -499,11 +499,19 @@ Further points:
 - **Preconditions** ("1-reduced", "simply connected") are stated in the
   comments, and are hypotheses in Rocq and HOL Light.  In OCaml they are
   checked at run time (raising `Invalid_argument`) where that is cheap:
-  `E_1 = 0` for the effective cobar complex of a loop space, and
-  `H_0 = Z` and `H_1 = 0` in `homotopy_group` (connectedness was added
-  on 2026-12-08, by Freek's decision: for a space that is not connected
-  the climb need not end); the others (one vertex, the differential
-  of the top complex vanishing in degree 1) are not checked.
+  `E_0 = Z` and `E_1 = 0` in `loop_space` (and `E_1 = 0` for the
+  effective cobar complex), `H_0 = Z` and `H_1 = 0` in
+  `homotopy_group` (connectedness was added on 2026-12-08, by Freek's
+  decision: for a space that is not connected the climb need not end),
+  the tables of `finite_space` (`valid_table`) and `symbolic_complex`
+  (`valid_symbolic_tables`, with `d o d = 0`), the facets of
+  `complex_space` (`valid_facets`), the arguments of the
+  Eilenberg-MacLane spaces, the degrees in `add_maps` and in
+  `linear_extension`; the others (one vertex, the differential of the
+  top complex vanishing in degree 1) are not checked.  The checks of
+  the input were added on 2026-12-09, after the readers of the manual
+  found that a wrong table gave a wrong group (`Ab (-1, [])`) without
+  an error.
 - **Homology groups** are values of `abelian_group`: `Ab (1, [2; 12])` is
   `Z + Z/2 + Z/12`.
 - **Matrices** (for the Smith normal form) are values of `matrix`:
@@ -959,6 +967,33 @@ Besides the renaming and the bugs above, all measured not slower:
   executed (valgrind) 28,633,433,939 against 28,634,005,377 for
   `pi_6(S^2)` and 6,775,305,736 against 6,775,067,456 for `pi_6(S^3)`,
   so the difference of a hundredth of a second is not work.
+
+### The checks of the input (2026-12-09)
+
+The checks listed under "Preconditions" that were added on 2026-12-09
+follow rule 4 in the HOL Light text (dropped, with a comment), except
+that the tests of tables are functions of the port too, so that the
+theorems can be stated with them: `valid_table` (the old definition of
+`proof/finite.ml` is now the theorem `VALID_TABLE`), `for_all_pairs`
+(`FOR_ALL_PAIRS`: it is `PAIRWISE`), `symbolic_differential` (the
+differential of `symbolic_complex`, now a function of its own) and
+`valid_symbolic_tables` (`VALID_SYMBOLIC_TABLES`: the complex is a
+valid effective complex).  A check of the degree in
+`apply_map_generator` was measured and left out: it is evaluated for
+every generator, and made `H_0..7(Omega^2 S^3)` execute 0.01% more
+instructions (valgrind).  With the other checks the functions of Terzo
+execute exactly as many instructions as before (cachegrind by
+function); only the garbage collector differs, by up to 0.2% of all
+instructions (`H_0..12(K(Z, 3))` 12,235,958,430 against
+12,212,342,376, all of it in `do_some_marking` and the page table).
+CPU times against 25fe68c (with the check of `apply_map_generator`
+still in), three alternating runs each, before and after:
+`pi_6(S^3)` 0.535, 0.539, 0.532 and 0.526, 0.541, 0.535 s;
+`pi_6(S^2)` 2.263, 2.433, 2.270 and 2.298, 2.265, 2.256 s;
+`H_0..7(Omega^2 S^3)` 0.221, 0.236, 0.219 and 0.224, 0.224, 0.225 s;
+`H_0..12(K(Z, 3))` 1.037, 1.055, 1.029 and 1.022, 1.039, 1.056 s;
+`H_0..11(K(Z/2, 4))` 8.632, 8.324, 8.404 and 8.440, 8.446, 8.275 s;
+`H_0..10(K(Z/2, 3))` 1.191, 1.180, 1.183 and 1.163, 1.156, 1.234 s.
 
 ### How the proofs go
 

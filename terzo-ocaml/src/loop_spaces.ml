@@ -172,88 +172,95 @@ let right_degree_bound (_ : int) (g : generator) : int =
 
 (* the loop space G X of a 1-reduced space X with its effective
    homology.  Preconditions: X has one vertex and no non-degenerate
-   1-simplex; the effective complex E of X has E_1 = 0 (this one is
-   checked); and the differential of the top complex of the equivalence
+   1-simplex; the effective complex E of X has E_1 = 0; and the
+   differential of the top complex of the equivalence
    of X vanishes in degree 1 (the vertical cobar complex of that top
    needs it).  The result satisfies them again when X has no
    non-degenerate 2-simplex either, E_2 = 0, and the differential of
    that top complex vanishes in degree 2 too: so G can be applied m
    times to a space that has all this in the degrees 1 to m, such as
-   the sphere S^(m+1).  Kenzo: loop-space, loop-space-efhm *)
+   the sphere S^(m+1).  Checked: E_0 has one generator and E_1 = 0 (the
+   first follows from the preconditions, since then H_0(X) = Z = E_0).
+   Kenzo: loop-space, loop-space-efhm *)
 let loop_space (sx : space) : space =
   let (Space (x, ex)) = sx in
-  let cx = efhm_complex ex in
-  let g = loop_group x in
-  let gx = group_simplicial_set g in
-  let name = simplicial_set_name gx in
-  let cg = chains gx in
-  let tau = canonical_twisting x g in
-  let cxg = tensor_product (name ^ "-CX(x)CGX") cx cg in
-  let (sz, Pert (sz_delta, _)) = twisted_eilenberg_zilber tau cxg in
-  let cxtg = reduction_bottom sz in
-  let clgb = simplicial_coalgebra x cx in
-  let cob = cobar (name ^ "-cobar") clgb in
-  let uu = tensor_product (name ^ "-uu") cob cxg in
-  let ut = tensor_product (name ^ "-ut") cob cxtg in
-  let tu = perturbed_complex (name ^ "-tu") uu
-      (cobar_twisting_perturbation clgb uu) in
-  let hat = perturbed_complex (name ^ "-hat") ut
-      (cobar_twisting_perturbation clgb ut) in
-  let base = Gmsm (base_point x) in
-  let empty = Allp [] in
-  (* the left reduction: (Cobar (x)_t C X) (x) C(G X) => C(G X), perturbed
-     by the twisting of C X (x)_t C(G X); the perturbation only matters
-     where the homotopy shortens the cobar word.  Kenzo:
-     ls-left-hmeq-left-reduction *)
-  let f_a =
-    map_on_generators tu cg 0 (fun n t ->
-        match t with
-        | Tnpr (Deg (0, Allp []), Deg (_, Tnpr (Deg (0, _), Deg (_, l)))) ->
-          generator_combination n l
-        | _ -> zero_combination n) in
-  let g_a =
-    map_on_generators cg tu 0 (fun n l ->
-        generator_combination n
-          (Tnpr (Deg (0, empty), Deg (n, Tnpr (Deg (0, base), Deg (n, l))))))
-  in
-  let h_a =
-    map_on_generators tu tu 1 (fun n t ->
-        match t with
-        | Tnpr (Deg (d1, Allp (_ :: _ as w)),
-                Deg (d2, Tnpr (Deg (0, _), Deg (d22, l)))) ->
-          let rw = List.rev w in
-          let (Deg (e, c)) = List.hd rw in
-          generator_combination (n + 1)
-            (Tnpr (Deg (d1 - e + 1, Allp (List.rev (List.tl rw))),
-                   Deg (d2 + e, Tnpr (Deg (e, c), Deg (d22, l)))))
-        | _ -> zero_combination (n + 1)) in
-  let red_a =
-    special_perturbation_lemma (Rdct (tu, cg, f_a, g_a, h_a))
-      (Pert (tensor_maps tu tu (identity_map cob) sz_delta,
-             cobar_length_bound))
-      hat in
-  (* the right reduction: Cobar (x) (C X (x)_t C(G X)) => Cobar, by the
-     contraction of the twisted tensor product, perturbed by the twisting
-     of Cobar (x)_t C X.  Kenzo: ls-left-hmeq-right-reduction *)
-  let contraction =
-    twisted_product_contraction x (reduction_top sz) in
-  let tensor_contraction =
-    compose_maps_memoized (reduction_f sz)
-      (compose_maps contraction (reduction_g sz)) in
-  let unit = Tnpr (Deg (0, base), Deg (0, Gmsm (Loop []))) in
-  let f_b =
-    map_on_generators ut cob 0 (fun n t ->
-        match t with
-        | Tnpr (Deg (_, w), Deg (0, _)) -> generator_combination n w
-        | _ -> zero_combination n) in
-  let g_b =
-    map_on_generators cob ut 0 (fun n w ->
-        generator_combination n (Tnpr (Deg (n, w), Deg (0, unit)))) in
-  let h_b =
-    tensor_maps ut ut (identity_map cob) tensor_contraction in
-  let red_b =
-    special_perturbation_lemma (Rdct (ut, cob, f_b, g_b, h_b))
-      (Pert (cobar_twisting_perturbation clgb ut, right_degree_bound))
-      hat in
-  let (Efhm (ce, cb)) = cobar_efhm (name ^ "-cobar") clgb cob ex in
-  Space (gx, Efhm (compose_equivalences name (Hmeq (red_a, red_b)) ce, cb))
+  let e = efhm_effective ex in
+  if List.length (basis e 0) <> 1
+     || (match basis e 1 with [] -> false | _ :: _ -> true)
+  then invalid_arg "loop_space: the space is not 1-reduced"
+  else
+    let cx = efhm_complex ex in
+    let g = loop_group x in
+    let gx = group_simplicial_set g in
+    let name = simplicial_set_name gx in
+    let cg = chains gx in
+    let tau = canonical_twisting x g in
+    let cxg = tensor_product (name ^ "-CX(x)CGX") cx cg in
+    let (sz, Pert (sz_delta, _)) = twisted_eilenberg_zilber tau cxg in
+    let cxtg = reduction_bottom sz in
+    let clgb = simplicial_coalgebra x cx in
+    let cob = cobar (name ^ "-cobar") clgb in
+    let uu = tensor_product (name ^ "-uu") cob cxg in
+    let ut = tensor_product (name ^ "-ut") cob cxtg in
+    let tu = perturbed_complex (name ^ "-tu") uu
+        (cobar_twisting_perturbation clgb uu) in
+    let hat = perturbed_complex (name ^ "-hat") ut
+        (cobar_twisting_perturbation clgb ut) in
+    let base = Gmsm (base_point x) in
+    let empty = Allp [] in
+    (* the left reduction: (Cobar (x)_t C X) (x) C(G X) => C(G X), perturbed
+       by the twisting of C X (x)_t C(G X); the perturbation only matters
+       where the homotopy shortens the cobar word.  Kenzo:
+       ls-left-hmeq-left-reduction *)
+    let f_a =
+      map_on_generators tu cg 0 (fun n t ->
+          match t with
+          | Tnpr (Deg (0, Allp []), Deg (_, Tnpr (Deg (0, _), Deg (_, l)))) ->
+            generator_combination n l
+          | _ -> zero_combination n) in
+    let g_a =
+      map_on_generators cg tu 0 (fun n l ->
+          generator_combination n
+            (Tnpr (Deg (0, empty), Deg (n, Tnpr (Deg (0, base), Deg (n, l))))))
+    in
+    let h_a =
+      map_on_generators tu tu 1 (fun n t ->
+          match t with
+          | Tnpr (Deg (d1, Allp (_ :: _ as w)),
+                  Deg (d2, Tnpr (Deg (0, _), Deg (d22, l)))) ->
+            let rw = List.rev w in
+            let (Deg (e, c)) = List.hd rw in
+            generator_combination (n + 1)
+              (Tnpr (Deg (d1 - e + 1, Allp (List.rev (List.tl rw))),
+                     Deg (d2 + e, Tnpr (Deg (e, c), Deg (d22, l)))))
+          | _ -> zero_combination (n + 1)) in
+    let red_a =
+      special_perturbation_lemma (Rdct (tu, cg, f_a, g_a, h_a))
+        (Pert (tensor_maps tu tu (identity_map cob) sz_delta,
+               cobar_length_bound))
+        hat in
+    (* the right reduction: Cobar (x) (C X (x)_t C(G X)) => Cobar, by the
+       contraction of the twisted tensor product, perturbed by the twisting
+       of Cobar (x)_t C X.  Kenzo: ls-left-hmeq-right-reduction *)
+    let contraction =
+      twisted_product_contraction x (reduction_top sz) in
+    let tensor_contraction =
+      compose_maps_memoized (reduction_f sz)
+        (compose_maps contraction (reduction_g sz)) in
+    let unit = Tnpr (Deg (0, base), Deg (0, Gmsm (Loop []))) in
+    let f_b =
+      map_on_generators ut cob 0 (fun n t ->
+          match t with
+          | Tnpr (Deg (_, w), Deg (0, _)) -> generator_combination n w
+          | _ -> zero_combination n) in
+    let g_b =
+      map_on_generators cob ut 0 (fun n w ->
+          generator_combination n (Tnpr (Deg (n, w), Deg (0, unit)))) in
+    let h_b =
+      tensor_maps ut ut (identity_map cob) tensor_contraction in
+    let red_b =
+      special_perturbation_lemma (Rdct (ut, cob, f_b, g_b, h_b))
+        (Pert (cobar_twisting_perturbation clgb ut, right_degree_bound))
+        hat in
+    let (Efhm (ce, cb)) = cobar_efhm (name ^ "-cobar") clgb cob ex in
+    Space (gx, Efhm (compose_equivalences name (Hmeq (red_a, red_b)) ce, cb))

@@ -4,10 +4,10 @@
 (0.00 s)
 - : abelian_group = Ab (0, [2])
 @@# timed (homotopy_group (sphere 3)) 5;;@@
-(0.06 s)
+(0.05 s)
 - : abelian_group = Ab (0, [2])
 @@# timed (homotopy_group (sphere 3)) 6;;@@
-(5.01 s)
+(4.84 s)
 - : abelian_group = Ab (0, [12])
 @@# timed (homotopy_group (moore 2 4)) 5;;@@
 (0.01 s)

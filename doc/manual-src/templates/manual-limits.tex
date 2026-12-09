@@ -41,7 +41,26 @@ the cohomology class of a free summand of $H_n$ is computed without
 reduction and can overflow on matrices with large entries where the
 homology itself does not.
 
-\section{What is not checked}\label{sec:unchecked}
+\section{What is checked, and what not}\label{sec:unchecked}
+
+The data that the user gives directly are checked where that is cheap:
+the tables of \fn{finite_space} (by \fn{valid_table}), the tables of
+\fn{symbolic_complex} (by \fn{valid_symbolic_tables}, with
+$d \circ d = 0$), the facets of \fn{complex_space} (by
+\fn{valid_facets}), the arguments of the Eilenberg-MacLane spaces, the
+degrees in \fn{add_maps}, and the reducedness that \fn{loop_space} and
+\fn{homotopy_group} need, as far as it can be seen in the effective
+complex and the homology.  A table that violates the simplicial
+identities is refused; \fn{finite_simplicial_set}, which builds the
+simplicial set of a table without the test, shows what goes wrong:
+here $d_0 d_1 t = v$ but $d_0 d_0 t = w$, and $d \circ d \ne 0$:
+%SESSION er-table
+\noindent
+A table in which a face refers to a simplex that is not in the table,
+a symbolic complex with $d \circ d \ne 0$, and a sum of maps of
+different degrees are refused too:
+%SESSION er-missing
+
 
 Most invariants of the structures are not checked, because checking
 them is expensive or impossible (a membership predicate can describe
@@ -49,30 +68,19 @@ an infinite set).  Data that violate them give wrong results, or
 errors far from the cause.  The user is responsible for:
 \begin{itemize}
 \item $d \circ d = 0$ in chain complexes built with
-  \fn{chain_complex} or \fn{symbolic_complex}, and that the basis of an
-  effective complex lists exactly its generators;
+  \fn{chain_complex}, and that the basis of an effective complex lists
+  exactly its generators;
 \item the identities of reductions and of perturbations, and the
   bounds of perturbations (a bound that is too small is detected when
   it matters; Section~\ref{sec:perturbation});
-\item the simplicial identities, and the consistency of the tables of
-  \fn{finite_simplicial_set} and \fn{finite_space};
-\item that a list of facets for \fn{complex_space} is valid
-  (\fn{valid_facets} checks it);
+\item the simplicial identities in simplicial sets built with
+  \con{Smst} or \fn{finite_simplicial_set};
 \item the group axioms of simplicial groups, the twisting identities,
   and the preconditions of \fn{fibration_total_space},
   \fn{loop_space}, \fn{classifying_space} and \fn{homotopy_group}
-  stated in Chapters~\ref{ch:fibrations} to~\ref{ch:homotopy}.
+  stated in Chapters~\ref{ch:fibrations} to~\ref{ch:homotopy}, as
+  far as they are not checked.
 \end{itemize}
-A table that violates the simplicial identities is accepted, and gives
-a chain complex with $d \circ d \ne 0$ and a homology group of negative
-rank.  Here $d_0 d_1 t = v$ but $d_0 d_0 t = w$:
-%SESSION er-table
-\noindent
-A table in which a face refers to a simplex that is not in the table is
-accepted too, and the error appears only when the homology is
-computed, from the function that builds the matrices:
-%SESSION er-missing
-\noindent
 The test programs of \texttt{test} contain functions that check the
 identities on samples ($d \circ d = 0$ on a basis, the reduction
 identities, the simplicial identities); they are a good model for

@@ -201,9 +201,12 @@ let DEGENERATE_BASE_POINT = prove
 (* Valid tables.                                                             *)
 (* ------------------------------------------------------------------------- *)
 
-(* a table of entries (n, name, faces) that gives a simplicial set *)
-let valid_table = new_definition
-  `valid_table (t:(int#string#abstract_simplex list)list) <=>
+(* valid_table (port/finite_simplicial_sets.ml), the test of a table that
+   finite_space makes, in the form that the theorems use: a table of
+   entries (n, name, faces) that gives a simplicial set *)
+let VALID_TABLE = prove
+ (`!t:(int#string#abstract_simplex list)list.
+     valid_table t <=>
      ALL (\e. &0 <= FST e) t /\
      PAIRWISE (\e e'. ~(FST e = FST e'
        /\ FST (SND e) = FST (SND e'))) t /\
@@ -218,7 +221,37 @@ let valid_table = new_definition
         ==> abstract_face (finite_simplicial_set t) i (n - &1)
               (list_nth faces j) =
             abstract_face (finite_simplicial_set t) (j - &1) (n - &1)
-              (list_nth faces i))`;;
+              (list_nth faces i))`,
+  GEN_TAC THEN REWRITE_TAC[valid_table; FOR_ALL_PAIRS] THEN
+  CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
+  SUBGOAL_THEN
+   `(\(m:int,c,u:abstract_simplex list) (n,d,v:abstract_simplex list).
+       ~(m = n /\ compare_string c d = &0)) =
+    (\(e:int#string#abstract_simplex list) e'.
+       ~(FST e = FST e' /\ FST (SND e) = FST (SND e')))`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[FUN_EQ_THM; FORALL_PAIR_THM] THEN
+    CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN
+    MESON_TAC[TOTAL_ORDER_COMPARE_STRING; total_order_by];
+    ALL_TAC] THEN
+  REWRITE_TAC[GSYM ALL_MEM; GSYM EX_MEM; FORALL_PAIR_THM;
+    EXISTS_PAIR_THM; EQUAL_DATA; MEM_LIST_INIT_ID] THEN
+  CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN REWRITE_TAC[FST; SND] THEN
+  MATCH_MP_TAC(TAUT
+   `(a /\ e ==> (f <=> f')) ==> (a /\ e /\ p /\ l /\ m /\ f <=>
+                                a /\ p /\ e /\ l /\ m /\ f')`) THEN
+  DISCH_TAC THEN
+  REWRITE_TAC[INT_ARITH `n < &2 <=> ~(&2 <= n)`;
+    INT_ARITH `j < n + &1 <=> j <= n`] THEN
+  EQ_TAC THEN REPEAT STRIP_TAC THENL
+   [FIRST_X_ASSUM(MP_TAC o SPECL [`n:int`; `c:string`;
+      `faces:abstract_simplex list`]) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o SPEC `j:int`) THEN
+    ANTS_TAC THENL [ASM_ARITH_TAC; DISCH_THEN MATCH_MP_TAC] THEN
+    ASM_REWRITE_TAC[];
+    ASM_CASES_TAC `&2 <= p1` THEN ASM_REWRITE_TAC[] THEN
+    REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+    ASM_MESON_TAC[]]);;
 
 (* a match that tests for SOME *)
 let MATCH_SOME_TRUE = prove
@@ -363,7 +396,7 @@ let VALID_TABLE_ENTRY = prove
          (&1 <= n ==> &(LENGTH faces) = n + &1) /\
          ALL (abstract_member (finite_simplicial_set t) (n - &1))
              faces`,
-  REWRITE_TAC[valid_table; GSYM ALL_MEM] THEN REPEAT GEN_TAC THEN
+  REWRITE_TAC[VALID_TABLE; GSYM ALL_MEM] THEN REPEAT GEN_TAC THEN
   STRIP_TAC THEN
   REPEAT(FIRST_X_ASSUM(MP_TAC o
     SPEC `(n,c,faces):int#string#abstract_simplex list`)) THEN
@@ -388,7 +421,7 @@ let FINITE_SIMPLICIAL_SET = prove
     CONV_TAC(DEPTH_CONV GEN_BETA_CONV) THEN REPEAT GEN_TAC THEN
     REWRITE_TAC[COND_RAND; COND_RATOR; option_DISTINCT; option_INJ] THEN
     MESON_TAC[]] THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[valid_table]) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[VALID_TABLE]) THEN
   REWRITE_TAC[VALID_SIMPLICIAL_SET_ALT;
     FINITE_SIMPLICIAL_SET_MEMBER] THEN
   REPEAT CONJ_TAC THENL
@@ -477,7 +510,7 @@ let SPHERE_TABLE = prove
                    (n,c,list_init (n + &1)
                           (\i. degenerate_vertex (n - &1) "*"))]` THEN
   EXISTS_TAC `t:(int#string#abstract_simplex list)list` THEN
-  REWRITE_TAC[valid_table] THEN
+  REWRITE_TAC[VALID_TABLE] THEN
   SUBGOAL_THEN
    `simplicial_member (finite_simplicial_set t) (&0) (Cell "*")`
     ASSUME_TAC THENL
@@ -528,7 +561,7 @@ let MOORE_TABLE = prove
                       then Absm (Dgop []) (Cell c)
                       else degenerate_vertex n "*"))]` THEN
   EXISTS_TAC `t:(int#string#abstract_simplex list)list` THEN
-  REWRITE_TAC[valid_table] THEN
+  REWRITE_TAC[VALID_TABLE] THEN
   SUBGOAL_THEN
    `simplicial_member (finite_simplicial_set t) (&0) (Cell "*") /\
     simplicial_member (finite_simplicial_set t) n (Cell c)`

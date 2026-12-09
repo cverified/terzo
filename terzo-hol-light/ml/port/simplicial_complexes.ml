@@ -67,7 +67,8 @@ let sublists_of_length = define
 
 (* the space of the complex with the given facets; its basis in degree
    n: the sublists of length n + 1 of the facets, sorted without
-   repetitions.  Precondition: valid_facets fs *)
+   repetitions.  Precondition: valid_facets fs (checked in OCaml, which
+   raises Invalid_argument; here the space is the same expression) *)
 let complex_space = new_definition
   `complex_space fs =
      effective_space (complex_set fs) (\n.

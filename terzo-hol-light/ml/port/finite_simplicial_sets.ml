@@ -9,11 +9,12 @@ needs "port/spaces.ml";;
 (* the simplicial set given by a table of entries (n, name, faces): the
    non-degenerate n-simplex Cell name with the faces d_0, ..., d_n (for
    n >= 1; vertices have no faces).  The base point is the first vertex
-   of the table.  Invariant (not checked here): the dimensions are
-   nonnegative, no two entries have the same dimension and name, there
-   is a vertex, a vertex has the empty list of faces and an n-simplex
-   n + 1 faces, the faces are abstract (n-1)-simplices of the table, and
-   the simplicial identities hold (valid_table).  Where
+   of the table.  Invariant (valid_table, checked by finite_space, not
+   here): the dimensions are nonnegative, no two entries have the same
+   dimension and name, there is a vertex, a vertex has the empty list of
+   faces and an n-simplex n + 1 faces, the faces are abstract
+   (n-1)-simplices of the table, and the simplicial identities hold.
+   Where
    OCaml raises Invalid_argument, the base point is Cell "" and a face is
    the simplex itself.  Kenzo: build-finite-ss *)
 let finite_simplicial_set = new_definition
@@ -39,6 +40,38 @@ let finite_simplicial_set = new_definition
        | NONE -> Absm (Dgop []) x in
      simplicial_set member base face_map`;;
 
+(* whether a table gives a simplicial set: the dimensions are
+   nonnegative, there is a vertex, no two entries have the same
+   dimension and name, a vertex has the empty list of faces and an
+   n-simplex n + 1 faces, the faces of an n-simplex are abstract
+   (n-1)-simplices of the table, and d_i d_j = d_(j-1) d_i on each
+   n-simplex for i < j (n >= 2; the other simplicial identities hold by
+   the definition of the faces of degenerate simplices).  The conditions
+   are tested in this order, so that the simplicial set of the table is
+   only built when it has a vertex, and faces are only computed for
+   simplices of the table *)
+let valid_table = new_definition
+  `valid_table (table:(int#string#abstract_simplex list)list) <=>
+     ALL (\(n,c,faces). &0 <= n) table /\
+     EX (\(n,c,faces). n = &0) table /\
+     for_all_pairs
+       (\(m,c,u) (n,d,v). ~(m = n /\ compare_string c d = &0)) table /\
+     ALL (\(n,c,faces). if n = &0 then faces = []
+                        else list_length faces = n + &1) table /\
+     (let x = finite_simplicial_set table in
+      ALL (\(n,c,faces). ALL (abstract_member x (n - &1)) faces)
+        table /\
+      ALL (\(n,c,faces).
+             n < &2 \/
+             ALL (\j. ALL (\i.
+                    equal_abstract_simplex
+                      (abstract_face x i (n - &1) (list_nth faces j))
+                      (abstract_face x (j - &1) (n - &1)
+                         (list_nth faces i)))
+                    (list_init j (\i. i)))
+               (list_init (n + &1) (\j. j)))
+        table)`;;
+
 (* the basis of non-degenerate n-simplices of a table *)
 let table_basis = new_definition
   `table_basis (table:(int#string#abstract_simplex list)list) n =
@@ -47,7 +80,9 @@ let table_basis = new_definition
          c) else NONE)
           table)`;;
 
-(* the space of a finite simplicial set given by a table *)
+(* the space of a finite simplicial set given by a table, which must be
+   valid (valid_table; where it is not, OCaml raises Invalid_argument,
+   and here the space is the same expression) *)
 let finite_space = new_definition
   `finite_space table =
      effective_space (finite_simplicial_set table)

@@ -111,8 +111,10 @@ at least 2.  For $\Omega S^3$ and $\Omega^2 S^3$:
 \item the differential of the top complex of the equivalence of $X$
   vanishes in degree 1.
 \end{itemize}
-Only the second condition is checked, with the error
-\texttt{"effective\_vertical\_cobar: not simply connected"}.  The
+\texttt{loop\_space} checks that $E_0$ has one generator and
+$E_1 = 0$, and raises \texttt{Invalid\_argument "loop\_space: the
+space is not 1-reduced"} otherwise; for the spaces of tables this is
+the first condition, and the third holds for them.  The
 spaces of Chapter~\ref{ch:simplicial} with one vertex and no
 1-simplices ($S^n$ and $M(\Z/m, n)$ for $n \ge 2$, and tables of that
 kind) satisfy all three.  The loop space satisfies them again when $X$

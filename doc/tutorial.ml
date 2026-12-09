@@ -191,11 +191,13 @@ smith_homology_group
      [(2, "x", [(1 lsl 40, "a"); (3, "b")]);
       (2, "y", [(5, "a"); (1 lsl 40, "b")])]) 1;;
 
-(* @chunk unchecked *)
+(* @chunk tables *)
 (* @show 1 *)
-let wrong =
-  finite_space "wrong"
-    [(0, "p", []); (0, "q", []);
-     (1, "a", [Absm (Dgop [], Cell "q"); Absm (Dgop [], Cell "p")]);
-     (2, "t", [a; a; a])];;
-List.map (space_homology wrong) [0; 1; 2];;
+let wrong_table =
+  [(0, "p", []); (0, "q", []);
+   (1, "a", [Absm (Dgop [], Cell "q"); Absm (Dgop [], Cell "p")]);
+   (2, "t", [a; a; a])];;
+valid_table wrong_table;;
+finite_space "wrong" wrong_table;;
+symbolic_complex "wrong" [(0, "v"); (1, "e"); (2, "t")]
+  [(1, "e", [(1, "v")]); (2, "t", [(1, "e")])];;

@@ -10,11 +10,12 @@ open Spaces
 (* the simplicial set given by a table of entries (n, name, faces): the
    non-degenerate n-simplex Cell name with the faces d_0, ..., d_n (for
    n >= 1; vertices have no faces).  The base point is the first vertex
-   of the table.  Invariant (checked by the tests, not here): the
-   dimensions are nonnegative, no two entries have the same dimension
-   and name, there is a vertex, a vertex has the empty list of faces and
-   an n-simplex n + 1 faces, the faces are abstract (n-1)-simplices of
-   the table, and the simplicial identities hold.  Kenzo: build-finite-ss *)
+   of the table.  Invariant (valid_table, checked by finite_space, not
+   here): the dimensions are nonnegative, no two entries have the same
+   dimension and name, there is a vertex, a vertex has the empty list of
+   faces and an n-simplex n + 1 faces, the faces are abstract
+   (n-1)-simplices of the table, and the simplicial identities hold.
+   Kenzo: build-finite-ss *)
 let finite_simplicial_set (name : string)
     (table : (int * string * abstract_simplex list) list) : simplicial_set =
   let base =
@@ -37,6 +38,47 @@ let finite_simplicial_set (name : string)
     | None -> invalid_arg "finite_simplicial_set: not a simplex" in
   simplicial_set name member base face
 
+(* whether a table gives a simplicial set: the dimensions are
+   nonnegative, there is a vertex, no two entries have the same
+   dimension and name, a vertex has the empty list of faces and an
+   n-simplex n + 1 faces, the faces of an n-simplex are abstract
+   (n-1)-simplices of the table, and d_i d_j = d_(j-1) d_i on each
+   n-simplex for i < j (n >= 2; the other simplicial identities hold by
+   the definition of the faces of degenerate simplices).  The conditions
+   are tested in this order, so that the simplicial set of the table is
+   only built when it has a vertex, and faces are only computed for
+   simplices of the table *)
+let valid_table (table : (int * string * abstract_simplex list) list)
+  : bool =
+  List.for_all (fun (n, _, _) -> n >= 0) table
+  && List.exists (fun (n, _, _) -> n = 0) table
+  && for_all_pairs
+       (fun (m, c, _) (n, d, _) -> not (m = n && compare_string c d = 0))
+       table
+  && List.for_all
+       (fun (n, _, faces) ->
+         if n = 0 then (match faces with [] -> true | _ :: _ -> false)
+         else List.length faces = n + 1)
+       table
+  && (let x = finite_simplicial_set "" table in
+      List.for_all
+        (fun (n, _, faces) -> List.for_all (abstract_member x (n - 1)) faces)
+        table
+      && List.for_all
+           (fun (n, _, faces) ->
+             n < 2
+             || List.for_all
+                  (fun j ->
+                    List.for_all
+                      (fun i ->
+                        equal_abstract_simplex
+                          (abstract_face x i (n - 1) (List.nth faces j))
+                          (abstract_face x (j - 1) (n - 1)
+                             (List.nth faces i)))
+                      (List.init j (fun i -> i)))
+                  (List.init (n + 1) (fun j -> j)))
+           table)
+
 (* the basis of non-degenerate n-simplices of a table *)
 let table_basis (table : (int * string * abstract_simplex list) list)
     (n : int) : simplex list =
@@ -44,10 +86,14 @@ let table_basis (table : (int * string * abstract_simplex list) list)
     (List.filter_map (fun (m, c, _) -> if m = n then Some (Cell c) else None)
        table)
 
-(* the space of a finite simplicial set given by a table *)
+(* the space of a finite simplicial set given by a table, which must be
+   valid (valid_table) *)
 let finite_space (name : string)
     (table : (int * string * abstract_simplex list) list) : space =
-  effective_space (finite_simplicial_set name table) (table_basis table)
+  if not (valid_table table) then
+    invalid_arg "finite_space: the table is not valid (valid_table)"
+  else
+    effective_space (finite_simplicial_set name table) (table_basis table)
 
 (* the abstract n-simplex s_(n-1) ... s_0 of a vertex *)
 let degenerate_vertex (n : int) (v : string) : abstract_simplex =

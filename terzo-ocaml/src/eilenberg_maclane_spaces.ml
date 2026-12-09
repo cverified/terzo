@@ -69,35 +69,37 @@ let rec nerve_merge (m : int) (i : int) (j : int) (l : int list)
   | a :: l' -> a :: nerve_merge m i (j + 1) l'
   | [] -> []
 
-(* the nerve K(pi, 1) of the cyclic group pi = Z/m (Z for m = 0), as an
-   abelian simplicial group.  Kenzo: k-z-1, k-z2-1 *)
+(* the nerve K(pi, 1) of the cyclic group pi = Z/m (Z for m = 0, m >= 0),
+   as an abelian simplicial group.  Kenzo: k-z-1, k-z2-1 *)
 let nerve_group (m : int) : abelian_simplicial_group =
-  let member n x =
-    match x with
-    | Nerve l ->
-      List.length l = n
-      && List.for_all (fun a -> a <> 0 && (m = 0 || (0 < a && a < m))) l
-    | Cell _ | Vertices _ | Crpr _ | Loop _ | Gbar _ -> false in
-  let face i n x =
-    match x with
-    | Nerve l ->
-      if i = 0 then nerve_simplex (List.tl l)
-      else if i = n then
-        nerve_simplex (List.filteri (fun j _ -> j < n - 1) l)
-      else nerve_simplex (nerve_merge m i 0 l)
-    | Cell _ | Vertices _ | Crpr _ | Loop _ | Gbar _ ->
-      invalid_arg "nerve_group: not a nerve simplex" in
-  let name = if m = 0 then "K(Z,1)" else "K(Z/" ^ string_of_int m ^ ",1)" in
-  let x = simplicial_set name member (Nerve []) face in
-  let product n a b =
-    nerve_simplex
-      (List.map2 (fun u v -> reduce_modulo m (add_int u v))
-         (nerve_list n a) (nerve_list n b)) in
-  let inverse n a =
-    nerve_simplex
-      (List.map (fun u -> reduce_modulo m (negate_int u))
-         (nerve_list n a)) in
-  Sab (simplicial_group x product inverse)
+  if m < 0 then invalid_arg "nerve_group: negative modulus"
+  else
+    let member n x =
+      match x with
+      | Nerve l ->
+        List.length l = n
+        && List.for_all (fun a -> a <> 0 && (m = 0 || (0 < a && a < m))) l
+      | Cell _ | Vertices _ | Crpr _ | Loop _ | Gbar _ -> false in
+    let face i n x =
+      match x with
+      | Nerve l ->
+        if i = 0 then nerve_simplex (List.tl l)
+        else if i = n then
+          nerve_simplex (List.filteri (fun j _ -> j < n - 1) l)
+        else nerve_simplex (nerve_merge m i 0 l)
+      | Cell _ | Vertices _ | Crpr _ | Loop _ | Gbar _ ->
+        invalid_arg "nerve_group: not a nerve simplex" in
+    let name = if m = 0 then "K(Z,1)" else "K(Z/" ^ string_of_int m ^ ",1)" in
+    let x = simplicial_set name member (Nerve []) face in
+    let product n a b =
+      nerve_simplex
+        (List.map2 (fun u v -> reduce_modulo m (add_int u v))
+           (nerve_list n a) (nerve_list n b)) in
+    let inverse n a =
+      nerve_simplex
+        (List.map (fun u -> reduce_modulo m (negate_int u))
+           (nerve_list n a)) in
+    Sab (simplicial_group x product inverse)
 
 (* the reduction of C K(Z, 1) to the chains of the circle S^1 (Cell "*"
    and Cell "s1"): f [a] = a s1, g s1 = [1], and
@@ -175,11 +177,14 @@ let rec eilenberg_maclane_tower (m : int) (n : int)
     let ((Sab g) as ag, s) = List.nth tower (n - 2) in
     tower @ [(classifying_group ag, classifying_space g s)]
 
-(* the space K(Z/m, n) with its group *)
+(* the space K(Z/m, n) with its group (m >= 0, n >= 1) *)
 let eilenberg_maclane_group_space (m : int) (n : int)
   : abelian_simplicial_group * space =
-  List.nth (eilenberg_maclane_tower m n) (n - 1)
+  if m < 0 || n < 1 then
+    invalid_arg "eilenberg_maclane_group_space: arguments"
+  else List.nth (eilenberg_maclane_tower m n) (n - 1)
 
-(* the space K(Z/m, n) (K(Z, n) for m = 0) *)
+(* the space K(Z/m, n) (K(Z, n) for m = 0; m >= 0, n >= 1) *)
 let eilenberg_maclane_space (m : int) (n : int) : space =
-  snd (eilenberg_maclane_group_space m n)
+  if m < 0 || n < 1 then invalid_arg "eilenberg_maclane_space: arguments"
+  else snd (eilenberg_maclane_group_space m n)

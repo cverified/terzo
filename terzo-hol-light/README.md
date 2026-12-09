@@ -48,10 +48,12 @@ The theorems that carry this:
 
 and one theorem for every construction of Terzo, which says that its
 result is a space (`is_space`) when its arguments are, under the
-hypotheses that the construction needs: `IS_SPACE_SPHERE`,
-`IS_SPACE_MOORE`, `IS_SPACE_DELTA`, `IS_SPACE_COMPLEX_SPACE`,
-`IS_SPACE_PRODUCT_SPACE`, `IS_SPACE_FIBRATION_TOTAL_SPACE` (the
-twisting is trivial on 1-simplices), `IS_SPACE_CLASSIFYING_SPACE` (the
+hypotheses that the construction needs: `IS_SPACE_FINITE_SPACE` (for
+the tables that pass `valid_table`, the test that `finite_space`
+makes), `IS_SPACE_SPHERE`, `IS_SPACE_MOORE`, `IS_SPACE_DELTA`,
+`IS_SPACE_COMPLEX_SPACE`, `IS_SPACE_PRODUCT_SPACE`,
+`IS_SPACE_FIBRATION_TOTAL_SPACE` (the twisting is trivial on
+1-simplices), `IS_SPACE_CLASSIFYING_SPACE` (the
 group is reduced, and the differential of the top complex vanishes in
 degree 1), `IS_SPACE_EILENBERG_MACLANE_SPACE`, `IS_SPACE_LOOP_SPACE`
 (for `m`-reduced spaces, `m >= 1`, which it takes to `(m - 1)`-reduced
@@ -111,7 +113,13 @@ What differs between the texts, and nothing else may:
 4. **`invalid_arg` is a fixed value** (the zero combination, the empty
    list, the argument itself: whatever keeps the definition simple; the
    comment says which).  The theorems have the membership predicates as
-   hypotheses and never say anything about that value.
+   hypotheses and never say anything about that value.  So a check of
+   the arguments that raises `Invalid_argument` is left out, with a
+   comment, and the function is the same expression without it; where
+   the test is a function of its own (`valid_table`,
+   `valid_symbolic_tables`), it is ported too, and theorems connect it
+   with the hypotheses (`IS_SPACE_FINITE_SPACE`,
+   `VALID_SYMBOLIC_TABLES`).
 5. **Constructors are curried** (`Absm d x`, `Cmbn n terms`), as
    `define_type` makes them.
 6. **OCaml's library** (`List.filteri`, `List.init`, `List.nth`,
@@ -307,7 +315,7 @@ changes, they have to be renamed as well.
 With a plain HOL Light (the opam package `hol_light`, whose `hol.sh`
 starts it), `tools/check.sh` loads `ml/terzo.ml` from nothing and
 checks that it reports 3 axioms and that no phrase fails;
-`tools/check.sh tests` also runs the tests by evaluation (124 tests).
+`tools/check.sh tests` also runs the tests by evaluation (131 tests).
 Both together take 19 minutes on a machine with 4 ARM cores.  The
 variable `HOL` names another command that starts HOL Light.
 
@@ -319,13 +327,13 @@ checker) was used, and after a change all of these hold:
   and reports 3 axioms (extensionality, choice and infinity); there is
   no `CHEAT_TAC`, `HOLE_TAC`, `new_axiom` or `mk_thm`.
 - `tools/parallel.py` reports nothing.
-- `SILENCE=400 hol-check ml/tests/run.ml` passes (124 tests, 5 minutes;
+- `SILENCE=400 hol-check ml/tests/run.ml` passes (131 tests, 5 minutes;
   it raises an exception if a test fails, and one phrase computes for 4
   minutes without output, hence the silence limit);
   `ml/tests/examples.ml` needs `Multivariate/homology.ml` and takes 2
   minutes.
 - `dune build` and `dune test` in `terzo-ocaml` pass without warnings
-  (276 tests), and `dune exec test/hol_expected.exe` there writes
+  (302 tests), and `dune exec test/hol_expected.exe` there writes
   `ml/tests/expected.ml` without a change.
 
 ## 7. Size: the estimate and the outcome

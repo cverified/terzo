@@ -1,6 +1,8 @@
 (* Timing of computations, to compare with Lisp Kenzo.  Usage:
    bench <name> <first degree> <last degree>, with name one of the
-   spaces below. *)
+   spaces below, which prints each homology group with the CPU time of
+   its computation and the total CPU time so far; or bench pi <space>
+   <k>, which prints the homotopy group pi_k with its CPU time. *)
 
 open Homology
 open Spaces
@@ -43,6 +45,9 @@ let () =
   let s = space name in
   let t0 = Sys.time () in
   List.iter (fun n ->
+      let t = Sys.time () in
       let g = abelian_group_string (space_homology s n) in
-      Printf.printf "%s H_%d = %s  (%.2fs)\n%!" name n g (Sys.time () -. t0))
+      let t' = Sys.time () in
+      Printf.printf "%s H_%d = %s  (%.2fs, total %.2fs)\n%!" name n g
+        (t' -. t) (t' -. t0))
     (List.init (last - first + 1) (fun k -> first + k))

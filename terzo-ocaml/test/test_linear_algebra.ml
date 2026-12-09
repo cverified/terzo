@@ -191,7 +191,41 @@ let map_tests =
       (map_vanishes (subtract_maps d d) 2 [Symbol "e2"]);
   ]
 
+(* the checks of the arguments: tables of symbolic complexes, degrees of
+   maps *)
+let check_tests =
+  let c = effective_complex rp2 in
+  let wrong_degree =
+    map_on_generators c c 0 (fun n g -> generator_combination (n + 1) g) in
+  [ check "for_all_pairs"
+      (for_all_pairs (fun a b -> a < b) [1; 2; 3]
+       && not (for_all_pairs (fun a b -> a < b) [1; 3; 2]));
+    check "valid symbolic tables"
+      (valid_symbolic_tables [(0, "e0"); (1, "e1"); (2, "e2")]
+         [(2, "e2", [(2, "e1")])]);
+    check "d o d <> 0 is not valid"
+      (not (valid_symbolic_tables [(0, "v"); (1, "e"); (2, "t")]
+              [(1, "e", [(1, "v")]); (2, "t", [(1, "e")])]));
+    check "a term outside the basis is not valid"
+      (not (valid_symbolic_tables [(0, "v"); (1, "e")]
+              [(1, "e", [(1, "w")])]));
+    check "a generator twice is not valid"
+      (not (valid_symbolic_tables [(0, "v"); (0, "v")] []));
+    check "an entry outside the basis is not valid"
+      (not (valid_symbolic_tables [(0, "v")] [(1, "e", [(1, "v")])]));
+    check "an entry twice is not valid"
+      (not (valid_symbolic_tables [(0, "v"); (1, "e")]
+              [(1, "e", [(1, "v")]); (1, "e", [(1, "v")])]));
+    check_raises "symbolic_complex checks d o d = 0" (fun () ->
+        symbolic_complex "wrong" [(0, "v"); (1, "e"); (2, "t")]
+          [(1, "e", [(1, "v")]); (2, "t", [(1, "e")])]);
+    check_raises "apply_map checks the degree" (fun () ->
+        apply_map wrong_degree (generator_combination 1 (Symbol "e1")));
+    check_raises "add_maps checks the degrees" (fun () ->
+        add_maps (identity_map c) (differential_map c));
+  ]
+
 let () =
   run_suite "linear algebra"
     (integer_tests @ order_tests @ memo_tests @ combination_tests
-     @ homology_tests @ map_tests)
+     @ homology_tests @ map_tests @ check_tests)

@@ -186,7 +186,7 @@ val o2s3 : space =
   Space (Smst ("GGS3", <fun>, Loop [], <fun>),
    Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
 # time (fun () -> homology o2s3 0 6);;
-1.10 s
+1.12 s
 - : string list = ["Z"; "Z"; "Z/2"; "Z/2"; "Z/6"; "Z/6"; "Z/2 + Z/2"]
 \end{lstlisting}
 \noindent
@@ -197,8 +197,10 @@ val o2s3 : space =
 \item the differential of the top complex of the equivalence of $X$
   vanishes in degree 1.
 \end{itemize}
-Only the second condition is checked, with the error
-\texttt{"effective\_vertical\_cobar: not simply connected"}.  The
+\texttt{loop\_space} checks that $E_0$ has one generator and
+$E_1 = 0$, and raises \texttt{Invalid\_argument "loop\_space: the
+space is not 1-reduced"} otherwise; for the spaces of tables this is
+the first condition, and the third holds for them.  The
 spaces of Chapter~\ref{ch:simplicial} with one vertex and no
 1-simplices ($S^n$ and $M(\Z/m, n)$ for $n \ge 2$, and tables of that
 kind) satisfy all three.  The loop space satisfies them again when $X$
@@ -222,11 +224,9 @@ way; nor can the loop space of a simplicial complex, which has more
 than one vertex:
 \begin{lstlisting}
 # loop_space (loop_space s2);;
-Exception:
-Invalid_argument "effective_vertical_cobar: not simply connected".
+Exception: Invalid_argument "loop_space: the space is not 1-reduced".
 # loop_space (complex_space [[0; 1; 2; 3]]);;
-Exception:
-Invalid_argument "effective_vertical_cobar: not simply connected".
+Exception: Invalid_argument "loop_space: the space is not 1-reduced".
 \end{lstlisting}
 \noindent
 For $\Omega S^2$ itself, $H_n(\Omega S^2) = \Z$ for all $n \ge 0$ is

@@ -136,3 +136,10 @@ let equal_combination (a : combination) (b : combination) : bool =
 (* equality of abelian groups *)
 let equal_abelian_group (Ab (r, t)) (Ab (s, u)) : bool =
   r = s && compare_list compare_int t u = 0
+
+(* whether r x y holds for every element x of a list and every element y
+   after it (PAIRWISE in HOL Light); by recursion on the list *)
+let rec for_all_pairs (r : 'a -> 'a -> bool) (l : 'a list) : bool =
+  match l with
+  | [] -> true
+  | x :: rest -> List.for_all (r x) rest && for_all_pairs r rest

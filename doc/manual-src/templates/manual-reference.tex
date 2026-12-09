@@ -264,6 +264,14 @@ val equal_abelian_group : abelian_group -> abelian_group -> bool
 \end{refcode}
 \refdesc{Equality of abelian groups.}
 \end{refentry}
+\begin{refentry}
+\refindex{for_all_pairs}%
+\begin{refcode}
+val for_all_pairs : ('a -> 'a -> bool) -> 'a list -> bool
+\end{refcode}
+\refdesc{Whether \texttt{r x y} holds for every element \texttt{x} of a list
+and every element \texttt{y} after it.}
+\end{refentry}
 
 \section{\texttt{combinations.ml}}
 \label{ref:combinations}
@@ -578,7 +586,7 @@ val differential_map : chain_complex -> linear_map
 \begin{refcode}
 val add_maps : linear_map -> linear_map -> linear_map
 \end{refcode}
-\refdesc{$f + g$.  Kenzo: \texttt{add}.}
+\refdesc{$f + g$, for maps of the same degree.  Kenzo: \texttt{add}.}
 \end{refentry}
 \begin{refentry}
 \refindex{scale_map}%
@@ -740,6 +748,26 @@ val unit_complex : effective_chain_complex
 Kenzo: \texttt{z-chcm}.}
 \end{refentry}
 \begin{refentry}
+\refindex{symbolic_differential}%
+\begin{refcode}
+val symbolic_differential :
+  (int * string * (int * string) list) list ->
+  int -> generator -> combination
+\end{refcode}
+\refdesc{The differential of a table of differentials (degree, name, terms), on
+symbols.}
+\end{refentry}
+\begin{refentry}
+\refindex{valid_symbolic_tables}%
+\begin{refcode}
+val valid_symbolic_tables :
+  (int * string) list -> (int * string * (int * string) list) list -> bool
+\end{refcode}
+\refdesc{Whether a table of generators and a table of differentials give a
+chain complex: no generator twice, the entries and their terms generators of
+the right degrees, and $d \circ d = 0$.}
+\end{refentry}
+\begin{refentry}
 \refindex{symbolic_complex}%
 \begin{refcode}
 val symbolic_complex :
@@ -748,7 +776,9 @@ val symbolic_complex :
   (int * string * (int * string) list) list -> effective_chain_complex
 \end{refcode}
 \refdesc{The finite complex of a table of generators (degree, name) and a table
-of differentials (degree, name, terms).}
+of differentials (degree, name, terms), which must be valid
+(\texttt{valid\_symbolic\_tables}).  Raises \texttt{Invalid\_argument}
+otherwise.}
 \end{refentry}
 
 \section{\texttt{reductions.ml}}
@@ -1568,6 +1598,15 @@ val finite_simplicial_set :
 Kenzo: \texttt{build-finite-ss}.}
 \end{refentry}
 \begin{refentry}
+\refindex{valid_table}%
+\begin{refcode}
+val valid_table : (int * string * abstract_simplex list) list -> bool
+\end{refcode}
+\refdesc{Whether a table gives a simplicial set: nonnegative dimensions, a
+vertex, no entry twice, $n + 1$ faces for an $n$-simplex, faces in the table,
+and the simplicial identities.}
+\end{refentry}
+\begin{refentry}
 \refindex{table_basis}%
 \begin{refcode}
 val table_basis :
@@ -1581,7 +1620,8 @@ val table_basis :
 val finite_space :
   string -> (int * string * abstract_simplex list) list -> space
 \end{refcode}
-\refdesc{The space of a table.}
+\refdesc{The space of a table, which must be valid (\texttt{valid\_table}).
+Raises \texttt{Invalid\_argument} otherwise.}
 \end{refentry}
 \begin{refentry}
 \refindex{degenerate_vertex}%
@@ -1682,7 +1722,8 @@ val complex_set : int list list -> simplicial_set
 \begin{refcode}
 val complex_space : int list list -> space
 \end{refcode}
-\refdesc{The space of the complex.}
+\refdesc{The space of the complex, for valid facets (raises
+\texttt{Invalid\_argument} otherwise).}
 \end{refentry}
 
 \section{\texttt{cartesian_products.ml}}
@@ -2164,8 +2205,9 @@ M)$.}
 \begin{refcode}
 val loop_space : space -> space
 \end{refcode}
-\refdesc{The space $GX$ of a 1-reduced space $X$.  Kenzo: \texttt{loop-space},
-\texttt{loop-space-efhm}.}
+\refdesc{The space $GX$ of a 1-reduced space $X$ (raises
+\texttt{Invalid\_argument} if $E_0 \ne \mathbb{Z}$ or $E_1 \ne 0$).  Kenzo:
+\texttt{loop-space}, \texttt{loop-space-efhm}.}
 \end{refentry}
 
 \section{\texttt{algebras.ml}}
@@ -2418,8 +2460,8 @@ val nerve_list : int -> abstract_simplex -> int list
 \begin{refcode}
 val nerve_group : int -> abelian_simplicial_group
 \end{refcode}
-\refdesc{The nerve $K(\mathbb{Z}/m, 1)$ as an abelian simplicial group.  Kenzo:
-\texttt{k-z-1}, \texttt{k-z2-1}.}
+\refdesc{The nerve $K(\mathbb{Z}/m, 1)$ as an abelian simplicial group, $m \ge
+0$.  Kenzo: \texttt{k-z-1}, \texttt{k-z2-1}.}
 \end{refentry}
 \begin{refentry}
 \refindex{circle_reduction}%
@@ -2450,14 +2492,15 @@ val eilenberg_maclane_tower :
 val eilenberg_maclane_group_space :
   int -> int -> abelian_simplicial_group * space
 \end{refcode}
-\refdesc{$K(\mathbb{Z}/m, n)$ with its group.}
+\refdesc{$K(\mathbb{Z}/m, n)$ with its group, $m \ge 0$, $n \ge 1$.}
 \end{refentry}
 \begin{refentry}
 \refindex{eilenberg_maclane_space}%
 \begin{refcode}
 val eilenberg_maclane_space : int -> int -> space
 \end{refcode}
-\refdesc{$K(\mathbb{Z}/m, n)$, $n \ge 1$.  Kenzo: \texttt{k-z}, \texttt{k-z2}.}
+\refdesc{$K(\mathbb{Z}/m, n)$, $m \ge 0$, $n \ge 1$.  Kenzo: \texttt{k-z},
+\texttt{k-z2}.}
 \end{refentry}
 
 \section{\texttt{cohomology.ml}}

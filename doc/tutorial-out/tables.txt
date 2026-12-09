@@ -1,0 +1,14 @@
+@@# let wrong_table =@@
+@@    [(0, "p", []); (0, "q", []);@@
+@@     (1, "a", [Absm (Dgop [], Cell "q"); Absm (Dgop [], Cell "p")]);@@
+@@     (2, "t", [a; a; a])];;@@
+val wrong_table : (int * string * abstract_simplex list) list =
+...
+@@# valid_table wrong_table;;@@
+- : bool = false
+@@# finite_space "wrong" wrong_table;;@@
+Exception:
+Invalid_argument "finite_space: the table is not valid (valid_table)".
+@@# symbolic_complex "wrong" [(0, "v"); (1, "e"); (2, "t")]@@
+@@    [(1, "e", [(1, "v")]); (2, "t", [(1, "e")])];;@@
+Exception: Invalid_argument "symbolic_complex: the tables are not valid".

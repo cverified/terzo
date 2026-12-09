@@ -111,7 +111,10 @@ let apply_map (Mrph (_, _, k, a)) (x : combination) : combination =
   | On_generators f -> linear_extension k f x
   | On_combinations f -> f x
 
-(* the image of a generator of C_n.  Kenzo: ? on a degree and a gnrt *)
+(* the image of a generator of C_n.  The degree of the image is not
+   checked here (apply_map checks it, through linear_extension): this is
+   evaluated for every generator, and the check made H_0..7(Omega^2 S^3)
+   execute 0.01% more instructions.  Kenzo: ? on a degree and a gnrt *)
 let apply_map_generator (Mrph (_, _, k, a)) (n : int) (g : generator)
   : combination =
   match a with
@@ -124,10 +127,11 @@ let differential_map (c : chain_complex) : linear_map =
   let (Chcm (_, _, d)) = c in
   Mrph (c, c, -1, On_generators d)
 
-(* f + g, for maps with the same source, target and degree.  Kenzo:
-   add *)
+(* f + g, for maps with the same source, target and degree (the degrees
+   are checked).  Kenzo: add *)
 let add_maps (f : linear_map) (g : linear_map) : linear_map =
-  if map_is_zero f then g
+  if map_degree f <> map_degree g then invalid_arg "add_maps: degrees"
+  else if map_is_zero f then g
   else if map_is_zero g then f
   else
     map_on_combinations (map_source f) (map_target f) (map_degree f)

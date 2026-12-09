@@ -1089,3 +1089,9 @@ let STRICTLY_SORTED_UNIQUE = prove
   ASM_REWRITE_TAC[] THEN
   RULE_ASSUM_TAC(REWRITE_RULE[total_order_by]) THEN
   ASM_MESON_TAC[INT_LT_REFL]);;
+
+(* for_all_pairs is PAIRWISE *)
+let FOR_ALL_PAIRS = prove
+ (`!(r:A->A->bool) l. for_all_pairs r l <=> PAIRWISE r l`,
+  GEN_TAC THEN LIST_INDUCT_TAC THEN
+  ASM_REWRITE_TAC[for_all_pairs; PAIRWISE]);;

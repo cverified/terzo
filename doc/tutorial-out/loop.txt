@@ -16,7 +16,7 @@ val o2 : space =
   Space (Smst ("GGS3", <fun>, Loop [], <fun>),
 ...
 @@# timed (homology o2 0) 7;;@@
-(1.83 s)
+(1.76 s)
 - : string list =
 ["Z"; "Z"; "Z/2"; "Z/2"; "Z/6"; "Z/6"; "Z/2 + Z/2"; "Z/2 + Z/2"]
 @@# List.init 9 (fun n -> List.length (basis (efhm_effective (space_efhm o2)) n));;@@

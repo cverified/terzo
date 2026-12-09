@@ -313,8 +313,8 @@ For $S^n$ the function \code{loop\_space} can be applied $n-1$ times.
 about ten times slower than native code.  For larger computations the
 program \code{bench} (in native code, built by \code{dune build})
 computes homotopy groups and homology groups of loop spaces and
-Eilenberg-MacLane spaces; it prints the processor time from the start,
-so the second time of each run includes the first:
+Eilenberg-MacLane spaces; it prints the processor time of each group,
+and for homology groups also the total from the start:
 \session{bench}
 For comparison, Kenzo~1.1.7 under SBCL took 1.3~s for $\pi_6(S^3)$,
 9.1~s for $\pi_6(S^2)$ and 66~s for $H_0, \ldots, H_8$ of $\Omega^2
@@ -389,24 +389,29 @@ Section~\ref{sec:wrong}.)
 \paragraph{Invalid arguments.}  A construction raises
 \code{Invalid\_argument} when its arguments violate a precondition that
 is cheap to check, and a map of a construction raises it when it is
-applied to a generator of another complex.  Note that the loop space
-of $S^1$ is refused by the function that builds the cobar complex,
-whose name appears in the message, and that a number too large for an
+applied to a generator of another complex.  The loop space of $S^1$ is
+refused because $S^1$ is not 1-reduced, and a number too large for an
 OCaml integer raises \code{Overflow}:
 \session{errors}
 Coefficients are native integers (63 bits), and all arithmetic on them
 is checked, so a result is never silently wrong because of an
 overflow; but some computations cannot be done.
 
+\paragraph{Tables.}  The tables of \code{finite\_space} and
+\code{symbolic\_complex} are checked: \code{valid\_table} tests that a
+table gives a simplicial set (below the faces of the triangle do not
+satisfy the simplicial identities, $d\,d\,t \ne 0$), and
+\code{symbolic\_complex} tests that $d \circ d = 0$.  The facets of
+\code{complex\_space} are checked in the same way.
+\session{tables}
+
 \paragraph{Unchecked preconditions.}  Some preconditions are too
-expensive to check, and then the results are meaningless.  This is the
-case for the tables of \code{finite\_space}: below the faces of the
-triangle do not satisfy the simplicial identities, $d\,d\,t \ne 0$, and
-the homology has rank $-1$.  Similarly, \code{loop\_space} assumes one
-vertex and no non-degenerate 1-simplices, \code{classifying\_space}
-assumes a group with one vertex, and \code{homotopy\_group} assumes
-that the space is simply connected, which $H_1 = 0$ does not imply.
-\session{unchecked}
+expensive or impossible to check, and then the results are
+meaningless: \code{classifying\_space} assumes a group with one
+vertex, and \code{homotopy\_group} assumes that the space is simply
+connected, which it checks only through $H_0 = \mathbb{Z}$ and
+$H_1 = 0$.  Chain complexes and maps that are written directly with
+the constructors of the types are not checked at all.
 
 \paragraph{Time and memory.}  The constructions keep the values that
 they have computed, so that the second computation of the same group is

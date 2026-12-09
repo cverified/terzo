@@ -143,11 +143,15 @@ val wedge : space =
 - : string list = ["Z"; "0"; "Z"; "Z"; "0"]
 \end{lstlisting}
 \noindent
-The table must be consistent: no two entries with the same dimension
-and name, a vertex in it, $n + 1$ faces for an $n$-simplex, faces
-that are abstract $(n-1)$-simplices of the table, and the simplicial
-identities.  None of this is checked when the table is given;
-Section~\ref{sec:unchecked} shows what happens otherwise.
+The table must be valid: nonnegative dimensions, no two entries with
+the same dimension and name, a vertex in it, $n + 1$ faces for an
+$n$-simplex (none for a vertex), faces that are abstract
+$(n-1)$-simplices of the table, and the simplicial identities
+$d_i d_j = d_{j-1} d_i$ on the faces.  The function \fn{valid_table}
+tests this, and \texttt{finite\_space} raises
+\texttt{Invalid\_argument} for a table that is not valid
+(Section~\ref{sec:errors} has an example); \fn{finite_simplicial_set}
+builds the simplicial set of a table without the test.
 
 \section{Spheres, Moore spaces and standard simplices}
 \label{sec:standard}
@@ -221,7 +225,8 @@ non-degenerate $n$-simplices are the \texttt{Vertices l} with
 the base point is the first vertex of the first facet.  The function
 \fn{valid_facets} checks that a list of facets is valid (not empty,
 and every facet a nonempty strictly increasing list of nonnegative
-integers); \texttt{complex\_space} does not check it.  The
+integers), and \texttt{complex\_space} raises
+\texttt{Invalid\_argument} for facets that are not valid.  The
 6-vertex projective plane:
 \begin{lstlisting}
 # let rp2_6 =

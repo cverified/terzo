@@ -22,13 +22,13 @@ val x5 : space =
 val x6 : space =
 ...
 @@# timed (homology x6 0) 6;;@@
-(4.52 s)
+(4.35 s)
 - : string list = ["Z"; "0"; "0"; "0"; "0"; "0"; "Z/12"]
 @@# let x7 = whitehead_stage x6 6;;@@
 val x7 : space =
 ...
 @@# timed (space_homology x7) 6;;@@
-(17.42 s)
+(17.04 s)
 - : abelian_group = Ab (0, [])
 @@# timed (homotopy_group (moore 3 4)) 5;;@@
 (0.05 s)

@@ -293,7 +293,15 @@ let efhm_tests =
            && reduction_identities r n (top_gens n) (basis b n))
           [0; 1; 2; 3]) ]
 
+(* the checks of the arguments of the Eilenberg-MacLane spaces *)
+let argument_tests =
+  [ check_raises "a negative modulus" (fun () -> nerve_group (-2));
+    check_raises "K(Z/m, n) for m < 0" (fun () ->
+        eilenberg_maclane_space (-2) 1);
+    check_raises "K(Z, 0)" (fun () -> eilenberg_maclane_space 0 0);
+  ]
+
 let () =
   run_suite "classifying spaces"
     (nerve_tests @ wbar_tests @ universal_tests @ bar_tests @ result_tests
-     @ efhm_tests)
+     @ efhm_tests @ argument_tests)

@@ -362,8 +362,16 @@ let serre_tests =
           (5, zero); (6, Ab (2, []))]);
   ]
 
+(* loop_space checks that the space is 1-reduced, by its effective
+   complex *)
+let reduced_tests =
+  [ check_raises "the loop space of S1" (fun () -> loop_space (sphere 1));
+    check_raises "the loop space of two points" (fun () ->
+        loop_space (finite_space "two points" [(0, "p", []); (0, "q", [])]));
+  ]
+
 let () =
   run_suite "fibrations"
     (loop_tests @ twisted_tests @ szczarba_tests @ cobar_tests
      @ contraction_tests @ base_named_contraction_tests @ loop_space_tests
-     @ serre_tests)
+     @ serre_tests @ reduced_tests)

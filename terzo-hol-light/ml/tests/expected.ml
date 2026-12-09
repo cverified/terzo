@@ -2,6 +2,20 @@
    their values computed by the OCaml text, for tests/run.ml. *)
 
 let terzo_expected = [
+  (`valid_table [(&0,"*",[]); (&1,"a",[Absm (Dgop []) (Cell "*"); Absm (Dgop []) (Cell "*")]); (&2,"t",[Absm (Dgop []) (Cell "a"); Absm (Dgop [&0]) (Cell "*"); Absm (Dgop []) (Cell "a")])]`,
+   `T`);
+  (`valid_table [(&0,"p",[]); (&0,"q",[]); (&1,"a",[Absm (Dgop []) (Cell "q"); Absm (Dgop []) (Cell "p")]); (&2,"t",[Absm (Dgop []) (Cell "a"); Absm (Dgop []) (Cell "a"); Absm (Dgop []) (Cell "a")])]`,
+   `F`);
+  (`valid_table [(&0,"*",[]); (&1,"a",[Absm (Dgop []) (Cell "*"); Absm (Dgop []) (Cell "q")])]`,
+   `F`);
+  (`valid_table [(&0,"*",[]); (&0,"*",[])]`,
+   `F`);
+  (`valid_symbolic_tables [(&0,"e0"); (&1,"e1"); (&2,"e2")] [(&2,"e2",[(&2,"e1")])]`,
+   `T`);
+  (`valid_symbolic_tables [(&0,"v"); (&1,"e"); (&2,"t")] [(&1,"e",[(&1,"v")]); (&2,"t",[(&1,"e")])]`,
+   `F`);
+  (`valid_symbolic_tables [(&0,"v"); (&1,"e")] [(&1,"e",[(&1,"w")])]`,
+   `F`);
   (`differential (chains (space_simplicial_set (sphere (&2)))) (&2) (Gmsm (Cell "s2"))`,
    `Cmbn (&1) []`);
   (`differential (chains (delta_set (&3))) (&2) (Gmsm (Vertices [&0; &1; &3]))`,

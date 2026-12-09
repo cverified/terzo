@@ -75,10 +75,11 @@ let nerve_merge = new_recursive_definition list_RECURSION
           else CONS a (nerve_merge m i (j + &1) l')
       | [] -> CONS a (nerve_merge m i (j + &1) l'))`;;
 
-(* the nerve K(pi, 1) of the cyclic group pi = Z/m (Z for m = 0), as an
-   abelian simplicial group.  The face of a simplex that is not a Nerve
-   (OCaml raises Invalid_argument) is the simplex itself, as an abstract
-   simplex.  Kenzo: k-z-1, k-z2-1 *)
+(* the nerve K(pi, 1) of the cyclic group pi = Z/m (Z for m = 0, m >= 0),
+   as an abelian simplicial group.  For m < 0, where OCaml raises
+   Invalid_argument, the same expression.  The face of a simplex that
+   is not a Nerve (OCaml raises Invalid_argument) is the simplex itself,
+   as an abstract simplex.  Kenzo: k-z-1, k-z2-1 *)
 let nerve_group = new_definition
   `nerve_group m =
      let member = \n x.
@@ -198,12 +199,15 @@ let eilenberg_maclane_tower = measured_definition
            APPEND tower
              [(classifying_group (Sab g),classifying_space g s)]`;;
 
-(* the space K(Z/m, n) with its group *)
+(* the space K(Z/m, n) with its group (m >= 0, n >= 1; otherwise OCaml
+   raises Invalid_argument, and here the value is the same expression) *)
 let eilenberg_maclane_group_space = new_definition
   `eilenberg_maclane_group_space m n =
      list_nth (eilenberg_maclane_tower m n) (n - &1)`;;
 
-(* the space K(Z/m, n) (K(Z, n) for m = 0) *)
+(* the space K(Z/m, n) (K(Z, n) for m = 0; m >= 0, n >= 1, otherwise
+   OCaml raises Invalid_argument, and here the value is the same
+   expression) *)
 let eilenberg_maclane_space = new_definition
   `eilenberg_maclane_space m n =
    SND (eilenberg_maclane_group_space m n)`;;

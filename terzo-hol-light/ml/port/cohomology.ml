@@ -148,7 +148,8 @@ let add_scaled_modulo = new_definition
 (* the row a + c b of two sparse rows modulo m (m > 0, the entries and c
    in [0, m)), with entries in [0, m), or exactly for m = 0 (then it is
    add_scaled_row); by recursion on the total length *)
-let add_scaled_row_modulo = measured_definition ["add_scaled_row_modulo"]
+let add_scaled_row_modulo = measured_definition
+  ["add_scaled_row_modulo"]
   `MEASURE (\(m:int,a:(int#int)list,c:int,b:(int#int)list).
               LENGTH a + LENGTH b)`
   `?add_scaled_row_modulo.
@@ -325,11 +326,11 @@ let free_cocycle = new_definition
    that H_n(E) is not zero is checked first, by its rank (as in
    smith_homology_group: without torsion the pivots of d_(n+1) are its
    diagonal entries); a free class is computed exactly, and can
-   overflow on matrices with large entries.  Returns (m, c), with the values of c in [0, m) for
-   m > 0.  When H_n(E) = 0 (OCaml raises Invalid_argument) the order is
-   0 and the cocycle the empty row, and on a generator that is not in
-   the basis (also Invalid_argument) the cocycle is 0.  Kenzo:
-   chml-clss *)
+   overflow on matrices with large entries.  Returns (m, c), with the
+   values of c in [0, m) for m > 0.  When H_n(E) = 0 (OCaml raises
+   Invalid_argument) the order is 0 and the cocycle the empty row, and
+   on a generator that is not in the basis (also Invalid_argument) the
+   cocycle is 0.  Kenzo: chml-clss *)
 let cohomology_class = new_definition
   `cohomology_class e n =
      let c = effective_complex e in

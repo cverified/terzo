@@ -296,6 +296,22 @@ let MATCH_OPTION_TRIPLE = prove
   REPEAT GEN_TAC THEN CONV_TAC(TOP_DEPTH_CONV MATCH_CONV) THEN
   REWRITE_TAC[option_DISTINCT; option_INJ; PAIR_EQ] THEN MESON_TAC[]);;
 
+(* the differential of a symbol in a symbolic complex *)
+let SYMBOLIC_DIFFERENTIAL_SYMBOL = prove
+ (`!(dt:(int#string#(int#string)list)list) n s.
+     symbolic_differential dt n (Symbol s) =
+     match list_find_opt
+             (\(m,t,terms). m = n /\ compare_string s t = &0) dt with
+       SOME (m,t,terms) ->
+         combination_of_terms (n - &1)
+           (MAP (\(a,t). (a,Symbol t)) terms)
+     | NONE -> zero_combination (n - &1)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[symbolic_differential] THEN
+  CONV_TAC(LAND_CONV MATCH_CONV) THEN REWRITE_TAC[]);;
+
+(* symbolic_complex gives a valid effective complex when the terms of
+   the differential table are generators of the basis table and
+   d o d = 0 on the generators *)
 let VALID_SYMBOLIC_COMPLEX = prove
  (`!(bt:(int#string)list) (dt:(int#string#(int#string)list)list).
      let c = effective_complex (symbolic_complex bt dt) in
@@ -317,7 +333,7 @@ let VALID_SYMBOLIC_COMPLEX = prove
   CONJ_TAC THENL
    [REPEAT GEN_TAC THEN DISCH_THEN(X_CHOOSE_THEN `s:string`
       (CONJUNCTS_THEN2 SUBST1_TAC ASSUME_TAC)) THEN
-    CONV_TAC(ONCE_DEPTH_CONV MATCH_CONV) THEN
+    REWRITE_TAC[SYMBOLIC_DIFFERENTIAL_SYMBOL] THEN
     MP_TAC(ISPEC `list_find_opt
       (\(m,t,terms). m = (n:int) /\ compare_string s t = &0)
       (dt:(int#string#(int#string)list)list)` (cases "option")) THEN
@@ -340,6 +356,69 @@ let VALID_SYMBOLIC_COMPLEX = prove
      [POP_ASSUM MP_TAC THEN COND_CASES_TAC THEN
       ASM_REWRITE_TAC[option_DISTINCT; option_INJ] THEN ASM_MESON_TAC[];
       ASM_MESON_TAC[]]]);;
+
+(* the differential of a symbolic complex has degree n - 1 *)
+let SYMBOLIC_DIFFERENTIAL_DEGREE = prove
+ (`!(dt:(int#string#(int#string)list)list) n g.
+     combination_in (\n g. T) (n - &1) (symbolic_differential dt n g)`,
+  REPEAT GEN_TAC THEN ASM_CASES_TAC `?s. g = Symbol s` THENL
+   [FIRST_X_ASSUM(CHOOSE_THEN SUBST1_TAC) THEN
+    REWRITE_TAC[SYMBOLIC_DIFFERENTIAL_SYMBOL] THEN
+    MP_TAC(ISPEC `list_find_opt
+        (\(m,t,terms). m = (n:int) /\ compare_string s t = &0)
+        (dt:(int#string#(int#string)list)list)` (cases "option")) THEN
+    REWRITE_TAC[EXISTS_PAIR_THM] THEN STRIP_TAC THEN
+    ASM_REWRITE_TAC[MATCH_OPTION_TRIPLE; COMBINATION_ZERO] THEN
+    MESON_TAC[COMBINATION_OF_TERMS];
+    MP_TAC(SPEC `g:generator` (CONJUNCT1(cases "generator"))) THEN
+    STRIP_TAC THEN FIRST_X_ASSUM SUBST_ALL_TAC THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[injectivity "generator";
+      distinctness "generator"]) THEN
+    TRY(FIRST_X_ASSUM(MP_TAC o check (is_neg o concl)) THEN
+        MESON_TAC[] THEN NO_TAC) THEN
+    REWRITE_TAC[symbolic_differential] THEN
+    CONV_TAC(ONCE_DEPTH_CONV MATCH_CONV) THEN
+    REWRITE_TAC[COMBINATION_ZERO]]);;
+
+(* the tables that symbolic_complex accepts give a valid effective
+   complex *)
+let VALID_SYMBOLIC_TABLES = prove
+ (`!(bt:(int#string)list) (dt:(int#string#(int#string)list)list).
+     valid_symbolic_tables bt dt
+     ==> valid_effective (symbolic_complex bt dt)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[valid_symbolic_tables] THEN
+  CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
+  REWRITE_TAC[GSYM ALL_MEM; FORALL_PAIR_THM] THEN
+  CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN
+  REWRITE_TAC[MESON[TOTAL_ORDER_COMPARE_STRING; total_order_by]
+    `!s t. compare_string s t = &0 <=> s = t`] THEN
+  REWRITE_TAC[GSYM EX_MEM; EXISTS_PAIR_THM] THEN
+  CONV_TAC(TOP_DEPTH_CONV GEN_BETA_CONV) THEN
+  REWRITE_TAC[GSYM PAIR_EQ; UNWIND_THM2; GSYM CONJ_ASSOC] THEN
+  STRIP_TAC THEN
+  MP_TAC(CONV_RULE(TOP_DEPTH_CONV let_CONV)
+    (SPECL [`bt:(int#string)list`;
+            `dt:(int#string#(int#string)list)list`]
+       VALID_SYMBOLIC_COMPLEX)) THEN
+  DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
+   [ALL_TAC;
+    REWRITE_TAC[symbolic_complex] THEN
+    CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
+    REWRITE_TAC[effective_chain_complex; effective_complex;
+      chain_complex; complex_member; differential;
+      SYMBOLIC_COMPLEX_MEMBER] THEN
+    REPEAT GEN_TAC THEN DISCH_THEN(X_CHOOSE_THEN `s:string`
+      (CONJUNCTS_THEN2 SUBST1_TAC ASSUME_TAC))] THENL
+   [ASM_MESON_TAC[];
+    FIRST_X_ASSUM(MP_TAC o SPECL [`n:int`; `s:string`]) THEN
+    ASM_REWRITE_TAC[] THEN
+    MP_TAC(ISPECL [`\(n:int) (g:generator). T`;
+      `\(n:int) (g:generator). T`;
+      `-- &1`; `symbolic_differential dt`; `n - &1`;
+      `symbolic_differential dt n (Symbol s)`] LINEAR_EXTENSION) THEN
+    REWRITE_TAC[INT_ARITH `n - &1 + -- &1 = (n - &1) - &1`;
+      SYMBOLIC_DIFFERENTIAL_DEGREE] THEN
+    MESON_TAC[COMBINATION_IS_ZERO]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Linear maps.                                                              *)

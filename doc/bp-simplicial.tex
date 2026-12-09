@@ -156,6 +156,12 @@ entries with \(n=0\) have no faces and entries with \(n\ge1\) have \(n+1\)
 faces; every face is an abstract member of dimension \(n-1\) of the
 simplicial set of the table; and the simplicial identity of
 Definition~\ref{def:validss} holds for every entry with \(n\ge2\).
+This is the test \oc{valid_table t} that \oc{finite_space} makes,
+which computes the conditions in another order (so that the simplicial
+set of the table is only used when the table has a vertex), with
+\oc{for_all_pairs} for the distinctness (it is \hol{PAIRWISE},
+\hol{FOR_ALL_PAIRS}) and \oc{list_init} for the indices; the theorem
+\hol{VALID_TABLE} gives it in the form above.
 \end{definition}
 
 \begin{theorem}[The finite simplicial sets]\label{thm:finite}

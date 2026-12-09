@@ -109,7 +109,7 @@ for name, text in listings.items():
             sys.exit('%s: line cannot be typeset: %s' % (name, l))
 
 def untimed(lines):
-    return [re.sub(r'\(\d+\.\d+ ?s\)', '(T s)', l) for l in lines]
+    return [re.sub(r'\d+\.\d+ ?s\b', 'T s', l) for l in lines]
 
 tex = open('tutorial.tex').read()
 failed = False

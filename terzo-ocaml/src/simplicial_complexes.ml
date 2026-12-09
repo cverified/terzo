@@ -62,13 +62,17 @@ let rec sublists_of_length (k : int) (l : int list) : int list list =
 
 (* the space of the complex with the given facets; its basis in degree
    n: the sublists of length n + 1 of the facets, sorted without
-   repetitions.  Precondition: valid_facets fs *)
+   repetitions.  Precondition: valid_facets fs (checked) *)
 let complex_space (fs : int list list) : space =
-  effective_space (complex_set fs) (fun n ->
-      if n < 0 then []
-      else
-        sort_simplices
-          (List.concat_map
-             (fun f ->
-               List.map (fun l -> Vertices l) (sublists_of_length (n + 1) f))
-             fs))
+  if not (valid_facets fs) then
+    invalid_arg "complex_space: the facets are not valid (valid_facets)"
+  else
+    effective_space (complex_set fs) (fun n ->
+        if n < 0 then []
+        else
+          sort_simplices
+            (List.concat_map
+               (fun f ->
+                 List.map (fun l -> Vertices l)
+                   (sublists_of_length (n + 1) f))
+               fs))

@@ -55,7 +55,59 @@ the cohomology class of a free summand of $H_n$ is computed without
 reduction and can overflow on matrices with large entries where the
 homology itself does not.
 
-\section{What is not checked}\label{sec:unchecked}
+\section{What is checked, and what not}\label{sec:unchecked}
+
+The data that the user gives directly are checked where that is cheap:
+the tables of \fn{finite_space} (by \fn{valid_table}), the tables of
+\fn{symbolic_complex} (by \fn{valid_symbolic_tables}, with
+$d \circ d = 0$), the facets of \fn{complex_space} (by
+\fn{valid_facets}), the arguments of the Eilenberg-MacLane spaces, the
+degrees in \fn{add_maps}, and the reducedness that \fn{loop_space} and
+\fn{homotopy_group} need, as far as it can be seen in the effective
+complex and the homology.  A table that violates the simplicial
+identities is refused; \fn{finite_simplicial_set}, which builds the
+simplicial set of a table without the test, shows what goes wrong:
+here $d_0 d_1 t = v$ but $d_0 d_0 t = w$, and $d \circ d \ne 0$:
+\begin{lstlisting}
+# let v = Absm (Dgop [], Cell "v") and w = Absm (Dgop [], Cell "w");;
+val v : abstract_simplex = Absm (Dgop [], Cell "v")
+val w : abstract_simplex = Absm (Dgop [], Cell "w")
+# let bad =
+    [(0, "v", []); (0, "w", []);
+     (1, "a", [w; v]);
+     (2, "t", [Absm (Dgop [], Cell "a"); degenerate_vertex 1 "v";
+               degenerate_vertex 1 "v"])];;
+val bad : (int * string * abstract_simplex list) list =
+  [(0, "v", []); (0, "w", []); (1, "a", [Absm (...); Absm (...)]);
+   (2, "t", [Absm (...); Absm (...); Absm (...)])]
+# valid_table bad;;
+- : bool = false
+# finite_space "bad" bad;;
+Exception:
+Invalid_argument "finite_space: the table is not valid (valid_table)".
+# let c = chains (finite_simplicial_set "bad" bad);;
+val c : chain_complex = Chcm ("bad", <fun>, <fun>)
+# differential_combination c (differential c 2 (Gmsm (Cell "t")));;
+- : combination = Cmbn (0, [(-1, Gmsm (Cell "v")); (1, Gmsm (Cell "w"))])
+\end{lstlisting}
+\noindent
+A table in which a face refers to a simplex that is not in the table,
+a symbolic complex with $d \circ d \ne 0$, and a sum of maps of
+different degrees are refused too:
+\begin{lstlisting}
+# finite_space "missing"
+    [(0, "*", []);
+     (2, "t", [Absm (Dgop [], Cell "b"); degenerate_vertex 1 "*";
+               degenerate_vertex 1 "*"])];;
+Exception:
+Invalid_argument "finite_space: the table is not valid (valid_table)".
+# symbolic_complex "dd" [(0, "v"); (1, "e"); (2, "t")]
+    [(1, "e", [(1, "v")]); (2, "t", [(1, "e")])];;
+Exception: Invalid_argument "symbolic_complex: the tables are not valid".
+# add_maps (identity_map c) (differential_map c);;
+Exception: Invalid_argument "add_maps: degrees".
+\end{lstlisting}
+
 
 Most invariants of the structures are not checked, because checking
 them is expensive or impossible (a membership predicate can describe
@@ -63,60 +115,19 @@ an infinite set).  Data that violate them give wrong results, or
 errors far from the cause.  The user is responsible for:
 \begin{itemize}
 \item $d \circ d = 0$ in chain complexes built with
-  \fn{chain_complex} or \fn{symbolic_complex}, and that the basis of an
-  effective complex lists exactly its generators;
+  \fn{chain_complex}, and that the basis of an effective complex lists
+  exactly its generators;
 \item the identities of reductions and of perturbations, and the
   bounds of perturbations (a bound that is too small is detected when
   it matters; Section~\ref{sec:perturbation});
-\item the simplicial identities, and the consistency of the tables of
-  \fn{finite_simplicial_set} and \fn{finite_space};
-\item that a list of facets for \fn{complex_space} is valid
-  (\fn{valid_facets} checks it);
+\item the simplicial identities in simplicial sets built with
+  \con{Smst} or \fn{finite_simplicial_set};
 \item the group axioms of simplicial groups, the twisting identities,
   and the preconditions of \fn{fibration_total_space},
   \fn{loop_space}, \fn{classifying_space} and \fn{homotopy_group}
-  stated in Chapters~\ref{ch:fibrations} to~\ref{ch:homotopy}.
+  stated in Chapters~\ref{ch:fibrations} to~\ref{ch:homotopy}, as
+  far as they are not checked.
 \end{itemize}
-A table that violates the simplicial identities is accepted, and gives
-a chain complex with $d \circ d \ne 0$ and a homology group of negative
-rank.  Here $d_0 d_1 t = v$ but $d_0 d_0 t = w$:
-\begin{lstlisting}
-# let v = Absm (Dgop [], Cell "v") and w = Absm (Dgop [], Cell "w");;
-val v : abstract_simplex = Absm (Dgop [], Cell "v")
-val w : abstract_simplex = Absm (Dgop [], Cell "w")
-# let bad =
-    finite_space "bad"
-      [(0, "v", []); (0, "w", []);
-       (1, "a", [w; v]);
-       (2, "t", [Absm (Dgop [], Cell "a"); degenerate_vertex 1 "v";
-                 degenerate_vertex 1 "v"])];;
-val bad : space =
-  Space (Smst ("bad", <fun>, Cell "v", <fun>),
-   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
-# List.map (space_homology bad) [0; 1; 2];;
-- : abelian_group list = [Ab (1, []); Ab (-1, []); Ab (0, [])]
-# let c = space_chains bad;;
-val c : chain_complex = Chcm ("bad", <fun>, <fun>)
-# differential_combination c (differential c 2 (Gmsm (Cell "t")));;
-- : combination = Cmbn (0, [(-1, Gmsm (Cell "v")); (1, Gmsm (Cell "w"))])
-\end{lstlisting}
-\noindent
-A table in which a face refers to a simplex that is not in the table is
-accepted too, and the error appears only when the homology is
-computed, from the function that builds the matrices:
-\begin{lstlisting}
-# let missing =
-    finite_space "missing"
-      [(0, "*", []);
-       (2, "t", [Absm (Dgop [], Cell "b"); degenerate_vertex 1 "*";
-                 degenerate_vertex 1 "*"])];;
-val missing : space =
-  Space (Smst ("missing", <fun>, Cell "*", <fun>),
-   Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
-# space_homology missing 1;;
-Exception: Invalid_argument "terms_row: generator not in the basis".
-\end{lstlisting}
-\noindent
 The test programs of \texttt{test} contain functions that check the
 identities on samples ($d \circ d = 0$ on a basis, the reduction
 identities, the simplicial identities); they are a good model for
@@ -145,13 +156,13 @@ val o2s3 : space =
   Space (Smst ("GGS3", <fun>, Loop [], <fun>),
    Efhm (Hmeq (Rdct (...), Rdct (...)), Eff (Chcm (...), <fun>)))
 # time (fun () -> space_homology o2s3 6);;
-1.13 s
+1.12 s
 - : abelian_group = Ab (0, [2; 2])
 # time (fun () -> space_homology o2s3 6);;
 0.00 s
 - : abelian_group = Ab (0, [2; 2])
 # time (fun () -> space_homology (loop_space (loop_space (sphere 3))) 6);;
-1.14 s
+1.12 s
 - : abelian_group = Ab (0, [2; 2])
 \end{lstlisting}
 \noindent

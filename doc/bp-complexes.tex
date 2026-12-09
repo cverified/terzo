@@ -163,9 +163,21 @@ Lemma~\ref{lem:linext}.
 \(dt\) has \((n,s)\) in \(bt\) and \((n-1,s')\) in \(bt\) for every term
 \((a,s')\) of~\(t\), and the differential so given satisfies \(d\circ
 d=0\) (the condition of Definition~\ref{def:validcomplex}, on the table).
+In particular \oc{symbolic_complex bt dt} is valid when
+\oc{valid_symbolic_tables bt dt}, the test that \oc{symbolic_complex}
+makes.
 \end{lemma}
-\begin{pf}{\ref{lem:complexof}}
+\begin{pf}{\ref{lem:complexof}, \ref{lem:linext}}
 Directly; \oc{combination_of_terms} normalizes the terms of the table.
+The differential is \oc{symbolic_differential dt}, which gives
+combinations of degree \(n-1\) on all generators.  The test
+\oc{valid_symbolic_tables} has the conditions on the entries, and
+\(d\circ d=0\) on each generator \((n,s)\) of \(bt\) as
+\oc{combination_is_zero} of \oc{linear_extension (-1)} of the
+differential applied to its differential; by Lemma~\ref{lem:linext}
+with all generators allowed, its chain is the
+\hol{frag_extend} of Definition~\ref{def:validcomplex}.  Its other
+conditions (no generator twice in either table) are not needed.
 \end{pf}
 
 \subsection{Linear maps}

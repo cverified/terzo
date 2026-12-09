@@ -315,7 +315,43 @@ let complex_tests =
       (not (simplicial_member (delta_set 2) (-1) (Vertices [])));
   ]
 
+(* the checks of tables and facets: the projective plane with one
+   simplex in each dimension is valid; tables with a missing face, a
+   face of the wrong dimension, a wrong number of faces, a simplex twice,
+   no vertex, or faces that violate the simplicial identities are not *)
+let table_tests =
+  let point = Absm (Dgop [], Cell "*") and a = Absm (Dgop [], Cell "a") in
+  let rp2_table =
+    [(0, "*", []); (1, "a", [point; point]);
+     (2, "t", [a; Absm (Dgop [0], Cell "*"); a])] in
+  let p = Absm (Dgop [], Cell "p") and q = Absm (Dgop [], Cell "q") in
+  [ check "a valid table" (valid_table rp2_table);
+    check "the table of S3 is valid"
+      (valid_table
+         [(0, "*", []);
+          (3, "s3", List.init 4 (fun _ -> degenerate_vertex 2 "*"))]);
+    check "a missing face"
+      (not (valid_table [(0, "*", []); (1, "a", [point; q])]));
+    check "a face of the wrong dimension"
+      (not (valid_table [(0, "*", []); (1, "a", [point; point]);
+                         (2, "t", [a; point; a])]));
+    check "a wrong number of faces"
+      (not (valid_table [(0, "*", []); (1, "a", [point])]));
+    check "a simplex twice"
+      (not (valid_table [(0, "*", []); (0, "*", [])]));
+    check "no vertex" (not (valid_table [(1, "a", [])]));
+    check "the simplicial identities"
+      (not (valid_table
+              [(0, "p", []); (0, "q", []); (1, "a", [q; p]);
+               (2, "t", [a; a; a])]));
+    check_raises "finite_space checks the table" (fun () ->
+        finite_space "wrong" [(0, "*", []); (1, "a", [point; q])]);
+    check_raises "complex_space checks the facets" (fun () ->
+        complex_space [[1; 0]]);
+    check_raises "the dimension of a sphere" (fun () -> sphere 0);
+  ]
+
 let () =
   run_suite "simplicial sets"
     (degeneracy_tests @ finite_tests @ product_tests @ delta_product_tests
-     @ product_space_tests @ complex_tests)
+     @ product_space_tests @ complex_tests @ table_tests)

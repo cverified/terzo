@@ -15,10 +15,10 @@ let terzo_definitions = [
   compare_simplex_spec; generator_constructor_index;
   compare_generator_spec; equal_simplex; equal_abstract_simplex;
   equal_degeneracy; equal_generator; compare_combination;
-  equal_combination; equal_abelian_group; zero_combination;
-  generator_combination; combination_degree; combination_terms;
-  combination_is_zero; add_terms_loop; add_terms; add_combinations;
-  scale_terms; scale_combination; negate_combination;
+  equal_combination; equal_abelian_group; for_all_pairs;
+  zero_combination; generator_combination; combination_degree;
+  combination_terms; combination_is_zero; add_terms_loop; add_terms;
+  add_combinations; scale_terms; scale_combination; negate_combination;
   subtract_combinations; merge_sorted_terms_loop; merge_sorted_terms;
   normalize_terms; combination_of_terms; sum_combinations; coefficient;
   linear_extension; combination_generators; chain_complex;
@@ -32,7 +32,8 @@ let terzo_definitions = [
   smallest_entry_loop; smallest_entry; diagonal_reduce;
   diagonal_entries; lcm_int; insert_invariant_factor; invariant_factors;
   matrix_rank; terms_row; differential_matrix; smith_homology_group;
-  smith_homology_groups; zero_complex; unit_complex; symbolic_complex;
+  smith_homology_groups; zero_complex; unit_complex;
+  symbolic_differential; valid_symbolic_tables; symbolic_complex;
   reduction; reduction_top; reduction_bottom; reduction_f; reduction_g;
   reduction_h; trivial_reduction; compose_reductions; perturbation_map;
   perturbation_bound; degree_bound; perturbed_complex;
@@ -55,8 +56,8 @@ let terzo_definitions = [
   effective_chains; abstract_chain; apply_simplicial_map;
   simplicial_chain_map; subsets_of_size; sort_simplices;
   space_simplicial_set; space_efhm; space_chains; space_homology;
-  effective_space; finite_simplicial_set; table_basis; finite_space;
-  degenerate_vertex; sphere; moore; increasing_bounded;
+  effective_space; finite_simplicial_set; valid_table; table_basis;
+  finite_space; degenerate_vertex; sphere; moore; increasing_bounded;
   increasing_vertices; vertices_face; delta_set; vertex_subsets; delta;
   valid_facets; largest_vertex; complex_simplex; complex_set;
   sublists_of_length; complex_space; split_cone_combination;

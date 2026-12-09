@@ -133,5 +133,5 @@ The names of a tower:
 Any modulus $m \ge 2$ can be used, not only 2; the number of
 simplices of the nerve, $(m-1)^n$ in dimension $n$, grows quickly
 with $m$, and so does the time.  The modulus $m = 1$ gives the trivial
-group.  A negative modulus is not rejected: the space is built, and
-computing its homology raises \texttt{Invalid\_argument "List.init"}.
+group.  A negative modulus, and a dimension $n < 1$, raise
+\texttt{Invalid\_argument}.

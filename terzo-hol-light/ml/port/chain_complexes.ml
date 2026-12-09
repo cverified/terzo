@@ -114,7 +114,10 @@ let apply_map = new_recursive_definition linear_map_RECURSION
      | On_generators f -> linear_extension k f x
      | On_combinations f -> f x`;;
 
-(* the image of a generator of C_n.  Kenzo: ? on a degree and a gnrt *)
+(* the image of a generator of C_n.  The degree of the image is not
+   checked here (apply_map checks it, through linear_extension): this is
+   evaluated for every generator, and the check made H_0..7(Omega^2 S^3)
+   execute 0.01% more instructions.  Kenzo: ? on a degree and a gnrt *)
 let apply_map_generator = new_recursive_definition linear_map_RECURSION
   `apply_map_generator (Mrph s t k a) n g =
      match a with
@@ -127,8 +130,9 @@ let differential_map = new_recursive_definition chain_complex_RECURSION
   `differential_map (Chcm member d) =
      Mrph (Chcm member d) (Chcm member d) (-- &1) (On_generators d)`;;
 
-(* f + g, for maps with the same source, target and degree.  Kenzo:
-   add *)
+(* f + g, for maps with the same source, target and degree (where the
+   degrees differ, OCaml raises Invalid_argument, and here the sum is the
+   same expression).  Kenzo: add *)
 let add_maps = new_definition
   `add_maps f g =
      if map_is_zero f then g

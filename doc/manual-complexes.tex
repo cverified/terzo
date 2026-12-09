@@ -88,7 +88,13 @@ val rp2 : effective_chain_complex = Eff (Chcm ("RP2", <fun>, <fun>), <fun>)
 # List.map abelian_group_string (smith_homology_groups rp2 0 3);;
 - : string list = ["Z"; "Z/2"; "0"; "0"]
 \end{lstlisting}
-Again, $d \circ d = 0$ is not checked.  Two complexes are predefined:
+The tables are checked: \fn{valid_symbolic_tables} says whether no
+generator occurs twice in either table, the entries of the second
+table and their terms are generators of the first, of the right
+degrees, and $d \circ d = 0$, and \texttt{symbolic\_complex} raises
+\texttt{Invalid\_argument} for tables that are not valid.  The
+differential of the tables is \fn{symbolic_differential}.  Two
+complexes are predefined:
 \fn{zero_complex}, without generators, and \fn{unit_complex}, the
 complex $\Z$ with the generator \texttt{Symbol "Z"} in degree 0
 (Kenzo's \texttt{z-chcm}).
@@ -172,14 +178,16 @@ generator of a given degree).  The images must have the degree
 $n + k$.  For a map given on generators, \texttt{apply\_map} checks
 this and raises \texttt{Invalid\_argument "linear\_extension:
 degree"} otherwise (Section~\ref{sec:errors});
-\texttt{apply\_map\_generator} returns the image as it is.
+\texttt{apply\_map\_generator}, which is evaluated much more often,
+returns the image as it is.
 
 Maps are combined with \fn{add_maps}, \fn{subtract_maps},
 \fn{negate_map}, \fn{scale_map}, \fn{sum_maps} and
 \fn{compose_maps}~\texttt{g f} ($g \circ f$, of degree the sum of the
-degrees).  The sums need maps with the same source, target and degree;
-this is not checked, and a sum of maps of different degrees raises
-\texttt{Invalid\_argument} only when it is applied.
+degrees).  The sums need maps with the same source, target and degree; for maps
+of different degrees \texttt{add\_maps} raises
+\texttt{Invalid\_argument "add\_maps: degrees"} (the source and the
+target are not compared).
 \fn{compose_maps_memoized} and \fn{memoize_map} give the same maps
 given on generators, with their results cached.  The differential of a
 complex is the map \fn{differential_map}~\texttt{c} of degree $-1$, and

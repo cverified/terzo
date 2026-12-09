@@ -8,6 +8,7 @@
 
 open Datatypes
 open Combinations
+open Elementary_complexes
 open Chain_complexes
 open Matrices
 open Simplicial_sets
@@ -224,7 +225,54 @@ let whitehead_tests : (string * string) list =
      ("is_zero_group (Ab (&0) [])", "T");
      ("is_zero_group (Ab (&0) [&2])", "F")]
 
+let hol_bool (b : bool) : string = if b then "T" else "F"
+
+(* a table of a finite simplicial set *)
+let hol_table (t : (int * string * abstract_simplex list) list) : string =
+  hol_list
+    (fun (n, c, faces) ->
+      "(" ^ hol_int n ^ "," ^ hol_string c ^ ","
+      ^ hol_list hol_abstract_simplex faces ^ ")")
+    t
+
+(* a basis table and a differential table of a symbolic complex *)
+let hol_basis_table (t : (int * string) list) : string =
+  hol_list (fun (n, s) -> "(" ^ hol_int n ^ "," ^ hol_string s ^ ")") t
+
+let hol_differential_table (t : (int * string * (int * string) list) list)
+  : string =
+  hol_list
+    (fun (n, s, terms) ->
+      "(" ^ hol_int n ^ "," ^ hol_string s ^ "," ^ hol_basis_table terms
+      ^ ")")
+    t
+
+(* the checks of tables: valid_table and valid_symbolic_tables *)
+let table_tests : (string * string) list =
+  let point = Absm (Dgop [], Cell "*") and a = Absm (Dgop [], Cell "a") in
+  let p = Absm (Dgop [], Cell "p") and q = Absm (Dgop [], Cell "q") in
+  let tables =
+    [[(0, "*", []); (1, "a", [point; point]);
+      (2, "t", [a; Absm (Dgop [0], Cell "*"); a])];
+     [(0, "p", []); (0, "q", []); (1, "a", [q; p]); (2, "t", [a; a; a])];
+     [(0, "*", []); (1, "a", [point; q])];
+     [(0, "*", []); (0, "*", [])]] in
+  let symbolic =
+    [([(0, "e0"); (1, "e1"); (2, "e2")], [(2, "e2", [(2, "e1")])]);
+     ([(0, "v"); (1, "e"); (2, "t")],
+      [(1, "e", [(1, "v")]); (2, "t", [(1, "e")])]);
+     ([(0, "v"); (1, "e")], [(1, "e", [(1, "w")])])] in
+  List.map (fun t -> ("valid_table " ^ hol_table t, hol_bool (valid_table t)))
+    tables
+  @ List.map
+      (fun (bt, dt) ->
+        ("valid_symbolic_tables " ^ hol_basis_table bt ^ " "
+         ^ hol_differential_table dt,
+         hol_bool (valid_symbolic_tables bt dt)))
+      symbolic
+
 let tests : (string * string) list =
+  table_tests @
   [("differential (chains (space_simplicial_set (sphere (&2)))) (&2) \
      (Gmsm (Cell \"s2\"))",
     hol_combination

@@ -364,3 +364,10 @@ let equal_abelian_group = new_recursive_definition
   `equal_abelian_group (Ab r t) y <=>
      match y with
        Ab s u -> r = s /\ compare_list compare_int t u = &0`;;
+
+(* whether r x y holds for every element x of a list and every element y
+   after it (PAIRWISE in HOL Light); by recursion on the list *)
+let for_all_pairs = new_recursive_definition list_RECURSION
+  `(for_all_pairs (r:A->A->bool) [] <=> T) /\
+   (for_all_pairs r (CONS x rest) <=>
+      ALL (r x) rest /\ for_all_pairs r rest)`;;
