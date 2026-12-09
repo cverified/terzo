@@ -721,7 +721,7 @@ Kenzo on the same computations.
 
 Decided on 2026-12-03 (the discussion is `REMARKS.md` at commit 485e5be),
 and done on 2026-12-08: every theorem below is proved, with the 3 axioms
-of HOL Light, in about 98,000 lines of proof; `ml/terzo.ml` loads
+of HOL Light, in about 99,000 lines of proof; `ml/terzo.ml` loads
 everything in about 350 s.  `terzo-hol-light/README.md` describes the port
 (the theorems, the rules of the two texts, the parts and how to check
 them), `terzo-hol-light/CLAUDE.md` says how to work there and what was
@@ -860,11 +860,11 @@ stated in the comments of both texts and in the theorems:
   `H_1 = 0`, the stage in degree 2 has `H_1 = Z` and the climb does not
   seem to end), which `homotopy_group` now checks (`H_0 = Z`).  That
   check, and the torsion classes computed modulo their order (see
-  "Cohomology classes"), are in the OCaml text since 2026-12-08, but
-  not yet in the HOL Light port, its proofs and the blueprint, which
-  follow the text before (the tests by evaluation of
-  `diagonalize_with_columns` in `expected.ml` have the new modulus
-  argument).
+  "Cohomology classes"), are in the OCaml text since 2026-12-08, and
+  in the HOL Light port, its proofs and the blueprint since 2026-12-09
+  (`TERZO_HOMOTOPY_GROUP` has `H_0 = Z` as a hypothesis, and the proof
+  of `COHOMOLOGY_CLASS` has a torsion case, with the diagonalization
+  modulo `m`, and a free case, with the kernel with coordinates).
 - `is_space` also says that the effective complex has no generators in
   negative degrees (the effective tensor product needs it).
 
@@ -925,6 +925,21 @@ Besides the renaming and the bugs above, all measured not slower:
   `max_int` (`pi_6(S^3)` 0.51, 0.50 and 0.51 s before and 0.50, 0.51
   and 0.51 s after; `pi_6(S^2)` 2.14, 2.13 and 2.16 s before and 2.13,
   2.15 and 2.16 s after).
+- **The port of the new `cohomology_class`** (2026-12-09): the columns
+  of the transformation start as the unit vectors for every modulus
+  (they were reduced modulo `m` first, which changes nothing).  The
+  test `H_n = 0` of the free case was also written with
+  `smith_homology_group`, which made the proof shorter, but that was
+  measured slower (`pi_6(S^2)` 2.289 s against 2.262 s, means of ten
+  alternating runs; with the old test 2.256 s against 2.251 s), so the
+  test by the rank stays, and the proof shows that without torsion the
+  pivots of `d_(n+1)` are its diagonal entries
+  (`DIAGONAL_ENTRIES_PIVOTS`).  Against the code before (38b7ba5):
+  `pi_6(S^2)` 2.223 s against 2.212 s (means of ten alternating runs;
+  the machine drifted between 2.16 and 2.29 s), and in instructions
+  executed (valgrind) 28,633,433,939 against 28,634,005,377 for
+  `pi_6(S^2)` and 6,775,305,736 against 6,775,067,456 for `pi_6(S^3)`,
+  so the difference of a hundredth of a second is not work.
 
 ### How the proofs go
 

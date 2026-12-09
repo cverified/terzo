@@ -60,6 +60,8 @@ and `IS_SPACE_WHITEHEAD_STAGE`.  For the homotopy groups:
 
     TERZO_HOMOTOPY_GROUP
       |- !s k r. is_space s /\ &2 <= k /\
+                 equal_abelian_group (space_homology s (&0))
+                   (Ab (&1) []) /\
                  is_zero_group (space_homology s (&1)) /\
                  whitehead_climbs k s (&2) r
                  ==> homotopy_group s k = space_homology r k /\
@@ -173,10 +175,10 @@ proofs loads the port files up to `simplicial_complexes`).
 - **loop spaces** (`bp-loops.tex`; 25.6 thousand lines of proof): port
   `loop_groups`, `coalgebras`, `cobar`, `loop_spaces`; proofs `free_groups`,
   `loop_groups`, `coalgebras`, `cobar`, `contractions`, `loop_spaces`.
-- **Whitehead tower** (`bp-whitehead.tex`; 10.5 thousand lines of proof): port
+- **Whitehead tower** (`bp-whitehead.tex`; 11.9 thousand lines of proof): port
   `cohomology`, `whitehead`; proofs `cohomology`, `cocycles`, `whitehead`.
 
-The port is 5,600 lines, the proofs 98,000.  The chapter
+The port is 5,800 lines, the proofs 99,000.  The chapter
 `bp-texts.tex` of the blueprint describes the changes that the port made
 to the OCaml text, the datatypes and the prelude; `bp-data.tex` the
 representation; `bp-library.tex` what is used from the libraries.
@@ -307,13 +309,13 @@ After a change, all of these hold:
   and reports 3 axioms (extensionality, choice and infinity); there is
   no `CHEAT_TAC`, `HOLE_TAC`, `new_axiom` or `mk_thm`.
 - `tools/parallel.py` reports nothing.
-- `SILENCE=400 hol-check ml/tests/run.ml` passes (123 tests, 5 minutes;
+- `SILENCE=400 hol-check ml/tests/run.ml` passes (124 tests, 5 minutes;
   it raises an exception if a test fails, and one phrase computes for 4
   minutes without output, hence the silence limit);
   `ml/tests/examples.ml` needs `Multivariate/homology.ml` and takes 2
   minutes.
 - `dune build` and `dune test` in `terzo-ocaml` pass without warnings
-  (272 tests), and `dune exec test/hol_expected.exe` there writes
+  (276 tests), and `dune exec test/hol_expected.exe` there writes
   `ml/tests/expected.ml` without a change.
 
 ## 7. Size: the estimate and the outcome
@@ -327,7 +329,7 @@ each, and the parts up to singular homology were done together).
 
 | part | estimate (thousands of lines, hours) | outcome |
 |---|---|---|
-| port (datatypes, prelude, tests) | 1, 5-10 | 5.6 (all parts) |
+| port (datatypes, prelude, tests) | 1, 5-10 | 5.6 (all parts), now 5.8 |
 | linear algebra | 6-9, 10-20 | 7.2 |
 | simplicial sets | 3-4, 5-10 | 2.0 |
 | singular homology | 7-9, 15-25 | 5.8; with the three parts above 4.8 h |
@@ -336,9 +338,12 @@ each, and the parts up to singular homology were done together).
 | fibrations | 6-10, 15-30 | 5.4, 1.1 h |
 | classifying spaces | 8-12, 20-40 | 22.0, 2.8 h |
 | loop spaces | 10-15, 25-50 | 25.6, 8.1 h |
-| Whitehead tower | 6-9, 15-30 | 10.5, 6.3 h |
+| Whitehead tower | 6-9, 15-30 | 10.5, 6.3 h; now 11.9 |
 
 Together 98,000 lines of proof against an estimate of 65,000 to 95,000,
-in about 37 hours against 150 to 300.  For comparison:
+in about 37 hours against 150 to 300.  On 2026-12-09 the new
+`cohomology_class` (torsion classes modulo their order) and the check
+of `H_0 = Z` in `homotopy_group` added 1,400 lines to the Whitehead
+tower.  For comparison:
 `Multivariate/homology.ml` is 11,400 lines and `Library/grouptheory.ml`
 16,400.

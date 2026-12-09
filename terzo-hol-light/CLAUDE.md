@@ -191,7 +191,24 @@ load it with this one):
   `t` not a bound variable: an assumption of that shape is picked by its
   structure (`dest_forall`, the antecedent).
 - `INTEGER_TAC` does not prove `--a divides a`; `int_divides` with a
-  witness does.
+  witness does.  `INT_DIVIDES_ONE` and `INT_CONG_MOD_0` are in
+  `Library/integer.ml`, which the port does not load: `INT_DIVIDES_LE`
+  and `INTEGER_RULE` with the shape needed (`(x == y) (mod &0) <=>
+  x = y`) do the same.
+- `MATCH_CONV` under `ONCE_DEPTH_CONV` also takes apart the matches
+  inside lambdas; `MATCH_ON_CONSTRUCTOR_CONV` of `proof/bicones.ml`
+  reduces only the matches on given constructors (``[`Mtrx`]``, or the
+  typed `[]` and `CONS` of a list).
+- Two runs of one recursion side by side (`COLUMN_REDUCE_MODULO`):
+  after `ONCE_REWRITE_TAC` of the definition and `LET_TAC`, the second
+  copy of a shared `let` is `let x = x' in ...`, which
+  `TRIVIAL_LET_CONV` (in `proof/cohomology.ml`) removes.
+- With an assumption `Q = {...}`, `ASM_REWRITE_TAC` expands `Q` in the
+  goal and the hypotheses of a lemma no longer match: discharge them
+  with `FIRST_ASSUM ACCEPT_TAC`.  `ASM_REWRITE_TAC` can also undo a
+  rewrite just made, with a labelled assumption, or drop the antecedent
+  of an instance of an implication; `ANTS_TAC` with
+  `FIRST_ASSUM ACCEPT_TAC` avoids both.
 
 ### The structure of the proofs
 

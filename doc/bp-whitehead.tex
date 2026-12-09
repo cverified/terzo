@@ -44,6 +44,7 @@ IS_SPACE_WHITEHEAD_STAGE
             space_simplicial_set w = twisted_product (FST f)
 TERZO_HOMOTOPY_GROUP
   !s k r. is_space s /\ &2 <= k /\
+          equal_abelian_group (space_homology s (&0)) (Ab (&1) []) /\
           is_zero_group (space_homology s (&1)) /\
           whitehead_climbs k s (&2) r
           ==> homotopy_group s k = space_homology r k /\
@@ -59,8 +60,10 @@ boundaries of \hol{complex_of E}, and the last clause of
 \hol{COHOMOLOGY_CLASS} says that \(H_n\) is torsion free.) On the
 way: the kernel of an integer matrix with dual coordinates
 (Lemma~\ref{lem:kernel}, \hol{KERNEL_WITH_COORDINATES}), the
-diagonalization that keeps the column operations
-(Lemma~\ref{lem:columns}, \hol{DIAGONALIZE_WITH_COLUMNS}), the
+diagonalization that keeps the column operations, exactly and modulo
+an integer (Lemmas \ref{lem:columns} and~\ref{lem:columnsmod},
+\hol{DIAGONALIZE_WITH_COLUMNS} and
+\hol{DIAGONALIZE_WITH_COLUMNS_MODULO}), the
 simplices of \(K(\pi,n)\) of the cocycles
 on a simplex (Theorem~\ref{thm:psi}, \hol{COCYCLE_ELEMENT}), and the
 cocycle of the fibration (Theorem~\ref{thm:whcocycle},
@@ -71,18 +74,26 @@ number and one function: the order \(m\) and the cocycle of a cyclic
 direct summand of \(H_n\).
 
 The first half is linear algebra over the integers, on the matrices of
-the effective complex \(E\). \oc{cohomology_class} computes a basis
-\(\zeta_1,\dots,\zeta_k\) of the cycles \(Z_n\) together with the
-coordinate functions on \(E_n\) that are dual to it
-(\oc{kernel_with_coordinates}), writes the boundaries in these
-coordinates, and diagonalizes that matrix by row and column operations,
-keeping the column operations (\oc{diagonalize_with_columns}). The
-proofs follow the recursions, as the proof of the Smith normal form does
-(Section~\ref{sec:smith}): for the kernel, an invariant that says that
-the items are a basis of \(\Z^p\) with its dual basis, and that the
-rows set aside are in echelon form; for the diagonalization, the
-invariant of Theorem~\ref{thm:diagonal} with the automorphism of
-\(\Z^k\) that the column operations make. The result
+the effective complex \(E\). \oc{cohomology_class} diagonalizes the
+matrix of \(d_{n+1}\), in the coordinates of the basis of \(E_n\), by
+row and column operations, keeping the column operations
+(\oc{diagonalize_with_columns}). The torsion of \(H_n=Z_n/B_n\) is that
+of \(E_n/B_n\), since \(E_n/Z_n\) is free; so if a pivot \(a\) has
+\(\abs a=m\ge2\), its column in the column operations is a cocycle
+modulo~\(m\), and the column operations are done modulo~\(m\), which
+keeps the numbers small. Otherwise \(H_n\) is torsion free, and
+\oc{free_cocycle} computes a basis \(\zeta_1,\dots,\zeta_k\) of the
+cycles \(Z_n\) together with the coordinate functions on \(E_n\) that
+are dual to it (\oc{kernel_with_coordinates}), writes the boundaries in
+these coordinates, and diagonalizes that matrix exactly; a column
+without a pivot gives the cocycle. The proofs follow the recursions, as
+the proof of the Smith normal form does (Section~\ref{sec:smith}): for
+the kernel, an invariant that says that the items are a basis of
+\(\Z^p\) with its dual basis, and that the rows set aside are in
+echelon form; for the diagonalization, the invariant of
+Theorem~\ref{thm:diagonal} with the automorphism of \(\Z^k\) that the
+column operations make, and for the computation modulo~\(m\) the same
+recursion run side by side with the exact one. The result
 (Theorem~\ref{thm:class}) is what the comment of \oc{cohomology_class}
 says: an integer cochain \(\gamma\) on \(E_n\) that vanishes on the
 boundaries modulo~\(m\), and a cycle \(z\) with \(\gamma(z)\equiv1\)
@@ -132,8 +143,9 @@ things are not proved, and the statement shows them:
   product. So the theorem has the hypothesis that the climb reaches a
   stage~\(r\) (\hol{whitehead_climbs}, the graph of the recursion); for a given
   space it holds by evaluation in OCaml, and inside the logic it is a
-  hypothesis. It is a real hypothesis: \oc{homotopy_group} checks \(H_1=0\) but
-  not that \(X\) is connected, and for a space that is not, the climb need not
+  hypothesis. \oc{homotopy_group} checks that \(X\) is connected
+  (\(H_0=\Z\)) and that \(H_1=0\), and the theorem has these two
+  hypotheses too: for a space that is not connected, the climb need not
   end (Remark~\ref{rem:termination}).
 \item \emph{That \(H_k\) of the stage is \(\pi_k(X)\)}: the theorem of
   Hurewicz and the exact homotopy sequences of the realizations of the
@@ -239,10 +251,17 @@ or a value (\hol{define} does not accept the first two). The termination of the
 first two is part of the proofs of Lemmas \ref{lem:kernel}
 and~\ref{lem:columns}; that of \oc{whitehead_climb} is not proved
 (Theorem~\ref{thm:pi} has the climb as a hypothesis). The two memoizers of
-\oc{whitehead.ml} are left out (rule~2). The prelude has \oc{List.partition},
-\oc{List.assoc_opt}, \oc{List.remove_assoc} and \oc{List.mem_assoc}; \oc{min}
-is \hol{int_min}, and \oc{List.sort} is \hol{list_stable_sort} (in OCaml the
-two are the same function; Remark~\ref{rem:sort}).
+\oc{whitehead.ml} are left out (rule~2). The arithmetic modulo~\(m\) of
+\oc{cohomology.ml} was written with top-level functions from the start:
+\oc{multiply_modulo}, the product by halving, is defined with the
+measure~\(b\) (by \hol{new_specification} after the theorem that the
+recursion exists), and \oc{add_scaled_row_modulo}, the merge of
+\oc{add_scaled_row} with the entries reduced, with
+\hol{measured_definition} and the sum of the lengths. The prelude has
+\oc{List.partition}, \oc{List.assoc_opt}, \oc{List.remove_assoc} and
+\oc{List.mem_assoc}; \oc{min} is \hol{int_min}, and \oc{List.sort} is
+\hol{list_stable_sort} (in OCaml the two are the same function;
+Remark~\ref{rem:sort}).
 
 \paragraph{Notation.} That of Sections \ref{sec:smith}, \ref{sec:products},
 \ref{sec:fibrations} and~\ref{sec:classifying}. Congruences are between
@@ -486,9 +505,19 @@ In both cases the induction hypothesis gives the claim.
 \subsection{The diagonalization with its column operations}
 \label{sec:columns}
 
-\begin{lemma}[\oc{diagonalize_with_columns}]\label{lem:columns}
+\oc{diagonalize_with_columns m} computes the column operations modulo
+\(m\) when \(m>0\), and exactly when \(m=0\): a column operation adds
+\(q\) times the column \(j\) to the column \(i\), with
+\(q=\text{\oc{reduce_modulo m}}\,(-(c\mathbin{\mathrm{quot}}a))\), by
+\oc{add_scaled_row_modulo m}, which is \oc{add_scaled_row} for \(m=0\)
+(\hol{ADD_SCALED_ROW_MODULO_ZERO}) and otherwise reduces every entry
+of the result modulo~\(m\) (by \oc{add_scaled_modulo} and
+\oc{multiply_modulo}). The row operations do not depend on~\(m\).
+
+\begin{lemma}[\oc{diagonalize_with_columns 0}]\label{lem:columns}
 Let \(k\ge0\), \(Q=\{0,\dots,k-1\}\), \(rows\) valid rows over~\(Q\),
-and \((pivots,t)=\text{\oc{diagonalize_with_columns (Mtrx k rows)}}\).
+and \((pivots,t)=\text{\oc{diagonalize_with_columns 0 (Mtrx k
+rows)}}\).
 Then \(t\,j\) is a valid row over \(Q\) for every \(j\in Q\), and with
 \[
 \Theta(x)=\sum_{j\in Q}(x\cdot\vec{t\,j})\,e_j\qquad(x\in F_Q),
@@ -509,7 +538,7 @@ R(rows)\) with \(\Theta(y)=a\,e_j\). Formally:
 DIAGONALIZE_WITH_COLUMNS
   !k rows pivots t Q.
      &0 <= k /\ Q = {j | &0 <= j /\ j < k} /\ rows_over Q rows /\
-     diagonalize_with_columns (Mtrx k rows) = pivots,t
+     diagonalize_with_columns (&0) (Mtrx k rows) = pivots,t
      ==> (!j. j IN Q ==> rows_over Q [t j]) /\
          group_isomorphism (free_abelian_group Q,free_abelian_group Q)
            (column_transform k t) /\
@@ -535,11 +564,11 @@ each pivot. A triple \((rows,pivots,t)\) is \emph{good} if
   \(rows\) are valid rows over \(Q\) without the columns of the pivots;
 \item \(\Theta_t(R(M_0))=R(rows\mathbin{@}U)\).
 \end{enumerate}
-The first call is \oc{column_reduce M0 [\,] t0} with \(t_0\) the list
+The first call is \oc{column_reduce 0 M0 [\,] t0} with \(t_0\) the list
 of the \((j,\text{\oc{unit_vector j}})\) for \(j<k\); it is good, with
 \(\Theta_{t_0}\) the identity (Lemma~\ref{lem:evaluate}(b)). We prove:
-\emph{if \((rows,pivots,t)\) is good, then \oc{column_reduce rows pivots
-t} ends, with a result \((pivots',t')\) for which
+\emph{if \((rows,pivots,t)\) is good, then \oc{column_reduce 0 rows
+pivots t} ends, with a result \((pivots',t')\) for which
 \(([\,],pivots',t')\) is good.} That is the lemma: the function
 returns \(pivots'\) and \oc{transform_column t'}, and for the empty
 list of rows, (iii) is~(c); the last sentence of the lemma follows from
@@ -567,7 +596,9 @@ by~(ii).
   of \(\varrho\) builds \(t'\) with \(t'_i=t_i-q_it_j\) for those \(i\)
   with \(q_i\ne0\), and \(t'_i=t_i\) for all other~\(i\): a step
   replaces the column \(i\) of the list by \oc{add_scaled_row} of the
-  columns \(i\) and \(j\) of the list as it is then, and since the
+  columns \(i\) and \(j\) of the list as it is then, with the factor
+  \(\text{\oc{reduce_modulo 0}}\,(-q_i)=-q_i\)
+  (\hol{TRANSFORM_COLUMN_STEP}), and since the
   columns of \(\varrho\) are distinct and \(i\ne j\), these are still
   \(t_i\) and~\(t_j\) (the association list gives the new row to \(i\)
   and leaves the other indices alone). So, with \(v=-\sum_{i\ne j}q_ie_i\),
@@ -595,6 +626,104 @@ by~(ii).
 \end{itemize}
 \end{pf}
 
+\begin{lemma}[\oc{diagonalize_with_columns m}]\label{lem:columnsmod}
+Let \(k\), \(Q\) and \(rows\) be as in Lemma~\ref{lem:columns}, and
+\(m\ge0\). Then \oc{diagonalize_with_columns m (Mtrx k rows)} has the
+same pivots as \oc{diagonalize_with_columns 0 (Mtrx k rows)}, and its
+columns \(t_m\,j\) for \(j\in Q\) are valid rows over~\(Q\) whose
+entries are congruent modulo~\(m\) to those of the columns \(t_0\,j\)
+of the exact diagonalization:
+\[
+(t_m\,j)_i\equiv(t_0\,j)_i\pmod m\qquad\text{for all }i,\ j.
+\]
+Formally:
+\begin{holtext}
+DIAGONALIZE_WITH_COLUMNS_MODULO
+  !k rows md Q.
+     &0 <= k /\ &0 <= md /\ Q = {j | &0 <= j /\ j < k} /\
+     rows_over Q rows
+     ==> FST (diagonalize_with_columns md (Mtrx k rows)) =
+         FST (diagonalize_with_columns (&0) (Mtrx k rows)) /\
+         (!j. j IN Q
+              ==> rows_over Q
+                    [SND (diagonalize_with_columns md (Mtrx k rows)) j]) /\
+         (!j i. (dest_frag (row_frag
+                   (SND (diagonalize_with_columns md (Mtrx k rows)) j)) i
+                 ==
+                 dest_frag (row_frag
+                   (SND (diagonalize_with_columns (&0) (Mtrx k rows)) j))
+                   i) (mod md))
+\end{holtext}
+\end{lemma}
+\begin{pf}{\ref{lem:columns}, \ref{lem:rowops}, \ref{lem:division}}
+First the arithmetic, for \(m>0\) and nonnegative arguments. The
+remainder of \(x\ge0\) by \(m\) is nonnegative and congruent to~\(x\)
+(\hol{REMAINDER_INT_NONNEG}). \oc{multiply_modulo m a b} is
+nonnegative, and congruent to \(ab\) for \(b\ge0\), by induction on~\(b\):
+with \(h\) the value for \(b\mathbin{\mathrm{quot}}2\), it is
+\(2h\) or \(2h+a\) modulo~\(m\), and \(b=2(b\mathbin{\mathrm{quot}}2)\)
+or \(2(b\mathbin{\mathrm{quot}}2)+1\) (\hol{MULTIPLY_MODULO}). So
+\oc{add_scaled_modulo m x c y} is nonnegative and congruent to
+\(x+cy\); for \(m=0\) it is \(x+cy\) (\hol{ADD_SCALED_MODULO}). Then
+\oc{add_scaled_row_modulo m a c b}, by induction on the two rows as for
+\oc{add_scaled_row} (Lemma~\ref{lem:rowops}): it is a valid row (an
+entry that is 0 modulo~\(m\) is left out), its columns are among those
+of \(a\) and~\(b\), its entries are nonnegative for \(m>0\) when those
+of \(a\) and \(b\) and \(c\) are, and its vector is congruent entry by
+entry to \(\vec a+c\,\vec b\) modulo~\(m\) (\hol{ADD_SCALED_ROW_MODULO};
+every case of the merge adds the entries of the heads that it takes).
+
+Call two association lists of columns \(t\) and \(t'\)
+\emph{congruent modulo~\(m\)} if the entries of the rows that they give
+to every index are congruent modulo~\(m\) (\hol{columns_congruent}).
+The two computations, exact and modulo~\(m\), are run side by side. Their
+row operations are the same, and do not look at the columns, so they go
+through the same rows and find the same pivots; they differ only in the
+fold that makes \(t'\). If the two lists of columns before the fold are
+congruent modulo~\(m\), consist of valid rows over~\(Q\), and the one
+modulo~\(m\) has nonnegative entries when \(m>0\), then the same holds
+after the fold (\hol{TRANSFORM_COLUMN_FOLD_MODULO}, by induction on the
+entries of the pivot row~\(\varrho\)): a step at the column \(i\ne j\)
+uses the factor \(-q_i\) in the exact computation and
+\(\text{\oc{reduce_modulo m}}\,(-q_i)\equiv-q_i\), nonnegative, in the
+other; when that factor is 0 but \(-q_i\) is not, the exact step adds a
+multiple of \(m\,t_j\), which keeps the congruence; and the column~\(j\)
+itself is not changed by a step with \(i\ne j\). With this, the
+induction of Lemma~\ref{lem:columns} (on the pair of the number of
+nonempty rows and the least absolute value of an entry, with the
+invariant~(ii) of that proof) carries the three properties through
+\oc{column_reduce} (\hol{COLUMN_REDUCE_MODULO}). Both computations
+start from the same list of unit vectors, which is congruent to itself,
+with entries~1.
+\end{pf}
+
+\begin{lemma}[The pivots are the diagonal entries]\label{lem:pivotsdiagonal}
+Let \(k\), \(Q\) and \(rows\) be as in Lemma~\ref{lem:columns}, and
+\(m\ge0\). Then \oc{diagonal_entries (Mtrx k rows)} is the list of
+the \(\abs a\) for the pivots \((j,a)\) of \oc{diagonalize_with_columns
+m (Mtrx k rows)}, in their order:
+\begin{holtext}
+DIAGONAL_ENTRIES_PIVOTS
+  !k rows md.
+     &0 <= k /\ rows_over {j | &0 <= j /\ j < k} rows
+     ==> diagonal_entries (Mtrx k rows) =
+         MAP (\(j,a). absolute_int a)
+           (FST (diagonalize_with_columns md (Mtrx k rows)))
+\end{holtext}
+\end{lemma}
+\begin{pf}{\ref{lem:columns}, \ref{thm:diagonal}}
+\oc{column_reduce} has the recursion of \oc{diagonal_reduce}, with the
+pivots \((j,a)\) in place of the entries~\(\abs a\) (proof of
+Lemma~\ref{lem:columns}), whose row operations do not look at the
+pivots or the columns: if \(rows\) are valid rows over a finite set,
+\oc{diagonal_reduce rows} of the list of the \(\abs a\) of any
+pivots is the list of the \(\abs a\) of the reversed pivots that
+\oc{column_reduce m rows pivots t} returns, by the induction of
+Lemma~\ref{lem:columns} (\hol{COLUMN_REDUCE_DIAGONAL}). For the empty
+list of pivots this is the lemma, since \oc{diagonal_entries} reverses
+the result of \oc{diagonal_reduce}.
+\end{pf}
+
 \subsection{The cohomology class}\label{sec:class}
 
 \begin{theorem}[\hol{COHOMOLOGY_CLASS}]\label{thm:class}
@@ -612,13 +741,77 @@ complex \((C,d)\), cycles \(Z_n\) and boundaries~\(B_n\), and let
   \(r\ne0\) and \(x\in Z_n\) implies \(x\in B_n\).
 \end{enumerate}
 \end{theorem}
-\begin{pf}{\ref{lem:kernel}, \ref{lem:columns}, \ref{lem:evaluate},
-\ref{lem:positions}, \ref{lem:diffmatrix}, \ref{def:validcomplex},
-\ref{rem:sort}}
-Let \(bn\) be the basis of degree~\(n\), with \(p\) elements, and
-\(\pi_n\) the isomorphism from \(C_n\) to \(F_P\) of
-Lemma~\ref{lem:positions}.
+\begin{pf}{\ref{lem:kernel}, \ref{lem:columns}, \ref{lem:columnsmod},
+\ref{lem:pivotsdiagonal}, \ref{lem:evaluate}, \ref{lem:positions},
+\ref{lem:diffmatrix},
+\ref{def:validcomplex}, \ref{rem:sort}, \ref{thm:complex}}
+Write \(e=\text{\oc{Eff c b}}\). Let \(bn\) be the basis of
+degree~\(n\), with \(p\) elements, \(P=\{0,\dots,p-1\}\), and \(\pi_n\)
+the isomorphism from \(C_n\) to \(F_P\) of Lemma~\ref{lem:positions}.
+The cochain that the function returns takes at an element \(g\) of
+\(bn\) the entry of the computed row \emph{cocycle} at the position
+of~\(g\) (Lemma~\ref{lem:evaluate}(c); \hol{CLASS_COCHAIN_VALUES}), so
+for \(x\in C_n\), by linearity,
+\[
+\gamma_v(x)=\overrightarrow{cocycle}\cdot\pi_nx
+\]
+(\hol{COCHAIN_ROW}).
 \begin{enumerate}
+\item \emph{The boundaries.} \oc{differential_matrix e (n+1)} has
+  \(p\) columns (\hol{DIFFERENTIAL_MATRIX_NEXT}), and its rows are valid
+  rows over~\(P\) with the row space \(\pi_n(B_n)\)
+  (Lemma~\ref{lem:diffmatrix} for \(n+1\)).
+\item \emph{The diagonalization.} Let \((pivots,t_0)\) be the exact
+  diagonalization of these rows, \(\Theta\) its column transformation,
+  and \(D\) the subgroup of \(F_P\) generated by the \(a\,e_j\) for the
+  pivots \((j,a)\). By Lemma~\ref{lem:columns}, \(\Theta\) is an
+  automorphism of~\(F_P\) with \(\Theta(\pi_n(B_n))=D\), so an \(x\in
+  C_n\) is a boundary exactly when \(\Theta(\pi_nx)\in D\)
+  (\hol{DIAGONALIZED_BOUNDARIES}). The function diagonalizes with the
+  modulus~1, which gives the same pivots
+  (Lemma~\ref{lem:columnsmod}).
+\item \emph{The choice.} \oc{torsion} lists the \((j,\abs a)\) for the
+  pivots with \(\abs a>1\), sorted by the second component. If it is not
+  empty, its head \((j,m)\) has \(m\ge2\), and there is a pivot \((j,a)\)
+  with \(\abs a=m\) (\hol{CLASS_TORSION_CHOICE}: the sorted list has the
+  elements of the filtered one). If it is empty, every pivot is 1 or~\(-1\)
+  (\hol{CLASS_UNITS}). This is~(a).
+\item \emph{The torsion case} (\hol{TORSION_CLASS}). Let \(t_m\) be the
+  columns of the diagonalization modulo~\(m\); the cocycle is \(t_m\,j\).
+  The pivots have distinct columns, so \((j,a)\) is the only pivot in the
+  column~\(j\), and the coefficient at \(j\) of every element of \(D\) is
+  a multiple of \(a\), so of~\(m\). By Lemma~\ref{lem:columnsmod} the
+  entries of \(t_m\,j\) are congruent to those of \(t_0\,j\) modulo~\(m\),
+  so (\hol{FRAG_DOT_CONGRUENT})
+  \[
+  \gamma_v(x)=\overrightarrow{t_m\,j}\cdot\pi_nx\equiv
+  \overrightarrow{t_0\,j}\cdot\pi_nx=\Theta(\pi_nx)_j\pmod m.
+  \]
+  (b) For \(x\in C_{n+1}\), \(d_{n+1}x\in B_n\), so \(\Theta(\pi_n
+  d_{n+1}x)\in D\), and its coefficient at~\(j\) is in~\(m\Z\).
+  (c) Let \(z=\pi_n^{-1}(\Theta^{-1}(e_j))\). Then
+  \(\gamma_v(z)\equiv\Theta(\pi_nz)_j=1\). And
+  \(\Theta(\pi_n(mz))=m\,e_j=\pm\,a\,e_j\in D\), so \(mz\in B_n\). The
+  boundaries are cycles, so \(m\,d_nz=d_n(mz)=0\), and \(d_nz=0\) because
+  \(m\ne0\) and \(C_{n-1}\) is free: \(z\in Z_n\). (d) does not apply.
+\item \emph{The free case.} All pivots are \(\pm1\), so \(D=F_J\) for the
+  set \(J\) of their columns. (d) If \(rx\in B_n\) with \(r\ne0\) and
+  \(x\in Z_n\), then \(r\,\Theta(\pi_nx)=\Theta(\pi_n(rx))\in F_J\), so
+  \(\Theta(\pi_nx)\) has its support in~\(J\) and is in \(D\), and
+  \(x\in B_n\) (\hol{PIVOTS_TORSION_FREE}). The function tests
+  whether \(p-\text{\oc{matrix_rank}}(d_n)-\abs{pivots}=0\). By
+  Lemma~\ref{lem:pivotsdiagonal} the diagonal entries of the matrix of
+  \(d_{n+1}\) are the \(\abs a=1\) of the pivots, so they have no
+  invariant factors (\hol{INVARIANT_FACTORS_UNITS}), and
+  \oc{smith_homology_group e n} is \oc{Ab} of that number with no
+  torsion; if it were 0, \(H_n\) would be trivial
+  (Theorem~\ref{thm:complex}; \hol{EQUAL_ZERO_GROUP_TRIVIAL} and
+  \hol{CLASS_RANK_TEST}). So the cocycle is \oc{free_cocycle e n} of
+  the rows of step~1, and (b) and~(c) with \(m=0\) are the following
+  steps (\hol{FREE_CLASS}).
+\end{enumerate}
+The steps of \oc{free_cocycle}:
+\begin{enumerate}[label=\Alph*.]
 \item \emph{The kernel.} \oc{differential_matrix e n} has one row
   \(A_i\) for each element \(g_i\) of \(bn\), so \(p\) rows; they are
   valid, with \(\vec A_i=\pi_{n-1}(d_n\,g_i)\). (This is the first
@@ -642,61 +835,47 @@ Lemma~\ref{lem:positions}.
   is \(\sum_a\kappa(z)_a\,\zeta_a\). So \(\kappa\) restricted to \(Z_n\)
   is an isomorphism onto \(F_Q\), with the inverse
   \(y\mapsto\sum_ay_a\zeta_a\).
-\item \emph{The boundaries.} For \(g\) in the basis of degree \(n+1\),
-  the differential \(d_{n+1}g\) is a combination in \(C_n\)
-  (Definition~\ref{def:validcomplex}), \oc{terms_row} of its terms is a
-  valid row with the vector \(\pi_n(d_{n+1}g)\)
-  (Lemma~\ref{lem:positions}), and the row \(\rho_g\) that
-  \oc{cohomology_class} makes of it lists the nonzero \(\vec
-  w_a\cdot\pi_n(d_{n+1}g)\) in the order of~\(a\)
+\item \emph{The boundaries.} The rows of step~1 are the rows
+  \oc{terms_row} of the \(d_{n+1}g\) for \(g\) in the basis of degree
+  \(n+1\), valid rows with the vectors \(\pi_n(d_{n+1}g)\)
+  (Definition~\ref{def:validcomplex}, Lemma~\ref{lem:positions}), and
+  the row \(\rho_g\) that \oc{free_cocycle} makes of one of them lists
+  the nonzero \(\vec w_a\cdot\pi_n(d_{n+1}g)\) in the order of~\(a\)
   (Lemma~\ref{lem:evaluate}(b)): a valid row over \(Q\) with the vector
   \(\kappa(d_{n+1}g)\). \(B_n\) is generated by the \(d_{n+1}g\), so
   \(R(\text{\oc{boundary_rows}})=\kappa(B_n)\) (\hol{CLASS_BOUNDARIES}).
-\item \emph{The diagonalization.} Let \((pivots,t)\) and \(\Theta\) be as
-  in Lemma~\ref{lem:columns} for these rows, and \(D\) the subgroup of
-  \(F_Q\) generated by the \(a\,e_j\) for the pivots: \(\Theta(\kappa
-  (B_n))=D\).
-\item \emph{The choice.} \oc{torsion} lists the \((j,\abs a)\) for the
-  pivots with \(\abs a>1\), sorted by the second component, and
-  \oc{free} the \(j\in Q\) that are not the column of a pivot. If both
-  were empty, every \(j\in Q\) would be the column of a pivot \(\pm1\),
-  so \(D=F_Q\), \(\kappa(B_n)=F_Q\) (\(\Theta\) is injective), and every
-  cycle \(z\) would have \(\kappa(z)=\kappa(b)\) for a boundary~\(b\),
-  hence \(z=b\) by~1: \(H_n\) would be trivial. So the function takes one
-  of its first two cases, and returns \(m\) and a column \(j\in Q\) with:
-  either \(m=\abs a\ge2\) for a pivot \((j,a)\) (the head of the sorted
-  list is one of its elements), or \(m=0\), there is no pivot with
-  \(\abs a>1\), and \(j\) is not the column of a pivot. This is~(a). In
-  both cases
-  \[
-  \Theta(y)_j\in m\Z\ \text{ for }y\in\kappa(B_n),\qquad
-  m\,e_j\in D
-  \]
-  (\hol{CLASS_CHOICE}).
+\item \emph{The diagonalization.} Let \((pivots',t)\) and \(\Theta'\)
+  be as in Lemma~\ref{lem:columns} for these rows, and \(D'\) the
+  subgroup of \(F_Q\) generated by the \(a\,e_j\) for the pivots
+  \((j,a)\): \(\Theta'(\kappa(B_n))=D'\).
+\item \emph{The pivots are units.} Let \((j,a)\) be one of
+  \(pivots'\), \(y=\Theta'^{-1}(e_j)\) and \(z=\sum_ay_a\zeta_a\in Z_n\).
+  Then \(\Theta'(\kappa(az))=a\,e_j\in D'\), so \(\kappa(az)\in
+  \kappa(B_n)\) and \(az\in B_n\) (\(\kappa\) is injective on
+  \(Z_n\supseteq B_n\)); by (d), \(z\in B_n\), so \(e_j\in D'\), and its
+  coefficient~1 at~\(j\) is a multiple of~\(a\): \(a=\pm1\).
+\item \emph{The choice.} \oc{free} lists the \(j\in Q\) that are not
+  the column of a pivot. If it were empty, every \(j\in Q\) would be the
+  column of a pivot \(\pm1\), so \(D'=F_Q\), \(\kappa(B_n)=F_Q\)
+  (\(\Theta'\) is injective), and every cycle \(z\) would have
+  \(\kappa(z)=\kappa(b)\) for a boundary~\(b\), hence \(z=b\) by~A:
+  \(H_n\) would be trivial. So it has a head~\(j\), and
+  \(\Theta'(y)_j=0\) for \(y\in D'\) (\hol{CLASS_FREE_CHOICE}).
 \item \emph{The cochain.} The fold makes the valid row \(\hat c\) with
   \(\vec{\hat c}=\sum_{i\in Q}(t\,j)_i\,\vec w_i\) (the entries of
   \(t\,j\) are in~\(Q\), so \oc{List.nth kernel i} is the pair \(i\)),
-  and \(v\,g\) is \oc{reduce_modulo m} of the entry of \(\hat c\) at the
-  position of~\(g\) in \(bn\) (Lemma~\ref{lem:evaluate}(c); the local
-  \oc{reduce} is \oc{reduce_modulo m}). So for \(x\in C_n\), by
-  linearity,
+  and it is the cocycle. So for \(x\in C_n\)
   \[
-  \gamma_v(x)\equiv\vec{\hat c}\cdot\pi_nx
+  \gamma_v(x)=\vec{\hat c}\cdot\pi_nx
   =\sum_i(t\,j)_i\,(\vec w_i\cdot\pi_nx)=\kappa(x)\cdot\vec{t\,j}
-  =\Theta(\kappa(x))_j\pmod m
+  =\Theta'(\kappa(x))_j
   \]
   (\hol{CLASS_COCHAIN}).
 \end{enumerate}
-(b) For \(x\in C_{n+1}\), \(d_{n+1}x\in B_n\), and 4 and~5. (c) Let
-\(y=\Theta^{-1}(e_j)\) and \(z=\sum_ay_a\zeta_a\in Z_n\). Then
-\(\kappa(z)=y\) and \(\gamma_v(z)\equiv\Theta(y)_j=1\). And
-\(\Theta(\kappa(mz))=m\,e_j\in D=\Theta(\kappa(B_n))\), so
-\(\kappa(mz)\in\kappa(B_n)\), and \(mz\in B_n\) because \(\kappa\) is
-injective on \(Z_n\supseteq B_n\). (d) If \(m=0\), all pivots are
-\(\pm1\), so \(D\) is \(F_J\) for the set \(J\) of their columns. If
-\(rx\in B_n\) with \(r\ne0\) and \(x\in Z_n\), then
-\(r\,\Theta(\kappa(x))\in F_J\), so \(\Theta(\kappa(x))\in F_J=D\), and
-\(x\in B_n\) as in~(c).
+(b) For \(x\in C_{n+1}\), \(d_{n+1}x\in B_n\), and E and~F. (c) Let
+\(y=\Theta'^{-1}(e_j)\) and \(z=\sum_ay_a\zeta_a\in Z_n\). Then
+\(\kappa(z)=y\) and \(\gamma_v(z)=\Theta'(y)_j=1\); and \(0\,z=0\in
+B_n\).
 \end{pf}
 
 \begin{remark}[The direct summand]\label{rem:summand}
@@ -707,29 +886,26 @@ section of~\(\bar\gamma\): the class of \(z\) generates a direct summand
 of \(H_n\) that \(\bar\gamma\) maps isomorphically onto \(\Z/m\), with
 the kernel of \(\bar\gamma\) as a complement; in particular the order of
 \([z]\) is exactly~\(m\). This is the sentence of the comment of
-\oc{cohomology_class}. The comment also says that the summand has the
-smallest order among the torsion summands of the diagonal form; that is
-the head of the sorted list in step~4, and nothing below uses it.
+\oc{cohomology_class}. The comment also says that, when \(H_n\) has
+torsion, the summand has the smallest order among the pivots; that is
+the head of the sorted list in step~3, and nothing below uses it.
 \end{remark}
 
 \begin{remark}[Overflow]\label{rem:overflow}
 The theorem is about the integers of the logic. With the native
-integers of OCaml, \oc{cohomology_class} can raise \oc{Overflow} where
-\oc{smith_homology_group} does not: the entries of the rows stay
-small, because every step reduces them, but the columns of the
-transformation that \oc{diagonalize_with_columns} keeps, and the
-coordinates \(w\) of \oc{kernel_with_coordinates}, are never reduced.
-There is a matrix of 7 rows and 7 columns with entries of
-absolute value at most 30 for which \oc{diagonal_entries} gives 1, 1,
-1, 1, 1, 6, 102379704 and \oc{diagonalize_with_columns} raises
-\oc{Overflow}; of 4000 random matrices with up to 9 rows and columns
-of that kind, 28 overflowed in \oc{diagonalize_with_columns} and 16 in
-\oc{kernel_with_coordinates}. It has not happened on the complexes of
-the tests and the benchmarks, whose matrices are sparse with small
-entries. An overflow is a failed computation, not a wrong result
-(\file{../CLAUDE.md}), so the theorems are not affected; whether to
-reduce these vectors is a question about Terzo, in
-\file{../REMARKS.md}.
+integers of OCaml, an overflow is a failed computation, not a wrong
+result (\file{../CLAUDE.md}), so the theorems are not affected. In
+the torsion case \oc{cohomology_class} overflows only where
+\oc{smith_homology_group} does: the pivots are those of
+\oc{diagonal_entries}, and the columns are computed modulo the order
+\(m\), with the products by halving (\oc{multiply_modulo}, for
+\(m\le\text{\oc{max_int}}/2\)). In the free case the columns and the
+coordinates \(w\) of \oc{kernel_with_coordinates} are exact; a cocycle
+with integer values has to be, and on 4000 random dense matrices with
+up to 9 rows and columns and entries of absolute value at most 30 the
+computation overflowed 127 times where the homology did not. It has not
+happened on the complexes of the tests and the benchmarks, whose
+matrices are sparse with small entries.
 \end{remark}
 
 \subsection{Cochains on a simplex}\label{sec:simplexcochains}
@@ -1051,7 +1227,7 @@ tower below~\(n\), \(d\ge0\), and \(c\), \(c'\) cochains. In the group
 \ref{lem:pullback}, \ref{thm:nerve}, \ref{lem:nervelists},
 \ref{lem:gbarcons}, \ref{lem:reduced}, \ref{lem:groupaction},
 \ref{def:validgroup}}
-(e) is Lemma~\ref{lem:psirec}(c) with \(\tau(a;b)=a\)
+By Lemma~\ref{lem:psirec}(c), (e) holds, since \(\tau(a;b)=a\)
 (Lemma~\ref{lem:gbarcons}(a)). The rest is proved by induction
 on~\(n\), and for each \(n\) on~\(d\); that the simplices are
 abstract members, as the lemmas that are used ask, is
@@ -1497,6 +1673,7 @@ by stages in degrees at least~2 in which the homology is not zero:
 \item If \(j\ge2\) and \hol{whitehead_climbs k s j r}, then
   \hol{whitehead_tower s r} (\hol{WHITEHEAD_CLIMBS_TOWER}).
 \item Let \oc{s} be a space and \(k\ge2\), and let
+  \oc{equal_abelian_group (space_homology s 0) (Ab (1, []))},
   \oc{is_zero_group (space_homology s 1)} and
   \hol{whitehead_climbs k s (&2) r} hold. Then \oc{homotopy_group s k}
   is \oc{space_homology r k}, the space \oc{r} is a space in the tower
@@ -1514,8 +1691,8 @@ then \hol{whitehead_tower s r}, by induction on the second). By
 induction on the climb: in the first case \oc{r} is \oc{s}; in the
 second the induction hypothesis, with \(j+1\ge2\); in the third
 \oc{whitehead_stage s j} is in the tower of \oc{s}, and \oc{r} in the
-tower of that stage. (d) Since \(k\ge2\) and \(H_1\) is zero,
-\oc{homotopy_group s k} is \oc{space_homology (whitehead_climb k s 2)
+tower of that stage. (d) Since \(k\ge2\), \(H_0=\Z\) and \(H_1\) is
+zero, \oc{homotopy_group s k} is \oc{space_homology (whitehead_climb k s 2)
 k}; then (a), (c), (b) and Theorem~\ref{thm:space}.
 \end{pf}
 
@@ -1535,16 +1712,18 @@ degree of the base (Section~\ref{sec:filtrations}), together with
 \(H_{j-1}=\Z/m\). None of this is in the port; the computations of
 Terzo show the termination for the spaces of the tests.
 
-Connectedness is needed, and \oc{homotopy_group} does not check it (its
-comment asks for a simply connected space, and it checks \(H_1=0\)).
-For the simplicial complex \(Y\) that is the boundary of a tetrahedron
-together with a fifth, isolated vertex, the homology in the degrees 0
-to~3 is \(\Z^2\), 0, \(\Z\), 0, and that of its stage in degree~2 is
-\(\Z^2\), \(\Z\), 0, \(\Z\) (computed): the stage is a space,
-as Theorem~\ref{thm:stage} says, but \(H_1\) has come back, from the
-second component of the base. The climb for \(\pi_4\) then stays in
-degree~3, where four more stages leave \(H_3=\Z\) and make \(H_2\) grow
-to \(\Z^4\); it does not seem to end.
+Connectedness is needed, and \oc{homotopy_group} checks it (its
+comment asks for a simply connected space, and it checks \(H_0=\Z\) and
+\(H_1=0\); for a space that is not connected it returns the zero group,
+the value of \oc{invalid_arg}). For the simplicial complex \(Y\) that
+is the boundary of a tetrahedron together with a fifth, isolated vertex,
+the homology in the degrees 0 to~3 is \(\Z^2\), 0, \(\Z\), 0, and that
+of its stage in degree~2 is \(\Z^2\), \(\Z\), 0, \(\Z\) (computed):
+the stage is a space, as Theorem~\ref{thm:stage} says, but \(H_1\) has
+come back, from the second component of the base. The climb
+(\oc{whitehead_climb}) for \(\pi_4\) would then stay in degree~3, where
+four more stages leave \(H_3=\Z\) and make \(H_2\) grow to \(\Z^4\); it
+does not seem to end.
 \end{remark}
 
 With Theorem~\ref{thm:pi}, the group that \oc{homotopy_group s k}
@@ -1556,10 +1735,10 @@ this group is \(\pi_k\) of the realization is not part of the port
 \paragraph{Tests.} \hol{tests/run.ml} compares with OCaml:
 \oc{dot_product} on a pair of rows; \oc{kernel_with_coordinates} on
 two small matrices, and \oc{diagonalize_with_columns} (its pivots and
-its columns) on one of them; \oc{basis_position}; \oc{cohomology_class}
-of the effective complexes of \(S^2\) and of the Moore space
-\(M(\Z/2,2)\) in degree~2 (the order, and the value of the cochain on
-the top cell), which are evaluated in the logic;
+its columns, exactly and modulo~2) on one of them; \oc{basis_position};
+\oc{cohomology_class} of the effective complexes of \(S^2\) and of the
+Moore space \(M(\Z/2,2)\) in degree~2 (the order, and the value of the
+cochain on the top cell), which are evaluated in the logic;
 \oc{fundamental_simplex 3 1}; \oc{head_cocycle} of a 2-cocycle on
 \(\Delta^3\) modulo~3, on two faces; \oc{cocycle_simplex} for \(m=3\)
 with \((n,d)=(1,3)\) and \((2,3)\), and for \(m=2\) with

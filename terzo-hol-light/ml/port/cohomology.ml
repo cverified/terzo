@@ -322,9 +322,10 @@ let free_cocycle = new_definition
    diagonal_entries), and then the transformation is computed modulo m,
    with entries in [0, m): so a torsion class overflows only where
    smith_homology_group does (or for m > max_int / 2).  Without torsion,
-   that H_n(E) is not zero is checked first, with smith_homology_group;
-   a free class is computed exactly, and can overflow on matrices with
-   large entries.  Returns (m, c), with the values of c in [0, m) for
+   that H_n(E) is not zero is checked first, by its rank (as in
+   smith_homology_group: without torsion the pivots of d_(n+1) are its
+   diagonal entries); a free class is computed exactly, and can
+   overflow on matrices with large entries.  Returns (m, c), with the values of c in [0, m) for
    m > 0.  When H_n(E) = 0 (OCaml raises Invalid_argument) the order is
    0 and the cocycle the empty row, and on a generator that is not in
    the basis (also Invalid_argument) the cocycle is 0.  Kenzo:
@@ -349,8 +350,8 @@ let cohomology_class = new_definition
                let (pv,t) = diagonalize_with_columns m boundaries in
                (m,t j)
            | [] ->
-               if equal_abelian_group (smith_homology_group e n)
-                    (Ab (&0) [])
+               if list_length bn - matrix_rank (differential_matrix e n)
+                  - list_length pivots = &0
                then (&0,[])
                else (&0,free_cocycle e n boundary_rows) in
          (m,Coch c n (\g.

@@ -103,9 +103,10 @@ let terzo_definitions = [
   twisted_product_contraction; cobar_twisting_perturbation;
   cobar_length_bound; right_degree_bound; loop_space; contraction_pair;
   contraction_hat; evaluate_cochain; dot_product; unit_vector;
-  kernel_reduce; kernel_with_coordinates; transform_column;
+  kernel_reduce; kernel_with_coordinates; multiply_modulo;
+  add_scaled_modulo; add_scaled_row_modulo; transform_column;
   column_reduce; diagonalize_with_columns; basis_position_loop;
-  basis_position; cohomology_class; fundamental_simplex; head_cocycle;
-  cocycle_simplex; cocycle_head; simplex_face; whitehead_twisting;
-  whitehead_fibration; whitehead_stage; is_zero_group; whitehead_climb;
-  homotopy_group];;
+  basis_position; free_cocycle; cohomology_class; fundamental_simplex;
+  head_cocycle; cocycle_simplex; cocycle_head; simplex_face;
+  whitehead_twisting; whitehead_fibration; whitehead_stage;
+  is_zero_group; whitehead_climb; homotopy_group];;
