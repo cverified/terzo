@@ -1,3 +1,3 @@
-# working files of the proof agents (landed with hol-land)
+# working copies of proof files, made while proving
 ml/p[A-Z].ml
 ml/p[A-Z]-*.ml

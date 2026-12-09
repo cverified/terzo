@@ -233,3 +233,35 @@ load it with this one):
   earliest file (even if that means a further `needs`), and load from
   scratch afterwards, since a proof may use the name of a bound variable
   that `REPEAT STRIP_TAC` takes from the lemma.
+
+## Size: the estimate and the outcome
+
+(Section 7 of `README.md` until 2026-12-09.)
+
+The estimate was made on 2026-12-03, before the work, from the lines of
+OCaml of each part and one project of the same kind
+(`~/claude/hol-light/horned`); the outcome is the lines of `ml/proof/`
+and the time from the blueprint of the part to its last proof (the
+blueprints of the fibrations and later parts took a few hours more
+each, and the parts up to singular homology were done together).
+
+| part | estimate (thousands of lines, hours) | outcome |
+|---|---|---|
+| port (datatypes, prelude, tests) | 1, 5-10 | 5.6 (all parts), now 5.8 |
+| linear algebra | 6-9, 10-20 | 7.2 |
+| simplicial sets | 3-4, 5-10 | 2.0 |
+| singular homology | 7-9, 15-25 | 5.8; with the three parts above 4.8 h |
+| reductions and perturbation | 9-12, 15-30 | 6.9, 1.8 h |
+| Eilenberg-Zilber | 10-15, 30-50 | 12.4, 11.6 h |
+| fibrations | 6-10, 15-30 | 5.4, 1.1 h |
+| classifying spaces | 8-12, 20-40 | 22.0, 2.8 h |
+| loop spaces | 10-15, 25-50 | 25.6, 8.1 h |
+| Whitehead tower | 6-9, 15-30 | 10.5, 6.3 h; now 11.9 |
+
+Together 98,000 lines of proof against an estimate of 65,000 to 95,000,
+in about 37 hours against 150 to 300.  On 2026-12-09 the new
+`cohomology_class` (torsion classes modulo their order) and the check
+of `H_0 = Z` in `homotopy_group` added 1,400 lines to the Whitehead
+tower.  For comparison:
+`Multivariate/homology.ml` is 11,400 lines and `Library/grouptheory.ml`
+16,400.

@@ -7,8 +7,8 @@
 (* tests/run.ml, where its H_1 alone takes more than a minute.               *)
 (* ========================================================================= *)
 
-(* the libraries first, so that hol-check takes them from its kept
-   session *)
+(* the libraries first, so that a session in which they are loaded can
+   be saved and reused *)
 needs "Library/grouptheory.ml";;
 needs "Multivariate/homology.ml";;
 needs "tests/eval.ml";;

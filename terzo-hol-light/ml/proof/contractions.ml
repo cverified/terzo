@@ -899,8 +899,7 @@ let ACTION_THROUGH_FACE = prove
    there are about 110 calls of arithmetic on the bounds of the
    indices, on goals with some 30 assumptions (INT_ASM_ARITH_TAC,
    which takes only the arithmetic ones, and ASM_ARITH_TAC where that
-   is not enough; with ASM_ARITH_TAC alone 10 s, which is the silence
-   limit of hol-check) *)
+   is not enough; with ASM_ARITH_TAC alone 10 s) *)
 let TILDE_TERM_FACES = prove
  (`!X n y g i j.
      valid_simplicial_set X /\ reduced_simplicial_set X /\

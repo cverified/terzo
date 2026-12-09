@@ -23,12 +23,9 @@ singular homology of the polyhedron.
   - `blueprint.tex` with `bp-*.tex`: every definition and statement of
     the formalization, with the proofs that the formal proofs follow;
   - `design.tex`: the design of Terzo.
-- `CLAUDE.md` and `terzo-hol-light/CLAUDE.md`: the instructions with
-  which Terzo and its formalization were made (by Claude, through Claude
-  Code), and the record of the design decisions and the measurements;
-  the documents above cite them.
-- `Makefile`: `make pdf` builds the documents, `make dist` the two
-  distributions (Terzo alone, and everything).
+- `Makefile`: `make pdf` builds the documents, `make examples` runs
+  the examples of the manual and the tutorial again, and `make check`
+  runs all the checks.
 
 ## Checking
 

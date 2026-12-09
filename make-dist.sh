@@ -5,6 +5,10 @@
 #   manual, without the test that writes terms for the HOL Light text);
 # - terzo-hol-light-1.0.tar.gz: everything (Terzo, the HOL Light text and
 #   proofs, and all documents).
+# Both are the product, not the process: the instructions and notes of the
+# development (CLAUDE.md, terzo-hol-light/CLAUDE.md, REMARKS.md) and the
+# making of the distributions (this script, the rule dist of the Makefile)
+# are left out, and no file that is shipped refers to them.
 set -e
 cd "$(dirname "$0")"
 version=1.0
@@ -52,6 +56,22 @@ tar -C _dist/stage -czf _dist/$one.tar.gz $one
 # everything
 two=terzo-hol-light-$version
 git archive --format=tar --prefix=$two/ HEAD | tar -x -C _dist/stage
+rm _dist/stage/$two/CLAUDE.md _dist/stage/$two/terzo-hol-light/CLAUDE.md \
+  _dist/stage/$two/REMARKS.md _dist/stage/$two/make-dist.sh
+python3 - _dist/stage/$two/Makefile <<'PYEOF'
+import sys
+f = sys.argv[1]
+t = open(f).read()
+for old, new in [
+    ("# make pdf: the documents in doc/; make dist: the two distributions in\n"
+     "# _dist/ (from the last commit); make examples:",
+     "# make pdf: the documents in doc/; make examples:"),
+    (".PHONY: pdf dist examples check", ".PHONY: pdf examples check"),
+    ("dist: pdf\n> ./make-dist.sh\n\n", "")]:
+    assert t.count(old) == 1, old
+    t = t.replace(old, new)
+open(f, "w").write(t)
+PYEOF
 cp doc/tutorial.pdf doc/manual.pdf doc/paper.pdf doc/blueprint.pdf \
   doc/design.pdf _dist/stage/$two/doc/
 tar -C _dist/stage -czf _dist/$two.tar.gz $two

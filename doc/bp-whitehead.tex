@@ -132,7 +132,7 @@ Theorem~\ref{thm:pi} says that every stage is a space, so that the
 group returned is the simplicial homology in degree~\(k\) of the
 simplicial set of the stage reached, an iterated twisted product over
 \(X\) with fibres \(K(\Z/m,j-1)\). This is the first goal of the port
-(\file{../CLAUDE.md}, \file{terzo-hol-light/README.md}). Two
+(section~1 of \file{terzo-hol-light/README.md}). Two
 things are not proved, and the statement shows them:
 \begin{itemize}
 \item \emph{That the climb ends.} The comment of \oc{homotopy_group} gives the
@@ -202,7 +202,7 @@ homotopy groups \(\pi_k(S^3)\) and \(\pi_k(S^4)\) for \(k\le6\), and
 and Kenzo.
 
 \paragraph{Three changes of Terzo.} The formalization may not make
-Terzo slower (\file{../CLAUDE.md}). Three definitions were changed
+Terzo slower. Three definitions were changed
 for the port (rule~8 of section~2 of
 \file{terzo-hol-light/README.md}), in ways that add no work on the
 arguments that occur, and were measured: \(\pi_6(S^3)\) took 0.51,
@@ -893,8 +893,8 @@ the head of the sorted list in step~3, and nothing below uses it.
 
 \begin{remark}[Overflow]\label{rem:overflow}
 The theorem is about the integers of the logic. With the native
-integers of OCaml, an overflow is a failed computation, not a wrong
-result (\file{../CLAUDE.md}), so the theorems are not affected. In
+integers of OCaml, an overflow is a failed computation (the exception
+\oc{Overflow}), not a wrong result, so the theorems are not affected. In
 the torsion case \oc{cohomology_class} overflows only where
 \oc{smith_homology_group} does: the pivots are those of
 \oc{diagonal_entries}, and the columns are computed modulo the order
@@ -1730,7 +1730,7 @@ With Theorem~\ref{thm:pi}, the group that \oc{homotopy_group s k}
 returns is the homology in degree~\(k\) of the normalized chain complex
 of an iterated twisted product over the simplicial set of~\oc{s}. That
 this group is \(\pi_k\) of the realization is not part of the port
-(\file{../CLAUDE.md}).
+(section~1 of \file{terzo-hol-light/README.md}).
 
 \paragraph{Tests.} \hol{tests/run.ml} compares with OCaml:
 \oc{dot_product} on a pair of rows; \oc{kernel_with_coordinates} on

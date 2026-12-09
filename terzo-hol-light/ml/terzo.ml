@@ -6,7 +6,7 @@
 (* ========================================================================= *)
 
 (* the libraries of HOL Light that the files below need, first, so that
-   hol-check takes them from its kept session *)
+   a session in which they are loaded can be saved and reused *)
 needs "Library/grouptheory.ml";;
 needs "Multivariate/homology.ml";;
 needs "Library/iter.ml";;

@@ -41,8 +41,9 @@ abstract simplices of a valid simplicial set (Lemma~\ref{lem:action}),
 which ACL2 needed too, as the soundness of its canonical forms.
 
 Terzo was changed for this proof (rule~8 of section~2 of
-\file{terzo-hol-light/README.md}; the timings are in
-\file{../CLAUDE.md}, ``The Eilenberg-Zilber maps by operators''): the
+\file{terzo-hol-light/README.md}; after the change and before it,
+\(\pi_6(S^3)\) took 0.51~s and 0.51~s, \(H_{0..12}(K(\Z,3))\) 0.97~s
+and 1.01~s, and \(H_{0..8}(\Omega^2S^3)\) 14.1~s and 15.4~s): the
 shuffle map is now given by the recursion
 \[
 \mathrm{EML}_{p,q} = (1, s_0)\,\mathrm{EML}_{p-1,q}' +

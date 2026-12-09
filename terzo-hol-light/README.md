@@ -4,9 +4,8 @@ The functions of Terzo are defined in HOL Light (`ml/port/`), and the
 theorems in `ml/proof/` prove that they compute homology.  The
 mathematics, with every definition and statement and the proofs that the
 formal proofs follow, is the blueprint `../doc/blueprint.pdf` (built from
-`../doc/blueprint.tex` and `../doc/bp-*.tex` with `pdflatex`).
-`CLAUDE.md` in this directory says how to work here, and `../CLAUDE.md`
-has the design of Terzo and the decisions about this port.
+`../doc/blueprint.tex` and `../doc/bp-*.tex` with `pdflatex`), and
+the paper `../doc/paper.pdf` describes the formalization.
 
 ## 1. The theorems
 
@@ -73,7 +72,7 @@ and `IS_SPACE_WHITEHEAD_STAGE`.  For the homotopy groups:
 
 This is partial correctness: if the climb through the Whitehead tower
 reaches a stage `r`, then `r` is a space and the group returned is its
-`H_k`.  Not proved, and not planned (see `../CLAUDE.md`): that the climb
+`H_k`.  Not proved, and not planned: that the climb
 ends (the exact sequence of Serre in low degrees); that the
 realizations of `loop_space`, `classifying_space` and the stages of the
 Whitehead tower are the spaces of those names, and so that the group is
@@ -133,9 +132,9 @@ What differs between the texts, and nothing else may:
    only the port: a simpler recursion, a formula in a form that the
    proof wants.  But never at the cost of speed: the change is made only
    when the OCaml tests pass and the benchmarks, run against the code
-   before the change, show that nothing is slower (`../CLAUDE.md`, "The
-   formalization never makes Terzo slower"); otherwise the definition
-   stays and is proved as it is.  The changes are recorded there.
+   before the change, show that nothing is slower; otherwise the
+   definition stays and is proved as it is.  The blueprint lists the
+   changes with their measurements.
 
 The guards of the correspondence:
 
@@ -319,49 +318,17 @@ checks that it reports 3 axioms and that no phrase fails;
 Both together take 19 minutes on a machine with 4 ARM cores.  The
 variable `HOL` names another command that starts HOL Light.
 
-During the development the kit of shell commands that drove the HOL
-Light sessions (not part of this distribution; `hol-check` is its
-checker) was used, and after a change all of these hold:
+Besides that, the text satisfies the following:
 
-- `hol-check ml/terzo.ml` loads everything in a fresh HOL Light (350 s)
-  and reports 3 axioms (extensionality, choice and infinity); there is
-  no `CHEAT_TAC`, `HOLE_TAC`, `new_axiom` or `mk_thm`.
+- `ml/terzo.ml` reports 3 axioms (extensionality, choice and
+  infinity); there is no `CHEAT_TAC`, `HOLE_TAC`, `new_axiom` or
+  `mk_thm`.
 - `tools/parallel.py` reports nothing.
-- `SILENCE=400 hol-check ml/tests/run.ml` passes (131 tests, 5 minutes;
-  it raises an exception if a test fails, and one phrase computes for 4
-  minutes without output, hence the silence limit);
-  `ml/tests/examples.ml` needs `Multivariate/homology.ml` and takes 2
-  minutes.
+- `ml/tests/run.ml` raises an exception if a test fails (one of its
+  phrases computes for 4 minutes without output);
+  `ml/tests/examples.ml`, the singular homology of a few complexes,
+  needs `Multivariate/homology.ml` and takes 2 minutes after
+  `ml/terzo.ml`.
 - `dune build` and `dune test` in `terzo-ocaml` pass without warnings
   (302 tests), and `dune exec test/hol_expected.exe` there writes
   `ml/tests/expected.ml` without a change.
-
-## 7. Size: the estimate and the outcome
-
-The estimate was made on 2026-12-03, before the work, from the lines of
-OCaml of each part and one project of the same kind
-(`~/claude/hol-light/horned`); the outcome is the lines of `ml/proof/`
-and the time from the blueprint of the part to its last proof (the
-blueprints of the fibrations and later parts took a few hours more
-each, and the parts up to singular homology were done together).
-
-| part | estimate (thousands of lines, hours) | outcome |
-|---|---|---|
-| port (datatypes, prelude, tests) | 1, 5-10 | 5.6 (all parts), now 5.8 |
-| linear algebra | 6-9, 10-20 | 7.2 |
-| simplicial sets | 3-4, 5-10 | 2.0 |
-| singular homology | 7-9, 15-25 | 5.8; with the three parts above 4.8 h |
-| reductions and perturbation | 9-12, 15-30 | 6.9, 1.8 h |
-| Eilenberg-Zilber | 10-15, 30-50 | 12.4, 11.6 h |
-| fibrations | 6-10, 15-30 | 5.4, 1.1 h |
-| classifying spaces | 8-12, 20-40 | 22.0, 2.8 h |
-| loop spaces | 10-15, 25-50 | 25.6, 8.1 h |
-| Whitehead tower | 6-9, 15-30 | 10.5, 6.3 h; now 11.9 |
-
-Together 98,000 lines of proof against an estimate of 65,000 to 95,000,
-in about 37 hours against 150 to 300.  On 2026-12-09 the new
-`cohomology_class` (torsion classes modulo their order) and the check
-of `H_0 = Z` in `homotopy_group` added 1,400 lines to the Whitehead
-tower.  For comparison:
-`Multivariate/homology.ml` is 11,400 lines and `Library/grouptheory.ml`
-16,400.

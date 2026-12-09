@@ -70,6 +70,15 @@ directories with the name Terzo:
   commit): `terzo-1.0` is Terzo alone with the tutorial and the manual
   (without `test/hol_expected.ml`), in the layout of the repository;
   `terzo-hol-light-1.0` is the whole repository with all PDFs.
+  The distributions are the product, not the process (Freek,
+  2026-12-09): they leave out `CLAUDE.md`, `terzo-hol-light/CLAUDE.md`,
+  `REMARKS.md`, `make-dist.sh` and the rule `dist` of the `Makefile`, and
+  no file that is shipped may refer to these, to the HOL Light kit
+  (`hol-check`, ...), to agents or to paths under `~/claude`.  So
+  decisions and measurements that the shipped documents need are stated
+  in them (the blueprint, `terzo-hol-light/README.md`), not cited from
+  here; the paper, whose subject includes how the formalization was
+  made, is the exception for the kit and the agents.
   `make check` runs the tests of Terzo, the tutorial check and
   `terzo-hol-light/tools/check.sh tests` (plain HOL Light, 19 minutes).
 
