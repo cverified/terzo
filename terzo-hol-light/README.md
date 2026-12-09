@@ -240,9 +240,10 @@ long exact sequence are defined in the same style.
       (\n. frag_extend (\g. chain_of (d n g)))
 
     group_of (Ab r ts) =
-      product_group {i | i < r + LENGTH ts}
+      product_group {i | i < num_of_int r + LENGTH ts}
         (\i. integer_mod_group
-               (if i < r then 0 else num_of_int (EL (i - r) ts)))
+               (if i < num_of_int r then 0
+                else num_of_int (EL (i - num_of_int r) ts)))
 
     simplicial_homology x n = complex_homology (complex_of (chains x)) n
 
