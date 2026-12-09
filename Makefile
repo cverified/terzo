@@ -12,18 +12,15 @@ LATEX = pdflatex -interaction=nonstopmode -halt-on-error
 .PHONY: pdf dist examples check
 
 pdf:
-> cd doc && for f in tutorial blueprint design; do \
->   $(LATEX) $$f.tex > /dev/null && \
+> cd doc && for f in tutorial blueprint design manual paper; do \
 >   $(LATEX) $$f.tex > /dev/null || exit 1; \
+>   if [ $$f = manual ]; then makeindex -q manual; fi; \
+>   if [ $$f = paper ]; then bibtex -terse paper || exit 1; fi; \
+>   for i in 1 2 3; do \
+>     $(LATEX) $$f.tex > /dev/null || exit 1; \
+>     grep -q "Rerun to get" $$f.log || break; \
+>   done; \
 > done
-> cd doc && $(LATEX) manual.tex > /dev/null && \
->   makeindex -q manual && \
->   $(LATEX) manual.tex > /dev/null && \
->   $(LATEX) manual.tex > /dev/null
-> cd doc && $(LATEX) paper.tex > /dev/null && \
->   bibtex -terse paper && \
->   $(LATEX) paper.tex > /dev/null && \
->   $(LATEX) paper.tex > /dev/null
 > cd doc && grep -l "Warning\|Overfull\|Underfull" \
 >   tutorial.log blueprint.log design.log manual.log paper.log; \
 >   test $$? = 1
