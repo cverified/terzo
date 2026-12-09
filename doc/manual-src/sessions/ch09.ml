@@ -3,7 +3,8 @@
 let s2 = sphere 2 and s3 = sphere 3;;
 (*-*) #print_depth 100;;
 let homology s m n =
-  List.init (n - m + 1) (fun k -> abelian_group_string (space_homology s (m + k)));;
+  List.init (n - m + 1)
+    (fun k -> abelian_group_string (space_homology s (m + k)));;
 let time f =
   let t = Sys.time () in
   let r = f () in

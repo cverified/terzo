@@ -4,7 +4,8 @@ let time f =
   let r = f () in
   Printf.printf "%.2f s\n" (Sys.time () -. t); r;;
 let homology s m n =
-  List.init (n - m + 1) (fun k -> abelian_group_string (space_homology s (m + k)));;
+  List.init (n - m + 1)
+    (fun k -> abelian_group_string (space_homology s (m + k)));;
 (*@ km-nerve *)
 (*-*) #print_depth 3;;
 let (Sab kz1_group, kz1) = nerve_space 0;;
