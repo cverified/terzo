@@ -248,9 +248,9 @@ let contraction_tests =
           [0; 1; 2; 3; 4]) ]
 
 (* the same contraction for the sphere S3' whose 3-simplex has the name
-   of its base point, Cell "*" (found by the HOL Light proofs about the
-   loop space: the contraction took every simplex with the name of the
-   base point for a degeneracy of the base point); the samples are those
+   of its base point, Cell "*" (a test for a repaired bug: the
+   contraction took every simplex with the name of the base point for a
+   degeneracy of the base point); the samples are those
    of S3 with the 3-simplex renamed *)
 let rec rename_s3_simplex (x : simplex) : simplex =
   match x with
