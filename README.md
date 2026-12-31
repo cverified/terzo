@@ -16,13 +16,16 @@ singular homology of the polyhedron.
 - `terzo-hol-light/`: the HOL Light text and the proofs (`README.md`
   there has the theorems, the rules of the two texts, and how to check
   them).
-- `doc/`: the documents, built with `pdflatex`:
-  - `tutorial.tex`: a short introduction to Terzo through examples;
-  - `manual.tex`: the user's manual of Terzo;
-  - `paper.tex`: a paper about the formalization;
-  - `blueprint.tex` with `bp-*.tex`: every definition and statement of
-    the formalization, with the proofs that the formal proofs follow;
-  - `design.tex`: the design of Terzo.
+- `doc/`: the documents, built with `pdflatex` (the links are to the
+  PDFs of the latest [release][releases]):
+  - [`tutorial.tex`][tutorial]: a short introduction to Terzo through
+    examples;
+  - [`manual.tex`][manual]: the user's manual of Terzo;
+  - [`paper.tex`][paper]: a paper about the formalization;
+  - [`blueprint.tex`][blueprint] with `bp-*.tex`: every definition and
+    statement of the formalization, with the proofs that the formal
+    proofs follow;
+  - [`design.tex`][design]: the design of Terzo.
 - `Makefile`: `make pdf` builds the documents, `make examples` runs
   the examples of the manual and the tutorial again, and `make check`
   runs all the checks.
@@ -38,3 +41,10 @@ variable `HOL`) and takes about 20 minutes.
 ## License
 
 BSD 2-clause, see `LICENSE`.
+
+[releases]: https://github.com/cverified/terzo/releases
+[tutorial]: https://github.com/cverified/terzo/releases/latest/download/tutorial.pdf
+[manual]: https://github.com/cverified/terzo/releases/latest/download/manual.pdf
+[paper]: https://github.com/cverified/terzo/releases/latest/download/paper.pdf
+[blueprint]: https://github.com/cverified/terzo/releases/latest/download/blueprint.pdf
+[design]: https://github.com/cverified/terzo/releases/latest/download/design.pdf
