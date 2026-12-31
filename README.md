@@ -9,6 +9,14 @@ it returns is isomorphic to the homology of the normalized chain complex
 of its simplicial set, and for finite simplicial complexes that is the
 singular homology of the polyhedron.
 
+Not proved is that the simplicial sets for loop spaces and classifying
+spaces model the topological spaces of those names, and that the groups
+returned by `homotopy_group` are homotopy groups.  For the latter the
+theorem is that the result, if the computation ends, is a homology group
+of a stage of the Whitehead tower; that this is the homotopy group is
+classical mathematics (the exact sequence of a fibration and the theorem
+of Hurewicz) that is not formalized here.
+
 ## Contents
 
 - `terzo-ocaml/`: Terzo, a dune project (`README.md` there says how to

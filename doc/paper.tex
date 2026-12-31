@@ -67,8 +67,11 @@ Eilenberg-MacLane spaces, iterated loop spaces of spheres, the stages
 of the Whitehead tower) build such spaces under hypotheses that are
 stated, and that for a finite simplicial complex the group is the
 singular homology of the polyhedron as defined in HOL Light's
-\nm{Multivariate/homology.ml}. For homotopy groups the result is
-partial correctness. The formalization found four bugs and five
+\nm{Multivariate/homology.ml}. That the program for homotopy groups
+returns homotopy groups is not proved: the theorem is that its result,
+if it ends, is a homology group of a stage of the Whitehead tower, and
+that this is \(\pi_k\) rests on classical theorems that are not
+formalized. The formalization found four bugs and five
 hypotheses that the comments of the program left implicit. Terzo,
 the blueprint and the proofs were written by an AI model, directed by
 the author, in one week; we describe how.
@@ -133,8 +136,10 @@ Light~\cite{harrison09}. Its contributions are:
   that Terzo returns is isomorphic to the homology of the normalized
   chain complex of the simplicial set; that each construction of Terzo
   returns a space when its arguments are spaces, under hypotheses that
-  are stated; that the homotopy groups are correct in the sense of
-  partial correctness; and that for a finite simplicial complex the
+  are stated; that the function for homotopy groups, if it ends,
+  returns the homology of a stage of the Whitehead tower (but not that
+  this is a homotopy group, Section~\ref{sec:notproved}); and that for
+  a finite simplicial complex the
   simplicial homology is isomorphic to the singular homology of its
   polyhedron, as defined in HOL Light's library
   \nm{Multivariate/homology.ml}, so that Terzo's result is connected to
@@ -598,8 +603,10 @@ Each stage kills one cyclic summand of the lowest nonzero homology
 group, by a twisted product with a \(K(\Z/m,j-1)\) given by a
 cohomology class; when the homology below~\(k\) is zero, the stage is
 \((k-1)\)-connected and \(\pi_k\) is its \(H_k\) by the Hurewicz
-theorem. The theorem is partial correctness, with the graph of the
-recursion as an inductive predicate \nm{whitehead_climbs k s j r}:
+theorem. This explanation is not formalized. The theorem is about the
+homology of the stage that is reached, if one is reached, with the
+graph of the recursion as an inductive predicate
+\nm{whitehead_climbs k s j r}:
 \begin{hol}
 TERZO_HOMOTOPY_GROUP
  `!s k r.
@@ -614,6 +621,7 @@ TERZO_HOMOTOPY_GROUP
 \end{hol}
 If the climb reaches a stage \(r\), then \(r\) is a space obtained from
 \(s\) by stages of the tower, and the group returned is its~\(H_k\).
+The theorem does not mention \(\pi_k(s)\).
 
 \subsection{Singular homology}
 
@@ -642,7 +650,7 @@ in the logic, this gives theorems such as
 \(H_1(\lvert\mathbb{RP}^2\rvert)\cong\Z/2\) for the projective plane
 with six vertices, in about half a minute.
 
-\subsection{What is not proved}
+\subsection{What is not proved}\label{sec:notproved}
 
 Three things are left out by decision. First, that the climb of the
 Whitehead tower ends: this needs the exact sequence of Serre in low
@@ -651,8 +659,12 @@ the pair (rank, order of the torsion) of \(H_j\) goes down. Second, that
 the simplicial sets that Terzo builds are the spaces of their names:
 that \nm{loop_space} models the loop space (Kan), that the iterated
 \(\Wbar\) of a cyclic group is a \(K(\pi,n)\), and that \(H_k\) of the
-last stage is \(\pi_k\) (Hurewicz). So \nm{TERZO_HOMOTOPY_GROUP} is
-about the homology of a stage, not about homotopy. Third, the
+last stage is \(\pi_k(X)\) (each stage removes one cyclic summand of
+one homotopy group and keeps the others, by the exact sequence of the
+fibration, and then Hurewicz). So \nm{TERZO_HOMOTOPY_GROUP} is about
+the homology of a stage, not about homotopy: that \nm{homotopy_group}
+returns homotopy groups rests on these theorems, and on the tests
+against Kenzo and the literature. Third, the
 geometric realization of simplicial sets that are not finite simplicial
 complexes. Also not proved: anything about the memoization, which is
 the identity in the logic, and large computations in the logic.
@@ -1114,8 +1126,9 @@ efficient verified linear algebra~\cite{cdm13,cohen-mortberg14}. A
 verified Smith normal form exists in Isabelle~\cite{divason-thiemann}.
 These works verify a component, or a new verified program for a part
 of the method; here an existing program for the whole basic
-functionality is verified, from the matrices to the homotopy groups,
-with the constructions composed.
+functionality is verified, from the matrices to the stages of the
+Whitehead tower, with the constructions composed, and with homology,
+not homotopy, as the specification.
 
 \paragraph{Homology in proof assistants.} Harrison's singular homology
 in HOL Light, \nm{Multivariate/homology.ml}~\cite{harrison-homology},

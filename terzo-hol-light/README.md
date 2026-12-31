@@ -70,13 +70,12 @@ and `IS_SPACE_WHITEHEAD_STAGE`.  For the homotopy groups:
                      group_of (homotopy_group s k) isomorphic_group
                      simplicial_homology (space_simplicial_set r) k
 
-This is partial correctness: if the climb through the Whitehead tower
-reaches a stage `r`, then `r` is a space and the group returned is its
-`H_k`.  Not proved, and not planned: that the climb
-ends (the exact sequence of Serre in low degrees); that the
-realizations of `loop_space`, `classifying_space` and the stages of the
-Whitehead tower are the spaces of those names, and so that the group is
-`pi_k`; the realization of simplicial sets that are not complexes;
+So if the climb through the Whitehead tower reaches a stage `r`, then
+`r` is a space and the group returned is its `H_k`.  The theorem does not
+say that this group is `pi_k` of `s`.  Not proved: that the climb ends
+(the exact sequence of Serre in low degrees); that the realizations of
+`loop_space`, `classifying_space` and the stages of the Whitehead tower
+are the spaces of those names, and so that the group is `pi_k`; the realization of simplicial sets that are not complexes;
 large computations inside the logic; the memoization.
 
 ## 2. The two texts

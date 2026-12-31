@@ -780,15 +780,21 @@ follow.
   homology (`Multivariate/homology.ml`) of its polyhedron
   (`TERZO_SINGULAR_HOMOLOGY`).  Finite complexes are enough (Freek); the
   realization of arbitrary simplicial sets is not planned.
-- **Not planned**: that the realizations of loop spaces, classifying
-  spaces and the stages of the Whitehead tower are the spaces of those
-  names (Kan, Milnor, Hurewicz), so the theorem about the tower is about
-  `H_n` of a stage, not about `pi_n`; that the climb of
-  `homotopy_group` ends (the exact sequence of Serre in low degrees), so
-  `TERZO_HOMOTOPY_GROUP` is partial correctness: if the climb reaches a
-  stage (`whitehead_climbs`, the graph of the recursion), that stage is
-  a space and the group returned is its `H_k`; large computations inside
-  the logic; the memoization.
+- **Later: `homotopy_group` returns homotopy groups** (Freek,
+  2026-12-31: wanted, but not to be started until asked for).  This was
+  listed as not planned until then.  `TERZO_HOMOTOPY_GROUP` says that if
+  the climb reaches a stage (`whitehead_climbs`, the graph of the
+  recursion), that stage is a space and the group returned is its `H_k`;
+  it does not mention `pi_k`.  Missing are that this `H_k` is `pi_k` of
+  the space (the exact sequence of the fibrations of the tower, and
+  Hurewicz), which matters most, and that the climb ends (the exact
+  sequence of Serre in low degrees).  An idea, not yet worked out: a
+  combinatorial `pi_n` of simplicial sets, for instance through the loop
+  group, without realizations.  It starts with a plan.  Never call the
+  present theorem "partial correctness" without saying this.
+- **Not planned**: that the realizations of loop spaces and classifying
+  spaces are the spaces of those names (Kan, Milnor); large computations
+  inside the logic; the memoization.
 - **Two parallel texts, made by hand.**  A HOL Light file for each OCaml
   file, with the same names and the same equations.  The names of the
   objects and the memoization are left out, `invalid_arg` is a fixed
